@@ -178,6 +178,10 @@ func _preparer_rendu() -> void:
 	camera.look_at(arbre.position + Vector3.UP * 3.5)
 	for image in 2:
 		await RenderingServer.frame_post_draw
+	var grille := preload("res://ui/hud/grille.gd").new()
+	vue.add_child(grille)
+	grille.prechauffer()
+	await RenderingServer.frame_post_draw
 	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	vue.process_mode = Node.PROCESS_MODE_DISABLED
 	vue_preparation = vue

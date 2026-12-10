@@ -13,7 +13,11 @@ const NB_POPUPS := 25
 var rectangles: Array[ColorRect] = []
 var age_popups := 0.0
 var pixel := ColorRect.new()
-var ordre := Label.new()
+var annonce := ""
+var fil: Array[String] = []
+var echeances: Array[int] = []
+var prochain_affichage := 0
+var passages := {}
 
 func _ready() -> void:
 	var mat := ShaderMaterial.new()
@@ -29,38 +33,13 @@ func _ready() -> void:
 		$Interface.add_child(rect)
 		rect.hide()
 		rectangles.append(rect)
-	$Interface.add_child(ordre)
-	ordre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ordre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ordre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ordre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ordre.add_theme_font_size_override("font_size", 56)
-	ordre.add_theme_constant_override("outline_size", 8)
 
 func _effets(delta: float) -> void:
 	var pouvoirs := partie.get_node("Pouvoirs")
 	var id := multiplayer.get_unique_id()
-	var fiche := Pilotes.fiche_par_id(pouvoirs.pilotes.get(id, &""))
-	if not fiche.is_empty():
-		var secondes: int = pouvoirs.secondes_recharge(id)
-		var titre: String = fiche.pouvoir
-		var recharge := Pilotes.texte_recharge(fiche)
-		if not recharge.is_empty():
-			var statut := "%d s" % secondes if secondes > 0 else "Prêt"
-			titre = "F / Y · %s · %s" % [titre, statut]
-		%Pouvoir.text = titre
-		var effet: String = fiche.effet
-		if fiche.id == &"aleatoire":
-			var tirage := Pilotes.fiche_par_id(pouvoirs.prochain.get(id, &""))
-			if not tirage.is_empty():
-				effet += "\nTirage annoncé · " + tirage.pouvoir
-		%Effet.text = effet
-		%Effet.visible = not effet.is_empty()
-		%Recharge.text = recharge
-		%Recharge.visible = not recharge.is_empty()
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
-	ordre.text = pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
+	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
 	if pouvoirs.actif(id, "popups"):
 		age_popups += delta
 		var taille: Vector2 = $Interface.size
@@ -89,26 +68,41 @@ func _input(evenement: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_effets(delta)
+	var maintenant := Time.get_ticks_msec()
+	if maintenant < prochain_affichage: return
+	prochain_affichage = maintenant + 50
+	while not echeances.is_empty() and echeances.front() <= maintenant:
+		echeances.pop_front()
+		fil.pop_front()
+	var id := multiplayer.get_unique_id()
+	var pouvoirs := partie.get_node("Pouvoirs")
+	var pilote: String = pouvoirs.pilotes.get(id, "")
+	var fiche := Pilotes.fiche_par_id(pilote)
+	var secondes: int = pouvoirs.secondes_recharge(id)
+	var duree: int = fiche.get("recharge",0)
 	var etats: Dictionary = partie.get_node("Combat").etats
-	var etat: Dictionary = etats.get(multiplayer.get_unique_id(), {})
-	var pv: int = etat.get("pv", 100)
-	var arme: String = etat.get("arme", "")
-	%PV.text = "%d / 100 PV" % pv
-	%Sante.value = pv
-	%Arme.text = "Arme · %s" % ("Aucune" if arme.is_empty() else arme)
-	%Eliminations.text = "Éliminations · %d" % etat.get("eliminations", 0)
+	var etat: Dictionary = etats.get(id,{})
+	var pv: int = etat.get("pv",100)
+	var donnees := {"pv":pv,"pulse":roundi(4+4*sin(maintenant*.008)) if pv<25 else 0,
+		"arme":etat.get("arme",""),"pilote":pilote,"pouvoir":fiche.get("pouvoir","—"),
+		"pct":clampi(roundi(100.0*(duree-secondes)/duree),0,100) if duree else -1,"sec":secondes,
+		"alerte":annonce,"course":partie.course != null,"lignes":[],"fil":fil.duplicate()}
+	if pilote == "aleatoire":
+		var tirage := Pilotes.fiche_par_id(pouvoirs.prochain.get(id,&""))
+		if not tirage.is_empty(): donnees.pouvoir = tirage.pouvoir
 	if partie.course:
-		preload("res://modes/course/affichage.gd").actualiser(self, partie)
+		preload("res://modes/course/affichage.gd").actualiser(self,partie,donnees)
+		$Interface/Grille.afficher(donnees)
 		return
-	var secondes := ceili(partie._temps_restant_ms() / 1000.0)
+	var restant := ceili(partie._temps_restant_ms()/1000.0)
 	var final: bool = partie.phase == "scores"
-	match partie.phase:
-		"attente":
-			%Chrono.text = "En attente de joueurs"
-		"en_cours":
-			%Chrono.text = "%02d:%02d" % [floori(secondes / 60.0), secondes % 60]
-		"scores":
-			%Chrono.text = "Fin de manche · %d s" % secondes
+	donnees.temps = "%02d:%02d" % [restant/60,restant%60]
+	if partie.phase == "attente": donnees.temps = "En attente"
+	if final: donnees.temps = "Fin · %d s" % restant
+	var classement: Array = partie.classement()
+	for ligne: Dictionary in classement:
+		donnees.lignes.append(ligne_hud(ligne,str(ligne.eliminations)))
+	$Interface/Grille.afficher(donnees)
 	if not final:
 		tableau_final_affiche = false
 	%Tableau.visible = final or (partie.phase == "en_cours" and Input.is_action_pressed("p1_tableau_scores"))
@@ -123,7 +117,7 @@ func _process(delta: float) -> void:
 			if etats.has(ligne.id):
 				lignes.append(ligne)
 	else:
-		lignes = partie.classement()
+		lignes.assign(classement)
 	if titre != dernier_titre or lignes != dernier_classement:
 		_afficher_classement(titre, lignes)
 	if final and partie.journal and not tableau_final_affiche:
@@ -156,27 +150,24 @@ func _cellule(texte: String, couleur: Color, alignement: HorizontalAlignment) ->
 	cellule.add_theme_color_override("font_color", couleur)
 	%Lignes.add_child(cellule)
 
+func ligne_hud(ligne: Dictionary, score: String) -> Dictionary:
+	var pilote := "googoo"
+	var kart := partie.get_node_or_null("Karts/"+str(ligne.id)) as Kart
+	if kart and kart.skin:
+		for fiche: Dictionary in Pilotes.FICHES:
+			if fiche.nom == kart.skin.nom:
+				pilote = fiche.id
+				break
+	return {"nom":ligne.pseudo,"score":score,"moi":ligne.id == multiplayer.get_unique_id(),
+		"pilote":pilote}
+
 func ajouter_elimination(texte: String) -> void:
-	if %Fil.get_child_count() == CAPACITE_FIL:
-		_retirer_ligne(%Fil.get_child(0))
-	var ligne := Label.new()
-	ligne.text = texte
-	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ligne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ligne.add_theme_color_override("font_shadow_color", Color.BLACK)
-	ligne.add_theme_constant_override("shadow_offset_x", 1)
-	ligne.add_theme_constant_override("shadow_offset_y", 2)
-	%Fil.add_child(ligne)
-	var minuteur := Timer.new()
-	minuteur.one_shot = true
-	ligne.add_child(minuteur)
-	minuteur.timeout.connect(_retirer_ligne.bind(ligne))
-	minuteur.start(DUREE_LIGNE)
+	if fil.size() == CAPACITE_FIL:
+		fil.pop_front()
+		echeances.pop_front()
+	fil.append(texte)
+	echeances.append(Time.get_ticks_msec()+int(DUREE_LIGNE*1000))
 
 func vider_fil() -> void:
-	for ligne: Label in %Fil.get_children():
-		_retirer_ligne(ligne)
-
-func _retirer_ligne(ligne: Label) -> void:
-	%Fil.remove_child(ligne)
-	ligne.queue_free()
+	fil.clear()
+	echeances.clear()
