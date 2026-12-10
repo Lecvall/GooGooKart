@@ -300,8 +300,24 @@ func remplir_bots(n: int) -> void:
 	while _bots().size() > nombre_bots:
 		_depart(_bots().back())
 	while places.size() < maximum and _bots().size() < nombre_bots:
-		var pilote := randi_range(0, PILOTES.FICHES.size() - 1)
-		if not _inscrire_kart(prochain_bot, "Bot " + PILOTES.FICHES[pilote].nom, pilote):
+		var libres: Array[int] = []
+		var occupes: Array = $Pouvoirs.pilotes.values()
+		for indice in PILOTES.FICHES.size():
+			if String(PILOTES.id(indice)) not in occupes:
+				libres.append(indice)
+		var pilote: int = libres.pick_random() if not libres.is_empty() else randi_range(0, PILOTES.FICHES.size() - 1)
+		var base: String = "Bot " + PILOTES.FICHES[pilote].nom
+		var pseudo := base
+		if libres.is_empty():
+			var noms := []
+			for kart in $Karts.get_children():
+				noms.append(kart.get_node("Pseudo").text)
+			var numero := 2
+			pseudo = "%s %d" % [base, numero]
+			while pseudo in noms:
+				numero += 1
+				pseudo = "%s %d" % [base, numero]
+		if not _inscrire_kart(prochain_bot, pseudo, pilote):
 			break
 		prochain_bot -= 1
 
