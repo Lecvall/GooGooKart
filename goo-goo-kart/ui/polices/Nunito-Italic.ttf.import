@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://daamr20oijbvv"
-path="res://.godot/imported/BarlowCondensed-ExtraBoldItalic.ttf-9db1514fd291ac65a6ec88bac0fd6438.fontdata"
+uid="uid://bj1ay25yal27e"
+path="res://.godot/imported/Nunito-Italic.ttf-116514edb2147cd0c6ee6090e8621b96.fontdata"
 
 [deps]
 
-source_file="res://ui/polices/BarlowCondensed-ExtraBoldItalic.ttf"
-dest_files=["res://.godot/imported/BarlowCondensed-ExtraBoldItalic.ttf-9db1514fd291ac65a6ec88bac0fd6438.fontdata"]
+source_file="res://ui/polices/Nunito-Italic.ttf"
+dest_files=["res://.godot/imported/Nunito-Italic.ttf-116514edb2147cd0c6ee6090e8621b96.fontdata"]
 
 [params]
 

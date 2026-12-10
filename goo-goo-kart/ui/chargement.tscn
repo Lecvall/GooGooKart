@@ -4,8 +4,16 @@
 
 [sub_resource type="StyleBoxFlat" id="fond"]
 bg_color = Color(0.08, 0.30, 0.25, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
 [sub_resource type="StyleBoxFlat" id="citron"]
 bg_color = Color(0.84, 1, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
 
 [node name="Chargement" type="CanvasLayer"]
 layer = 10

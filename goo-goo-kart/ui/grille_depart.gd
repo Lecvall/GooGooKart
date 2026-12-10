@@ -73,7 +73,7 @@ func _placer(n: Control, parent: Control, x: int, y: int, l: int, h: int) -> voi
 	n.position = Vector2(x,y)
 	n.size = Vector2(l,h)
 
-func _style(couleur: Color, rayon := 8) -> StyleBoxFlat:
+func _style(couleur: Color, rayon := 18) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = couleur
 	style.set_corner_radius_all(rayon)
@@ -91,6 +91,8 @@ func _panneau(parent: Control, x: int, y: int, l: int, h: int, couleur: Color) -
 	var n := Panel.new()
 	if couleur.a < 1:
 		n.add_theme_stylebox_override("panel", _style(couleur, 0))
+	elif h < 36:
+		n.add_theme_stylebox_override("panel", _style(SOMBRE, 14))
 	elif l == 1152:
 		n.theme_type_variation = &"Barre"
 	_placer(n,parent,x,y,l,h)
@@ -164,7 +166,7 @@ func accueil() -> void:
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
 	_bouton(page,"Choisir un pilote",85,350,386,64,choix_pilote,31)
-	_bouton(page,"Multijoueur         »",85,428,386,74,liste,37).grab_focus()
+	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
 	_panneau(page,0,585,1152,63,SOMBRE)
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,596,710,38,21,CREME,true)
 	if not OS.has_feature("web"):
@@ -173,7 +175,7 @@ func accueil() -> void:
 func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
 	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
 	bande.theme_type_variation = &"Bandeau"
-	var texte := _texte(bande, titre, 93, -3, largeur - 118, hauteur, 51, CREME, true)
+	var texte := _texte(bande, titre, 94, -8, largeur - 118, hauteur, 46, CREME, true)
 	texte.add_theme_constant_override("outline_size", 4)
 	texte.add_theme_color_override("font_outline_color", SOMBRE)
 	bande.position.x += 32
@@ -290,7 +292,7 @@ func creation(revenir_arene := false) -> void:
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
 	_texte(p,"Mode de jeu",22,123,246,42,23,CREME,true)
 	_texte(p,"Bataille",290,123,350,42,25,CITRON,true)
-	_texte(p,"🔒 Course       🔒 Embrouilles",290,164,373,38,18)
+	_texte(p,"🔒 Course       🔒 Embrouilles",290,164,373,38,17)
 	_texte(p,"Arène",22,207,250,42,23,CREME,true)
 	var arene := _bouton(p,ARENE + "   ›",278,207,380,42,choix_arene,24)
 	_texte(p,"Joueurs max",22,265,231,46,23,CREME,true)

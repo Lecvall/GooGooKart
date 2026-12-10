@@ -14,109 +14,109 @@
 
 [sub_resource type="StyleBoxTexture" id="s_bandeau"]
 texture = ExtResource("bandeau")
-texture_margin_left = 111.0
+texture_margin_left = 88.0
 content_margin_left = 0.0
-texture_margin_top = 4.0
+texture_margin_top = 25.0
 content_margin_top = 0.0
-texture_margin_right = 126.0
+texture_margin_right = 103.0
 content_margin_right = 0.0
-texture_margin_bottom = 5.0
+texture_margin_bottom = 25.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_panneau"]
 texture = ExtResource("panneau")
-texture_margin_left = 16.0
+texture_margin_left = 34.0
 content_margin_left = 0.0
-texture_margin_top = 16.0
+texture_margin_top = 33.0
 content_margin_top = 0.0
-texture_margin_right = 16.0
+texture_margin_right = 34.0
 content_margin_right = 0.0
-texture_margin_bottom = 18.0
+texture_margin_bottom = 35.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_barre"]
 texture = ExtResource("barre")
-texture_margin_left = 6.0
+texture_margin_left = 38.0
 content_margin_left = 0.0
-texture_margin_top = 9.0
+texture_margin_top = 22.0
 content_margin_top = 0.0
-texture_margin_right = 258.0
+texture_margin_right = 252.0
 content_margin_right = 0.0
-texture_margin_bottom = 4.0
+texture_margin_bottom = 22.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_bouton"]
 texture = ExtResource("bouton")
-texture_margin_left = 16.0
+texture_margin_left = 25.0
 content_margin_left = 0.0
-texture_margin_top = 7.0
+texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 21.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_choisi"]
 texture = ExtResource("choisi")
-texture_margin_left = 16.0
+texture_margin_left = 25.0
 content_margin_left = 0.0
-texture_margin_top = 7.0
+texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 21.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_inactif"]
 texture = ExtResource("inactif")
-texture_margin_left = 16.0
+texture_margin_left = 25.0
 content_margin_left = 0.0
-texture_margin_top = 7.0
+texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 21.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_carte"]
 texture = ExtResource("carte")
-texture_margin_left = 12.0
+texture_margin_left = 30.0
 content_margin_left = 0.0
-texture_margin_top = 12.0
+texture_margin_top = 29.0
 content_margin_top = 0.0
-texture_margin_right = 32.0
+texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 24.0
+texture_margin_bottom = 30.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_carte_choisie"]
 texture = ExtResource("carte_choisie")
-texture_margin_left = 12.0
+texture_margin_left = 30.0
 content_margin_left = 0.0
-texture_margin_top = 12.0
+texture_margin_top = 29.0
 content_margin_top = 0.0
-texture_margin_right = 32.0
+texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 24.0
+texture_margin_bottom = 30.0
 content_margin_bottom = 0.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_carte_bloquee"]
 texture = ExtResource("carte_bloquee")
-texture_margin_left = 12.0
+texture_margin_left = 30.0
 content_margin_left = 0.0
-texture_margin_top = 12.0
+texture_margin_top = 29.0
 content_margin_top = 0.0
-texture_margin_right = 32.0
+texture_margin_right = 33.0
 content_margin_right = 0.0
-texture_margin_bottom = 24.0
+texture_margin_bottom = 30.0
 content_margin_bottom = 0.0
 
 [sub_resource type="StyleBoxEmpty" id="vide"]
