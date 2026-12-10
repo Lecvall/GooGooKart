@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1lr8fu4lr2nh"
-path="res://.godot/imported/menthe.webp-2398b424bcae2951660e2cad7ab60001.ctex"
+uid="uid://db5jg05wh8q8d"
+path="res://.godot/imported/hmigo.webp-8717da69f4ed69510f9a480591b9d8cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/vitrine/pilotes/menthe.webp"
-dest_files=["res://.godot/imported/menthe.webp-2398b424bcae2951660e2cad7ab60001.ctex"]
+source_file="res://ui/vitrine/pilotes/hmigo.webp"
+dest_files=["res://.godot/imported/hmigo.webp-8717da69f4ed69510f9a480591b9d8cc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

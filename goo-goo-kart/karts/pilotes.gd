@@ -1,26 +1,56 @@
 extends RefCounted
 
 const MODELE := preload("res://karts/visual/modele_provisoire.tscn")
+const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
-	["Menthe", "#57dbb2", "#124b46", Vector3(1.0, 0.9, 1.0), "res://ui/vitrine/pilotes/menthe.webp"],
-	["Piment", "#fa634d", "#722735", Vector3(1.12, 0.93, 1.03), "res://ui/vitrine/pilotes/piment.webp"],
-	["Myrtille", "#9d82ff", "#39216e", Vector3(0.94, 1.19, 0.97), "res://ui/vitrine/pilotes/myrtille.webp"],
-	["Citron", "#e6f650", "#536225", Vector3(0.84, 1.06, 1.0), "res://ui/vitrine/pilotes/citron.webp"],
-	["Bulle", "#78cdff", "#1a557e", Vector3(1.13, 1.1, 1.13), "res://ui/vitrine/pilotes/bulle.webp"],
-	["Praline", "#f79bc8", "#793956", Vector3(1.03, 1.19, 0.94), "res://ui/vitrine/pilotes/praline.webp"],
-	["Biscuit", "#ffba62", "#79451f", Vector3(1.15, 0.81, 1.11), "res://ui/vitrine/pilotes/biscuit.webp"],
-	["Réglisse", "#777d96", "#2d3144", Vector3(0.96, 0.87, 1.2), "res://ui/vitrine/pilotes/reglisse.webp"],
+	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",
+		"description": "La mascotte du jeu, un gars qui vomit.",
+		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque temporaire qui rend les commandes incontrôlables au passage.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"aleatoire", "nom": "Aléatoire", "casque": "#bb95fb", "combinaison": "#39216e",
+		"description": "Une tête pixelisée façon JPEG mal compressé.",
+		"pouvoir": "Tirage au sort", "effet": "Découvre le googoo time tiré au hasard avant de le lancer.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"hmigo", "nom": "Hmigo", "casque": "#68cbf5", "combinaison": "#1a557e",
+		"description": "C’est Hmigo.",
+		"pouvoir": "Hmigooo", "effet": "Étire ses bras sur les côtés en criant « Hmigooo » et paralyse brièvement les joueurs touchés.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"remy", "nom": "Rémy Gerbe-bille", "casque": "#f3bf7b", "combinaison": "#7b3b32",
+		"description": "Une grosse gerbille en tenue de cuisinier.",
+		"pouvoir": "Rémy à tête chercheuse", "effet": "Lance un Rémy vers l’avant ou l’arrière qui s’accroche à sa cible et lui impose ses ordres.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"margeniol", "nom": "Margeniol-Gardenwarfer II", "casque": "#dde3b5", "combinaison": "#48542a",
+		"description": "Un squelette obèse en couvre-chef militaire.",
+		"pouvoir": "Drone de combat", "effet": "Un drone s’accroche à un joueur au hasard, tire des salves et passe sur le joueur qu’il touche.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
+		"description": "Une tortue tsar de Russie à l’air très influent.",
+		"pouvoir": "", "effet": "",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"carbo", "nom": "Carbo-man", "casque": "#ffad56", "combinaison": "#79451f",
+		"description": "Un humain tout à fait normal, couvert de sauce.",
+		"pouvoir": "Ventre-glisse", "effet": "Quitte son kart pour glisser plus vite un moment et paralyse les adversaires heurtés, avec des dégâts en Bataille.",
+		"recharge": RECHARGE_PAR_DEFAUT},
+	{"id": &"dj_alpinus", "nom": "DJ Alpinus", "casque": "#62d2d2", "combinaison": "#38356c",
+		"description": "Un gorille cool à lunettes, sujet aux spasmes, avec un skateboard planté dans le crâne.",
+		"pouvoir": "", "effet": "",
+		"recharge": RECHARGE_PAR_DEFAUT},
 ]
+
+static func id(indice: int) -> StringName:
+	return FICHES[indice].id if valide(indice) else &""
+
+static func portrait(indice: int) -> String:
+	return "res://ui/vitrine/pilotes/%s.webp" % id(indice)
 
 static func valide(indice: int) -> bool:
 	return indice >= 0 and indice < FICHES.size()
 
 static func skin(indice: int) -> KartSkin:
-	var fiche: Array = FICHES[indice]
+	var fiche: Dictionary = FICHES[indice]
 	var apparence := KartSkin.new()
-	apparence.nom = fiche[0]
+	apparence.nom = fiche.nom
 	apparence.modele = MODELE
-	apparence.couleurs = {"Helmet": Color(fiche[1]), "Accent": Color(fiche[1]),
-		"Suit": Color(fiche[2])}
-	apparence.echelle_casque = fiche[3]
+	apparence.couleurs = {"Helmet": Color(fiche.casque), "Accent": Color(fiche.casque),
+		"Suit": Color(fiche.combinaison)}
 	return apparence

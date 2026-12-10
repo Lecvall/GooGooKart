@@ -51,6 +51,14 @@ func _ready() -> void:
 		var enregistre := int(prefs.get_value("profil", "pilote", pilote))
 		if PILOTES.valide(enregistre):
 			pilote = enregistre
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var bitume := TextureRect.new()
+	bitume.texture = load("res://ui/theme/bitume.webp")
+	bitume.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bitume.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bitume.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bitume)
+	bitume.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cadre)
 	cadre.size = Vector2(1152,648)
 	cadre.add_child(page)
@@ -148,24 +156,28 @@ func _ouvrir(nom: String) -> void:
 	if not vitrine:
 		vitrine = load("res://ui/vitrine/vitrine.gd").new()
 		add_child(vitrine)
-		move_child(vitrine,0)
+		move_child(vitrine,1)
 		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vitrine.accueil(nom == "accueil")
-	vitrine.montrer_pilote(pilote if nom in ["accueil", "pilotes"] else -1)
+	vitrine.visible = nom not in ["pilotes", "arenes"]
+	if vitrine.visible:
+		vitrine.montrer_pilote(pilote if nom == "accueil" else -1)
 	page.modulate.a = 0.6
 	create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
 func accueil() -> void:
 	_ouvrir("accueil")
-	var pavillon := _panneau(page, 26, 46, 544, 192, VERT)
-	pavillon.theme_type_variation = &"Bandeau"
-	var logo := _texte(page,"GooGoo",78,37,500,130,109,CREME,true)
-	var kart := _texte(page,"Kart",178,131,330,112,106,CITRON,true)
+	var pavillon := TextureRect.new()
+	pavillon.texture = load("res://ui/theme/logo.svg")
+	pavillon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_placer(pavillon, page, 42, 48, 480, 194)
+	var logo := _texte(page,"GooGoo",112,48,350,104,75,CREME,true)
+	var kart := _texte(page,"Kart",204,122,240,100,77,CITRON,true)
 	for mot in [logo,kart]:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	_bouton(page,"Choisir un pilote",85,350,386,64,choix_pilote,31)
+	_bouton(page,"Solo          🔒 Bientôt",85,350,386,64,Callable(),29)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
 	_panneau(page,0,585,1152,63,SOMBRE)
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,596,710,38,21,CREME,true)
@@ -175,10 +187,10 @@ func accueil() -> void:
 func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
 	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
 	bande.theme_type_variation = &"Bandeau"
-	var texte := _texte(bande, titre, 94, -8, largeur - 118, hauteur, 46, CREME, true)
+	var texte := _texte(bande, titre, 103, -3, largeur - 120, hauteur, 42, CREME, true)
 	texte.add_theme_constant_override("outline_size", 4)
 	texte.add_theme_color_override("font_outline_color", SOMBRE)
-	bande.position.x += 32
+	bande.position.x += 8
 	bande.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(
 		bande, "position:x", float(x), 0.22)
 
@@ -308,7 +320,7 @@ func creation(revenir_arene := false) -> void:
 
 func choix_arene() -> void:
 	_ouvrir("arenes")
-	vitrine.kart.hide()
+
 	var logo := _texte(page, "GooGooKart", 36, 24, 292, 70, 43, CREME, true)
 	logo.rotation = -0.035
 	logo.add_theme_constant_override("outline_size", 10)
@@ -335,7 +347,7 @@ func choix_arene() -> void:
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(image, bouton, 8, 8, 342, 150)
+		_placer(image, bouton, 13, 12, 332, 146)
 		var nom := _texte(bouton, carte[0], 8, 160, 342, 42, 28, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
@@ -360,26 +372,55 @@ func choix_pilote(adresse := "") -> void:
 	_ouvrir("pilotes")
 	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
-	var nom := _cartouche("")
+	var presentation := _panneau(page, 23, 24, 349, 535, SOMBRE)
+	var grand := TextureRect.new()
+	grand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	grand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_placer(grand, presentation, 12, 12, 325, 231)
+	var ruban := _panneau(presentation, 9, 245, 331, 42, SOMBRE)
+	ruban.add_theme_stylebox_override("panel", _style(Color("#006758"), 12))
+	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var description := _texte(presentation, "", 16, 290, 317, 68, 18)
+	description.add_theme_font_override("font", load("res://ui/polices/LiberationSans-Regular.ttf"))
+	description.add_theme_constant_override("line_spacing", 1)
+	description.add_theme_constant_override("paragraph_spacing", 0)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
+	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
+	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
+	effet.add_theme_font_override("font", description.get_theme_font("font"))
+	effet.add_theme_constant_override("line_spacing", 1)
+	effet.add_theme_constant_override("paragraph_spacing", 0)
+	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bouton_initial: Button
 	for i in PILOTES.FICHES.size():
-		var fiche: Array = PILOTES.FICHES[i]
+		var fiche: Dictionary = PILOTES.FICHES[i]
 		var x := 18 + (i % 4) * 164
 		@warning_ignore("integer_division")
 		var y := 18 + (i / 4) * 184
 		var bouton := _bouton(panneau, "", x, y, 154, 174, _valider_pilote.bind(i))
 		var portrait := TextureRect.new()
-		portrait.texture = load(fiche[4])
+		portrait.texture = load(PILOTES.portrait(i))
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(portrait, bouton, 5, 5, 144, 128)
+		_placer(portrait, bouton, 9, 9, 136, 119)
 		_animer_carte(bouton)
-		var etiquette := _texte(bouton, fiche[0], 0, 133, 154, 38, 24, CREME, true)
+		var etiquette := _texte(bouton, "", 4, 129, 146, 42, 14 if i == 4 else 16, CREME, true)
+		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		etiquette.text = "Margeniol-\nGardenwarfer II" if i == 4 else fiche.nom
+		etiquette.add_theme_constant_override("line_spacing", -10 if i == 4 else 0)
+		etiquette.add_theme_constant_override("paragraph_spacing", 0)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
-			vitrine.montrer_pilote(i)
-			nom.text = fiche[0]
+			grand.texture = portrait.texture
+			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
+			nom.text = fiche.nom
+			description.text = fiche.description
+			pouvoir.text = fiche.pouvoir if fiche.pouvoir else "Bientôt"
+			effet.text = fiche.effet
+			recharge.text = "GOOGOO TIME   ·   Recharge %d s" % fiche.recharge if fiche.pouvoir else "GOOGOO TIME"
 			etiquette.add_theme_color_override("font_color", SOMBRE))
 		bouton.focus_exited.connect(func(): etiquette.add_theme_color_override("font_color", CREME))
 		if i == pilote:
@@ -429,7 +470,7 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
 	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
-	_bandeau(p, titre, -14, 53, 555, 70)
+	_bandeau(p, titre, 16, 53, 518, 70)
 	var champ := _champ(p,"",indice,27,137,499,secret)
 	var valider := func():
 		var valeur := champ.text

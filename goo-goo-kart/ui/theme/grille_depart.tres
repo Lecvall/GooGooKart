@@ -14,11 +14,11 @@
 
 [sub_resource type="StyleBoxTexture" id="s_bandeau"]
 texture = ExtResource("bandeau")
-texture_margin_left = 88.0
+texture_margin_left = 96.0
 content_margin_left = 0.0
 texture_margin_top = 25.0
 content_margin_top = 0.0
-texture_margin_right = 103.0
+texture_margin_right = 138.0
 content_margin_right = 0.0
 texture_margin_bottom = 25.0
 content_margin_bottom = 0.0

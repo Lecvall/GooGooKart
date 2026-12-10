@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0svh7oqs802e"
-path="res://.godot/imported/piment.webp-edf5eaeb78f089c0ca373fe062aaafcd.ctex"
+uid="uid://b17xf6bfgp88r"
+path="res://.godot/imported/dj_alpinus.webp-7398abb8ce094ad3a98c2ec02b342cab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/vitrine/pilotes/piment.webp"
-dest_files=["res://.godot/imported/piment.webp-edf5eaeb78f089c0ca373fe062aaafcd.ctex"]
+source_file="res://ui/vitrine/pilotes/dj_alpinus.webp"
+dest_files=["res://.godot/imported/dj_alpinus.webp-7398abb8ce094ad3a98c2ec02b342cab.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

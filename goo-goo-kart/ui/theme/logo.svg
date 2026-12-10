@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="194" viewBox="0 0 480 194">
+<defs><linearGradient id="fond" x2="0" y2="1"><stop stop-color="#006b58"/><stop offset="1" stop-color="#003a35"/></linearGradient><pattern id="damier" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="skewX(-20)"><rect width="32" height="32" fill="#003f37"/><path d="M0 0h16v16H0zM16 16h16v16H16z" fill="#fff3cd"/></pattern></defs>
+<g transform="scale(1.33 2.42)"><path d="M30 7H349Q360 7 356 20L341 67Q338 77 327 77H11Q1 77 4 65L19 17Q22 7 30 7Z" fill="#123d36"/>
+<path d="M32 2H349Q359 2 355 15L340 61Q337 70 326 70H12Q3 70 7 58L21 12Q24 2 32 2Z" fill="url(#fond)" stroke="#b3cbb1" stroke-width="2"/>
+</g><g transform="translate(-1 4)"><path d="M29 10h16l-5 16h-16Z" fill="#fff3cd"/><path d="M61 10h16l-5 16h-16Z" fill="#fff3cd"/><path d="M41 26h16l-5 16h-16Z" fill="#fff3cd"/><path d="M73 26h16l-5 16h-16Z" fill="#fff3cd"/><path d="M21 42h16l-5 16h-16Z" fill="#fff3cd"/><path d="M53 42h16l-5 16h-16Z" fill="#fff3cd"/>
+</g><g transform="translate(126 110)"><path d="M225 63Q300 58 329 6H348Q319 62 225 63Z" fill="#d5fa39"/></g></svg>

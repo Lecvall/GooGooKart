@@ -65,10 +65,10 @@ def essai(adresse=None, pack=None):
         pairs.extend([("A", a, premier), ("B", b, second)])
         for nom, journal, pair in pairs:
             attendre(journal, "karts=2", pair)
-            for pseudo, pilote in [("A", "Piment"), ("B", "Bulle")]:
+            for pseudo, pilote in [("A", "Aléatoire"), ("B", "Margeniol-Gardenwarfer II")]:
                 assert any(f"Arrivée {pseudo}," in ligne and f"pilote={pilote}" in ligne
                            for ligne in journal.read_text().splitlines())
-            print(f"{nom} : 2 karts, Piment et Bulle")
+            print(f"{nom} : 2 karts, Aléatoire et Margeniol-Gardenwarfer II")
         time.sleep(2)
         locales = positions(a)
         distantes = positions(b)[2:]  # Laisser arriver le premier état répliqué.

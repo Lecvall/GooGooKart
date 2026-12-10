@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wamqil71ewxg"
-path="res://.godot/imported/myrtille.webp-fe2effb845bddc2fb3f3f0278bf2d445.ctex"
+uid="uid://dhuw010c1xyl3"
+path="res://.godot/imported/googoo.webp-a8e6da445fba7fc8335240a1cdb76d66.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/vitrine/pilotes/myrtille.webp"
-dest_files=["res://.godot/imported/myrtille.webp-fe2effb845bddc2fb3f3f0278bf2d445.ctex"]
+source_file="res://ui/vitrine/pilotes/googoo.webp"
+dest_files=["res://.godot/imported/googoo.webp-a8e6da445fba7fc8335240a1cdb76d66.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -49,7 +49,7 @@ func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
 		return
 	var cache := {}
-	for chemin in ["ui/vitrine/pilotes/menthe.webp", "ui/vitrine/arenes/essai.webp",
+	for chemin in ["ui/vitrine/pilotes/googoo.webp", "ui/vitrine/arenes/essai.webp",
 			"ui/theme/grille_depart.tres", "ui/theme/bitume.webp"]:
 		cache[chemin] = ResourceLoader.has_cached("res://" + chemin)
 	print("MEMOIRE ", JSON.stringify({"etape": etape, "cache": cache,

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pmyisqf3hd8n"
-path="res://.godot/imported/bulle.webp-59ca76b309b8c2d386589ea791707303.ctex"
+uid="uid://dlmvpao8k070m"
+path="res://.godot/imported/logo.svg-77ae1c3304661eca879a8eaa3ca43b64.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/vitrine/pilotes/bulle.webp"
-dest_files=["res://.godot/imported/bulle.webp-59ca76b309b8c2d386589ea791707303.ctex"]
+source_file="res://ui/theme/logo.svg"
+dest_files=["res://.godot/imported/logo.svg-77ae1c3304661eca879a8eaa3ca43b64.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -8,12 +8,14 @@ var camera := Camera3D.new()
 
 func _ready() -> void:
 	stretch = true
-	stretch_shrink = 2
+	stretch_shrink = 1
+	vue.transparent_bg = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vue.own_world_3d = true
 	vue.handle_input_locally = false
 	add_child(vue)
 	vue.add_child(reglages.decor.instantiate())
+
 	montrer_pilote(-1)
 	var jour := Environment.new()
 	jour.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

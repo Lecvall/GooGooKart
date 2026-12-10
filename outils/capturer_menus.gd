@@ -1,8 +1,8 @@
-## Lancer avec Xvfb et -- --demo-menus, avec un serveur local et un second client Menthe.
+## Lancer avec Xvfb et -- --demo-menus, avec un serveur local et un second client GooGoo.
 extends SceneTree
 
 var interface: Control
-var dossier := ProjectSettings.globalize_path("res://../captures/menus/")
+var dossier := ProjectSettings.globalize_path("res://../captures/menus/style2/apres/")
 
 func _initialize() -> void:
 	_parcourir.call_deferred()
@@ -66,13 +66,15 @@ func _parcourir() -> void:
 	await _appuyer(JOY_BUTTON_A)
 	await _appuyer(JOY_BUTTON_A)
 	assert(interface.ecran == "pilotes")
-	await _capturer("08-pilote-menthe")
+	await _capturer("08-pilote-googoo")
 	debut = Time.get_ticks_usec()
 	for image in 120:
 		await process_frame
 	print("Pilotes (120 images) : %.2f ms/image" % ((Time.get_ticks_usec() - debut) / 120000.0))
 	await _appuyer(JOY_BUTTON_DPAD_RIGHT)
-	await _capturer("09-pilote-piment")
+	await _capturer("09-pilote-aleatoire")
+	await _appuyer(JOY_BUTTON_DPAD_RIGHT)
+	await _capturer("10-pilote-hmigo")
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.ecran == "liste")
 	await _appuyer(JOY_BUTTON_A)
