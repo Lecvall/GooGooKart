@@ -215,6 +215,9 @@ func _depart(id: int) -> void:
 
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
+		if "--diag-images" in OS.get_cmdline_user_args() or (OS.has_feature("web") and
+				JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'")):
+			kart.add_child(preload("res://core/diagnostic_images.gd").new())
 		hud = HUD.instantiate()
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())

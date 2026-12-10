@@ -1,6 +1,8 @@
 extends Node
 
 const PARTIE := preload("res://partie/partie.tscn")
+var rendu_prepare := false
+var vue_preparation: SubViewport
 var partie: Node
 var fermeture_en_cours := false
 
@@ -38,14 +40,18 @@ func _preparer_partie(serveur := false) -> void:
 	partie.quitter.connect(_echec.bind("Retour au menu."))
 
 func _rejoindre() -> void:
-	if partie:
+	if partie or %Rejoindre.disabled:
 		return
 	Reseau.pseudo = %Pseudo.text.strip_edges()
 	if Reseau.pseudo.is_empty() or %Adresse.text.strip_edges().is_empty():
 		%Message.text = "Saisissez un pseudo et une adresse."
 		return
-	_preparer_partie()
 	%Rejoindre.disabled = true
+	if OS.has_feature("web") and not rendu_prepare:
+		%Message.text = "Préparation du rendu…"
+		await _preparer_rendu()
+		rendu_prepare = true
+	_preparer_partie()
 	%Message.text = "Connexion en cours…"
 	if Reseau.rejoindre(%Adresse.text) != OK:
 		_echec("Adresse inaccessible.")
@@ -53,6 +59,11 @@ func _rejoindre() -> void:
 func _connecte() -> void:
 	$Menu.hide()
 	partie.inscrire.rpc_id(1, Reseau.pseudo)
+	if is_instance_valid(vue_preparation):
+		# Les matériaux du vrai kart prennent le relais dans le cache du moteur.
+		await partie.get_node("Karts").child_entered_tree
+		await RenderingServer.frame_post_draw
+		vue_preparation.queue_free()
 
 func _echec(message: String) -> void:
 	if fermeture_en_cours:
@@ -72,3 +83,35 @@ func _retour_menu(message: String) -> void:
 	$Menu.show()
 	%Rejoindre.grab_focus()
 	fermeture_en_cours = false
+
+## GL Compatibility compile certaines variantes au premier dessin. Rendre la
+## géométrie et les particules dans un monde isolé avant la connexion WebSocket.
+func _preparer_rendu() -> void:
+	var vue := SubViewport.new()
+	vue.size = Vector2i(64, 64)
+	vue.own_world_3d = true
+	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vue)
+	var kart := preload("res://karts/kart.tscn").instantiate() as Kart
+	vue.add_child(kart)
+	kart.au_sol = true
+	kart.derape = true
+	kart.turbo_restant = 1.0
+	var cube := preload("res://partie/cube_bonus.tscn").instantiate() as Node3D
+	cube.position.x = 2.0
+	vue.add_child(cube)
+	var soleil := DirectionalLight3D.new()
+	soleil.shadow_enabled = true
+	soleil.rotation.x = -1.0
+	vue.add_child(soleil)
+	var camera := Camera3D.new()
+	vue.add_child(camera)
+	camera.position = Vector3(0, 2, 6)
+	camera.look_at(Vector3.ZERO)
+	kart.atterrissage.emit(5.0)
+	kart.derapage_palier.emit(1)
+	for image in 6:
+		await RenderingServer.frame_post_draw
+	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vue.process_mode = Node.PROCESS_MODE_DISABLED
+	vue_preparation = vue
