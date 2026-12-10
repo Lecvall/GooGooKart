@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="GooGooKart"
-run/main_scene="res://principal.tscn"
+run/main_scene="res://ui/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 Commandes="*res://core/commandes.gd"
+Reseau="*res://core/reseau.gd"
 
 [display]
 

@@ -77,6 +77,20 @@ Dernière mise à jour : 2026-12-10
 
 ---
 
+### Lancer une partie locale
+
+Depuis la racine du dépôt, lancer le serveur avec
+`godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveur`.
+Dans un autre terminal, lancer `godot --path goo-goo-kart` pour chaque joueur,
+saisir son pseudo et rejoindre `127.0.0.1` (port WebSocket fixe 9080).
+Depuis un autre PC du réseau, saisir l’adresse IP locale du serveur.
+
+L’essai automatique `python3 outils/essai_reseau.py` lance un serveur et deux clients
+headless, compare leurs positions et vérifie la disparition du kart déconnecté.
+Libérer le port du serveur avant de lancer cet essai.
+
+---
+
 ## 4. Contenu du MVP
 
 ### 4.1 Menu
@@ -186,4 +200,4 @@ Points d'attention pour le réseau :
 ## 8. Questions encore ouvertes
 
 - Réglages à décider en jouant : rayon d'explosion, dégâts, durée de partie, nombre de cubes.
-- Port du serveur et nom de domaine pour le futur VPS.
+- Nom de domaine pour le futur VPS.
