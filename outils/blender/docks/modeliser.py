@@ -110,7 +110,7 @@ boite(0,-1.7,0,88,3.34,64,"766f68")
 for ligne in range(8):
     for colonne in range(11):
         x,z = -40+8*colonne,-28+8*ligne
-        boite(x,-.027,z,7.96,.054,7.96,random.choice(["baa79c","c4afaa","b3a19b","bfaba0"]))
+        boite(x,-.027,z,7.96,.054,7.96,random.choice(["adb1a6","b6b9aa","aaac9e","b6b5a5"]))
         for _ in range(4):
             xx,zz=x+random.uniform(-3,3),z+random.uniform(-3,3)
             face([(xx,.004,zz),(xx+.14,.004,zz+.12),(xx+.42,.004,zz+.035)],"a59487")
@@ -118,10 +118,9 @@ for z in (-32,32):
     for x in range(-42,44,4):
         boite(x,-1.1,z,3.93,2.2,.45,"ac9982")
         boite(x,.014,z*.98,3.35,.025,.31,or_)
-        if z<0 or abs(x)>32:
-            tige((x,.05,z),(x,1.12,z),.17,or_)
-            if x<42 and (z<0 or abs(x+2)>32):
-                tige((x,.8,z),(x+4,.8,z),.078,or_)
+        tige((x,.03,z),(x,1.15,z),.14,soleil)
+        # Main courante périphérique ; le côté sud reste franchissable en jeu.
+        tige((x-2,.94,z),(x+2,.94,z),.11,soleil,8)
         if x%8==2:
             for i in range(12):
                 a,b=i*math.tau/12,(i+1)*math.tau/12
@@ -141,11 +140,25 @@ for z in (-32.25,32.25):
     for rang in range(2):
         for i in range(25):
             x=-43+i*3.58+rang*.75
-            boite(x,-.85-rang*1.52,z,3.54,1.48,.65,random.choice(["99877e","a4978a","b69c85","867b79"]))
+            # Face maritime taillée, lit de joint sombre entre les pierres.
+            signe = 1 if z>0 else -1
+            y=-.86-rang*1.52
+            teinte=random.choice(["989fa0","a8aba5","92999e","b1b2a9"])
+            boite(x,y,z,3.54,1.48,.65,"575e63")
+            contour=[(-1.73,-.47),(-1.53,-.71),(1.54,-.71),(1.73,-.48),
+                     (1.73,.46),(1.52,.70),(-1.50,.70),(-1.73,.49)]
+            bord=[(x+u,y+v,z+signe*.34) for u,v in contour]
+            avant=[(x+.94*u,y+.89*v,z+signe*random.uniform(.43,.48)) for u,v in contour]
+            def parement(points,c):
+                face(points if signe>0 else points[::-1],c)
+            parement(avant,teinte)
+            for k in range(8):
+                parement([bord[k-1],bord[k],avant[k],avant[k-1]],
+                         "c2c3b9" if k in (6,7) else "777f82")
 for x in (-44,44):
-    for z in range(-30,32,4):
+    for z in range(-32,32,4):
         tige((x,0,z),(x,1.1,z),.15,or_)
-        tige((x,.8,z),(x,.8,z+4),.075,or_)
+        tige((x,.94,z),(x,.94,z+4),.11,soleil)
 for x,z,l,p,c in [(-17,-14,18,5,bleu),(-18,-8,15,4.6,rouille),(11,-18,14,5,or_),
                     (15,8,16,5.6,bleu),(17,14,13,4.8,bleu),(-36,14,7,4,rouille)]:
     conteneur(x,0,z,l,p,c)
@@ -164,33 +177,25 @@ for z in (-4,-1,2):
         coords=[(x,1.02-(zz+1)*.2,zz) for x,zz in pts]
         face(coords if s<0 else coords[::-1],soleil)
 # Cuves, bornes d'amarrage et accessoires de manutention.
-for x,z in [(-27,-13),(-26,-12),(25,12),(24,13),(4,-18)]:
-    for y,r,h,c in [(0,.64,1.55,rouge),(.47,.66,.48,craie),(.08,.67,.09,acier),(1.43,.67,.11,acier)]:
-        tige((x,y,z),(x,y+h,z),r,c,12)
 for x in range(-40,44,10):
     for z in (-30,30):
         tige((x,0,z),(x,.24,z),.95,acier)
         tige((x,.24,z),(x,.85,z),.48,or_)
-        tige((x,.85,z),(x,1.08,z),.73,or_)
+        tige((x,.85,z),(x,1.08,z),.73,soleil,14,.82)
+        tige((x,1.08,z),(x,1.28,z),.82,soleil,14,.64)
+        tige((x,1.28,z),(x,1.38,z),.64,soleil,14,.36)
 # Défenses mobiles bicolores devant les piles et légère usure circulaire du béton.
-for x,z in [(-17,-5),(17,17.4),(10,-14.5)]:
-    boite(x,.48,z,4.7,.96,.78,"948c83")
-    boite(x,.98,z,4.35,.14,.56,"c3b4a1")
-    for j in range(4):
-        xx=x-2.1+j*1.1
-        face([(xx,.06,z+.401),(xx+.53,.06,z+.401),(xx+.92,.91,z+.401),
-              (xx+.39,.91,z+.401)],soleil)
 for rayon in (13.7,14.05,15.2,15.55):
     for i in range(52):
         a,b=-1.85+i*.084,-1.85+(i+1)*.084
         face([(-2+r*math.cos(t),.009,3+.70*r*math.sin(t))
               for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
 # Baraque de manutention derrière le plateau.
-boite(-35,3.55,-20,8.35,3.1,3.7,"277689")
-boite(-35,5.16,-20,8.7,.22,4,"cead73")
+boite(-35,3.55,-20,8.35,3.1,3.7,"247f9e")
+boite(-35,5.16,-20,9.15,.42,4.52,"dec68f")
 for xx in (-37.6,-35.7,-32.6):
-    boite(xx,3.9,-18.12,1.35,1.2,.12,acier)
-    boite(xx,3.94,-18.03,1.12,.96,.06,"65a5b4")
+    for zz,rayon,c in [(-18.10,.60,acier),(-17.96,.49,"c0ad7d"),(-17.86,.39,"75c1cc")]:
+        tige((xx,4.11,zz-.13),(xx,4.11,zz),rayon,c,16)
 tige((-37,5.25,-20),(-37,6.65,-20),.23,rouille)
 tige((-37,6.55,-20),(-37,6.79,-20),.36,or_)
 # Flaques aux contours irréguliers et reflets du ciel.
@@ -210,21 +215,17 @@ for i in range(36):
     a,b=i*math.tau/36,(i+.72)*math.tau/36
     face([(33+r*math.cos(t),.012,-15+r*math.sin(t)) for r,t in
           [(7,a),(7,b),(8.2,b),(8.2,a)]],or_)
-for y,h,r,c in [(0,.75,3.6,acier),(.75,.55,3.4,or_),(1.3,.5,2.8,acier)]:
+for y,h,r,c in [(0,.75,3.8,"566f80"),(.75,.55,3.5,"8296a0"),(1.3,.5,2.8,"445965")]:
     tige((33,y,-15),(33,y+h,-15),r,c,20)
 for s in (-1,1):
     for t in (-1,1):
-        tige((33+s*1.9,1.7,-15+t*1.9),(33+s*1.05,9,-15+t*1.05),.37,or_)
+        tige((33+s*1.9,1.7,-15+t*1.9),(33+s*1.05,9,-15+t*1.05),.37,"dfcb35")
     for y in (2,5):
         e=1.6-(y-2)*.1
-        tige((33-e,y,-15+s*e),(33+e-.3,y+3,-15+s*(e-.3)),.19,soleil)
-        tige((33+s*e,y,-15-e),(33+s*(e-.3),y+3,-15+e-.3),.19,or_)
+        tige((33-e,y,-15+s*e),(33+e-.3,y+3,-15+s*(e-.3)),.19,"e6d54d")
+        tige((33+s*e,y,-15-e),(33+s*(e-.3),y+3,-15+e-.3),.19,"dfcb35")
 boite(33,8.85,-15,4.3,.7,4.3,acier)
 # Contrepoids de quai, glissières rayées et peinture au sol.
-for x,z in [(-17,-5),(17,17.4),(10,-14.5)]:
-    for i in range(4):
-        xx=x-2.23+i*1.1
-        face([(xx,.06,z+.407),(xx+.52,.06,z+.407),(xx+.91,.91,z+.407),(xx+.39,.91,z+.407)],acier)
 for i in range(24):
     a=i*math.tau/24
     for inner,outer,c in [(8.2,9.3,soleil),(9.3,9.6,acier)]:
@@ -255,14 +256,14 @@ for _ in range(1300):
     l=random.uniform(.7,6)
     face([(x-l,-3.63,z),(x,-3.63,z+.3),(x+l,-3.63,z),(x+.3,-3.63,z-.25)],
          random.choice(["5897ae","74b1bc","438ba6","3c84a1","468cab"]))
-for x,z in [(25,-72),(-107,-83),(141,48),(-96,94)]:
+for x,z in [(-8,-60),(-107,-83),(141,48),(-96,94)]:
     for _ in range(48):
         xx,zz=x+random.gauss(0,8),z+random.gauss(0,3)
         tige((xx,-4,zz),(xx,random.uniform(-1,2),zz),random.uniform(2,5),
              random.choice(["88858c","a79991","747b83"]),7,random.uniform(.5,2))
-for y,h,r,fin,c in [(0,7,2.4,1.7,craie),(7,3,1.7,1.45,rouge),(10,1,1.6,1.55,craie),
+for y,h,r,fin,c in [(0,3.4,2.4,2.1,craie),(3.4,2.1,2.1,1.9,rouge),(5.5,1.5,1.9,1.7,craie),(7,3,1.7,1.45,rouge),(10,1,1.6,1.55,craie),
                     (11,.4,2,2,acier),(11.4,1.7,1.3,1.3,soleil),(13.1,1.2,1.9,.15,rouge)]:
-    tige((25,y,-72),(25,y+h,-72),r,c,12,fin)
+    tige((-8,y,-60),(-8,y+h,-60),r,c,12,fin)
 for _ in range(33):
     x,z=random.uniform(-155,155),random.choice((-1,1))*random.uniform(58,160)
     boite(x,-3.15,z,2.9,.7,1.15,acier)
@@ -273,7 +274,7 @@ for i in range(1100):
     z=random.choice((-1,1))*random.uniform(32.35,35.6)
     l=random.uniform(.25,1.8)
     face([(x-l,-3.60,z),(x,-3.60,z+.25),(x+l,-3.60,z),(x,-3.60,z-.11)],
-         random.choice(["78bcc2","addacc","d8e6d6","58a6b0"]))
+         random.choice(["f2fcff","f9fbef","e1f3eb","a4dada"]))
 # Rubans d’écume cassés au contact des pierres.
 for cote in (-1,1):
     for i in range(180):
@@ -282,28 +283,58 @@ for cote in (-1,1):
         face([(x,-3.55,zz),(x+.7,-3.55,zz+.12),(x+1.05,-3.55,zz+.33),(x+.1,-3.55,zz+.18)],"f1eee0")
 exporter("rade")
 # Partie tournante en coordonnées locales.
-boite(1.1,1.85,0,4.8,3.3,3.7,or_)
+boite(1.1,1.85,0,4.8,3.3,3.7,"dfcb35")
 for s in (-1,1):
     for x in (-.25,1.1,2.45):
-        boite(x,2.25,s*1.86,1.1,1.5,.1,"334f63")
+        boite(x,2.25,s*1.86,1.1,1.5,.1,"6ea7b8")
     for i in range(3):
         boite(2.6,.64+i*.16,s*1.87,.85,.07,.08,acier)
-    tige((1,3,s*1.4),(-1,8,s*.85),.25,or_)
+    tige((1,3,s*1.4),(-1,8,s*.85),.25,"dfcb35")
     tige((-1,8,s*.85),(-15,5.6,s*.55),.09,acier)
     for y in (0,1.15):
-        tige((0,1+y,s*1.15),(-15,4.5+y,s*.55),.19,or_)
+        tige((0,1+y,s*1.15),(-15,4.5+y,s*.55),.19,"dfcb35")
     for i in range(10):
         x=-i*1.5
         tige((x,1+i*.35+(i%2)*1.15,s*(1.15-i*.06)),
-             (x-1.5,1+(i+1)*.35+((i+1)%2)*1.15,s*(1.09-i*.06)),.14,soleil)
+             (x-1.5,1+(i+1)*.35+((i+1)%2)*1.15,s*(1.09-i*.06)),.14,"f1d74d")
     tige((-15,4.6,s*.43),(-15,-2,s*.43),.07,acier)
     for x in (-17.9,-12.1):
         tige((-15,-2,s*.4),(x,-4,s*1.1),.075,acier)
 conteneur(-15,-6.85,0,6.4,2.6,rouge)
-boite(3.9,1.45,0,2.1,2.35,3.45,"e19520")
+boite(3.9,1.45,0,2.1,2.35,3.45,"c6af30")
 for yy in (1,1.6,2.2):
     boite(4.99,yy,0,.1,.095,3.22,acier)
-boite(1.05,3.57,0,5.45,.29,4.28,soleil)
+boite(1.05,3.57,0,5.45,.29,4.28,"f1d74d")
 for xx in (-9,-6,-3):
     tige((xx,2-xx*.23,-.8),(xx,2-xx*.23,.8),.14,acier)
+# Poulie rayée et crochet ouvert sous le moufle.
+tige((-15,-1.62,-.54),(-15,-1.62,.54),.63,acier,12)
+for i in range(3):
+    boite(-15.53+i*.4,-1.62,.55,.17,.7,.045,"f4ce41")
+for a,b in [((-15,-2.14,0),(-15,-2.67,0)),((-15,-2.67,0),(-14.67,-2.85,0)),
+            ((-14.67,-2.85,0),(-14.41,-2.53,0))]:
+    tige(a,b,.12,acier)
 exporter("fleche")
+
+# Un seul maillage par accessoire, réutilisé en MultiMesh dans Godot.
+for y,h,ra,rb,c in [(0,.13,.8,.86,acier),(.13,1.66,.84,.84,"dc3628"),
+                     (.58,.61,.86,.86,"fff3d4"),(1.77,.12,.87,.82,acier),
+                     (1.89,.025,.79,.79,"de4432")]:
+    tige((0,y,0),(0,y+h,0),ra,c,16,rb)
+tige((.38,1.915,.22),(.38,1.95,.22),.12,acier,10)
+exporter("baril")
+# Profil Jersey, base large et face inclinée.
+for y,h,l,p,c in [(0,.22,4.7,.82,"aaa99b"),(.22,.96,4.6,.47,"e7ba40")]:
+    boite(0,y+h/2,0,l,h,p,c)
+for signe in (-1,1):
+    for i in range(7):
+        x=-2.3+i*.65
+        pts=[(x,.24,signe*.412),(x+.34,.24,signe*.412),(x+.60,1.18,signe*.248),(x+.26,1.18,signe*.248)]
+        face(pts if signe>0 else pts[::-1],"222d34")
+    pts=[(-2.3,.22,signe*.4),(2.3,.22,signe*.4),(2.3,1.18,signe*.236),(-2.3,1.18,signe*.236)]
+    face(pts if signe>0 else pts[::-1],"f7cc37")
+exporter("jersey")
+boite(0,.08,0,.78,.16,.78,"384048")
+for y,h,a,b,c in [(.15,.43,.33,.23,"ff702b"),(.58,.24,.23,.17,"fff1cb"),(.82,.43,.17,.06,"ff702b")]:
+    tige((0,y,0),(0,y+h,0),a,c,10,b)
+exporter("plot")

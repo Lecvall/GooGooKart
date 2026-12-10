@@ -28,7 +28,7 @@ sky_material = SubResource("Panorama")
 background_mode = 2
 sky = SubResource("Ciel")
 ambient_light_source = 2
-ambient_light_color = Color(0.96, 0.82, 0.85, 1)
+ambient_light_color = Color(0.92, 0.92, 0.89, 1)
 ambient_light_energy = 0.78
 reflected_light_source = 1
 fog_enabled = true
@@ -136,7 +136,8 @@ light_color = Color(1, 0.87, 0.72, 1)
 light_energy = 1.32
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 120.0
+shadow_opacity = 0.74
+directional_shadow_max_distance = 62.0
 
 [node name="Sol" type="StaticBody3D" parent="."]
 position = Vector3(0, -1.7, 0)
@@ -284,6 +285,18 @@ rotation = Vector3(0, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="Grue"]
 shape = SubResource("Grue")
+
+[node name="Glissiere1" type="StaticBody3D" parent="."]
+position = Vector3(11.85, 0.58, 17.4)
+
+[node name="Collision" type="CollisionShape3D" parent="Glissiere1"]
+shape = SubResource("Defense0")
+
+[node name="Glissiere0" type="StaticBody3D" parent="."]
+position = Vector3(-22.15, 0.58, -5)
+
+[node name="Collision" type="CollisionShape3D" parent="Glissiere0"]
+shape = SubResource("Defense0")
 
 [node name="Depart1" type="Marker3D" parent="." groups=["points_reapparition"]]
 position = Vector3(-39, 0.08, -27)
