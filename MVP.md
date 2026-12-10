@@ -255,7 +255,13 @@ La grille consulte `/api/salons` toutes les cinq secondes. Le lobby Python
 par salon temporaire sur 9101–9116. Le réglage systemd `SALONS_MAX=6`
 comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
 en secondes. Les salons temporaires disparaissent au redémarrage du service.
-Le champ `bots` vaut zéro en attendant l’intégration des pilotes automatiques.
+Le créateur choisit de zéro à sept bots et leur niveau (facile, normal ou
+difficile). Les bots occupent les places libres et les libèrent à l’arrivée
+des humains. Seuls les humains maintiennent le salon ouvert. L’officiel a
+zéro bot par défaut, réglable avec `SALONS_BOTS_OFFICIEL`. Le catalogue
+d’arènes du pack officiel fournit au lobby les identifiants autorisés.
+L’API accepte `arene` (identifiant), `bots` et `bots_niveau`, puis publie
+le nom de l’arène, `arene_id`, le nombre de bots demandé et `bots_presents`.
 Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.
 
 [Consulter les mesures du Pi et les captures de validation](captures/salons/LISEZMOI.md).

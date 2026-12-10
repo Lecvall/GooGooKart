@@ -2,15 +2,11 @@ extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
 const PILOTES := preload("res://karts/pilotes.gd")
-const ARENE := "Arène d’essai"
-const ARENES := [
-	[ARENE, "res://ui/vitrine/arenes/essai.webp", true],
-	["Docks salés", "res://ui/vitrine/arenes/docks.webp", false],
-	["Mine de braise", "res://ui/vitrine/arenes/mine.webp", false],
-	["Jardin suspendu", "res://ui/vitrine/arenes/jardin.webp", false],
-	["Toits du néon", "res://ui/vitrine/arenes/toits.webp", false],
-	["Lac gelé", "res://ui/vitrine/arenes/lac.webp", false],
-]
+const ARENES := preload("res://arenes/catalogue.gd")
+const NIVEAUX := ["facile", "normal", "difficile"]
+var arene_id: String = ARENES.DEFAUT
+var bots := 0
+var niveau := 1
 var police_titre := load("res://ui/polices/titre.tres")
 var police_texte := load("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
@@ -41,6 +37,7 @@ var places := 6
 var nom_serveur := ""
 var mot_de_passe := ""
 var boutons_places: Label
+var bouton_niveau: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
 
@@ -213,7 +210,7 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
 	if ecran != "arenes":
-		_cartouche(ARENE)
+		_cartouche(ARENES.nom(arene_id))
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
@@ -269,7 +266,7 @@ func _remplir_liste() -> void:
 		var libelle: String = entree.nom
 		if not entree.get("manuel",false):
 			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
-			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENE),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENES.nom(ARENES.DEFAUT)),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bouton.focus_entered.connect(func(): selection = entree)
@@ -302,7 +299,7 @@ func _creer() -> void:
 	var envoi := HTTPRequest.new()
 	add_child(envoi)
 	envoi.timeout = 10
-	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":ARENE,"max":places,"mot_de_passe":mot_de_passe}
+	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,"mot_de_passe":mot_de_passe}
 	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
 	if erreur == OK:
 		var reponse: Array = await envoi.request_completed
@@ -330,16 +327,25 @@ func creation(revenir_arene := false) -> void:
 	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
 	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,123,246,42,23,CREME,true)
-	_texte(p,"Bataille",290,123,350,42,25,CITRON,true)
-	_texte(p,"🔒 Course       🔒 Embrouilles",290,164,373,38,17)
-	_texte(p,"Arène",22,207,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENE + "   ›",278,207,380,42,choix_arene,24)
-	_texte(p,"Joueurs max",22,265,231,46,23,CREME,true)
-	_bouton(p,"‹",279,265,72,48,_places.bind(-1),32)
-	boutons_places = _texte(p,"",380,265,114,48,28,CITRON,true)
-	_bouton(p,"›",507,265,72,48,_places.bind(1),32)
-	aide_places = _texte(p,"",24,331,620,48,23)
+	_texte(p,"Mode de jeu",22,121,246,38,23,CREME,true)
+	_texte(p,"Bataille",278,121,120,38,23,CITRON,true)
+	_texte(p,"🔒 Course    🔒 Embrouilles",404,121,253,38,16)
+	_texte(p,"Arène",22,165,250,42,23,CREME,true)
+	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,165,380,42,choix_arene,24)
+	_texte(p,"Joueurs max",22,215,231,42,23,CREME,true)
+	_bouton(p,"‹",279,215,72,42,_places.bind(-1),28)
+	boutons_places = _texte(p,"",380,215,114,42,25,CITRON,true)
+	_bouton(p,"›",507,215,72,42,_places.bind(1),28)
+	_texte(p,"Bots",22,265,231,42,23,CREME,true)
+	var nombre := _texte(p,str(bots),380,265,114,42,25,CITRON,true)
+	var changer_bots := func(delta: int):
+		bots = clampi(bots + delta, 0, 7)
+		nombre.text = str(bots)
+	_bouton(p,"‹",279,265,72,42,changer_bots.bind(-1),28)
+	_bouton(p,"›",507,265,72,42,changer_bots.bind(1),28)
+	_texte(p,"Niveau des bots",22,315,250,42,23,CREME,true)
+	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,315,380,42,_changer_niveau,22)
+	aide_places = _texte(p,"",24,360,635,35,18)
 	_places(0)
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
@@ -361,22 +367,23 @@ func choix_arene() -> void:
 	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind(true))
 
 	var bouton_initial: Button
-	for i in ARENES.size():
-		var carte: Array = ARENES[i]
-		var disponible: bool = carte[2]
+	var ids := ARENES.ARENES.keys()
+	for i in ids.size():
+		var id := str(ids[i])
+		var disponible := ARENES.disponible(id)
 		var colonne := i % 3
 		@warning_ignore("integer_division")
 		var rangee := i / 3
 		var bouton := _bouton(page, "", 25 + colonne * 372, 112 + rangee * 226,
-			358, 210, _valider_arene.bind(disponible))
+			358, 210, _valider_arene.bind(id))
 		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
-		image.texture = load(carte[1])
+		image.texture = load("res://ui/vitrine/arenes/%s.webp" % id)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(image, bouton, 13, 12, 332, 146)
-		var nom := _texte(bouton, carte[0], 8, 160, 342, 42, 28, CREME, true)
+		var nom := _texte(bouton, ARENES.nom(id), 8, 160, 342, 42, 28, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
 			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
@@ -387,12 +394,13 @@ func choix_arene() -> void:
 			nom.add_theme_color_override("font_color", SOMBRE)
 			aide.text = "✚   Parcourir       Ⓐ   Choisir" if disponible else "Cette arène est à venir.")
 		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
-		if i == 0:
+		if id == arene_id:
 			bouton_initial = bouton
 	bouton_initial.grab_focus()
 
-func _valider_arene(disponible: bool) -> void:
-	if disponible:
+func _valider_arene(id: String) -> void:
+	if ARENES.disponible(id):
+		arene_id = id
 		creation(true)
 
 func choix_pilote(adresse := "") -> void:
@@ -477,10 +485,14 @@ func _retour_pilotes() -> void:
 	else:
 		liste()
 
+func _changer_niveau() -> void:
+	niveau = (niveau + 1) % NIVEAUX.size()
+	bouton_niveau.text = NIVEAUX[niveau].capitalize() + "   ›"
+
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
-	aide_places.text = "●  ".repeat(places) + "○  ".repeat(8-places) + "    2 à 8 places"
+	aide_places.text = "Les bots libèrent leur place quand un joueur rejoint."
 
 func _choisir(entree: Dictionary) -> void:
 	if occupe:

@@ -14,14 +14,15 @@ RACINE = Path.cwd()
 ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = int(os.getenv("SALONS_DELAI", "300"))
-ARENE = "Arène d’essai"
+NIVEAUX = ("facile", "normal", "difficile")
+BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
 URL = "wss://googookart.davidtom.ovh/ws"
 salons = {}
 creations = {}
 verrou = threading.Lock()
 
 
-def lancer(port, nom, maximum, secret):
+def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -31,21 +32,25 @@ def lancer(port, nom, maximum, secret):
         env.update(GOOGOO_SEL=sel, GOOGOO_EMPREINTE=hashlib.sha256((sel + secret).encode()).hexdigest())
     processus = subprocess.Popen([RACINE / "godot", "--headless", "--audio-driver", "Dummy",
         "--main-pack", RACINE / "goo.pck", "--", "--serveur", "--statut", statut,
-        "--joueurs-max", str(maximum)], env=env)
+        "--joueurs-max", str(maximum), "--arene", arene, "--bots", str(bots), "--bots-niveau", niveau], env=env)
     entree = dict(nom=nom, adresse=URL if officiel else f"{URL}/{port}", mode="Bataille",
-                  arene=ARENE, max=maximum, mot_de_passe=bool(secret), bots=0)
+                  arene=nom_arene, arene_id=arene, max=maximum, mot_de_passe=bool(secret), bots=bots, bots_niveau=niveau)
     salons[port] = dict(entree=entree, statut=statut, processus=processus, vide=time.monotonic())
     return entree
+
+
+def lancer_officiel():
+    lancer(9080, "GooGooKart officiel", 8, "", "essai", "Arène d'essai", BOTS_OFFICIEL, "normal")
 
 
 def etat(salon):
     try:
         valeurs = json.loads(salon["statut"].read_text())
         if time.time() - valeurs["horodatage"] < 15:
-            return dict(joueurs=valeurs["joueurs"], etat=valeurs["etat"])
+            return dict(joueurs=valeurs["joueurs"], etat=valeurs["etat"], bots_presents=valeurs.get("bots", 0), arene=valeurs["arene"])
     except (OSError, ValueError, KeyError):
         pass
-    return dict(joueurs=0, etat="demarrage")
+    return dict(joueurs=0, etat="demarrage", bots_presents=0)
 
 
 def surveiller():
@@ -56,7 +61,7 @@ def surveiller():
                 if processus.poll() is not None:
                     del salons[port]
                     if port == 9080:
-                        lancer(9080, "GooGooKart officiel", 8, "")
+                        lancer_officiel()
                 elif etat(salon)["joueurs"]:
                     salon["vide"] = time.monotonic()
                 elif port != 9080 and time.monotonic() - salon["vide"] > DELAI:
@@ -95,13 +100,26 @@ class API(BaseHTTPRequestHandler):
                 raise ValueError()
             d = json.loads(self.rfile.read(taille))
             nom, maximum, secret = d["nom"].strip(), d["max"], d.get("mot_de_passe", "")
+            bots, niveau = d.get("bots", 0), d.get("bots_niveau", "normal")
+            arene = d["arene"]
+            # Les anciens clients envoient le libellé de la seule arène disponible.
+            if arene == "Arène d’essai":
+                arene = "essai"
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})
             if (type(maximum) is not int or not 2 <= maximum <= 8 or d["mode"] != "Bataille"
-                    or d["arene"] != ARENE or not isinstance(secret, str) or len(secret) > 128):
+                    or type(bots) is not int or not 0 <= bots <= 7 or niveau not in NIVEAUX
+                    or not isinstance(arene, str) or not isinstance(secret, str) or len(secret) > 128):
                 raise ValueError()
         except (ValueError, KeyError, TypeError, AttributeError):
             return self.repondre(400, {"erreur": "Paramètres de salon invalides."})
+        # Le processus officiel publie la liste blanche des scènes présentes dans le pack.
+        try:
+            arenes = json.loads((RACINE / "web/statut.json").read_text())["arenes_disponibles"]
+        except (OSError, KeyError, ValueError):
+            return self.repondre(503, {"erreur": "Catalogue des arènes en préparation."})
+        if arene not in arenes:
+            return self.repondre(400, {"erreur": "Arène inconnue ou à venir."})
         ip = self.headers.get("X-Adresse-Joueur", self.client_address[0])
         with verrou:
             maintenant = time.monotonic()
@@ -114,12 +132,12 @@ class API(BaseHTTPRequestHandler):
             if len(salons) >= LIMITE:
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
-            entree = lancer(port, nom, maximum, secret)
+            entree = lancer(port, nom, maximum, secret, arene, arenes[arene], bots, niveau)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 
 
 if __name__ == "__main__":
-    lancer(9080, "GooGooKart officiel", 8, "")
+    lancer_officiel()
     threading.Thread(target=surveiller, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 9099), API).serve_forever()
