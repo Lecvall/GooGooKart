@@ -15,7 +15,7 @@ Dernière mise à jour : 2026-12-10
 | Premier mode | **Battle** façon Smash Karts : arène, cubes bonus aléatoires, armes |
 | Réseau | **Serveur dédié** qu'une seule machine fait tourner, transport **WebSocket** |
 | Hébergement | En local sur PC ou sur le Raspberry Pi 5 (8 Go) |
-| Plateformes | PC d'abord ; **navigateur plus tard** (d'où WebSocket dès le début) |
+| Plateformes | PC et navigateur via WebSocket |
 | Joueurs | **8 max** par partie, en réseau local et sur Internet |
 | Écran partagé | Non |
 | Bots | Non pour l'instant |
@@ -96,8 +96,13 @@ Le Pi héberge le service utilisateur `googookart.service`. Les clients saisisse
 fixé à 9080. Depuis le dépôt, `outils/deployer_pi.sh` exporte le pack, le transfère
 et redémarre le service. Sur ce Pi, les logs du service utilisateur sont dans le journal
 système. Les lire avec `journalctl --user-unit=googookart.service`.
-L'accès est privé pour le MVP. Plus tard, une redirection de port sur la box
-pourrait servir aux clients PC, ou un tunnel Cloudflare en `wss://` à la version web.
+### Jouer dans le navigateur
+
+Ouvrir [GooGooKart](https://googookart.davidtom.ovh), cliquer dans le jeu, saisir son pseudo
+et choisir **Rejoindre**. Le clavier et la manette utilisent les commandes du §4.7.
+Sur PC, le menu accepte aussi `wss://googookart.davidtom.ovh/ws`. Le tunnel Cloudflare
+transmet cette connexion à nginx sur le Pi, qui relaie les échanges au serveur sur le port 9080.
+Le script de déploiement exporte également le client avec les modèles Web Godot 4.7.2.
 
 L’essai `python3 outils/essai_reseau.py --pack /tmp/goo.pck` lance lui-même le serveur
 et deux clients headless. Libérer le port 9080 avant de le lancer. Pour tester le service
@@ -187,7 +192,6 @@ Points d'attention pour le réseau :
 
 ## 6. Hors MVP (plus tard)
 
-- **Version navigateur** (export web + serveur `wss://` sur VPS)
 - Autres objets : eau gazeuse à prouts (boost), pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
   boules à pics, invincibilité… avec des **raretés** (inspiré de Smash Karts)
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
@@ -208,6 +212,7 @@ Points d'attention pour le réseau :
 5. ✅ **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
 6. ✅ **Serveur sans fenêtre** : export PCK, lancement local et service sur le Pi.
    Essai réseau avec deux clients headless sur le PC et le serveur sur le Pi via Tailscale.
+7. Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
 
 ---
 

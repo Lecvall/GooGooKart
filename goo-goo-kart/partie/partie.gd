@@ -193,6 +193,7 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.couleur = COULEURS[donnees[2]]
 	kart.get_node("Pseudo").text = donnees[1]
 	if id == multiplayer.get_unique_id():
+		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
 		kart.commandes.en_reseau = true

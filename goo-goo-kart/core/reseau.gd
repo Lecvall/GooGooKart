@@ -14,7 +14,10 @@ func ouvrir_serveur() -> Error:
 
 func rejoindre(adresse: String) -> Error:
 	var pair := WebSocketMultiplayerPeer.new()
-	var erreur := pair.create_client("ws://%s:%d" % [adresse.strip_edges(), PORT])
+	var url := adresse.strip_edges()
+	if not (url.begins_with("ws://") or url.begins_with("wss://")):
+		url = "ws://%s:%d" % [url, PORT]
+	var erreur := pair.create_client(url)
 	if erreur == OK:
 		multiplayer.multiplayer_peer = pair
 	return erreur

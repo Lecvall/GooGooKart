@@ -8,6 +8,9 @@ trap 'rm -rf -- "$dossier"' EXIT
 
 godot --headless --audio-driver Dummy --path "$projet" --import
 godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Linux" "$dossier/goo.pck"
+mkdir "$dossier/web"
+godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$dossier/web/index.html"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
+rsync -ac --chmod=D755,F644 --delete -- "$dossier/web/" "$pi:googookart/web/"
 ssh "$pi" 'systemctl --user restart googookart.service && systemctl --user is-active googookart.service'

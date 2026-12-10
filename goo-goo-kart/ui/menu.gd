@@ -16,6 +16,8 @@ func _ready() -> void:
 			printerr("Impossible de démarrer le serveur.")
 			get_tree().quit(1)
 		return
+	if OS.has_feature("web"):
+		%Adresse.text = "wss://%s/ws" % JavaScriptBridge.eval("location.host")
 	%Rejoindre.pressed.connect(_rejoindre)
 	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
 	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
