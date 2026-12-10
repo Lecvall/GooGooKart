@@ -15,15 +15,20 @@ CAS = {
     "missile_arriere": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "drone": (4, "", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
     "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 65"]),
+    "vinaigre": (5, "Bouclier", ["Effet sbire", "PV B 85", "Fin du sbire"]),
+    "dj_alpinus": (7, "", ["Effet onde", "Effet brouille sur B", "Fin du brouillage sur B"]),
+    "aleatoire_vinaigre": (1, "Bouclier", ["Pouvoir activé vinaigre", "Effet sbire"]),
+    "aleatoire_dj": (1, "", ["Pouvoir activé dj_alpinus", "Effet brouille sur B", "Fin du brouillage sur B"]),
 }
 IMAGES = {"boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
-          "missile":["ordres_remy"], "drone":["drone"], "carbo":["carbo"]}
+          "missile":["ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
+          "dj_alpinus":["dj_alpinus"]}
 
 
 def essai(cas, captures):
     pilote, arme, traces = CAS[cas]
-    nombre = 3 if cas == "drone" else 2
+    nombre = 3 if cas in ("drone", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
     with instances() as lancer:
         commun = ["--scenario-bonus", cas]
         paires = [lancer("serveur", "--serveur", "--joueurs-min", str(nombre),
@@ -31,7 +36,7 @@ def essai(cas, captures):
         attendre(paires[0][0], "Serveur WebSocket", paires[0][1])
         for i in range(nombre):
             nom = chr(65+i)
-            photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups") else 0))
+            photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups","dj_alpinus") else 0))
             options = ["--captures", str(captures)] if photo else []
             journal, proc = lancer(nom, "--rejoindre", "127.0.0.1", "--pseudo", nom,
                                    "--pilote", str(pilote if i == 0 else (3 if cas == "bouclier" else 5)), *commun, *options,
@@ -47,7 +52,7 @@ def essai(cas, captures):
                         _, nom, valeur = trace.split()
                         attendre(journal, f"État {nom} PV={valeur}", proc)
                         continue
-                if trace in ("Tirage annoncé", "Pouvoir activé") and index > 1:
+                if trace.startswith(("Tirage annoncé", "Pouvoir activé")) and index > 1:
                     continue
                 attendre(journal, trace, proc)
         if cas in ("flaque","bras","carbo","missile","missile_arriere"):
@@ -58,7 +63,7 @@ def essai(cas, captures):
         if cas == "bouclier":
             assert "Coup annulé par le bouclier" in paires[0][0].read_text()
             assert all("Effet ordres_remy sur A" not in j.read_text() for j, _ in paires)
-        if cas == "aleatoire":
+        if cas.startswith("aleatoire"):
             attendre(paires[0][0], "Recharge en cours", paires[0][1])
             for j, _ in paires[:2]:
                 lignes = j.read_text().splitlines()
@@ -66,6 +71,32 @@ def essai(cas, captures):
                 activation = next(i for i, t in enumerate(lignes) if t.startswith("Pouvoir activé "))
                 annonces = [t.split()[-1] for t in lignes[:activation] if t.startswith("Tirage annoncé")]
                 assert lignes[activation].split()[-1] == annonces[-1]
+        if cas == "vinaigre":
+            attendre(paires[0][0], "Rebond du sbire", paires[0][1])
+            attendre(paires[0][0], "Coup annulé par le bouclier", paires[0][1])
+            fins = [t for t in paires[0][0].read_text().splitlines() if t.startswith("Fin du sbire ")]
+            assert len(fins) == 4, fins
+            for journal, proc in paires:
+                for trace in fins:
+                    attendre(journal, trace, proc)
+                lignes = journal.read_text().splitlines()
+                assert sum(t.startswith("Effet sbire ") for t in lignes) == 4, lignes
+                assert sum(t.startswith("Fin du sbire ") for t in lignes) == 4, lignes
+                assert all(not t.startswith(("PV A ", "PV C ")) for t in lignes), lignes
+                assert all(t.startswith(("État A PV=100 ", "État C PV=100 "))
+                           for t in lignes if t.startswith(("État A PV=", "État C PV="))), lignes
+        if cas in ("dj_alpinus", "aleatoire_dj") and not captures:
+            attendre(paires[2][0], "Touche objet testée pendant le brouillage", paires[2][1])
+            lignes = paires[0][0].read_text().splitlines()
+            debut = lignes.index("Effet brouille sur B")
+            refus = lignes.index("Tir refusé pendant le brouillage")
+            tir = lignes.index("Tir brouillé de B")
+            fin = lignes.index("Fin du brouillage sur B")
+            assert debut < refus < tir < fin, lignes
+            assert lignes.count("Tir refusé pendant le brouillage") == 1, lignes
+            assert lignes.count("Tir brouillé de B") == 1, lignes
+            assert "Roquette créée par B" in lignes, lignes
+            assert all("Effet brouille sur C" not in j.read_text() for j, _ in paires)
         if captures and cas in IMAGES:
             for type_effet in IMAGES[cas]:
                 attendre(observateur[0], "Capture " + type_effet, observateur[1])

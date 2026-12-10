@@ -152,7 +152,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
 
-Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des six pilotes jouables avec pouvoir. Le HUD affiche le pouvoir et son délai.
+Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 
 | Pilote | Pouvoir |
 |---|---|
@@ -162,7 +162,8 @@ Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s po
 | Rémy Gerbe-bille | Projectile à tête chercheuse, vers l’arrière au freinage ou en marche arrière. La victime suit un ordre toutes les 1,5 s pendant 6 s |
 | Margeniol-Gardenwarfer II | Drone transférable par contact, 12 PV toutes les 2 s pendant 12 s |
 | Carbo-man | Ventre-glisse de 4 s, paralysie de 2 s et 35 PV par adversaire touché |
-| Vinaigre Balzamik et DJ Alpinus | Le HUD affiche « Bientôt » |
+| Vinaigre Balzamik | Quatre sbires rebondissent pendant 6 s et font perdre 15 PV par contact en Bataille ou ralentissent en Course |
+| DJ Alpinus | Une onde atteint 14 m en 0,6 s et brouille pendant 6 s. L’objet du kart touché se déclenche au hasard |
 
 ### 4.6 Partie et HUD
 - Durée : **3 minutes**.
@@ -246,7 +247,6 @@ Points d'attention pour le réseau :
 
 - Équilibrer les poids des objets et la recharge de chaque pouvoir après des parties à plusieurs.
 - Pour le futur mode Course, définir le classement utilisé par les pop-ups.
-- Pistes à discuter pour Vinaigre et DJ Alpinus : une traînée acide qui réduit l’adhérence, et un rythme musical qui alterne de courtes impulsions de vitesse.
 
 ### Salons de bataille sur le Pi
 

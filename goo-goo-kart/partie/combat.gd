@@ -75,6 +75,7 @@ func donner_arme(id: int) -> bool:
 		etat.arme = args[option + 1]
 	else:
 		etat.arme = ARMES[indice]
+	pouvoirs.armer_tir_brouille(id)
 	publier(id)
 	return true
 
@@ -102,6 +103,8 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 			demander_tir(kart)
 
 func demander_tir(kart: Kart) -> void:
+	if pouvoirs.actif(int(str(kart.name)), "brouille"):
+		return
 	if multiplayer.is_server():
 		_tirer(int(str(kart.name)), kart.global_position, -kart.global_basis.z)
 		return
@@ -111,10 +114,20 @@ func demander_tir(kart: Kart) -> void:
 func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
 	_tirer(multiplayer.get_remote_sender_id(), position_annoncee, direction)
 
-func _tirer(id: int, position_annoncee: Vector3, direction: Vector3) -> void:
+func tir_brouille(id: int, arriere: bool) -> void:
+	var kart := karts.get_node_or_null(str(id)) as Kart
+	if kart:
+		var direction := kart.global_basis.z if arriere else -kart.global_basis.z
+		_tirer(id, kart.position, direction.normalized(), true)
+
+func _tirer(id: int, position_annoncee: Vector3, direction: Vector3, force := false) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
+		return
+	if not force and pouvoirs.actif(id, "brouille"):
+		if journal:
+			print("Tir refusé pendant le brouillage")
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
@@ -128,11 +141,13 @@ func _tirer(id: int, position_annoncee: Vector3, direction: Vector3) -> void:
 		return
 	if not direction.is_finite() or not is_equal_approx(direction.length(), 1):
 		return
+	if force and journal:
+		print("Tir brouillé de ", kart.get_node("Pseudo").text)
 	var arme: String = e.arme
 	e.arme = ""
 	publier(id)
 	if arme != ARMES[0]:
-		pouvoirs.objet(id, arme)
+		pouvoirs.objet(id, arme, -1.0 if force and direction.dot(kart.global_basis.z) < 0 else 1.0)
 		return
 	numero += 1
 	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
@@ -216,7 +231,7 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 	e.pv = maxi(0, e.pv - perte)
 	print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 	if e.pv == 0:
-		pouvoirs.nettoyer(id)
+		pouvoirs.nettoyer(id, true)
 		e.arme = ""
 		effet.rpc(kart.position)
 		if get_parent().course:

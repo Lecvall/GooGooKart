@@ -81,9 +81,11 @@ func decider() -> void:
 	var score := INF
 	var derriere := false
 	var proche := INF
+	var adversaires := 0
 	for autre: Kart in kart.get_parent().get_children():
-		if autre == kart or not autre.visible:
+		if autre == kart or not autre.visible or (partie.course and not partie.course.actif(int(str(autre.name)))):
 			continue
+		adversaires += 1
 		var distance := kart.position.distance_to(autre.position)
 		proche = minf(proche, distance)
 		if distance < 10 and kart.to_local(autre.position).z > 0:
@@ -108,7 +110,12 @@ func decider() -> void:
 			"Eau gazeuse à prouts": objet_appui = derriere or relatif.z < -2
 			"Salve de pop-ups": objet_appui = true
 		var type: String = pouvoirs.prochain.get(id, "")
-		if pouvoirs.secondes_recharge(id) == 0 and (type not in ["hmigo","carbo"] or proche < 7):
+		var portee_ok := true
+		match type:
+			"hmigo", "carbo": portee_ok = proche < 7
+			"vinaigre": portee_ok = adversaires >= 2
+			"dj_alpinus": portee_ok = proche < 12
+		if pouvoirs.secondes_recharge(id) == 0 and portee_ok:
 			pouvoirs.activer_pour(id, relatif.z > 0)
 	if etat == Etat.CUBE:
 		var meilleur := INF

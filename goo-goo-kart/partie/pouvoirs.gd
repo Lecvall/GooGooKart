@@ -1,12 +1,24 @@
 extends Node3D
 
-signal effet_declenche(type: String, joueur: int) # Accroche audio.
+signal effet_declenche(type: String, joueur: int) # Accroche audio. « brouille » est émis chez la victime pour le son à l’écran.
+signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour chaque rebond ou contact.
 
 const Pilotes := preload("res://karts/pilotes.gd")
-const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo"]
+const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
 const DUREES := {"boost":2.0, "popups":4.0, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
-	"drone":12.0, "carbo":4.0}
+	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0}
+const NOMBRE_SBIRES := 4
+const VITESSE_SBIRE := 14.0
+const HAUTEUR_SBIRE := 0.65
+const RAYON_SBIRE := 1.35
+const INTERVALLE_CONTACT_SBIRE := 1.0
+const INTERVALLE_SYNC_SBIRE := 0.1
+const POUSSEE_SBIRE := 3.0
+const VITESSE_RALENTIE := 0.55
+const RAYON_ONDE := 14.0
+const TIR_BROUILLE_MIN := 0.5
+const TIR_BROUILLE_MAX := 4.0
 const ORDRES := ["À GAUCHE !", "FREINE !", "SAUTE !", "TOUT DROIT !"]
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
@@ -18,7 +30,7 @@ const DEPOT := 2.2
 const LONGUEUR_BRAS := 7.0
 const EXTENSION := 0.5
 const VITESSE_MISSILE := 18.0
-const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12}
+const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12, "sbire":15}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
 const POUSSEE := 9.0
 const HAUTEUR_DEPOT := 12.0
@@ -34,9 +46,13 @@ var recharge := {}
 var effets := {}
 var numero := 0
 var formes := VISUELS.new()
+var indicateur_brouille: CanvasLayer
 
 func _ready() -> void:
 	formes.preparer()
+	if not get_parent().serveur or get_parent().solo:
+		indicateur_brouille = formes.creer_indicateur_brouille()
+		add_child(indicateur_brouille)
 	if OS.has_feature("web"):
 		formes.prechauffer(self)
 
@@ -54,9 +70,16 @@ func inscrire(id: int, indice: int) -> void:
 		if e.ordre >= 0:
 			ordonner.rpc_id(id, n, e.ordre)
 
+func tirer_pouvoir() -> String:
+	# Les scénarios réseau seuls forcent le premier et les prochains tirages.
+	match get_parent().scenario:
+		"aleatoire_vinaigre": return "vinaigre"
+		"aleatoire_dj": return "dj_alpinus"
+	return TIRAGES.pick_random()
+
 func preparer(id: int) -> void:
 	var type: String = pilotes[id]
-	prochain[id] = TIRAGES.pick_random() if type == "aleatoire" else type
+	prochain[id] = tirer_pouvoir() if type == "aleatoire" else type
 	if type == "aleatoire" and get_parent().journal:
 		print("Tirage annoncé ", prochain[id])
 	if id > 0:
@@ -109,6 +132,16 @@ func activer_pour(id: int, arriere: bool) -> void:
 		"googoo": ajouter("flaque", id, id, point_depot(k))
 		"hmigo": ajouter("bras", id, id, k.position)
 		"carbo": ajouter("carbo", id, id, k.position)
+		"vinaigre":
+			var origine := k.position + Vector3.UP * HAUTEUR_SBIRE
+			for i in NOMBRE_SBIRES:
+				var direction := Vector3.FORWARD.rotated(Vector3.UP, k.rotation.y + TAU * i / NOMBRE_SBIRES)
+				var depart := origine + direction * RAYON_SBIRE
+				var mur := PhysicsRayQueryParameters3D.create(origine, depart, 1)
+				if not get_world_3d().direct_space_state.intersect_ray(mur).is_empty():
+					depart = origine
+				ajouter("sbire", id, 0, depart, direction)
+		"dj_alpinus": ajouter("onde", id, 0, k.position)
 		"remy":
 			var cible := 0
 			var distance := INF
@@ -129,23 +162,23 @@ func activer_pour(id: int, arriere: bool) -> void:
 		print("Pouvoir activé ", type)
 	var perso: String = pilotes[id]
 	var secondes: int = Pilotes.fiche_par_id(perso).recharge
-	prochain[id] = TIRAGES.pick_random() if perso == "aleatoire" else perso
+	prochain[id] = tirer_pouvoir() if perso == "aleatoire" else perso
 	recharge[id] = Time.get_ticks_msec() + secondes * 1000
 	if id > 0:
 		fiche.rpc_id(id, perso, prochain[id], secondes)
 
-func point_depot(k: Kart) -> Vector3:
-	var origine := k.position + k.basis.z * DEPOT + Vector3.UP
+func point_depot(k: Kart, cote := 1.0) -> Vector3:
+	var origine := k.position + k.basis.z * DEPOT * cote + Vector3.UP
 	var sol := PhysicsRayQueryParameters3D.create(origine, origine + Vector3.DOWN * HAUTEUR_DEPOT, 1)
 	var impact := get_world_3d().direct_space_state.intersect_ray(sol)
 	return impact.get("position", k.position)
 
-func objet(id: int, arme: String) -> void:
+func objet(id: int, arme: String, cote_mine := 1.0) -> void:
 	var k := kart(id)
 	match arme:
 		"Eau gazeuse à prouts": ajouter("boost", id, id, k.position)
 		"Bouclier": ajouter("bouclier", id, id, k.position)
-		"Mine glitch": ajouter("mine", id, id, point_depot(k))
+		"Mine glitch": ajouter("mine", id, id, point_depot(k, cote_mine))
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -176,7 +209,7 @@ func vulnerable(id: int) -> bool:
 	return true
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
-	if type not in ["mine", "flaque", "missile", "drone"]:
+	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde"]:
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
 				retirer.rpc(n)
@@ -196,13 +229,17 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		add_child(visuel)
 		visuel.position = pos
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
-		"restant":duree, "age":0.0, "visuel":visuel, "touches":{}, "ordre":-1,
-		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0}
+		"restant":duree, "age":DUREES.onde - duree if type == "onde" else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
+		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
+		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		kart(cible).turbo(duree)
 		if type == "boost":
 			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
-	effet_declenche.emit(type, cible)
+	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
+		indicateur_brouille.show()
+	if type != "brouille" or cible == multiplayer.get_unique_id():
+		effet_declenche.emit(type, cible)
 	if get_parent().journal:
 		print("Effet ", type, " sur ", kart(cible).get_node("Pseudo").text if kart(cible) else "terrain")
 
@@ -216,6 +253,13 @@ func retirer(n: int) -> void:
 	if e.visuel:
 		e.visuel.queue_free()
 	effets.erase(n)
+	if e.type == "brouille":
+		if e.cible == multiplayer.get_unique_id() and indicateur_brouille and not actif(e.cible, "brouille"):
+			indicateur_brouille.hide()
+		if get_parent().journal:
+			print("Fin du brouillage sur ", kart(e.cible).get_node("Pseudo").text if kart(e.cible) else e.cible)
+	if e.type == "sbire" and get_parent().journal:
+		print("Fin du sbire ", n)
 	if e.type in ["boost","carbo"] and kart(e.cible) and kart(e.cible).is_multiplayer_authority() and not actif(e.cible, "boost") and not actif(e.cible, "carbo"):
 		kart(e.cible).turbo_restant = 0
 
@@ -240,9 +284,11 @@ func oublier(id: int) -> void:
 	prochain.erase(id)
 	recharge.erase(id)
 
-func nettoyer(id: int) -> void:
+func nettoyer(id: int, mort := false) -> void:
 	for n: int in effets.keys():
-		if effets[n].cible == id or effets[n].source == id:
+		var e: Dictionary = effets[n]
+		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire"]
+		if e.cible == id or (e.source == id and not persiste):
 			retirer.rpc(n)
 
 func vider() -> void:
@@ -263,6 +309,8 @@ func _physics_process(delta: float) -> void:
 			continue
 		var id := int(str(pilote.name))
 		pilote.facteur_glisse = VITESSE_CARBO if actif(id, "carbo") else 1.0
+		if actif(id, "ralenti_sbire"):
+			pilote.facteur_glisse *= VITESSE_RALENTIE
 		pilote.paralyse = actif(id, "paralyse")
 		pilote.inverse = actif(id, "commandes_folles")
 		pilote.ordre = -1
@@ -273,6 +321,8 @@ func _physics_process(delta: float) -> void:
 		e.age += delta
 		e.restant -= delta
 		if multiplayer.is_server() and e.restant <= 0:
+			if e.type == "onde":
+				propager_onde(e)
 			if e.type == "drone" and e.age >= e.salve:
 				simuler(n, e)
 			if effets.has(n):
@@ -285,15 +335,24 @@ func _physics_process(delta: float) -> void:
 			e.position += e.direction * VITESSE_MISSILE * delta
 		elif cible and e.type not in ["flaque","mine"]:
 			e.position = cible.position
+		if e.type == "sbire":
+			if multiplayer.is_server():
+				deplacer_sbire(n, e, delta)
+			else:
+				var affichage: Vector3 = e.position_affichee
+				var destination: Vector3 = e.position
+				e.position_affichee = affichage.lerp(destination, 1.0 - exp(-delta / INTERVALLE_SYNC_SBIRE))
 		if cible and cible.is_multiplayer_authority() and e.type == "ordres_remy":
 			cible.ordre = e.ordre
 		if e.visuel:
-			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE)
+			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE, rayon_onde(e.age) if e.type == "onde" else 0.0)
 		if multiplayer.is_server():
 			simuler(n, e)
 
 func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
+		"onde": propager_onde(e)
+		"brouille": simuler_brouillage(e)
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE
@@ -331,6 +390,90 @@ func simuler(n: int, e: Dictionary) -> void:
 				if e.type in ["mine","missile"]:
 					retirer.rpc(n)
 					break
+
+func rayon_onde(age: float) -> float:
+	return RAYON_ONDE * clampf(age / DUREES.onde, 0.0, 1.0)
+
+func propager_onde(e: Dictionary) -> void:
+	var rayon := rayon_onde(e.age)
+	for autre in adversaires(e.source):
+		var pos := kart(autre).position
+		if e.touches.has(autre) or Vector2(pos.x - e.position.x, pos.z - e.position.z).length() > rayon:
+			continue
+		e.touches[autre] = true
+		if vulnerable(autre):
+			ajouter("brouille", e.source, autre, pos)
+
+func armer_tir_brouille(id: int) -> void:
+	for e: Dictionary in effets.values():
+		if e.type == "brouille" and e.cible == id:
+			# Laisser un tick au serveur pour exécuter le tir avant le retrait.
+			var maximum := minf(TIR_BROUILLE_MAX, e.restant - 1.0 / Engine.physics_ticks_per_second)
+			e.tir_force = e.age + randf_range(TIR_BROUILLE_MIN, maximum) if maximum >= TIR_BROUILLE_MIN else INF
+			return
+
+func simuler_brouillage(e: Dictionary) -> void:
+	if combat.etats.get(e.cible, {}).get("arme", "").is_empty():
+		e.tir_force = 0.0
+	elif e.tir_force == 0.0:
+		armer_tir_brouille(e.cible)
+	elif e.age >= e.tir_force:
+		e.tir_force = 0.0
+		combat.tir_brouille(e.cible, randf() < 0.5)
+
+func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
+	var depart: Vector3 = e.position
+	var direction: Vector3 = e.direction
+	var trajet := VITESSE_SBIRE * delta
+	var fin := depart + direction * trajet
+	var espace := get_world_3d().direct_space_state
+	var collision := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart, fin, 1))
+	if not collision.is_empty():
+		var normale: Vector3 = collision.normal
+		normale.y = 0
+		normale = normale.normalized()
+		if normale != Vector3.ZERO:
+			e.direction = direction.bounce(normale)
+			var point: Vector3 = collision.position
+			var reste := maxf(0.0, trajet - depart.distance_to(point))
+			fin = point + normale * 0.02 + e.direction * reste
+			son_impact_sbire.rpc(point)
+			if get_parent().journal:
+				print("Rebond du sbire")
+	# Suivre les petites variations du terrain et laisser les murs au rayon horizontal.
+	var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(fin, fin - Vector3.UP * 1.6, 1))
+	if not sol.is_empty() and sol.normal.y > 0.5:
+		fin.y = sol.position.y + HAUTEUR_SBIRE
+	e.position = fin
+	e.position_affichee = fin
+	e.sync -= delta
+	if e.sync <= 0.0:
+		e.sync += INTERVALLE_SYNC_SBIRE
+		position_sbire.rpc(n, fin, e.direction)
+	for autre in adversaires(e.source):
+		var point := kart(autre).position + Vector3.UP * HAUTEUR_SBIRE
+		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_SBIRE:
+			continue
+		if e.age < e.touches.get(autre, 0.0):
+			continue
+		e.touches[autre] = e.age + INTERVALLE_CONTACT_SBIRE
+		son_impact_sbire.rpc(point)
+		if not vulnerable(autre):
+			continue
+		if get_parent().course:
+			ajouter("ralenti_sbire", e.source, autre, point)
+		else:
+			combat.blesser(autre, e.source, DEGATS.sbire, "heurté", e.direction * POUSSEE_SBIRE)
+
+@rpc("authority", "unreliable_ordered")
+func position_sbire(n: int, pos: Vector3, direction: Vector3) -> void:
+	if effets.has(n):
+		effets[n].position = pos
+		effets[n].direction = direction
+
+@rpc("authority", "call_local", "reliable")
+func son_impact_sbire(pos: Vector3) -> void:
+	impact_sbire.emit(pos)
 
 func touche(e: Dictionary, cible: Kart) -> bool:
 	if e.type == "bras":

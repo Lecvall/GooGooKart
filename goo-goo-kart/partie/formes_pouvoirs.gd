@@ -2,10 +2,13 @@ extends RefCounted
 
 const COULEURS := {"boost":Color.GREEN_YELLOW, "carbo":Color.CORAL, "flaque":Color.YELLOW_GREEN,
 	"missile":Color.PINK, "bras":Color.BISQUE, "bouclier":Color.SKY_BLUE, "drone":Color.DARK_ORANGE,
-	"mine":Color.MAGENTA, "paralyse":Color.GOLD}
+	"mine":Color.MAGENTA, "paralyse":Color.GOLD, "sbire":Color.FOREST_GREEN, "bande_sbire":Color.WHITE,
+	"onde":Color.CYAN, "brouille":Color.TURQUOISE}
 const TAILLES := {"boost":Vector3(.8,.6,.8), "carbo":Vector3(.95,.48,2.4), "flaque":Vector3(5,.12,5),
 	"missile":Vector3(.6,.65,.85), "bouclier":Vector3(2.7,2.3,3.2), "drone":Vector3(1,.4,.7),
-	"mine":Vector3(.65,.65,.65), "paralyse":Vector3(1.3,.25,.9)}
+	"mine":Vector3(.65,.65,.65), "paralyse":Vector3(1.3,.25,.9),
+	"sbire":Vector3(1.3,.75,1.05), "bande_sbire":Vector3(.09,.07,.83),
+	"onde":Vector3.ONE, "brouille":Vector3(.38,.6,.38)}
 const DUREE_FLASH := .28
 const PIXELS := preload("res://partie/pixelisation.gdshader")
 var maillages := {}
@@ -15,8 +18,15 @@ func preparer() -> void:
 		var mesh: PrimitiveMesh
 		match type:
 			"flaque": mesh = CylinderMesh.new()
-			"boost","carbo","missile","bouclier": mesh = SphereMesh.new()
-			"paralyse": mesh = TorusMesh.new()
+			"boost","carbo","missile","bouclier","sbire": mesh = SphereMesh.new()
+			"paralyse","brouille": mesh = TorusMesh.new()
+			"onde":
+				var anneau := TorusMesh.new()
+				anneau.inner_radius = .485
+				anneau.outer_radius = .5
+				anneau.rings = 48
+				anneau.ring_segments = 8
+				mesh = anneau
 			_: mesh = BoxMesh.new()
 		if mesh is CylinderMesh:
 			mesh.height = 1
@@ -25,6 +35,8 @@ func preparer() -> void:
 		if type == "bouclier":
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mat.albedo_color.a = .32
+		if type in ["onde","brouille"]:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mesh.material = mat
 		maillages[type] = mesh
 
@@ -38,6 +50,19 @@ func creer(type: String) -> Node3D:
 		m.mesh = maillages[type]
 		m.scale = TAILLES.get(type, Vector3.ONE)
 		racine.add_child(m)
+	if type == "sbire":
+		for cote in [-1, 1]:
+			var bande := MeshInstance3D.new()
+			bande.mesh = maillages.bande_sbire
+			bande.scale = TAILLES.bande_sbire
+			bande.position = Vector3(cote * .15, .29, 0)
+			racine.add_child(bande)
+	if type == "brouille":
+		var seconde := MeshInstance3D.new()
+		seconde.mesh = maillages.brouille
+		seconde.position.y = .2
+		seconde.scale = TAILLES.brouille * 1.6
+		racine.add_child(seconde)
 	if type == "drone":
 		for i in 3:
 			var rayon := MeshInstance3D.new()
@@ -64,12 +89,21 @@ func flash_salve(drone: Node3D) -> void:
 		flash.tween_interval(DUREE_FLASH / 3)
 		flash.tween_callback(rayon.hide)
 
-func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float) -> void:
+func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0) -> void:
 	var v: Node3D = e.visuel
 	v.position = e.position
 	if cible:
 		v.rotation.y = cible.rotation.y
 	match e.type:
+		"sbire":
+			v.position = e.position_affichee
+			v.rotation.y = atan2(-e.direction.x, -e.direction.z)
+		"onde":
+			v.position.y += .14
+			v.scale = Vector3(maxf(.01, 2 * rayon_onde), 1.0, maxf(.01, 2 * rayon_onde))
+		"brouille":
+			v.position.y += 2.4 + .1 * sin(e.age * 8)
+			v.scale = Vector3.ONE * (1.0 + .22 * sin(e.age * 13))
 		"mine":
 			v.position.y += .35
 			v.visible = local != null and (local == cible or local.position.distance_to(v.position) <= distance_mine)
@@ -90,6 +124,26 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 		"carbo": v.position.y += .28
 		"flaque": v.position.y += .05
 
+func creer_indicateur_brouille() -> CanvasLayer:
+	var ecran := CanvasLayer.new()
+	ecran.layer = 20
+	var affiche := Label.new()
+	affiche.text = ")))  BROUILLÉ !"
+	affiche.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	affiche.anchor_left = 0.0
+	affiche.anchor_right = 1.0
+	affiche.anchor_top = .22
+	affiche.anchor_bottom = .22
+	affiche.add_theme_font_size_override("font_size", 32)
+	affiche.add_theme_color_override("font_color", Color.TURQUOISE)
+	affiche.add_theme_color_override("font_outline_color", Color.BLACK)
+	affiche.add_theme_constant_override("outline_size", 8)
+	affiche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ecran.add_child(affiche)
+	ecran.hide()
+	return ecran
+
+
 func prechauffer(parent: Node) -> void:
 	var vue := SubViewport.new()
 	vue.size = Vector2i(64,64)
@@ -107,6 +161,9 @@ func prechauffer(parent: Node) -> void:
 	mat.shader = PIXELS
 	ecran.material = mat
 	vue.add_child(ecran)
+	var indicateur := creer_indicateur_brouille()
+	vue.add_child(indicateur)
+	indicateur.show()
 	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	vue.queue_free()
