@@ -1,9 +1,10 @@
 extends Node
 
-const PARTIE := preload("res://partie/partie.tscn")
-const GrilleDepart = preload("res://ui/grille_depart.gd")
-var interface: GrilleDepart
-var rendu_prepare := false
+const PILOTES := preload("res://karts/pilotes.gd")
+var interface: Control
+var pilote := -1
+var chargement: CanvasLayer
+var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
 var fermeture_en_cours := false
@@ -20,10 +21,9 @@ func _ready() -> void:
 			printerr("Impossible de démarrer le serveur.")
 			get_tree().quit(1)
 		return
-	interface = GrilleDepart.new()
-	$Menu.add_child(interface)
-	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	interface.rejoindre.connect(_rejoindre)
+	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
+		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
+	_ouvrir_menu()
 	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
 	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
 	multiplayer.connected_to_server.connect(_connecte)
@@ -39,8 +39,31 @@ func _ready() -> void:
 		interface.liste()
 		_rejoindre(args[automatique + 1], pseudo)
 
+func _ouvrir_menu() -> void:
+	interface = load("res://ui/grille_depart.gd").new()
+	$Menu.add_child(interface)
+	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	interface.rejoindre.connect(_rejoindre)
+
+func _mesurer_memoire(etape: String) -> void:
+	if not diagnostic:
+		return
+	var cache := {}
+	for chemin in ["ui/vitrine/pilotes/menthe.webp", "ui/vitrine/arenes/essai.webp",
+			"ui/theme/grille_depart.tres", "ui/theme/bitume.webp"]:
+		cache[chemin] = ResourceLoader.has_cached("res://" + chemin)
+	print("MEMOIRE ", JSON.stringify({"etape": etape, "cache": cache,
+		"textures_octets": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),
+		"ressources": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)}))
+
+func _etape(libelle: String, progression: int) -> void:
+	chargement.get_node("%Etape").text = libelle
+	chargement.get_node("%Progression").value = progression
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 func _preparer_partie(serveur := false) -> void:
-	partie = PARTIE.instantiate()
+	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = serveur
 	add_child(partie)
 	partie.refus.connect(_echec)
@@ -54,24 +77,37 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
 	interface.occupe = true
-	if OS.has_feature("web") and not rendu_prepare:
-		interface.message.text = "Préparation du rendu…"
+	pilote = interface.pilote
+	_mesurer_memoire("menu")
+	chargement = load("res://ui/chargement.tscn").instantiate()
+	add_child(chargement)
+	interface.queue_free()
+	interface = null
+	await _etape("Préparation de la grille…", 10)
+	if OS.has_feature("web"):
 		await _preparer_rendu()
-		rendu_prepare = true
+	await _etape("Chargement de l’arène…", 75)
 	_preparer_partie()
-	interface.message.text = "Connexion en cours…"
+	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
-	$Menu.hide()
-	interface.retirer_vitrine()
-	partie.inscrire.rpc_id(1, Reseau.pseudo, interface.pilote)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote)
+	var karts := partie.get_node("Karts")
+	while not karts.has_node(str(multiplayer.get_unique_id())):
+		await karts.child_entered_tree
+	await get_tree().process_frame
 	if is_instance_valid(vue_preparation):
-		# Les matériaux du vrai kart prennent le relais dans le cache du moteur.
-		await partie.get_node("Karts").child_entered_tree
 		await RenderingServer.frame_post_draw
-		vue_preparation.queue_free()
+		if is_instance_valid(vue_preparation):
+			vue_preparation.queue_free()
+			vue_preparation = null
+	if is_instance_valid(chargement):
+		chargement.queue_free()
+		chargement = null
+	await get_tree().process_frame
+	_mesurer_memoire("partie")
 
 func _echec(message: String) -> void:
 	if fermeture_en_cours:
@@ -86,8 +122,13 @@ func _retour_menu(message: String) -> void:
 		partie = null
 	Input.action_release("p1_accelerer")
 	print(message)
-	interface.occupe = false
-	$Menu.show()
+	if is_instance_valid(vue_preparation):
+		vue_preparation.free()
+		vue_preparation = null
+	if is_instance_valid(chargement):
+		chargement.free()
+		chargement = null
+	_ouvrir_menu()
 	interface.liste(message)
 	fermeture_en_cours = false
 
@@ -99,7 +140,8 @@ func _preparer_rendu() -> void:
 	vue.own_world_3d = true
 	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vue)
-	var kart := preload("res://karts/kart.tscn").instantiate() as Kart
+	await _etape("Préparation des karts…", 25)
+	var kart := load("res://karts/kart.tscn").instantiate() as Kart
 	vue.add_child(kart)
 	# Les émetteurs sont enfants des marqueurs du modèle : masquer seulement les maillages.
 	for forme in kart.get_node("KartRig").find_children("*", "MeshInstance3D", true, false):
@@ -108,7 +150,8 @@ func _preparer_rendu() -> void:
 	kart.au_sol = true
 	kart.derape = true
 	kart.turbo_restant = 1.0
-	var cube := preload("res://partie/cube_bonus.tscn").instantiate() as Node3D
+	await _etape("Préparation des effets…", 40)
+	var cube := load("res://partie/cube_bonus.tscn").instantiate() as Node3D
 	cube.position.x = 2.0
 	vue.add_child(cube)
 	var soleil := DirectionalLight3D.new()
@@ -124,11 +167,12 @@ func _preparer_rendu() -> void:
 	for image in 6:
 		await RenderingServer.frame_post_draw
 	# Tous les pilotes partagent le même shader. Seuls ses uniformes et l’échelle changent.
-	var modele := GrilleDepart.PILOTES.skin(interface.pilote if GrilleDepart.PILOTES.valide(interface.pilote) else 0).instancier()
+	var modele := PILOTES.skin(pilote if PILOTES.valide(pilote) else 0).instancier()
 	vue.add_child(modele)
 	await RenderingServer.frame_post_draw
+	await _etape("Préparation du décor…", 60)
 	var arbre := Node3D.new()
-	arbre.set_script(preload("res://arenes/arbre_meme.gd"))
+	arbre.set_script(load("res://arenes/arbre_meme.gd"))
 	arbre.position.z = -9.0
 	vue.add_child(arbre)
 	camera.look_at(arbre.position + Vector3.UP * 3.5)

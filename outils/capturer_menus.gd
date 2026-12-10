@@ -79,7 +79,7 @@ func _parcourir() -> void:
 	await _appuyer(JOY_BUTTON_DPAD_RIGHT)
 	await _appuyer(JOY_BUTTON_A)
 	await create_timer(2).timeout
-	assert(interface.pilote == 1 and not scene.get_node("Menu").visible)
+	assert(scene.pilote == 1 and not is_instance_valid(interface) and scene.chargement == null)
 	var karts := scene.get_node("Partie/Karts")
 	assert(karts.get_child_count() == 2)
 	var premier := karts.get_child(0) as Kart

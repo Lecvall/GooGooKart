@@ -1,0 +1,157 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Font" path="res://ui/polices/titre.tres" id="titre"]
+[ext_resource type="Font" path="res://ui/polices/texte.tres" id="texte"]
+[ext_resource type="Texture2D" path="res://ui/theme/bandeau.svg" id="bandeau"]
+[ext_resource type="Texture2D" path="res://ui/theme/panneau.svg" id="panneau"]
+[ext_resource type="Texture2D" path="res://ui/theme/barre.svg" id="barre"]
+[ext_resource type="Texture2D" path="res://ui/theme/bouton.svg" id="bouton"]
+[ext_resource type="Texture2D" path="res://ui/theme/choisi.svg" id="choisi"]
+[ext_resource type="Texture2D" path="res://ui/theme/inactif.svg" id="inactif"]
+[ext_resource type="Texture2D" path="res://ui/theme/carte.svg" id="carte"]
+[ext_resource type="Texture2D" path="res://ui/theme/carte_choisie.svg" id="carte_choisie"]
+[ext_resource type="Texture2D" path="res://ui/theme/carte_bloquee.svg" id="carte_bloquee"]
+
+[sub_resource type="StyleBoxTexture" id="s_bandeau"]
+texture = ExtResource("bandeau")
+texture_margin_left = 111.0
+content_margin_left = 0.0
+texture_margin_top = 4.0
+content_margin_top = 0.0
+texture_margin_right = 126.0
+content_margin_right = 0.0
+texture_margin_bottom = 5.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_panneau"]
+texture = ExtResource("panneau")
+texture_margin_left = 16.0
+content_margin_left = 0.0
+texture_margin_top = 16.0
+content_margin_top = 0.0
+texture_margin_right = 16.0
+content_margin_right = 0.0
+texture_margin_bottom = 18.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_barre"]
+texture = ExtResource("barre")
+texture_margin_left = 6.0
+content_margin_left = 0.0
+texture_margin_top = 9.0
+content_margin_top = 0.0
+texture_margin_right = 258.0
+content_margin_right = 0.0
+texture_margin_bottom = 4.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_bouton"]
+texture = ExtResource("bouton")
+texture_margin_left = 16.0
+content_margin_left = 0.0
+texture_margin_top = 7.0
+content_margin_top = 0.0
+texture_margin_right = 33.0
+content_margin_right = 0.0
+texture_margin_bottom = 10.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_choisi"]
+texture = ExtResource("choisi")
+texture_margin_left = 16.0
+content_margin_left = 0.0
+texture_margin_top = 7.0
+content_margin_top = 0.0
+texture_margin_right = 33.0
+content_margin_right = 0.0
+texture_margin_bottom = 10.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_inactif"]
+texture = ExtResource("inactif")
+texture_margin_left = 16.0
+content_margin_left = 0.0
+texture_margin_top = 7.0
+content_margin_top = 0.0
+texture_margin_right = 33.0
+content_margin_right = 0.0
+texture_margin_bottom = 10.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_carte"]
+texture = ExtResource("carte")
+texture_margin_left = 12.0
+content_margin_left = 0.0
+texture_margin_top = 12.0
+content_margin_top = 0.0
+texture_margin_right = 32.0
+content_margin_right = 0.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_carte_choisie"]
+texture = ExtResource("carte_choisie")
+texture_margin_left = 12.0
+content_margin_left = 0.0
+texture_margin_top = 12.0
+content_margin_top = 0.0
+texture_margin_right = 32.0
+content_margin_right = 0.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+
+[sub_resource type="StyleBoxTexture" id="s_carte_bloquee"]
+texture = ExtResource("carte_bloquee")
+texture_margin_left = 12.0
+content_margin_left = 0.0
+texture_margin_top = 12.0
+content_margin_top = 0.0
+texture_margin_right = 32.0
+content_margin_right = 0.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="vide"]
+
+[resource]
+default_font = ExtResource("texte")
+Button/fonts/font = ExtResource("titre")
+Button/styles/normal = SubResource("s_bouton")
+Button/styles/hover = SubResource("s_choisi")
+Button/styles/pressed = SubResource("s_choisi")
+Button/styles/disabled = SubResource("s_inactif")
+Button/styles/focus = SubResource("vide")
+Button/colors/font_focus_color = Color(0.03,0.18,0.15,1)
+Button/colors/font_hover_color = Color(0.03,0.18,0.15,1)
+Button/colors/font_pressed_color = Color(0.03,0.18,0.15,1)
+Carte/base_type = &"Button"
+Carte/styles/normal = SubResource("s_carte")
+Carte/styles/hover = SubResource("s_carte_choisie")
+Carte/styles/pressed = SubResource("s_carte_choisie")
+Carte/styles/disabled = SubResource("s_carte_bloquee")
+Carte/styles/focus = SubResource("vide")
+Carte/colors/font_focus_color = Color(0.03,0.18,0.15,1)
+Carte/colors/font_hover_color = Color(0.03,0.18,0.15,1)
+Carte/colors/font_pressed_color = Color(0.03,0.18,0.15,1)
+CarteBloquee/base_type = &"Carte"
+CarteBloquee/styles/normal = SubResource("s_carte_bloquee")
+CarteBloquee/styles/hover = SubResource("s_carte_choisie")
+CarteBloquee/styles/pressed = SubResource("s_carte_choisie")
+CarteBloquee/styles/disabled = SubResource("s_carte_bloquee")
+CarteBloquee/styles/focus = SubResource("vide")
+CarteBloquee/colors/font_focus_color = Color(0.03,0.18,0.15,1)
+CarteBloquee/colors/font_hover_color = Color(0.03,0.18,0.15,1)
+CarteBloquee/colors/font_pressed_color = Color(0.03,0.18,0.15,1)
+Panel/styles/panel = SubResource("s_panneau")
+Bandeau/base_type = &"Panel"
+Bandeau/styles/panel = SubResource("s_bandeau")
+Barre/base_type = &"Panel"
+Barre/styles/panel = SubResource("s_barre")

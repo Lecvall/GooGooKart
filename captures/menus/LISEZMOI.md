@@ -46,3 +46,9 @@ Les captures 07 à 10 montrent la sélection d’arène, deux pilotes survolés 
 Le banc de [diagnostic web](../diagnostic-web/mesures.md) a réalisé 20 sauts, 20 dérapages et 12 turbos. **Aucun intervalle rAF supérieur à 50 ms en conduite** sur cet essai. Le chargement initial et la préparation avant conduite restent visibles, avec un intervalle maximal de 2,30 s. Cacher le parent des particules pendant le premier essai avait provoqué un blocage de 389 ms au dérapage. La version livrée masque uniquement les maillages du kart dans la vue de préparation et continue à dessiner les émetteurs.
 
 La capture 06 montre un client PC connecté et **1 / 8** dans la liste publique. Entrée a connecté Chromium comme deuxième pilote, puis Échap a restauré la liste et son focus. Les [relevés bruts](releves.tar.gz) comprennent les temps rAF, les journaux PC et navigateur, le parcours et les sorties des tests. La création effective de salons et l’authentification de salons privés restent à implémenter.
+
+## Habillage et chargement
+
+Les six paires de captures et les planches concept/jeu sont dans [style](style/). Le thème commun `ui/theme/grille_depart.tres` utilise des bordures SVG découpées en neuf zones, le bitume WebP répétable et la police Barlow Condensed ExtraBold Italic sous OFL. Les animations de focus et de titre s’arrêtent après 160 et 220 ms. La vitrine immobile conserve sa dernière image.
+
+Le client détruit le menu avant de préparer les effets, l’arbre et l’arène. Une barre progresse par étapes sur plusieurs images. Sur le Web sans threads, un trait animé par le compositeur accompagne les compilations WebGL synchrones. Échap en partie recharge la liste. Avec `?diag_images=1`, les lignes `MEMOIRE` de la console donnent les octets de textures, les ressources et le cache avant et après le chargement.

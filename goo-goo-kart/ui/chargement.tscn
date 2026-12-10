@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/chargement.gd" id="script"]
+
+[sub_resource type="StyleBoxFlat" id="fond"]
+bg_color = Color(0.08, 0.30, 0.25, 1)
+[sub_resource type="StyleBoxFlat" id="citron"]
+bg_color = Color(0.84, 1, 0.29, 1)
+
+[node name="Chargement" type="CanvasLayer"]
+layer = 10
+script = ExtResource("script")
+
+[node name="Fond" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.027, 0.16, 0.14, 1)
+
+[node name="Centre" type="CenterContainer" parent="Fond"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Contenu" type="VBoxContainer" parent="Fond/Centre"]
+custom_minimum_size = Vector2(360, 0)
+theme_override_constants/separation = 16
+
+[node name="Etape" type="Label" parent="Fond/Centre/Contenu"]
+unique_name_in_owner = true
+text = "Préparation de la grille…"
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_font_sizes/font_size = 27
+
+[node name="Progression" type="ProgressBar" parent="Fond/Centre/Contenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 9)
+show_percentage = false
+theme_override_styles/background = SubResource("fond")
+theme_override_styles/fill = SubResource("citron")

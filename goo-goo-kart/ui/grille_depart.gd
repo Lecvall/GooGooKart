@@ -4,16 +4,15 @@ signal rejoindre(adresse: String, pseudo: String)
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENE := "Arène d’essai"
 const ARENES := [
-	[ARENE, preload("res://ui/vitrine/arenes/essai.webp"), true],
-	["Docks salés", preload("res://ui/vitrine/arenes/docks.webp"), false],
-	["Mine de braise", preload("res://ui/vitrine/arenes/mine.webp"), false],
-	["Jardin suspendu", preload("res://ui/vitrine/arenes/jardin.webp"), false],
-	["Toits du néon", preload("res://ui/vitrine/arenes/toits.webp"), false],
-	["Lac gelé", preload("res://ui/vitrine/arenes/lac.webp"), false],
+	[ARENE, "res://ui/vitrine/arenes/essai.webp", true],
+	["Docks salés", "res://ui/vitrine/arenes/docks.webp", false],
+	["Mine de braise", "res://ui/vitrine/arenes/mine.webp", false],
+	["Jardin suspendu", "res://ui/vitrine/arenes/jardin.webp", false],
+	["Toits du néon", "res://ui/vitrine/arenes/toits.webp", false],
+	["Lac gelé", "res://ui/vitrine/arenes/lac.webp", false],
 ]
-const VITRINE = preload("res://ui/vitrine/vitrine.gd")
-const TITRE = preload("res://ui/polices/titre.tres")
-const TEXTE = preload("res://ui/polices/texte.tres")
+var police_titre := load("res://ui/polices/titre.tres")
+var police_texte := load("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
 const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
@@ -45,6 +44,7 @@ var aide_places: Label
 var prefs := ConfigFile.new()
 
 func _ready() -> void:
+	theme = load("res://ui/theme/grille_depart.tres")
 	serveur = JSON.parse_string(FileAccess.get_file_as_string("res://reseau/serveurs.json"))[0]
 	if prefs.load("user://pilote.cfg") == OK:
 		pseudo = prefs.get_value("profil", "pseudo", pseudo)
@@ -89,14 +89,17 @@ func _focus() -> StyleBoxFlat:
 
 func _panneau(parent: Control, x: int, y: int, l: int, h: int, couleur: Color) -> Panel:
 	var n := Panel.new()
-	n.add_theme_stylebox_override("panel", _style(couleur,16))
+	if couleur.a < 1:
+		n.add_theme_stylebox_override("panel", _style(couleur, 0))
+	elif l == 1152:
+		n.theme_type_variation = &"Barre"
 	_placer(n,parent,x,y,l,h)
 	return n
 
 func _texte(parent: Control, valeur: String, x: int, y: int, l: int, h: int, taille := 22, couleur := Color.WHITE, gras := false) -> Label:
 	var n := Label.new()
 	n.text = valeur
-	n.add_theme_font_override("font", TITRE if gras else TEXTE)
+	n.add_theme_font_override("font", police_titre if gras else police_texte)
 	n.add_theme_font_size_override("font_size",taille)
 	n.add_theme_color_override("font_color",couleur)
 	_placer(n,parent,x,y,l,h)
@@ -105,16 +108,13 @@ func _texte(parent: Control, valeur: String, x: int, y: int, l: int, h: int, tai
 func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, action: Callable, taille := 22) -> Button:
 	var n := Button.new()
 	n.text = valeur
-	n.add_theme_font_override("font",TITRE)
+	n.add_theme_font_override("font",police_titre)
 	n.add_theme_font_size_override("font_size",taille)
-	n.add_theme_stylebox_override("normal",_style(VERT))
-	n.add_theme_stylebox_override("hover",_style(VERT.lightened(0.13)))
-	n.add_theme_stylebox_override("focus",_focus())
-	n.add_theme_stylebox_override("disabled",_style(Color("#475c55")))
 	n.add_theme_color_override("font_disabled_color",Color("#cfdbce"))
-	n.add_theme_color_override("font_focus_color",SOMBRE)
-	n.focus_entered.connect(func(): n.add_theme_stylebox_override("normal",_style(CITRON)); n.add_theme_stylebox_override("hover",_style(CITRON)))
-	n.focus_exited.connect(func(): n.add_theme_stylebox_override("normal",_style(VERT)); n.add_theme_stylebox_override("hover",_style(VERT.lightened(0.13))))
+	n.focus_entered.connect(func():
+		var type := n.theme_type_variation if n.theme_type_variation != &"" else &"Button"
+		n.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", type)))
+	n.focus_exited.connect(func(): n.remove_theme_stylebox_override("normal"))
 	if action.is_valid():
 		n.pressed.connect(action)
 	else:
@@ -128,7 +128,7 @@ func _champ(parent: Control, valeur: String, indice: String, x: int, y: int, l: 
 	n.text = valeur
 	n.placeholder_text = indice
 	n.secret = secret
-	n.add_theme_font_override("font",TEXTE)
+	n.add_theme_font_override("font",police_texte)
 	n.add_theme_font_size_override("font_size",22)
 	n.add_theme_stylebox_override("normal",_style(Color("#29544d")))
 	n.add_theme_stylebox_override("focus",_focus())
@@ -144,7 +144,7 @@ func _ouvrir(nom: String) -> void:
 	ecran = nom
 	horloge.stop()
 	if not vitrine:
-		vitrine = VITRINE.new()
+		vitrine = load("res://ui/vitrine/vitrine.gd").new()
 		add_child(vitrine)
 		move_child(vitrine,0)
 		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -155,6 +155,8 @@ func _ouvrir(nom: String) -> void:
 
 func accueil() -> void:
 	_ouvrir("accueil")
+	var pavillon := _panneau(page, 26, 46, 544, 192, VERT)
+	pavillon.theme_type_variation = &"Bandeau"
 	var logo := _texte(page,"GooGoo",78,37,500,130,109,CREME,true)
 	var kart := _texte(page,"Kart",178,131,330,112,106,CITRON,true)
 	for mot in [logo,kart]:
@@ -168,9 +170,33 @@ func accueil() -> void:
 	if not OS.has_feature("web"):
 		_bouton(page,"Quitter",979,598,126,37,get_tree().quit)
 
+func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
+	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
+	bande.theme_type_variation = &"Bandeau"
+	var texte := _texte(bande, titre, 93, -3, largeur - 118, hauteur, 51, CREME, true)
+	texte.add_theme_constant_override("outline_size", 4)
+	texte.add_theme_color_override("font_outline_color", SOMBRE)
+	bande.position.x += 32
+	bande.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(
+		bande, "position:x", float(x), 0.22)
+
+func _animer_carte(bouton: Button, disponible := true) -> void:
+	bouton.theme_type_variation = &"Carte" if disponible else &"CarteBloquee"
+	bouton.pivot_offset = bouton.size / 2
+	bouton.mouse_entered.connect(bouton.grab_focus)
+	var animation := [null]
+	var agrandir := func(actif: bool):
+		if animation[0]:
+			animation[0].kill()
+		animation[0] = bouton.create_tween()
+		bouton.z_index = 1 if actif else 0
+		animation[0].set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
+			bouton, "scale", Vector2.ONE * (1.035 if actif else 1.0), 0.16)
+	bouton.focus_entered.connect(agrandir.bind(true))
+	bouton.focus_exited.connect(agrandir.bind(false))
+
 func _entete(titre: String) -> Panel:
-	var bande := _panneau(page,396,44,682,74,VERT)
-	_texte(bande,titre,21,0,645,74,48,CREME,true)
+	_bandeau(page, titre, 365, 40, 738, 82)
 	if ecran != "arenes":
 		_cartouche(ARENE)
 	return _panneau(page,396,137,682,402,SOMBRE)
@@ -285,8 +311,7 @@ func choix_arene() -> void:
 	logo.rotation = -0.035
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_outline_color", SOMBRE)
-	var bande := _panneau(page, 330, 25, 790, 72, SOMBRE)
-	_texte(bande, "Choisir une arène", 29, 0, 720, 72, 48, CREME, true)
+	_bandeau(page, "Choisir une arène", 330, 25, 790, 72)
 
 	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
 	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
@@ -302,8 +327,9 @@ func choix_arene() -> void:
 		var rangee := i / 3
 		var bouton := _bouton(page, "", 25 + colonne * 372, 112 + rangee * 226,
 			358, 210, _valider_arene.bind(disponible))
+		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
-		image.texture = carte[1]
+		image.texture = load(carte[1])
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -330,8 +356,7 @@ func _valider_arene(disponible: bool) -> void:
 func choix_pilote(adresse := "") -> void:
 	adresse_en_attente = adresse
 	_ouvrir("pilotes")
-	var titre := _panneau(page, 396, 44, 682, 74, VERT)
-	_texte(titre, "Choisir un pilote", 21, 0, 645, 74, 48, CREME, true)
+	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
 	var nom := _cartouche("")
 	var bouton_initial: Button
@@ -342,12 +367,12 @@ func choix_pilote(adresse := "") -> void:
 		var y := 18 + (i / 4) * 184
 		var bouton := _bouton(panneau, "", x, y, 154, 174, _valider_pilote.bind(i))
 		var portrait := TextureRect.new()
-		portrait.texture = fiche[4]
+		portrait.texture = load(fiche[4])
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(portrait, bouton, 5, 5, 144, 128)
-		bouton.mouse_entered.connect(bouton.grab_focus)
+		_animer_carte(bouton)
 		var etiquette := _texte(bouton, fiche[0], 0, 133, 154, 38, 24, CREME, true)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
@@ -370,7 +395,9 @@ func _valider_pilote(indice: int) -> void:
 	if adresse.is_empty():
 		accueil()
 	else:
-		liste()
+		if pseudo.strip_edges().is_empty():
+			liste("Saisissez un pseudo.")
+			return
 		rejoindre.emit(adresse, pseudo)
 
 func _retour_pilotes() -> void:
@@ -400,7 +427,7 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
 	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
-	_texte(p,titre,26,54,500,70,42,CREME,true)
+	_bandeau(p, titre, -14, 53, 555, 70)
 	var champ := _champ(p,"",indice,27,137,499,secret)
 	var valider := func():
 		var valeur := champ.text
@@ -468,10 +495,3 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
-
-func retirer_vitrine() -> void:
-	ecran = ""
-	horloge.stop()
-	if vitrine:
-		vitrine.queue_free()
-		vitrine = null
