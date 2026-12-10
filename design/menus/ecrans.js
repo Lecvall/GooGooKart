@@ -1,16 +1,46 @@
-const skin=document.body.className
-const name={sauce:"Stand Sauce",radar:"Radar Minuit",garage:"Garage Miniature"}[skin]
-const page=new URLSearchParams(location.search).get("ecran")||"accueil"
-const home=page==="accueil",create=page==="creer"
-const button=(txt,cls="")=>`<button class="${cls}">${txt}</button>`
-const lock='<span class="lock" aria-label="Protégé"></span>'
-const head=`<header class="top"><b class="brand">${home?name:"GooGooKart"}</b><span class="meta"> ${home?"Accueil":"Multijoueur"} <i class="check"></i></span></header>`
-const foot=`<footer><span><kbd>✥</kbd> Naviguer &nbsp; <kbd>A</kbd> Valider</span><span>${home?"Options":'<kbd>B</kbd> Retour'}</span></footer>`
-const art='<img src="illustration.png" alt="">'
-const side=`<aside>${art}<section><small>${create?"Arène sélectionnée":"Serveur sélectionné"}</small><h3>${create?"Arène d’essai":"Chez Knacki"}</h3><p>${create?"Bataille · 2 à 8 joueurs":"Arène d’essai · 3/8 joueurs"}</p></section></aside>`
-const front=`<img class="hero" src="illustration.png" alt=""><div class="homecopy"><small>Bataille en arène &nbsp; / &nbsp; 2–8 joueurs</small><h1>GooGooKart</h1><button disabled>Solo <span class="tag">Bientôt</span></button>${button('Multijoueur <span>→</span>',"active focus")}</div>`
-const rooms=[["Chez Knacki","3/8","24"],["Sous le grand arbre","5/8","38"],["Les Cornichons","2/6","46"],["Parking du goûter","4/8","57"]]
-const servers=`<article><div class="row"><div class="pseudo"><label>Pseudo</label><b class="field">Cornichon</b></div>${button("↻ &nbsp; Actualiser")}</div><div class="table"><div class="tr thead"><span>Nom du serveur</span><span>Mode</span><span>Joueurs</span><span>Ping</span></div>${rooms.map(([n,j,p],i)=>`<div class="tr ${i===0?"focus":""}"><b>${n} ${i%2?lock:""}</b><span>Bataille</span><span>${j}</span><span>${p} ms</span></div>`).join("")}</div><div class="actions">${button("Rejoindre →","active")}${button("Créer un serveur")}${button("Retour")}</div></article>`
-const form=`<article><div class="fields"><div><label>Nom du serveur</label><div class="field">Chez Knacki</div></div><div><label>Mot de passe · facultatif</label><div class="field">Aucun</div></div></div><div class="group"><label>Mode de jeu</label><div class="choices">${button("✓ Bataille","active")}<button disabled>${lock} Course</button><button disabled>${lock} Embrouilles</button></div></div><div class="group"><label>Arène</label><div class="field">Arène d’essai</div></div><div class="group"><label>Joueurs max · de 2 à 8</label><div class="seats">‹ ${Array.from({length:8},(_,i)=>`<i class="${i>=6?"empty":""}"></i>`).join("")} › <b>6 places</b></div></div><div class="actions">${button("Créer →","active focus")}${button("Annuler")}</div></article>`
-const modal=`<div class="veil"><div class="dialog"><small>Serveur protégé</small><h2>Mot de passe</h2><p>Sous le grand arbre</p><div class="group"><label>Mot de passe du serveur</label><div class="field focus">••••▏</div></div><div class="actions">${button("Rejoindre","active")}${button("Annuler")}</div></div></div>`
-document.querySelector("main").innerHTML=head+(home?front:`<h2>${create?"Créer un serveur":"Liste des serveurs"}</h2><div class="layout">${create?form:servers}${side}</div>`)+foot+(page==="secret"?modal:"")
+const ecran = new URLSearchParams(location.search).get("ecran") || "accueil";
+const variantes = {"piste-libre": 0, "turbo-nocturne": 1, "grille-depart": 2};
+const variante = variantes[document.body.className];
+const kart = (numero, classe) => `<img class="${classe}" src="../decors/kart-${numero}.png" alt="">`;
+const cadenas = '<i class="cadenas" aria-label="Protégé"></i>';
+const touche = (lettre, texte) => `<span><kbd>${lettre}</kbd> ${texte}</span>`;
+const logo = '<h1 aria-label="GooGooKart"><span>GooGoo</span><em>Kart</em></h1>';
+const serveurs = [
+  ["Chez Knacki", 3, 8, 24, false],
+  ["Sous le grand arbre", 5, 8, 38, true],
+  ["Les Cornichons", 2, 6, 46, false],
+  ["Parking du goûter", 4, 8, 57, true]
+];
+const acteurs = `<div class="action"><i class="ombre"></i>${kart(variante,"pilote")}</div>`;
+const decor = '<div class="monde"></div><div class="piste"></div><div class="balises"></div>';
+const nomServeur = ecran === "secret" ? 1 : 0;
+function accueil() {
+  return `${logo}${acteurs}<div class="menu"><div class="choix indispo"><b>Solo</b><small>${cadenas} Bientôt</small></div><div class="choix selection"><b>Multijoueur</b><span>»</span></div></div>`;
+}
+function liste() {
+  const lignes = serveurs.map(([nom, effectif, max, ping, protege], i) =>
+    `<div class="ligne ${i === nomServeur ? "selection" : ""}"><b>${nom} ${protege ? cadenas : ""}</b><span>Bataille</span><strong>${effectif}/${max}</strong><small>${ping} ms</small></div>`).join("");
+  return `<h2>Liste des serveurs</h2><div class="terrain">${acteurs}<div class="lieu">Arène d’essai</div></div><article><div class="pseudo">Pseudo <b>Cornichon</b></div><div class="ligne entete"><span>Serveur</span><span>Mode</span><span>Joueurs</span><span>Ping</span></div>${lignes}</article>`;
+}
+function creer() {
+  const sieges = Array.from({length:8}, (_,i) => `<i class="siege ${i>5?"vide":""}"></i>`).join("");
+  return `<h2>Créer un serveur</h2><div class="terrain">${acteurs}<div class="lieu">Arène d’essai</div></div><article class="reglages">
+    <div class="regle"><span>Nom du serveur</span><b>Chez Knacki</b></div>
+    <div class="regle"><span>Mot de passe <small>facultatif</small></span><b>Aucun</b></div>
+    <div class="regle"><span>Mode de jeu</span><b>Bataille</b></div>
+    <div class="verrous">${cadenas} Course &nbsp; ${cadenas} Embrouilles</div>
+    <div class="regle"><span>Arène</span><b>Arène d’essai</b></div>
+    <div class="regle selection"><span>Joueurs max</span><b>‹ &nbsp;6 / 8&nbsp; ›</b></div>
+    <div class="places">${sieges}<small>2 à 8 places</small></div></article>`;
+}
+function secret() {
+  return '<div class="voile"><div class="fenetre"><small>SOUS LE GRAND ARBRE</small><h2>Mot de passe</h2><div class="saisie selection">••••▏</div><div class="commandes">'+touche("B","Annuler")+touche("A","Rejoindre")+'</div></div></div>';
+}
+const home = ecran === "accueil";
+const creation = ecran === "creer";
+const commandes = home ? touche("✚","Choisir")+touche("A","Valider") :
+  creation ? touche("B","Annuler")+touche("A","Créer") :
+  touche("B","Retour")+touche("Y","Actualiser")+touche("X","Créer un serveur")+touche("A","Rejoindre");
+document.querySelector("main").className = home ? "accueil" : "interieur";
+document.querySelector("main").innerHTML = decor+(home?accueil():creation?creer():liste())+
+  `<footer>${commandes}</footer>`+(ecran==="secret"?secret():"");
