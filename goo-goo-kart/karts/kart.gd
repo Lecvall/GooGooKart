@@ -49,6 +49,11 @@ var derape := false
 var sens_derapage := 0
 var charge := 0.0
 var palier := 0
+var facteur_glisse := 1.0
+var paralyse := false
+var inverse := false
+var ordre := -1
+var dernier_ordre := -1
 var turbo_restant := 0.0
 ## Empêche de conduire (compte à rebours, fin de course).
 var bloque := false
@@ -123,6 +128,17 @@ func _physics_process(delta: float) -> void:
 	if commandes == null:
 		return
 	commandes.lire(delta)
+	if paralyse:
+		commandes.remettre_a_zero()
+	elif ordre >= 0:
+		commandes.remettre_a_zero()
+		commandes.direction = -1.0 if ordre == 0 else 0.0
+		commandes.gaz = 0.0 if ordre == 1 else 1.0
+		commandes.frein = 1.0 if ordre == 1 else 0.0
+		commandes.derapage_appui = ordre == 2 and dernier_ordre != ordre
+	elif inverse:
+		commandes.direction *= -1
+	dernier_ordre = ordre
 	if commandes.objet_appui:
 		tir_demande.emit()
 	var gaz := commandes.gaz
@@ -189,13 +205,16 @@ func _physics_process(delta: float) -> void:
 func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	if not au_sol:
 		return
-	var vmax := stats.vitesse_max
+	if paralyse:
+		vitesse_avant = move_toward(vitesse_avant, 0, stats.freinage * delta)
+		return
+	var vmax := stats.vitesse_max * facteur_glisse
 	if turbo_actif():
 		vmax *= stats.turbo_multiplicateur
 	elif hors_piste:
 		vmax *= stats.hors_piste
 
-	if turbo_actif():
+	if turbo_actif() and ordre < 0:
 		gaz = 1.0
 		frein = 0.0
 

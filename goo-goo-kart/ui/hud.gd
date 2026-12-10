@@ -6,6 +6,58 @@ const CAPACITE_FIL := 5
 const DUREE_LIGNE := 4.0
 const COLONNES := 3
 
+const INTERVALLE_POPUP := 0.16
+const NB_POPUPS := 25
+var rectangles: Array[ColorRect] = []
+var age_popups := 0.0
+var pixel := ColorRect.new()
+var ordre := Label.new()
+
+func _ready() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://partie/pixelisation.gdshader")
+	pixel.material = mat
+	$Interface.add_child(pixel)
+	pixel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pixel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pixel.hide()
+	for i in NB_POPUPS:
+		var rect := ColorRect.new()
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		$Interface.add_child(rect)
+		rect.hide()
+		rectangles.append(rect)
+	$Interface.add_child(ordre)
+	ordre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ordre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ordre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ordre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ordre.add_theme_font_size_override("font_size", 56)
+	ordre.add_theme_constant_override("outline_size", 8)
+
+func _effets(delta: float) -> void:
+	var pouvoirs := partie.get_node("Pouvoirs")
+	var id := multiplayer.get_unique_id()
+	%Pouvoir.text = "F / Y · " + pouvoirs.pouvoir_hud(id)
+	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
+	var local: Kart = pouvoirs.kart(id)
+	ordre.text = pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
+	if pouvoirs.actif(id, "popups"):
+		age_popups += delta
+		var taille: Vector2 = $Interface.size
+		for i in mini(NB_POPUPS, 1 + floori(age_popups / INTERVALLE_POPUP)):
+			var rect := rectangles[i]
+			if rect.visible:
+				continue
+			rect.size = taille * Vector2(randf_range(.15,.43),randf_range(.12,.38))
+			rect.position = (taille - rect.size) * Vector2(randf(),randf())
+			rect.color = Color.from_hsv(randf(),.7,.98,.93)
+			rect.show()
+	elif age_popups > 0:
+		age_popups = 0
+		for rect in rectangles:
+			rect.hide()
+
 var partie: Node
 var dernier_classement: Array[Dictionary] = []
 var dernier_titre := ""
@@ -16,7 +68,8 @@ func _input(evenement: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		quitter.emit()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_effets(delta)
 	var etats: Dictionary = partie.get_node("Combat").etats
 	var etat: Dictionary = etats.get(multiplayer.get_unique_id(), {})
 	var pv: int = etat.get("pv", 100)

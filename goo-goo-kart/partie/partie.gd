@@ -12,6 +12,7 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var serveur := false
+var scenario := ""
 var places := {}
 var phase := "attente"
 var fin_ms := 0
@@ -45,6 +46,15 @@ func _publier_statut(chemin: String) -> void:
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	var option := args.find("--scenario-bonus")
+	if option >= 0 and option + 1 < args.size():
+		scenario = args[option + 1]
+		var essai := preload("res://partie/scenario_bonus.gd").new()
+		essai.scenario = scenario
+		var capture := args.find("--captures")
+		if capture >= 0 and capture + 1 < args.size():
+			essai.capture = args[capture + 1]
+		add_child(essai)
 	var indice := args.find("--statut")
 	if serveur and indice >= 0 and indice + 1 < args.size():
 		var horloge := Timer.new()
@@ -69,6 +79,8 @@ func _physics_process(_delta: float) -> void:
 		elif phase != "attente" or not phase_publiee:
 			_changer_phase("attente", 0)
 	elif phase == "en_cours" and maintenant >= fin_ms:
+		$Combat.manche += 1
+		$Pouvoirs.vider()
 		$Combat.vider_roquettes()
 		_changer_phase("scores", DUREE_SCORES)
 	elif phase != "attente" and maintenant >= prochaine_sync_ms:
@@ -76,7 +88,10 @@ func _physics_process(_delta: float) -> void:
 		recevoir_phase.rpc(phase, _temps_restant_ms())
 
 func _commencer() -> void:
+	$Pouvoirs.vider()
 	$Combat.reinitialiser()
+	for id: int in places:
+		$Pouvoirs.preparer(id)
 	$Cubes.reinitialiser()
 	var points := get_tree().get_nodes_in_group("points_reapparition")
 	for id: int in places:
@@ -121,18 +136,20 @@ func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> voi
 		print("Partie reçue ", phase)
 
 func _transform_depart(point: Marker3D, couleur: int) -> Transform3D:
+	if not scenario.is_empty():
+		return preload("res://partie/scenario_bonus.gd").depart(scenario, couleur)
 	if "--face-a-face" in OS.get_cmdline_user_args() and couleur == 1:
 		return Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 0))
 	return point.global_transform
 
-func _annoncer_elimination(tireur: int, victime: int) -> void:
+func _annoncer_elimination(tireur: int, victime: int, verbe: String) -> void:
 	var kart_tireur := $Karts.get_node_or_null(str(tireur))
 	var kart_victime := $Karts.get_node_or_null(str(victime))
 	if not kart_tireur or not kart_victime:
 		return
 	var nom: String = kart_tireur.get_node("Pseudo").text
-	var texte := "%s s'est knacké tout seul" % nom if tireur == victime else (
-		"%s a knacké %s" % [nom, kart_victime.get_node("Pseudo").text])
+	var texte := "%s s'est %s tout seul" % [nom, verbe] if tireur == victime else (
+		"%s a %s %s" % [nom, verbe, kart_victime.get_node("Pseudo").text])
 	print(texte)
 	if hud:
 		hud.ajouter_elimination(texte)
@@ -189,6 +206,7 @@ func inscrire(pseudo: String, pilote := -1) -> void:
 			var depart := _transform_depart(point, couleur)
 			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart, pilote if PILOTES.valide(pilote) else -1])
 			$Combat.inscrire(id)
+			$Pouvoirs.inscrire(id, pilote)
 			$Cubes.synchroniser(id)
 			recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
 			return
@@ -232,6 +250,9 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	if serveur:
+		$Pouvoirs.nettoyer(id)
+	$Pouvoirs.oublier(id)
 	$Combat.etats.erase(id)
 	if multiplayer.is_server() and places.erase(id):
 		$Karts.get_node(str(id)).queue_free()

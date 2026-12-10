@@ -1,0 +1,86 @@
+"""Scénarios WebSocket. Avec --captures, un client rend chaque effet sous Xvfb."""
+import argparse
+from pathlib import Path
+from essai_reseau import attendre, instances
+
+CAS = {
+    "boost": (0, "Eau gazeuse à prouts", ["Effet boost sur A", "PV B 70"]),
+    "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
+    "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
+    "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),
+    "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
+    "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
+    "bras": (2, "", ["Effet bras sur A", "Effet paralyse sur B"]),
+    "missile": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
+    "missile_arriere": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
+    "drone": (4, "", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
+    "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 65"]),
+}
+IMAGES = {"boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
+          "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
+          "missile":["ordres_remy"], "drone":["drone"], "carbo":["carbo"]}
+
+
+def essai(cas, captures):
+    pilote, arme, traces = CAS[cas]
+    nombre = 3 if cas == "drone" else 2
+    with instances() as lancer:
+        commun = ["--scenario-bonus", cas]
+        paires = [lancer("serveur", "--serveur", "--joueurs-min", str(nombre),
+                         "--arme", arme or "Knacki froide", *commun)]
+        attendre(paires[0][0], "Serveur WebSocket", paires[0][1])
+        for i in range(nombre):
+            nom = chr(65+i)
+            photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups") else 0))
+            options = ["--captures", str(captures)] if photo else []
+            journal, proc = lancer(nom, "--rejoindre", "127.0.0.1", "--pseudo", nom,
+                                   "--pilote", str(pilote if i == 0 else (3 if cas == "bouclier" else 5)), *commun, *options,
+                                   graphique=photo)
+            attendre(journal, "Arrivée " + nom, proc)
+            paires.append((journal, proc))
+            if photo:
+                observateur = journal, proc
+        for trace in traces:
+            for index, (journal, proc) in enumerate(paires):
+                if trace.startswith("PV "):
+                    if index:
+                        _, nom, valeur = trace.split()
+                        attendre(journal, f"État {nom} PV={valeur}", proc)
+                        continue
+                if trace in ("Tirage annoncé", "Pouvoir activé") and index > 1:
+                    continue
+                attendre(journal, trace, proc)
+        if cas in ("flaque","bras","carbo","missile","missile_arriere"):
+            attendre(paires[2][0], "Conduite imposée chez B", paires[2][1])
+        if cas == "mine":
+            for message in ("Mine masquée au loin", "Mine visible de près"):
+                attendre(paires[2][0], message, paires[2][1])
+        if cas == "bouclier":
+            assert "Coup annulé par le bouclier" in paires[0][0].read_text()
+            assert all("Effet ordres_remy sur A" not in j.read_text() for j, _ in paires)
+        if cas == "aleatoire":
+            attendre(paires[0][0], "Recharge en cours", paires[0][1])
+            for j, _ in paires[:2]:
+                lignes = j.read_text().splitlines()
+                assert sum(t.startswith("Pouvoir activé ") for t in lignes) == 1
+                activation = next(i for i, t in enumerate(lignes) if t.startswith("Pouvoir activé "))
+                annonces = [t.split()[-1] for t in lignes[:activation] if t.startswith("Tirage annoncé")]
+                assert lignes[activation].split()[-1] == annonces[-1]
+        if captures and cas in IMAGES:
+            for type_effet in IMAGES[cas]:
+                attendre(observateur[0], "Capture " + type_effet, observateur[1])
+        for journal, _ in paires:
+            assert "ERROR:" not in journal.read_text(), journal.read_text()
+        print(f"{cas} ({nombre} clients) · " + " / ".join(traces), flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cas", choices=CAS)
+    parser.add_argument("--captures", type=Path)
+    args = parser.parse_args()
+    if args.captures:
+        args.captures = args.captures.resolve()
+        args.captures.mkdir(parents=True, exist_ok=True)
+    for cas in [args.cas] if args.cas else CAS:
+        essai(cas, args.captures)

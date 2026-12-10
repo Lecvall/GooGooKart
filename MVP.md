@@ -138,13 +138,31 @@ du Pi avec deux places libres, utiliser `python3 outils/essai_reseau.py --adress
 
 ### 4.4 Cubes bonus
 - Apparaissent sur les 6 points fixes ; reviennent **10 s** après avoir été ramassés.
-- Donnent une Knacki froide. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
+- Donnent un des cinq objets du §4.5 avec des poids égaux. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
 
-### 4.5 Arme du MVP
+### 4.5 Objets et Googoo time
 
-- **Knacki froide** : roquette tirée tout droit qui explose à l'impact. Les dégâts dépendent de
-  la distance au centre de l'explosion : mort directe au centre, moins en s'éloignant et aucun
-  dégât au-delà du rayon.
+Le serveur choisit les objets, résout les contacts, applique les dégâts et valide les recharges. Le propriétaire du kart applique les contraintes de conduite qu'il reçoit.
+
+| Objet | Effet en Bataille |
+|---|---|
+| Knacki froide | Roquette rectiligne, jusqu’à 100 PV au centre de l’explosion, rayon de 6 m |
+| Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, collision à 30 PV avec poussée |
+| Salve de pop-ups | Rectangles colorés sur l’écran de chaque adversaire pendant 4 s |
+| Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
+| Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
+
+Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des six pilotes jouables avec pouvoir. Le HUD affiche le pouvoir et son délai.
+
+| Pilote | Pouvoir |
+|---|---|
+| GooGoo | Flaque de 10 s, direction inversée pendant 3 s |
+| Aléatoire | Le HUD annonce le pouvoir emprunté avant son activation, puis révèle le tirage suivant |
+| Hmigo | Bras de 7 m de chaque côté, extension en 0,5 s et paralysie de 2,5 s |
+| Rémy Gerbe-bille | Projectile à tête chercheuse, vers l’arrière au freinage ou en marche arrière. La victime suit un ordre toutes les 1,5 s pendant 6 s |
+| Margeniol-Gardenwarfer II | Drone transférable par contact, 12 PV toutes les 2 s pendant 12 s |
+| Carbo-man | Ventre-glisse de 4 s, paralysie de 2 s et 35 PV par adversaire touché |
+| Vinaigre Balzamik et DJ Alpinus | Le HUD affiche « Bientôt » |
 
 ### 4.6 Partie et HUD
 - Durée : **3 minutes**.
@@ -162,6 +180,7 @@ Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
 | Freiner / reculer | S / ↓ | B / X ou gâchette gauche |
 | Tourner | Q D / ← → | Stick gauche |
 | Sauter / déraper | Espace / Maj | RB |
+| Googoo time | F | Y |
 | Utiliser l'arme | E / Ctrl | LB |
 | Se replacer | R | Back |
 | Tableau des scores | Tab | Select |
@@ -194,7 +213,7 @@ Points d'attention pour le réseau :
 
 ## 6. Hors MVP (plus tard)
 
-- Autres objets : eau gazeuse à prouts (boost), pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
+- Autres objets : pain explosif, mitraillette, boulets en cloche, boule de neige qui gèle,
   boules à pics, invincibilité… avec des **raretés** (inspiré de Smash Karts)
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
 - Autres modes (« Embrouilles », etc.), plusieurs arènes
@@ -222,3 +241,8 @@ Points d'attention pour le réseau :
 
 - Réglages à décider en jouant : rayon d'explosion, dégâts, durée de partie, nombre de cubes.
 - Nom de domaine pour le futur VPS.
+
+
+- Équilibrer les poids des objets et la recharge de chaque pouvoir après des parties à plusieurs.
+- Pour le futur mode Course, définir le classement utilisé par les pop-ups.
+- Pistes à discuter pour Vinaigre et DJ Alpinus : une traînée acide qui réduit l’adhérence, et un rythme musical qui alterne de courtes impulsions de vitesse.

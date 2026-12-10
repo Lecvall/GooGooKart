@@ -1,13 +1,16 @@
 extends Node3D
 
-signal elimination(tireur: int, victime: int)
+signal elimination(tireur: int, victime: int, verbe: String)
 
 const RAYON := 6.0
 const CENTRE := 1.5
 const VITESSE := 40.0
 const DUREE := 3.0
 const PROTECTION_MS := 2000
-const ARMES := ["Knacki froide"]
+const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch"]
+const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0]
+var hasard := RandomNumberGenerator.new()
+@onready var pouvoirs := $"../Pouvoirs"
 
 var etats := {}
 var manche := 0
@@ -55,7 +58,13 @@ func donner_arme(id: int) -> bool:
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
 		return false
-	etat.arme = ARMES.pick_random()
+	var indice := hasard.rand_weighted(PackedFloat32Array(POIDS))
+	var args := OS.get_cmdline_user_args()
+	var option := args.find("--arme")
+	if option >= 0 and option + 1 < args.size() and args[option + 1] in ARMES:
+		etat.arme = args[option + 1]
+	else:
+		etat.arme = ARMES[indice]
 	publier(id)
 	return true
 
@@ -104,8 +113,12 @@ func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
 		return
 	if not direction.is_finite() or not is_equal_approx(direction.length(), 1):
 		return
+	var arme: String = e.arme
 	e.arme = ""
 	publier(id)
+	if arme != ARMES[0]:
+		pouvoirs.objet(id, arme)
+		return
 	numero += 1
 	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
 	print("Roquette créée par ", kart.get_node("Pseudo").text)
@@ -135,7 +148,7 @@ func _physics_process(delta: float) -> void:
 		var id := int(str(kart.name))
 		if etats.has(id):
 			var restant := int(etats[id].protection) - Time.get_ticks_msec()
-			kart.get_node("KartRig").visible = restant <= 0 or (restant / 120) % 2 == 0
+			kart.get_node("KartRig").visible = not pouvoirs.actif(id, "carbo") and (restant <= 0 or (restant / 120) % 2 == 0)
 	if tir_auto and karts.get_child_count() == 2:
 		var id := multiplayer.get_unique_id()
 		var kart := karts.get_node_or_null(str(id)) as Kart
@@ -176,26 +189,30 @@ func exploser(centre: Vector3, tireur: int) -> void:
 		var id := int(str(kart.name))
 		if not etats.has(id):
 			continue
-		var e: Dictionary = etats[id]
 		var perte := degats(centre.distance_to(kart.position + Vector3.UP * 0.42))
-		if perte == 0 or e.pv <= 0 or Time.get_ticks_msec() < e.protection:
-			continue
-		e.pv = maxi(0, e.pv - perte)
-		print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
-		if e.pv == 0:
-			e.arme = ""
-			effet.rpc(kart.position)
-			if get_parent().phase == "en_cours":
-				e.morts += 1
-				if tireur != id and etats.has(tireur):
-					etats[tireur].eliminations += 1
-					publier(tireur)
-				if etats.has(tireur):
-					annoncer.rpc(tireur, id)
-			reapparition(id, manche)
-		else:
-			pousser.rpc_id(id, (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
-		publier(id)
+		if perte > 0 and pouvoirs.vulnerable(id):
+			blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
+
+func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
+	var e: Dictionary = etats[id]
+	var kart := karts.get_node(str(id)) as Kart
+	e.pv = maxi(0, e.pv - perte)
+	print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
+	if e.pv == 0:
+		pouvoirs.nettoyer(id)
+		e.arme = ""
+		effet.rpc(kart.position)
+		if get_parent().phase == "en_cours":
+			e.morts += 1
+			if tireur != id and etats.has(tireur):
+				etats[tireur].eliminations += 1
+				publier(tireur)
+			if etats.has(tireur):
+				annoncer.rpc(tireur, id, verbe)
+		reapparition(id, manche)
+	elif poussee != Vector3.ZERO:
+		pousser.rpc_id(id, poussee)
+	publier(id)
 
 @rpc("authority", "reliable")
 func pousser(impulsion: Vector3) -> void:
@@ -203,8 +220,8 @@ func pousser(impulsion: Vector3) -> void:
 	kart.pousser(impulsion)
 
 @rpc("authority", "call_local", "reliable")
-func annoncer(tireur: int, victime: int) -> void:
-	elimination.emit(tireur, victime)
+func annoncer(tireur: int, victime: int, verbe: String) -> void:
+	elimination.emit(tireur, victime, verbe)
 
 @rpc("authority", "call_local", "reliable")
 func effet(centre: Vector3) -> void:
