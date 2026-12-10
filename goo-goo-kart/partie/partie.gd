@@ -1,13 +1,34 @@
 extends Node3D
 
 signal refus(message: String)
+signal quitter
 
+const JOUEURS_MIN := 2
+const DUREE_PARTIE := 180
+const DUREE_SCORES := 10
+const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
+var serveur := false
 var places := {}
+var phase := "attente"
+var fin_ms := 0
+var prochaine_sync_ms := 0
+var phase_publiee := false
+var resultat := {}
+var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
+var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
+var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
+
+func _option_entier(nom: String, defaut: int, maximum: int) -> int:
+	var args := OS.get_cmdline_user_args()
+	var indice := args.find(nom)
+	if indice >= 0 and indice + 1 < args.size() and args[indice + 1].is_valid_int():
+		return clampi(int(args[indice + 1]), 1, maximum)
+	return defaut
 
 func _ready() -> void:
 	$Apparitions.spawn_function = _creer_kart
@@ -15,6 +36,120 @@ func _ready() -> void:
 	$Karts.child_entered_tree.connect(_apparition)
 	$Karts.child_exiting_tree.connect(_disparition)
 	set_process(journal)
+	$Combat.elimination.connect(_annoncer_elimination)
+
+func _physics_process(_delta: float) -> void:
+	if not serveur:
+		return
+	var maintenant := Time.get_ticks_msec()
+	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
+		if places.size() >= joueurs_min:
+			_commencer()
+		elif phase != "attente" or not phase_publiee:
+			_changer_phase("attente", 0)
+	elif phase == "en_cours" and maintenant >= fin_ms:
+		$Combat.vider_roquettes()
+		_changer_phase("scores", DUREE_SCORES)
+	elif phase != "attente" and maintenant >= prochaine_sync_ms:
+		prochaine_sync_ms = maintenant + 1000
+		recevoir_phase.rpc(phase, _temps_restant_ms())
+
+func _commencer() -> void:
+	$Combat.reinitialiser()
+	$Cubes.reinitialiser()
+	var points := get_tree().get_nodes_in_group("points_reapparition")
+	for id: int in places:
+		var couleur: int = places[id]
+		var point: Marker3D = points[couleur]
+		$Combat.teleporter.rpc(id, _transform_depart(point, couleur))
+	_changer_phase("en_cours", duree)
+
+func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
+	phase_publiee = true
+	var maintenant := Time.get_ticks_msec()
+	fin_ms = maintenant + secondes * 1000
+	prochaine_sync_ms = maintenant + 1000
+	var bilan := {}
+	if nouvelle_phase == "scores":
+		var lignes := classement()
+		var gagnants := nombre_gagnants(lignes)
+		for indice in lignes.size():
+			lignes[indice].gagnant = indice < gagnants
+		bilan = {"titre": titre_final(lignes, gagnants), "lignes": lignes}
+	recevoir_phase.rpc(nouvelle_phase, _temps_restant_ms(), bilan)
+	if journal:
+		print("Partie %s joueurs=%d" % [phase, places.size()])
+		if phase == "scores":
+			print("Résultat : ", resultat.titre)
+
+func _temps_restant_ms() -> int:
+	return maxi(0, fin_ms - Time.get_ticks_msec())
+
+@rpc("authority", "call_local", "reliable")
+func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
+	var changement := phase != nouvelle_phase
+	phase = nouvelle_phase
+	if changement or not bilan.is_empty():
+		resultat = bilan
+	if not serveur:
+		fin_ms = Time.get_ticks_msec() + restant_ms
+	if hud and changement and phase == "en_cours":
+		hud.vider_fil()
+	if journal and not multiplayer.is_server() and (changement or not phase_publiee):
+		phase_publiee = true
+		print("Partie reçue ", phase)
+
+func _transform_depart(point: Marker3D, couleur: int) -> Transform3D:
+	if "--face-a-face" in OS.get_cmdline_user_args() and couleur == 1:
+		return Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 0))
+	return point.global_transform
+
+func _annoncer_elimination(tireur: int, victime: int) -> void:
+	var kart_tireur := $Karts.get_node_or_null(str(tireur))
+	var kart_victime := $Karts.get_node_or_null(str(victime))
+	if not kart_tireur or not kart_victime:
+		return
+	var nom: String = kart_tireur.get_node("Pseudo").text
+	var texte := "%s s'est knacké tout seul" % nom if tireur == victime else (
+		"%s a knacké %s" % [nom, kart_victime.get_node("Pseudo").text])
+	print(texte)
+	if hud:
+		hud.ajouter_elimination(texte)
+
+func classement() -> Array[Dictionary]:
+	var lignes: Array[Dictionary] = []
+	for kart: Kart in $Karts.get_children():
+		var id := int(str(kart.name))
+		if not $Combat.etats.has(id):
+			continue
+		var etat: Dictionary = $Combat.etats[id]
+		lignes.append({"id": id, "pseudo": kart.get_node("Pseudo").text, "couleur": kart.couleur,
+			"eliminations": etat.eliminations, "morts": etat.morts})
+	lignes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.eliminations != b.eliminations:
+			return a.eliminations > b.eliminations
+		if a.morts != b.morts:
+			return a.morts < b.morts
+		return a.pseudo.nocasecmp_to(b.pseudo) < 0)
+	return lignes
+
+func nombre_gagnants(lignes: Array[Dictionary]) -> int:
+	if lignes.is_empty():
+		return 0
+	var premier := lignes[0]
+	var nombre := 0
+	for ligne in lignes:
+		if ligne.eliminations != premier.eliminations or ligne.morts != premier.morts:
+			break
+		nombre += 1
+	return nombre
+
+func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
+	if nombre == 0:
+		return "Partie terminée"
+	if nombre > 1:
+		return "Victoire ex æquo"
+	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
 func inscrire(pseudo: String) -> void:
@@ -30,12 +165,11 @@ func inscrire(pseudo: String) -> void:
 			if not _depart_libre(point):
 				continue
 			places[id] = couleur
-			var depart := point.global_transform
-			if "--face-a-face" in OS.get_cmdline_user_args() and couleur == 1:
-				depart = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 0))
+			var depart := _transform_depart(point, couleur)
 			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart])
 			$Combat.inscrire(id)
 			$Cubes.synchroniser(id)
+			recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
 			return
 		break
 	refuser.rpc_id(id)
@@ -61,6 +195,7 @@ func _creer_kart(donnees: Array) -> Node:
 	if id == multiplayer.get_unique_id():
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
+		kart.commandes.en_reseau = true
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
 		camera.cible = kart
@@ -78,6 +213,11 @@ func _depart(id: int) -> void:
 		$Karts.get_node(str(id)).queue_free()
 
 func _apparition(kart: Node) -> void:
+	if int(str(kart.name)) == multiplayer.get_unique_id():
+		hud = HUD.instantiate()
+		hud.partie = self
+		hud.quitter.connect(func(): quitter.emit())
+		add_child(hud)
 	print("Arrivée %s, karts=%d" % [kart.get_node("Pseudo").text, $Karts.get_child_count()])
 
 func _disparition(kart: Node) -> void:

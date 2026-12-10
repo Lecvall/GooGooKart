@@ -1,0 +1,177 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="fond"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.06, 0.08, 0.13, 0.94)
+border_width_bottom = 2
+border_color = Color(0.3, 0.4, 0.56, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="jauge_fond"]
+bg_color = Color(0.21, 0.25, 0.35, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="jauge_pv"]
+bg_color = Color(0.32, 0.9, 0.61, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="Theme" id="theme"]
+default_font_size = 18
+Label/colors/font_color = Color(0.95, 0.97, 1, 1)
+PanelContainer/styles/panel = SubResource("fond")
+ProgressBar/styles/background = SubResource("jauge_fond")
+ProgressBar/styles/fill = SubResource("jauge_pv")
+
+[node name="HUD" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1")
+
+[node name="Interface" type="Control" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+mouse_filter = 2
+theme = SubResource("theme")
+
+[node name="Haut" type="CenterContainer" parent="Interface"]
+mouse_filter = 2
+anchor_right = 1
+offset_top = 18
+offset_bottom = 62
+
+[node name="Horloge" type="PanelContainer" parent="Interface/Haut"]
+mouse_filter = 2
+
+[node name="Chrono" type="Label" parent="Interface/Haut/Horloge"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+text = "En attente de joueurs"
+horizontal_alignment = 1
+
+[node name="Bas" type="PanelContainer" parent="Interface"]
+mouse_filter = 2
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 18
+offset_top = -144
+offset_right = 278
+offset_bottom = -18
+grow_vertical = 0
+
+[node name="Statistiques" type="VBoxContainer" parent="Interface/Bas"]
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="PV" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+mouse_filter = 2
+text = "100 / 100 PV"
+
+[node name="Sante" type="ProgressBar" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 9)
+value = 100
+show_percentage = false
+
+[node name="Arme" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+mouse_filter = 2
+text = "Arme · Aucune"
+
+[node name="Eliminations" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+mouse_filter = 2
+text = "Éliminations · 0"
+
+[node name="Fil" type="VBoxContainer" parent="Interface"]
+unique_name_in_owner = true
+mouse_filter = 2
+anchor_left = 1
+anchor_right = 1
+offset_left = -370
+offset_top = 90
+offset_right = -18
+alignment = 2
+theme_override_constants/separation = 5
+
+[node name="Aide" type="PanelContainer" parent="Interface"]
+mouse_filter = 2
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_right = -18
+offset_bottom = -18
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Touches" type="Label" parent="Interface/Aide"]
+mouse_filter = 2
+text = "Tab / Select · Scores   |   Échap · Menu"
+theme_override_font_sizes/font_size = 15
+
+[node name="Tableau" type="CenterContainer" parent="Interface"]
+unique_name_in_owner = true
+mouse_filter = 2
+visible = false
+anchor_right = 1
+anchor_bottom = 1
+
+[node name="Panneau" type="PanelContainer" parent="Interface/Tableau"]
+mouse_filter = 2
+
+[node name="Contenu" type="VBoxContainer" parent="Interface/Tableau/Panneau"]
+mouse_filter = 2
+custom_minimum_size = Vector2(470, 0)
+theme_override_constants/separation = 12
+
+[node name="Titre" type="Label" parent="Interface/Tableau/Panneau/Contenu"]
+unique_name_in_owner = true
+mouse_filter = 2
+text = "Tableau des scores"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1, 0.83, 0.43, 1)
+
+[node name="Lignes" type="GridContainer" parent="Interface/Tableau/Panneau/Contenu"]
+unique_name_in_owner = true
+mouse_filter = 2
+columns = 3
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 8
+
+[node name="Colonne0" type="Label" parent="Interface/Tableau/Panneau/Contenu/Lignes"]
+mouse_filter = 2
+text = "Pseudo"
+horizontal_alignment = 0
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.75, 0.86, 1)
+
+[node name="Colonne1" type="Label" parent="Interface/Tableau/Panneau/Contenu/Lignes"]
+mouse_filter = 2
+text = "Éliminations"
+horizontal_alignment = 1
+size_flags_horizontal = 1
+theme_override_colors/font_color = Color(0.68, 0.75, 0.86, 1)
+
+[node name="Colonne2" type="Label" parent="Interface/Tableau/Panneau/Contenu/Lignes"]
+mouse_filter = 2
+text = "Morts"
+horizontal_alignment = 1
+size_flags_horizontal = 1
+theme_override_colors/font_color = Color(0.68, 0.75, 0.86, 1)

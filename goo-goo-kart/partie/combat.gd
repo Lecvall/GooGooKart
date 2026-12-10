@@ -10,6 +10,7 @@ const PROTECTION_MS := 2000
 const ARMES := ["Knacki froide"]
 
 var etats := {}
+var manche := 0
 var roquettes := {}
 var numero := 0
 var tir_auto := "--tir-auto" in OS.get_cmdline_user_args()
@@ -21,8 +22,22 @@ var journal := "--journal" in OS.get_cmdline_user_args()
 static func degats(distance: float) -> int:
 	return roundi(100 * clampf((RAYON - distance) / (RAYON - CENTRE), 0, 1))
 
+func _etat_initial() -> Dictionary:
+	return {"pv": 100, "arme": "", "eliminations": 0, "morts": 0, "protection": 0}
+
+func vider_roquettes() -> void:
+	for n: int in roquettes.keys():
+		retirer.rpc(n)
+
+func reinitialiser() -> void:
+	manche += 1
+	vider_roquettes()
+	for id: int in etats:
+		etats[id] = _etat_initial()
+		publier(id)
+
 func inscrire(id: int) -> void:
-	etats[id] = {"pv": 100, "arme": "", "eliminations": 0, "morts": 0, "protection": 0}
+	etats[id] = _etat_initial()
 	publier(id)
 	# Le nouveau joueur reçoit également les scores et les vies déjà en cours.
 	for autre: int in etats:
@@ -35,7 +50,7 @@ func inscrire(id: int) -> void:
 		creer_roquette.rpc_id(id, n, r.tireur, r.visuel.position, r.direction)
 
 func donner_arme(id: int) -> bool:
-	if not multiplayer.is_server() or not etats.has(id):
+	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
 		return false
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
@@ -63,7 +78,6 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 		print("État %s PV=%d éliminations=%d morts=%d arme=%s" % [kart.get_node("Pseudo").text,
 				etat.pv, etat.eliminations, etat.morts, arme])
 	if id == multiplayer.get_unique_id():
-		$PV.text = "PV %d / 100   |   Arme %s" % [etat.pv, arme]
 		if kart and essai_sans_arme and etat.arme.is_empty():
 			essai_sans_arme = false
 			demander_tir(kart)
@@ -73,7 +87,7 @@ func demander_tir(kart: Kart) -> void:
 
 @rpc("any_peer", "reliable")
 func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not etats.has(id):
@@ -169,14 +183,16 @@ func exploser(centre: Vector3, tireur: int) -> void:
 		e.pv = maxi(0, e.pv - perte)
 		print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 		if e.pv == 0:
-			e.morts += 1
 			e.arme = ""
 			effet.rpc(kart.position)
-			if tireur != id and etats.has(tireur):
-				etats[tireur].eliminations += 1
-				publier(tireur)
-				annoncer.rpc(tireur, id)
-			reapparition(id)
+			if get_parent().phase == "en_cours":
+				e.morts += 1
+				if tireur != id and etats.has(tireur):
+					etats[tireur].eliminations += 1
+					publier(tireur)
+				if etats.has(tireur):
+					annoncer.rpc(tireur, id)
+			reapparition(id, manche)
 		else:
 			pousser.rpc_id(id, (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 		publier(id)
@@ -188,8 +204,6 @@ func pousser(impulsion: Vector3) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func annoncer(tireur: int, victime: int) -> void:
-	print("%s a knacké %s" % [karts.get_node(str(tireur)).get_node("Pseudo").text,
-		karts.get_node(str(victime)).get_node("Pseudo").text])
 	elimination.emit(tireur, victime)
 
 @rpc("authority", "call_local", "reliable")
@@ -202,9 +216,9 @@ func effet(centre: Vector3) -> void:
 	tween.tween_property(materiau, "albedo_color:a", 0.0, 0.3)
 	tween.chain().tween_callback(sphere.queue_free)
 
-func reapparition(id: int) -> void:
+func reapparition(id: int, manche_mort: int) -> void:
 	await get_tree().create_timer(3.0).timeout
-	while etats.has(id):
+	while manche_mort == manche and etats.has(id):
 		var points := get_tree().get_nodes_in_group("points_reapparition")
 		points.shuffle()
 		for point: Marker3D in points:

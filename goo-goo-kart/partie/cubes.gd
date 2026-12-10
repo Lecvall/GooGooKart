@@ -6,17 +6,24 @@ const RETOUR_MS := 10000
 
 var cubes: Dictionary[StringName, Node3D] = {}
 var retours: Dictionary[StringName, int] = {}
+var animations: Dictionary[StringName, Tween] = {}
 var journal := "--journal" in OS.get_cmdline_user_args()
 @onready var combat := $"../Combat"
 @onready var karts := $"../Karts"
 
 func _ready() -> void:
+	set_physics_process(get_parent().serveur)
 	for point: Marker3D in get_tree().get_nodes_in_group("points_cubes"):
 		var cube := CUBE.instantiate() as Node3D
 		add_child(cube)
 		cube.global_transform = point.global_transform
 		cubes[point.name] = cube
-	set_physics_process(multiplayer.is_server())
+
+
+func reinitialiser() -> void:
+	for nom: StringName in retours:
+		afficher.rpc(nom, true)
+	retours.clear()
 
 func synchroniser(id: int) -> void:
 	for nom: StringName in retours:
@@ -41,14 +48,19 @@ func _physics_process(_delta: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func afficher(nom: StringName, disponible: bool, animer := false) -> void:
 	var cube := cubes[nom]
+	if animations.has(nom):
+		animations[nom].kill()
+		animations.erase(nom)
 	if animer and not multiplayer.is_server():
 		var tween := cube.create_tween()
+		animations[nom] = tween
 		tween.tween_property(cube, "scale", Vector3.ONE * 0.05, 0.18)
 		tween.tween_callback(_appliquer_visibilite.bind(nom, false))
 		return
 	_appliquer_visibilite(nom, disponible)
 
 func _appliquer_visibilite(nom: StringName, disponible: bool) -> void:
+	animations.erase(nom)
 	var cube := cubes[nom]
 	cube.visible = disponible
 	cube.scale = Vector3.ONE

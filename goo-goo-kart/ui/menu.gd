@@ -11,7 +11,7 @@ func _ready() -> void:
 		DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server")))
 	if serveur:
 		$Menu.hide()
-		_preparer_partie()
+		_preparer_partie(true)
 		if Reseau.ouvrir_serveur() != OK:
 			printerr("Impossible de démarrer le serveur.")
 			get_tree().quit(1)
@@ -28,10 +28,12 @@ func _ready() -> void:
 			%Pseudo.text = args[indice + 1]
 		_rejoindre()
 
-func _preparer_partie() -> void:
+func _preparer_partie(serveur := false) -> void:
 	partie = PARTIE.instantiate()
+	partie.serveur = serveur
 	add_child(partie)
 	partie.refus.connect(_echec)
+	partie.quitter.connect(_echec.bind("Retour au menu."))
 
 func _rejoindre() -> void:
 	if partie:
@@ -57,9 +59,11 @@ func _echec(message: String) -> void:
 	_retour_menu.call_deferred(message)
 
 func _retour_menu(message: String) -> void:
-	partie.free()
-	partie = null
 	Reseau.fermer()
+	if partie:
+		partie.free()
+		partie = null
+	Input.action_release("p1_accelerer")
 	%Message.text = message
 	print(message)
 	%Rejoindre.disabled = false
