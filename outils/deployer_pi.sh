@@ -10,6 +10,9 @@ godot --headless --audio-driver Dummy --path "$projet" --import
 godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Linux" "$dossier/goo.pck"
 mkdir "$dossier/web"
 godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$dossier/web/index.html"
+empreinte=$(sha256sum "$dossier/web/index.js" | cut -c1-16)
+sed -i "s/src=\"index\.js\"/src=\"index.js?v=$empreinte\"/" "$dossier/web/index.html"
+grep -Fq "src=\"index.js?v=$empreinte\"" "$dossier/web/index.html"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
 rsync -ac --chmod=D755,F644 --delete -- "$dossier/web/" "$pi:googookart/web/"
