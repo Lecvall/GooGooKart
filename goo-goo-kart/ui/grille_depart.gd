@@ -269,7 +269,7 @@ func _remplir_liste() -> void:
 		var libelle: String = entree.nom
 		if not entree.get("manuel",false):
 			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
-			libelle += ("   🔒" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENE),entree.get("joueurs","—"),entree.get("max",8),phase]
+			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENE),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bouton.focus_entered.connect(func(): selection = entree)
@@ -324,9 +324,11 @@ func creation(revenir_arene := false) -> void:
 	var p := _entete("Créer un serveur")
 	_texte(p,"Nom du serveur",22,6,258,41,23,CREME,true)
 	var nom := _champ(p,nom_serveur,"Chez Knacki",278,6,380)
+	nom.max_length = 28
 	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
 	_texte(p,"Mot de passe",22,74,253,42,23,CREME,true)
 	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
+	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
 	_texte(p,"Mode de jeu",22,123,246,42,23,CREME,true)
 	_texte(p,"Bataille",290,123,350,42,25,CITRON,true)
@@ -504,7 +506,9 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
 	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
-	_bandeau(p, titre, 16, 53, 518, 70)
+	_bandeau(p, "Accès refusé" if titre == "Mot de passe incorrect." else titre, 16, 53, 518, 70)
+	if titre == "Mot de passe incorrect.":
+		_texte(p,titre,30,181,495,32,20,CITRON,true)
 	var champ := _champ(p,"",indice,27,137,499,secret)
 	var valider := func():
 		var valeur := champ.text

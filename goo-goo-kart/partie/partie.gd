@@ -197,8 +197,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if places.has(id):
 		return
-	var empreinte := OS.get_environment("GOOGOO_EMPREINTE")
-	if not empreinte.is_empty() and (OS.get_environment("GOOGOO_SEL") + secret).sha256_text() != empreinte:
+	if not Reseau.AUTH.verifier(secret):
 		refuser.rpc_id(id, "Mot de passe incorrect.")
 		return
 	for couleur in maximum:

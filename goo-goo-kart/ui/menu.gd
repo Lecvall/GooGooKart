@@ -26,9 +26,6 @@ func _ready() -> void:
 	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
 		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
 	_ouvrir_menu()
-	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
-	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
-	multiplayer.connected_to_server.connect(_connecte)
 	if automatique >= 0 and automatique + 1 < args.size():
 		var indice := args.find("--pseudo")
 		var pseudo: String = interface.pseudo
@@ -92,6 +89,15 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if OS.has_feature("web"):
 		await _preparer_rendu()
 	await _etape("Chargement de l’arène…", 75)
+	# Une tentative annulée peut laisser un signal d'authentification en attente.
+	var scene_reseau := SceneMultiplayer.new()
+	get_tree().set_multiplayer(scene_reseau)
+	scene_reseau.connection_failed.connect(_echec.bind("Connexion impossible."))
+	scene_reseau.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
+	scene_reseau.connected_to_server.connect(_connecte)
+	if not secret.is_empty():
+		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
+		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
 	_preparer_partie()
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
