@@ -23,6 +23,8 @@ static var styles := {}
 var donnees := {}
 var largeur: float
 var hauteur: float
+var animation_alerte: Tween
+var avance_alerte := 1.0
 
 func _ready() -> void:
 	if not images.is_empty(): return
@@ -49,8 +51,22 @@ func afficher(etat: Dictionary) -> void:
 		for champ: String in RUBRIQUES[nom]:
 			if panneau.donnees.get(champ) != etat.get(champ):
 				panneau.donnees = etat
+				if nom == "alerte":
+					panneau.animer_alerte()
 				panneau.queue_redraw()
 				break
+
+func animer_alerte() -> void:
+	if animation_alerte:
+		animation_alerte.kill()
+	avance_alerte = 1.0
+	if not str(donnees.alerte).begins_with("ORDRE"):
+		return
+	avance_alerte = 0.0
+	animation_alerte = create_tween()
+	animation_alerte.tween_method(func(valeur: float):
+		avance_alerte = valeur
+		queue_redraw(), 0.0, 1.0, .30)
 
 func style(couleur: Color, rayon: int, bord: Color, ombre: int) -> StyleBoxFlat:
 	var cle := [couleur, rayon, bord, ombre]
@@ -109,6 +125,9 @@ func _draw() -> void:
 			texte("Classement MOI ÉCART Prêt 0123456789… /",0,35,taille)
 		for taille in [24,27,31,35,55,59]:
 			texte("Classement 0123456789:./ᵉʳ",0,35,taille,Color.WHITE,true)
+		boite(0,0,8,8,Color("#352321"),20,Color("#ffc278"))
+		texte("ORDRE DE RÉMY",0,20,18)
+		texte("À GAUCHE ! FREINE ! SAUTE ! TOUT DROIT !",0,56,31,Color.WHITE,true)
 		return
 	if rubrique.is_empty() or donnees.is_empty(): return
 	var facteur := minf(size.x/1920,size.y/1080)
@@ -126,6 +145,12 @@ func alerte() -> void:
 		var h := 76 if remy else 56
 		var x := (largeur-w)/2
 		var y := hauteur*.36-h/2.0
+		if remy and avance_alerte < 1:
+			var facteur := size.x / largeur
+			var centre := Vector2(x+w/2.0, y+h/2.0)
+			var echelle := lerpf(.76, 1.0, ease(avance_alerte, .34))
+			var secousse := Vector2(sin(avance_alerte*34), cos(avance_alerte*27)) * (1-avance_alerte) * 9
+			draw_set_transform((centre*(1-echelle)+secousse)*facteur, 0, Vector2.ONE*echelle*facteur)
 		boite(x,y,w,h,Color("#352321"),20,Color("#ffc278"))
 		if remy:
 			image("remy",x+22,y+15,46)

@@ -44,7 +44,8 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 				donnees.temps = temps(e.temps)
 				if not final: info = "ARRIVÉE"
 			elif e.inverse and partie.phase == "en_cours": info = "MAUVAIS SENS"
-	if not info.is_empty(): donnees.alerte = info
+	if not info.is_empty() and (info != "MAUVAIS SENS" or donnees.alerte.is_empty()):
+		donnees.alerte = info
 	if hud.get_node("%Chrono").text != info: hud.get_node("%Chrono").text = info
 	hud.get_node("%Tableau").visible = final
 	if final and not hud.tableau_final_affiche:

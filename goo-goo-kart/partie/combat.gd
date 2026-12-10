@@ -11,6 +11,7 @@ const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "B
 const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0]
 var hasard := RandomNumberGenerator.new()
 @onready var pouvoirs := $"../Pouvoirs"
+var dernier_coup_local := -1000
 
 var etats := {}
 var manche := 0
@@ -90,6 +91,13 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 		etat.protection = Time.get_ticks_msec() + protection_ms
 	var kart := karts.get_node_or_null(str(id)) as Kart
 	if kart:
+		var ancien_pv: int = kart.get_meta("pv_affiches", etat.pv)
+		kart.set_meta("pv_affiches", etat.pv)
+		if etat.pv < ancien_pv:
+			retour_degats(kart, ancien_pv - etat.pv, etat.pv == 0)
+		elif ancien_pv == 0 and protection_ms > 0:
+			pouvoirs.formes.lancer(self, "reapparition", kart.position,
+				{"temporaire": true, "duree": .55, "rayon": 1.65})
 		kart.visible = etat.pv > 0
 		kart.collision_layer = 2 if kart.visible else 0
 		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority())
@@ -155,23 +163,9 @@ func _tirer(id: int, position_annoncee: Vector3, direction: Vector3, force := fa
 
 @rpc("authority", "call_local", "reliable")
 func creer_roquette(n: int, id: int, origine: Vector3, direction: Vector3) -> void:
-	var cylindre := CylinderMesh.new()
-	cylindre.top_radius = 0.13
-	cylindre.bottom_radius = 0.13
-	cylindre.height = 0.8
-	var visuel := _forme(cylindre, Color.HOT_PINK, origine)
-	visuel.quaternion = Quaternion(Vector3.UP, direction)
+	var visuel: Node3D = pouvoirs.formes.lancer(self, "knacki", origine,
+		{"duree": DUREE, "orientation": Basis(Quaternion(Vector3.UP, direction))})
 	roquettes[n] = {"visuel": visuel, "direction": direction, "tireur": id, "age": 0.0}
-
-func _forme(mesh: PrimitiveMesh, couleur: Color, origine: Vector3) -> MeshInstance3D:
-	var materiau := StandardMaterial3D.new()
-	materiau.albedo_color = couleur
-	mesh.material = materiau
-	var visuel := MeshInstance3D.new()
-	visuel.mesh = mesh
-	add_child(visuel)
-	visuel.global_position = origine
-	return visuel
 
 func _physics_process(delta: float) -> void:
 	for kart: Kart in karts.get_children():
@@ -189,7 +183,7 @@ func _physics_process(delta: float) -> void:
 			demander_tir(kart)
 	for n: int in roquettes.keys():
 		var r: Dictionary = roquettes[n]
-		var visuel: MeshInstance3D = r.visuel
+		var visuel: Node3D = r.visuel
 		var fin: Vector3 = visuel.position + r.direction * VITESSE * delta
 		if multiplayer.is_server():
 			var rayon := PhysicsRayQueryParameters3D.create(visuel.position, fin, 3)
@@ -209,7 +203,7 @@ func _physics_process(delta: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func retirer(n: int) -> void:
 	if roquettes.has(n):
-		roquettes[n].visuel.queue_free()
+		pouvoirs.formes.arreter(roquettes[n].visuel)
 		roquettes.erase(n)
 
 func exploser(centre: Vector3, tireur: int) -> void:
@@ -233,8 +227,8 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 	if e.pv == 0:
 		pouvoirs.nettoyer(id, true)
 		e.arme = ""
-		effet.rpc(kart.position)
 		if get_parent().course:
+			effet.rpc(kart.position, true)
 			var course = get_parent().course
 			course.pilotes[id].gel = Time.get_ticks_msec() + course.gel_ms
 			e.pv = 100
@@ -266,14 +260,33 @@ func annoncer(tireur: int, victime: int, verbe: String) -> void:
 	elimination.emit(tireur, victime, verbe)
 
 @rpc("authority", "call_local", "reliable")
-func effet(centre: Vector3) -> void:
-	var sphere := _forme(SphereMesh.new(), Color.ORANGE_RED, centre)
-	var materiau := sphere.mesh.surface_get_material(0) as StandardMaterial3D
-	materiau.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var tween := sphere.create_tween().set_parallel(true)
-	tween.tween_property(sphere, "scale", Vector3.ONE * RAYON * 2, 0.3)
-	tween.tween_property(materiau, "albedo_color:a", 0.0, 0.3)
-	tween.chain().tween_callback(sphere.queue_free)
+func effet(centre: Vector3, arret_course := false) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if arret_course:
+		pouvoirs.formes.lancer(self, "elimination", centre + Vector3.UP * .32,
+			{"temporaire": true, "duree": .68, "rayon": 2.8})
+		return
+	var requete := PhysicsRayQueryParameters3D.create(centre + Vector3.UP, centre + Vector3.DOWN * 12.0, 1)
+	var surface := get_world_3d().direct_space_state.intersect_ray(requete)
+	var sol: Vector3 = surface.get("position", centre - Vector3.UP * .32)
+	pouvoirs.formes.lancer(self, "explosion", centre,
+		{"temporaire": true, "duree": .65, "rayon": RAYON, "hauteur_onde": sol.y - centre.y + .05})
+
+func retour_degats(kart: Kart, perte: int, mort: bool) -> void:
+	pouvoirs.formes.lancer(self, "degats", kart.position,
+		{"temporaire": true, "duree": .72, "texte": "−%d" % perte})
+	if mort:
+		pouvoirs.formes.lancer(self, "elimination", kart.position + Vector3.UP * .32,
+			{"temporaire": true, "duree": .68, "rayon": 2.8})
+	if kart.is_multiplayer_authority():
+		dernier_coup_local = Time.get_ticks_msec()
+		secouer_camera(kart, .24 if mort else .19)
+
+func secouer_camera(kart: Kart, force: float) -> void:
+	var camera := get_viewport().get_camera_3d() as KartCamera
+	if camera and camera.cible == kart:
+		camera.secouer(force)
 
 func reapparition(id: int, manche_mort: int) -> void:
 	await get_tree().create_timer(3.0).timeout

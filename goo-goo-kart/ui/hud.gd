@@ -10,9 +10,17 @@ const COLONNES := 3
 
 const INTERVALLE_POPUP := 0.16
 const NB_POPUPS := 25
-var rectangles: Array[ColorRect] = []
+const POPUP := preload("res://effets/popup.tscn")
+const PIXEL := preload("res://effets/mine_ecran.tscn")
+const TIRAGE := preload("res://effets/aleatoire_hud.tscn")
+const FLASH := preload("res://effets/kart_flash.tscn")
+var rectangles: Array[Control] = []
 var age_popups := 0.0
-var pixel := ColorRect.new()
+var pixel: Control
+var tirage_visuel: Control
+var flash: ColorRect
+var zone_popups := Control.new()
+var dernier_tirage := 0
 var annonce := ""
 var fil: Array[String] = []
 var echeances: Array[int] = []
@@ -22,17 +30,23 @@ var dernier_instantane: Array = []
 var classement_course: Array = []
 
 func _ready() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://partie/pixelisation.gdshader")
-	pixel.material = mat
-	$Interface.add_child(pixel)
-	pixel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pixel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pixel.hide()
+	pixel = PIXEL.instantiate()
+	flash = FLASH.instantiate()
+	tirage_visuel = TIRAGE.instantiate()
+	zone_popups.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	zone_popups.clip_contents = true
+	for effet: Control in [pixel, flash, zone_popups, tirage_visuel]:
+		$Interface.add_child(effet)
+		$Interface.move_child(effet, $Interface/Grille.get_index())
+		effet.hide()
+	zone_popups.anchor_left = .05
+	zone_popups.anchor_right = .95
+	zone_popups.anchor_top = .46
+	zone_popups.anchor_bottom = .78
+	zone_popups.show()
 	for i in NB_POPUPS:
-		var rect := ColorRect.new()
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		$Interface.add_child(rect)
+		var rect: Control = POPUP.instantiate()
+		zone_popups.add_child(rect)
 		rect.hide()
 		rectangles.append(rect)
 
@@ -42,17 +56,34 @@ func _effets(delta: float) -> void:
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
+
+	var taille: Vector2 = $Interface.size
+	tirage_visuel.scale = Vector2.ONE * minf(.8, taille.y / 675.0)
+	var taille_tirage := tirage_visuel.size * tirage_visuel.scale
+	tirage_visuel.position = (taille * Vector2(1, .55) - taille_tirage) / 2
+	if pouvoirs.debut_tirage != dernier_tirage:
+		dernier_tirage = pouvoirs.debut_tirage
+		tirage_visuel.call("jouer", pouvoirs.tirage_affiche, Color("#dcb8ff"))
+	if Time.get_ticks_msec() - dernier_tirage > 1750:
+		tirage_visuel.hide()
+	var age_coup: float = (Time.get_ticks_msec() - partie.get_node("Combat").dernier_coup_local) / 1000.0
+	flash.visible = age_coup < .27
+	flash.modulate.a = 1 - clampf(age_coup / .27, 0, 1)
+
 	if pouvoirs.actif(id, "popups"):
 		age_popups += delta
-		var taille: Vector2 = $Interface.size
+		var espace := zone_popups.size - Vector2(28, 24)
 		for i in mini(NB_POPUPS, 1 + floori(age_popups / INTERVALLE_POPUP)):
 			var rect := rectangles[i]
 			if rect.visible:
 				continue
-			rect.size = taille * Vector2(randf_range(.15,.43),randf_range(.12,.38))
-			rect.position = (taille - rect.size) * Vector2(randf(),randf())
-			rect.color = Color.from_hsv(randf(),.7,.98,.93)
-			rect.show()
+			rect.size = espace * Vector2(randf_range(.24,.56),randf_range(.40,.81))
+			rect.position = Vector2(14,12) + (espace - rect.size) * Vector2(randf(),randf())
+			rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
+			rect.pivot_offset = rect.size / 2
+			rect.scale = Vector2.ONE * .71
+			var rebond := rect.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			rebond.tween_property(rect, "scale", Vector2.ONE, .22)
 	elif age_popups > 0:
 		age_popups = 0
 		for rect in rectangles:
