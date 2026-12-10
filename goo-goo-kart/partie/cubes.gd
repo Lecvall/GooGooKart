@@ -13,6 +13,12 @@ var journal := "--journal" in OS.get_cmdline_user_args()
 
 func _ready() -> void:
 	set_physics_process(get_parent().serveur)
+	charger_points()
+
+func charger_points() -> void:
+	for cube: Node3D in cubes.values():
+		cube.free()
+	cubes.clear()
 	for point: Marker3D in get_tree().get_nodes_in_group("points_cubes"):
 		var cube := CUBE.instantiate() as Node3D
 		add_child(cube)

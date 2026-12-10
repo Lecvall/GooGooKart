@@ -11,6 +11,7 @@ const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
+var course
 var serveur := false
 var solo := false
 var scenario := ""
@@ -41,15 +42,36 @@ func _publier_statut(chemin: String) -> void:
 		push_warning("Statut inaccessible : " + chemin)
 		return
 	var bots_presents := _bots().size()
-	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Bataille",
-		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":phase,
+	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille",
+		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
 		push_warning("Échec du remplacement de " + chemin)
 
+@rpc("authority","reliable")
+func charger_course(chemin: String) -> void:
+	if course:
+		return
+	course = preload("res://modes/course/course.gd").new()
+	course.name = "Course"
+	add_child(course)
+	if not course.configurer(self, chemin):
+		push_error("Piste invalide : " + chemin)
+		set_physics_process(false)
+		if serveur:
+			get_tree().quit(1)
+		else:
+			refus.emit("Piste indisponible")
+		return
+	$Cubes.charger_points()
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	var mode := args.find("--mode")
+	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
+		var piste := args.find("--piste")
+		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST)
 	var option := args.find("--scenario-bonus")
 	if option >= 0 and option + 1 < args.size():
 		scenario = args[option + 1]
@@ -81,6 +103,9 @@ func _physics_process(_delta: float) -> void:
 	if not serveur:
 		return
 	var maintenant := Time.get_ticks_msec()
+	if course and phase in ["depart", "en_cours"]:
+		course.avancer()
+		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
 		if places.size() >= joueurs_min:
 			_commencer()
@@ -101,6 +126,9 @@ func _commencer() -> void:
 	for id: int in places:
 		$Pouvoirs.preparer(id)
 	$Cubes.reinitialiser()
+	if course:
+		course.commencer()
+		return
 	var points := get_tree().get_nodes_in_group("points_reapparition")
 	for id: int in places:
 		var couleur: int = places[id]
@@ -114,7 +142,9 @@ func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
 	fin_ms = maintenant + secondes * 1000
 	prochaine_sync_ms = maintenant + 1000
 	var bilan := {}
-	if nouvelle_phase == "scores":
+	if nouvelle_phase == "scores" and course:
+		bilan = {"titre":"Résultats de la course","lignes":course.lignes}
+	elif nouvelle_phase == "scores":
 		var lignes := classement()
 		var gagnants := nombre_gagnants(lignes)
 		for indice in lignes.size():
@@ -137,6 +167,10 @@ func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> voi
 		resultat = bilan
 	if not serveur:
 		fin_ms = Time.get_ticks_msec() + restant_ms
+	if course and phase != "en_cours":
+		var local := $Karts.get_node_or_null(str(multiplayer.get_unique_id())) as Kart
+		if local:
+			local.course_bloquee = true
 	if hud and changement and phase == "en_cours":
 		hud.vider_fil()
 	if journal and not multiplayer.is_server() and (changement or not phase_publiee):
@@ -204,6 +238,8 @@ func inscrire(pseudo: String, pilote := -1) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if places.has(id):
 		return
+	if course:
+		charger_course.rpc_id(id,course.chemin)
 	if places.size() >= COULEURS.size() and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
@@ -217,7 +253,7 @@ func _bots() -> Array[int]:
 	return ids
 
 func remplir_bots(n: int) -> void:
-	if not serveur:
+	if not serveur or course:
 		return
 	nombre_bots = clampi(n, 0, COULEURS.size())
 	while _bots().size() > nombre_bots:
@@ -233,7 +269,9 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 		if couleur in places.values():
 			continue
 		for point: Marker3D in get_tree().get_nodes_in_group("points_reapparition"):
-			if not _depart_libre(point):
+			if course and point != course.piste.grille[couleur]:
+				continue
+			if not course and not _depart_libre(point):
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
@@ -263,6 +301,8 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.name = str(id)
 	kart.set_multiplayer_authority(1 if id < 0 else id)
 	kart.transform = donnees[3]
+	kart.en_course = course != null
+	kart.course_bloquee = kart.en_course
 	kart.couleur = COULEURS[donnees[2]]
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
@@ -288,6 +328,8 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	if course:
+		course.depart(id)
 	if serveur:
 		$Pouvoirs.nettoyer(id)
 	$Pouvoirs.oublier(id)
@@ -308,6 +350,11 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
+		if "--pilote-course" in OS.get_cmdline_user_args():
+			var essai := preload("res://modes/course/pilote_essai.gd").new()
+			essai.partie = self
+			essai.kart = kart
+			add_child(essai)
 	print("Arrivée %s, karts=%d, pilote=%s" % [kart.get_node("Pseudo").text,
 		$Karts.get_child_count(), kart.skin.nom if kart.skin else "par défaut"])
 

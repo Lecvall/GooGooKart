@@ -8,7 +8,7 @@ godot --path goo-goo-kart -- --rejoindre ws://127.0.0.1:9190 --pseudo Pilote
 godot --path goo-goo-kart -- --solo
 ```
 
-Le serveur dédié démarre avec zéro bot par défaut. `remplir_bots(n)` fixe le nombre souhaité, entre 0 et 8. Un humain a priorité et un bot revient lorsqu’il libère sa place. Les scores et les éliminations utilisent les mêmes règles pour tous. Les identifiants de bots sont négatifs et uniques dans la partie. Le champ `joueurs` du statut compte les humains connectés et `bots` compte les adversaires simulés.
+Le serveur dédié démarre avec zéro bot par défaut. Avec `--mode course`, il réserve la grille aux humains et ignore `--bots`. `remplir_bots(n)` fixe le nombre souhaité, entre 0 et 8. Un humain a priorité et un bot revient lorsqu’il libère sa place. Les scores et les éliminations utilisent les mêmes règles pour tous. Les identifiants de bots sont négatifs et uniques dans la partie. Le champ `joueurs` du statut compte les humains connectés et `bots` compte les adversaires simulés.
 
 Le Solo emploie le pair hors ligne de Godot. Il démarre avec GooGoo et sept bots, accepte aussi `--bots` et `--bots-niveau`. L’export Web local a démarré dans Chromium avec `index.html?solo=1`. Le serveur et la physique tournent alors dans le navigateur. Les appareils mobiles et Safari restent à tester.
 

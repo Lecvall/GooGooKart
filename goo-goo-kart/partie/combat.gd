@@ -57,10 +57,18 @@ func inscrire(id: int) -> void:
 func donner_arme(id: int) -> bool:
 	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
 		return false
+	if get_parent().course and not get_parent().course.actif(id):
+		return false
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
 		return false
-	var indice := hasard.rand_weighted(PackedFloat32Array(POIDS))
+	var poids := PackedFloat32Array(POIDS)
+	if get_parent().course and "--ponderation" in OS.get_cmdline_user_args():
+		for autre: int in etats:
+			if get_parent().course.devant(id, autre):
+				poids[1] += 0.5
+				poids[2] += 0.5
+	var indice := hasard.rand_weighted(poids)
 	var args := OS.get_cmdline_user_args()
 	var option := args.find("--arme")
 	if option >= 0 and option + 1 < args.size() and args[option + 1] in ARMES:
@@ -106,7 +114,7 @@ func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
 func _tirer(id: int, position_annoncee: Vector3, direction: Vector3) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
-	if not etats.has(id):
+	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
@@ -201,6 +209,8 @@ func exploser(centre: Vector3, tireur: int) -> void:
 			blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 
 func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
+	if get_parent().course and not get_parent().course.actif(id):
+		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
 	e.pv = maxi(0, e.pv - perte)
@@ -209,6 +219,13 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		pouvoirs.nettoyer(id)
 		e.arme = ""
 		effet.rpc(kart.position)
+		if get_parent().course:
+			var course = get_parent().course
+			course.pilotes[id].gel = Time.get_ticks_msec() + course.gel_ms
+			e.pv = 100
+			course.publier()
+			publier(id)
+			return
 		if get_parent().phase == "en_cours":
 			e.morts += 1
 			if tireur != id and etats.has(tireur):
