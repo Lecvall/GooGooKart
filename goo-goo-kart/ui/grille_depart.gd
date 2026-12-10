@@ -2,8 +2,8 @@ extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
 const VITRINE = preload("res://ui/vitrine/vitrine.gd")
-const TITRE = preload("res://ui/polices/LiberationSans-BoldItalic.ttf")
-const TEXTE = preload("res://ui/polices/LiberationSans-Regular.ttf")
+const TITRE = preload("res://ui/polices/titre.tres")
+const TEXTE = preload("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
 const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
@@ -296,7 +296,10 @@ func _fermer_modal() -> void:
 	dernier_focus.grab_focus()
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or occupe:
+	if not is_visible_in_tree():
+		return
+	if occupe:
+		get_viewport().set_input_as_handled()
 		return
 	var pad := event as InputEventJoypadButton
 	var touche := event as InputEventKey
