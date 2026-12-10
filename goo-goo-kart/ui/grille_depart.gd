@@ -1,6 +1,16 @@
 extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
+const PILOTES := preload("res://karts/pilotes.gd")
+const ARENE := "Arène d’essai"
+const ARENES := [
+	[ARENE, preload("res://ui/vitrine/arenes/essai.webp"), true],
+	["Docks salés", preload("res://ui/vitrine/arenes/docks.webp"), false],
+	["Mine de braise", preload("res://ui/vitrine/arenes/mine.webp"), false],
+	["Jardin suspendu", preload("res://ui/vitrine/arenes/jardin.webp"), false],
+	["Toits du néon", preload("res://ui/vitrine/arenes/toits.webp"), false],
+	["Lac gelé", preload("res://ui/vitrine/arenes/lac.webp"), false],
+]
 const VITRINE = preload("res://ui/vitrine/vitrine.gd")
 const TITRE = preload("res://ui/polices/titre.tres")
 const TEXTE = preload("res://ui/polices/texte.tres")
@@ -13,6 +23,8 @@ var vitrine: SubViewportContainer
 var page := Control.new()
 var ecran := ""
 var pseudo := "Pilote"
+var pilote := 0
+var adresse_en_attente := ""
 var serveur: Dictionary
 var selection: Dictionary
 var etat := "Recherche…"
@@ -26,6 +38,8 @@ var modal: Control
 var dernier_focus: Control
 var occupe := false
 var places := 6
+var nom_serveur := ""
+var mot_de_passe := ""
 var boutons_places: Label
 var aide_places: Label
 var prefs := ConfigFile.new()
@@ -34,6 +48,9 @@ func _ready() -> void:
 	serveur = JSON.parse_string(FileAccess.get_file_as_string("res://reseau/serveurs.json"))[0]
 	if prefs.load("user://pilote.cfg") == OK:
 		pseudo = prefs.get_value("profil", "pseudo", pseudo)
+		var enregistre := int(prefs.get_value("profil", "pilote", pilote))
+		if PILOTES.valide(enregistre):
+			pilote = enregistre
 	add_child(cadre)
 	cadre.size = Vector2(1152,648)
 	cadre.add_child(page)
@@ -132,6 +149,7 @@ func _ouvrir(nom: String) -> void:
 		move_child(vitrine,0)
 		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vitrine.accueil(nom == "accueil")
+	vitrine.montrer_pilote(pilote if nom in ["accueil", "pilotes"] else -1)
 	page.modulate.a = 0.6
 	create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
@@ -143,7 +161,7 @@ func accueil() -> void:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	_bouton(page,"Solo             🔒 Bientôt",85,350,386,64,Callable(),31)
+	_bouton(page,"Choisir un pilote",85,350,386,64,choix_pilote,31)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,37).grab_focus()
 	_panneau(page,0,585,1152,63,SOMBRE)
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,596,710,38,21,CREME,true)
@@ -153,8 +171,15 @@ func accueil() -> void:
 func _entete(titre: String) -> Panel:
 	var bande := _panneau(page,396,44,682,74,VERT)
 	_texte(bande,titre,21,0,645,74,48,CREME,true)
-	_texte(page,"Arène d’essai",65,474,300,65,35,SOMBRE,true)
+	if ecran != "arenes":
+		_cartouche(ARENE)
 	return _panneau(page,396,137,682,402,SOMBRE)
+
+func _cartouche(valeur: String) -> Label:
+	var fond := _panneau(page, 35, 484, 317, 60, SOMBRE)
+	var nom := _texte(fond, valeur, 0, 0, 317, 60, 35, CREME, true)
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return nom
 
 func liste(avis := "") -> void:
 	_ouvrir("liste")
@@ -228,18 +253,20 @@ func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: 
 	if ecran == "liste":
 		_ligne_statut()
 
-func creation() -> void:
+func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
-	_texte(p,"Nom du serveur",22,13,258,41,23,CREME,true)
-	var nom := _champ(p,"","Chez Knacki",278,14,380)
-	_texte(p,"Mot de passe",22,66,253,42,23,CREME,true)
-	_champ(p,"","facultatif",278,66,380,true)
+	_texte(p,"Nom du serveur",22,6,258,41,23,CREME,true)
+	var nom := _champ(p,nom_serveur,"Chez Knacki",278,6,380)
+	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
+	_texte(p,"Mot de passe",22,74,253,42,23,CREME,true)
+	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
+	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
 	_texte(p,"Mode de jeu",22,123,246,42,23,CREME,true)
 	_texte(p,"Bataille",290,123,350,42,25,CITRON,true)
 	_texte(p,"🔒 Course       🔒 Embrouilles",290,164,373,38,18)
 	_texte(p,"Arène",22,207,250,42,23,CREME,true)
-	_texte(p,"Arène d’essai",290,207,349,42,24)
+	var arene := _bouton(p,ARENE + "   ›",278,207,380,42,choix_arene,24)
 	_texte(p,"Joueurs max",22,265,231,46,23,CREME,true)
 	_bouton(p,"‹",279,265,72,48,_places.bind(-1),32)
 	boutons_places = _texte(p,"",380,265,114,48,28,CITRON,true)
@@ -249,7 +276,108 @@ func creation() -> void:
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer   ·   Bientôt",810,592,300,44,Callable())
-	nom.grab_focus()
+	(arene if revenir_arene else nom).grab_focus()
+
+func choix_arene() -> void:
+	_ouvrir("arenes")
+	vitrine.kart.hide()
+	var logo := _texte(page, "GooGooKart", 36, 24, 292, 70, 43, CREME, true)
+	logo.rotation = -0.035
+	logo.add_theme_constant_override("outline_size", 10)
+	logo.add_theme_color_override("font_outline_color", SOMBRE)
+	var bande := _panneau(page, 330, 25, 790, 72, SOMBRE)
+	_texte(bande, "Choisir une arène", 29, 0, 720, 72, 48, CREME, true)
+
+	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
+	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
+	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind(true))
+
+	var bouton_initial: Button
+	for i in ARENES.size():
+		var carte: Array = ARENES[i]
+		var disponible: bool = carte[2]
+		var colonne := i % 3
+		@warning_ignore("integer_division")
+		var rangee := i / 3
+		var bouton := _bouton(page, "", 25 + colonne * 372, 112 + rangee * 226,
+			358, 210, _valider_arene.bind(disponible))
+		var image := TextureRect.new()
+		image.texture = carte[1]
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placer(image, bouton, 8, 8, 342, 150)
+		var nom := _texte(bouton, carte[0], 8, 160, 342, 42, 28, CREME, true)
+		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if not disponible:
+			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var mention := _texte(badge, "À venir", 0, 0, 100, 25, 16, CREME, true)
+			mention.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bouton.focus_entered.connect(func():
+			nom.add_theme_color_override("font_color", SOMBRE)
+			aide.text = "✚   Parcourir       Ⓐ   Choisir" if disponible else "Cette arène est à venir.")
+		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
+		if i == 0:
+			bouton_initial = bouton
+	bouton_initial.grab_focus()
+
+func _valider_arene(disponible: bool) -> void:
+	if disponible:
+		creation(true)
+
+func choix_pilote(adresse := "") -> void:
+	adresse_en_attente = adresse
+	_ouvrir("pilotes")
+	var titre := _panneau(page, 396, 44, 682, 74, VERT)
+	_texte(titre, "Choisir un pilote", 21, 0, 645, 74, 48, CREME, true)
+	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
+	var nom := _cartouche("")
+	var bouton_initial: Button
+	for i in PILOTES.FICHES.size():
+		var fiche: Array = PILOTES.FICHES[i]
+		var x := 18 + (i % 4) * 164
+		@warning_ignore("integer_division")
+		var y := 18 + (i / 4) * 184
+		var bouton := _bouton(panneau, "", x, y, 154, 174, _valider_pilote.bind(i))
+		var portrait := TextureRect.new()
+		portrait.texture = fiche[4]
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placer(portrait, bouton, 5, 5, 144, 128)
+		bouton.mouse_entered.connect(bouton.grab_focus)
+		var etiquette := _texte(bouton, fiche[0], 0, 133, 154, 38, 24, CREME, true)
+		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bouton.focus_entered.connect(func():
+			vitrine.montrer_pilote(i)
+			nom.text = fiche[0]
+			etiquette.add_theme_color_override("font_color", SOMBRE))
+		bouton.focus_exited.connect(func(): etiquette.add_theme_color_override("font_color", CREME))
+		if i == pilote:
+			bouton_initial = bouton
+	_panneau(page, 0, 580, 1152, 68, SOMBRE)
+	_bouton(page, "Ⓑ   Retour", 28, 592, 170, 44, _retour_pilotes)
+	_texte(page, "✚   Parcourir       Ⓐ   Choisir", 765, 592, 360, 44, 22, CREME, true)
+	bouton_initial.grab_focus()
+
+func _valider_pilote(indice: int) -> void:
+	pilote = indice
+	prefs.set_value("profil", "pilote", pilote)
+	prefs.save("user://pilote.cfg")
+	var adresse := adresse_en_attente
+	if adresse.is_empty():
+		accueil()
+	else:
+		liste()
+		rejoindre.emit(adresse, pseudo)
+
+func _retour_pilotes() -> void:
+	if adresse_en_attente.is_empty():
+		accueil()
+	else:
+		liste()
 
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
@@ -260,11 +388,11 @@ func _choisir(entree: Dictionary) -> void:
 	if occupe:
 		return
 	if entree.get("manuel",false):
-		_dialogue("Adresse manuelle","127.0.0.1",false,func(adresse): rejoindre.emit(adresse,pseudo))
+		_dialogue("Adresse manuelle","127.0.0.1",false,choix_pilote)
 	elif entree.get("mot_de_passe",false):
 		_dialogue("Mot de passe","Mot de passe",true,func(_secret): message.text = "Salon de démonstration.")
 	else:
-		rejoindre.emit(entree.adresse,pseudo)
+		choix_pilote(entree.adresse)
 
 func _dialogue(titre: String, indice: String, secret: bool, action: Callable) -> void:
 	dernier_focus = get_viewport().gui_get_focus_owner()
@@ -323,6 +451,10 @@ func _input(event: InputEvent) -> void:
 	if (pad and pad.button_index == JOY_BUTTON_B) or (touche and touche.keycode == KEY_ESCAPE):
 		if modal:
 			_fermer_modal()
+		elif ecran == "pilotes":
+			_retour_pilotes()
+		elif ecran == "arenes":
+			creation(true)
 		elif ecran == "creation":
 			liste()
 		elif ecran == "liste":

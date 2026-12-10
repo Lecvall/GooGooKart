@@ -32,6 +32,10 @@ func _ready() -> void:
 		var pseudo: String = interface.pseudo
 		if indice >= 0 and indice + 1 < args.size():
 			pseudo = args[indice + 1]
+		var argument := args.find("--pilote")
+		if argument >= 0 and argument + 1 < args.size():
+			var valeur := args[argument + 1]
+			interface.pilote = valeur.to_int() if valeur.is_valid_int() else -1
 		interface.liste()
 		_rejoindre(args[automatique + 1], pseudo)
 
@@ -62,7 +66,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 func _connecte() -> void:
 	$Menu.hide()
 	interface.retirer_vitrine()
-	partie.inscrire.rpc_id(1, Reseau.pseudo)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, interface.pilote)
 	if is_instance_valid(vue_preparation):
 		# Les matériaux du vrai kart prennent le relais dans le cache du moteur.
 		await partie.get_node("Karts").child_entered_tree
@@ -119,6 +123,10 @@ func _preparer_rendu() -> void:
 	kart.derapage_palier.emit(1)
 	for image in 6:
 		await RenderingServer.frame_post_draw
+	# Tous les pilotes partagent le même shader. Seuls ses uniformes et l’échelle changent.
+	var modele := GrilleDepart.PILOTES.skin(interface.pilote if GrilleDepart.PILOTES.valide(interface.pilote) else 0).instancier()
+	vue.add_child(modele)
+	await RenderingServer.frame_post_draw
 	var arbre := Node3D.new()
 	arbre.set_script(preload("res://arenes/arbre_meme.gd"))
 	arbre.position.z = -9.0

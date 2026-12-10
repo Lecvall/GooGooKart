@@ -1,5 +1,6 @@
 extends SubViewportContainer
 
+const PILOTES := preload("res://karts/pilotes.gd")
 const REGLAGES = preload("res://ui/vitrine/vitrine_menu.tres")
 var vue := SubViewport.new()
 var kart: Node3D
@@ -13,11 +14,7 @@ func _ready() -> void:
 	vue.handle_input_locally = false
 	add_child(vue)
 	vue.add_child(REGLAGES.decor.instantiate())
-	kart = REGLAGES.modele.instantiate()
-	var skin := KartSkin.new()
-	skin.couleurs["Paint"] = REGLAGES.peinture
-	skin.appliquer(kart)
-	vue.add_child(kart)
+	montrer_pilote(-1)
 	var jour := Environment.new()
 	jour.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	jour.ambient_light_color = Color.WHITE
@@ -33,6 +30,18 @@ func _ready() -> void:
 	resized.connect(_cadrer)
 	set_process(REGLAGES.rotation_lente)
 	accueil(true)
+
+func montrer_pilote(indice: int) -> void:
+	if kart:
+		vue.remove_child(kart)
+		kart.queue_free()
+	var apparence := PILOTES.skin(indice) if PILOTES.valide(indice) else KartSkin.new()
+	apparence.modele = REGLAGES.modele
+	apparence.couleurs["Paint"] = REGLAGES.peinture
+	kart = apparence.instancier()
+	vue.add_child(kart)
+	if not REGLAGES.rotation_lente:
+		vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 var principal := true
 func accueil(actif: bool) -> void:

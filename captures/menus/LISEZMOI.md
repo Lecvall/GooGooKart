@@ -1,6 +1,6 @@
 # Menus Grille de départ
 
-Le Pi sert le client Web sans threads et le pack PC du commit `ee74311`. Les fichiers 01 à 04 montrent le jeu sous Godot et Xvfb en 1152 × 648, avec le salon de démonstration activé. Les fichiers 05 et 06 viennent de Chromium sur le site public.
+Les mesures historiques ci-dessous portent sur le commit `ee74311`. Les fichiers 01 à 04 montrent le jeu sous Godot et Xvfb en 1152 × 648, avec le salon de démonstration activé. Les fichiers 05 et 06 viennent de Chromium sur le site public.
 
 - [Ouvrir le jeu dans le navigateur](https://googookart.davidtom.ovh)
 - [Télécharger le pack PC pour Godot 4.7.2](https://googookart.davidtom.ovh/GooGooKart-PC.pck)
@@ -13,7 +13,10 @@ Depuis la racine du dépôt, ces commandes lancent le jeu, puis le parcours de c
 ```sh
 godot --headless --audio-driver Dummy --path goo-goo-kart --import
 godot --path goo-goo-kart -- --demo-menus
-xvfb-run -a godot --audio-driver Dummy --path goo-goo-kart --max-fps 60 \
+# Dans deux autres terminaux, lancer d’abord ces deux processus :
+# godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveur --face-a-face
+# godot --headless --audio-driver Dummy --path goo-goo-kart -- --rejoindre 127.0.0.1 --pseudo Menthe --pilote 0
+XDG_DATA_HOME="$(mktemp -d)" xvfb-run -a godot --audio-driver Dummy --path goo-goo-kart --max-fps 60 \
   --script "$PWD/outils/capturer_menus.gd" -- --demo-menus
 ```
 
@@ -28,9 +31,9 @@ Le parcours passe par Multijoueur (A), Créer un serveur (X), Retour (B), le sal
 
 ## Intégration du choix des pilotes et des arènes
 
-Le déploiement final provient d’une archive Git du commit des menus. La session parallèle intervient également sur `ui/grille_depart.gd`, `ui/menu.gd`, `ui/vitrine/vitrine.gd` et `partie/partie.gd`.
+Depuis la liste, A ouvre les huit portraits. La croix et le survol actualisent la vitrine. B annule, A mémorise le pilote et connecte le client. Les indices de `--pilote` vont de 0 (Menthe) à 7 (Réglisse), et -1 utilise l’apparence par défaut. Depuis Créer, le champ Arène ouvre six cartes. A sur l’arène d’essai ou B restitue le formulaire et le focus.
 
-Le choix du pilote peut précéder le signal `rejoindre(adresse, pseudo)`. Le retour du jeu rappelle `liste(avis)` et le retour des écrans secondaires doit restituer le focus. La vitrine adapte son cadrage avec `accueil(actif)` et l’interface la libère avec `retirer_vitrine()`. Lors d’un remplacement du pilote, demander un dessin du SubViewport avec `UPDATE_ONCE` si la rotation est arrêtée. La ressource de vitrine reste le point de remplacement du modèle et du décor. Le bloc serveur de publication du statut doit coexister avec l’extension de l’inscription réseau des pilotes.
+Les captures 07 à 10 montrent la sélection d’arène, deux pilotes survolés et les karts répliqués sur le client Piment avec une caméra de preuve. Le parcours natif a mesuré 16,39 ms/image sur les 120 images du choix de pilote sous Xvfb/llvmpipe, limité à 60 images/s.
 
 ## Mesures du 10 décembre 2026
 

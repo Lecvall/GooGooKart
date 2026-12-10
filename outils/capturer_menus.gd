@@ -1,4 +1,4 @@
-## Lancer avec Xvfb et -- --demo-menus pour parcourir les quatre écrans.
+## Lancer avec Xvfb et -- --demo-menus, avec un serveur local et un second client Menthe.
 extends SceneTree
 
 var interface: Control
@@ -41,6 +41,16 @@ func _parcourir() -> void:
 	await _appuyer(JOY_BUTTON_X)
 	assert(interface.ecran == "creation" and root.gui_get_focus_owner() is LineEdit)
 	await _capturer("03-creer")
+	var champ := root.gui_get_focus_owner() as LineEdit
+	champ.text = "Chez Piment"
+	champ.text_changed.emit(champ.text)
+	await _appuyer(JOY_BUTTON_DPAD_DOWN)
+	await _appuyer(JOY_BUTTON_DPAD_DOWN)
+	await _appuyer(JOY_BUTTON_A)
+	assert(interface.ecran == "arenes")
+	await _capturer("07-arenes")
+	await _appuyer(JOY_BUTTON_B)
+	assert(interface.ecran == "creation" and interface.nom_serveur == "Chez Piment")
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.ligne)
 	await _appuyer(JOY_BUTTON_DPAD_DOWN)
@@ -50,5 +60,43 @@ func _parcourir() -> void:
 	await _capturer("04-mot-de-passe")
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.modal == null and root.gui_get_focus_owner() != null)
-	print("Navigation manette vérifiée.")
+	interface.serveur.adresse = "127.0.0.1"
+	interface.pilote = 0
+	await _appuyer(JOY_BUTTON_B)
+	await _appuyer(JOY_BUTTON_A)
+	await _appuyer(JOY_BUTTON_A)
+	assert(interface.ecran == "pilotes")
+	await _capturer("08-pilote-menthe")
+	debut = Time.get_ticks_usec()
+	for image in 120:
+		await process_frame
+	print("Pilotes (120 images) : %.2f ms/image" % ((Time.get_ticks_usec() - debut) / 120000.0))
+	await _appuyer(JOY_BUTTON_DPAD_RIGHT)
+	await _capturer("09-pilote-piment")
+	await _appuyer(JOY_BUTTON_B)
+	assert(interface.ecran == "liste")
+	await _appuyer(JOY_BUTTON_A)
+	await _appuyer(JOY_BUTTON_DPAD_RIGHT)
+	await _appuyer(JOY_BUTTON_A)
+	await create_timer(2).timeout
+	assert(interface.pilote == 1 and not scene.get_node("Menu").visible)
+	var karts := scene.get_node("Partie/Karts")
+	assert(karts.get_child_count() == 2)
+	var premier := karts.get_child(0) as Kart
+	var second := karts.get_child(1) as Kart
+	assert(premier.skin.nom != second.skin.nom and premier.couleur != second.couleur)
+	# Cadrer les deux modèles répliqués sur ce client pour la photo.
+	var local := premier if premier.is_multiplayer_authority() else second
+	var distant := second if local == premier else premier
+	local.global_position = distant.global_position + Vector3(2, 0, 0)
+	await create_timer(0.5).timeout
+	var appareil := Camera3D.new()
+	scene.add_child(appareil)
+	var centre := (premier.position + second.position) / 2 + Vector3.UP * 0.6
+	var distance := premier.position.distance_to(second.position)
+	appareil.position = centre + Vector3(0.3, 0.6, -1).normalized() * maxf(4, distance)
+	appareil.look_at(centre)
+	appareil.current = true
+	await _capturer("10-pilotes-en-partie")
+	print("Navigation manette et réplication des pilotes vérifiées.")
 	quit()

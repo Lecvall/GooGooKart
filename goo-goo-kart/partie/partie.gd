@@ -8,6 +8,7 @@ const DUREE_PARTIE := 180
 const DUREE_SCORES := 10
 const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
+const PILOTES := preload("res://karts/pilotes.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var serveur := false
@@ -172,7 +173,7 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String) -> void:
+func inscrire(pseudo: String, pilote := -1) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -186,7 +187,7 @@ func inscrire(pseudo: String) -> void:
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart])
+			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart, pilote if PILOTES.valide(pilote) else -1])
 			$Combat.inscrire(id)
 			$Cubes.synchroniser(id)
 			recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
@@ -211,6 +212,8 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_multiplayer_authority(id)
 	kart.transform = donnees[3]
 	kart.couleur = COULEURS[donnees[2]]
+	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
+		kart.skin = PILOTES.skin(donnees[4])
 	kart.get_node("Pseudo").text = donnees[1]
 	if id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
@@ -242,7 +245,8 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
-	print("Arrivée %s, karts=%d" % [kart.get_node("Pseudo").text, $Karts.get_child_count()])
+	print("Arrivée %s, karts=%d, pilote=%s" % [kart.get_node("Pseudo").text,
+		$Karts.get_child_count(), kart.skin.nom if kart.skin else "par défaut"])
 
 func _disparition(kart: Node) -> void:
 	print("Départ %s, karts=%d" % [kart.get_node("Pseudo").text, $Karts.get_child_count() - 1])

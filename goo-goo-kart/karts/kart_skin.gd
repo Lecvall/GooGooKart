@@ -10,6 +10,7 @@ extends Resource
 @export var nom := "Skin"
 ## Scène du modèle 3D (respecte le contrat ci-dessus).
 @export var modele: PackedScene
+@export var echelle_casque := Vector3.ONE
 ## Couleurs par nom de matériau, par exemple {"Paint": Color.RED}.
 @export var couleurs: Dictionary[String, Color] = {}
 ## Matériaux complets à substituer, par nom de matériau (prioritaires sur les couleurs).
@@ -25,6 +26,9 @@ func instancier() -> Node3D:
 		return Node3D.new()
 	var racine := modele.instantiate() as Node3D
 	appliquer(racine)
+	var tete := racine.get_node_or_null("Body/Driver/Head") as Node3D
+	if tete:
+		tete.scale *= echelle_casque
 	return racine
 
 

@@ -59,13 +59,16 @@ def essai(adresse=None, pack=None):
             attendre(serveur, "Serveur WebSocket", processus)
             pairs.append(("Serveur", serveur, processus))
             adresse = "127.0.0.1"
-        a, premier = lancer("A", "--rejoindre", adresse, "--pseudo", "A", "--auto-avance")
+        a, premier = lancer("A", "--rejoindre", adresse, "--pseudo", "A", "--pilote", "1", "--auto-avance")
         attendre(a, "Arrivée A", premier)
-        b, second = lancer("B", "--rejoindre", adresse, "--pseudo", "B")
+        b, second = lancer("B", "--rejoindre", adresse, "--pseudo", "B", "--pilote", "4")
         pairs.extend([("A", a, premier), ("B", b, second)])
         for nom, journal, pair in pairs:
             attendre(journal, "karts=2", pair)
-            print(f"{nom} : 2 karts")
+            for pseudo, pilote in [("A", "Piment"), ("B", "Bulle")]:
+                assert any(f"Arrivée {pseudo}," in ligne and f"pilote={pilote}" in ligne
+                           for ligne in journal.read_text().splitlines())
+            print(f"{nom} : 2 karts, Piment et Bulle")
         time.sleep(2)
         locales = positions(a)
         distantes = positions(b)[2:]  # Laisser arriver le premier état répliqué.
