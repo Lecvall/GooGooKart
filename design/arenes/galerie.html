@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arènes de bataille · GooGooKart</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0a1927; color: #eef7ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(94%, 1440px); margin: auto; padding: 3rem 0 4rem; }
+    header { border-bottom: 1px solid #516778; padding-bottom: 1.25rem; }
+    h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); margin: .25rem 0 1.2rem; line-height: 1; letter-spacing: -.05em; }
+    h2 { font-size: clamp(1.7rem, 4vw, 2.8rem); margin: 0; }
+    nav, .legend { display: flex; gap: .55rem 1.4rem; flex-wrap: wrap; }
+    a { color: #9af0ff; text-underline-offset: .22em; }
+    a:focus-visible { outline: 2px solid #ffb65f; outline-offset: 4px; }
+    .legend { padding: 0; list-style: none; }
+    .legend li { display: flex; align-items: center; gap: .42rem; }
+    .symbol { font-size: 1.2em; }
+    .spawn { color: #ffb65f; } .cube { color: #6ce9ff; } .tree { color: #b2f48b; }
+    section { margin-top: 2.8rem; scroll-margin-top: 1rem; border-top: 3px solid var(--accent); padding-top: .8rem; }
+    section p { max-width: 72ch; color: #c4d6e5; margin: .4rem 0 1.2rem; line-height: 1.55; }
+    .images { display: grid; grid-template-columns: minmax(0, 16fr) minmax(0, 9fr); align-items: start; gap: .9rem; }
+    figure { min-width: 0; margin: 0; }
+    figure a { display: block; border-radius: .6rem; }
+    img { display: block; width: 100%; height: auto; border: 1px solid #516778; border-radius: .6rem; }
+    figcaption { margin-top: .5rem; color: #c4d6e5; font-size: .9rem; }
+    @media (max-width: 760px) { .images { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Arènes de bataille</h1>
+    <nav aria-label="Arènes de GooGooKart">
+      <a href="#docks">Docks salés</a>
+      <a href="#mine">Mine de braise</a>
+      <a href="#toits">Toits du néon</a>
+      <a href="#lac">Lac gelé</a>
+      <a href="README.md">Fiches de conception</a>
+    </nav>
+  </header>
+  <ul class="legend" aria-label="Légende des plans">
+    <li><span class="symbol spawn" aria-hidden="true">●</span> Apparition de kart</li>
+    <li><span class="symbol cube" aria-hidden="true">⬡</span> Cube bonus</li>
+    <li><span class="symbol tree" aria-hidden="true">▲</span> Vénérarbre possible</li>
+    <li><span class="symbol" aria-hidden="true">»</span> Rampe</li>
+    <li><span class="symbol" aria-hidden="true">▰</span> Couvert</li>
+    <li><span class="symbol" aria-hidden="true">▨</span> Danger</li>
+  </ul>
+
+  <section id="docks" style="--accent:#f9c26e">
+    <h2>Docks salés</h2>
+    <p>88 × 64 m. Des piles de conteneurs encadrent la grande diagonale du quai, bordée de flaques glissantes et de la zone de balayage de la grue.</p>
+    <div class="images">
+      <figure><a href="docks-sales/heros.png"><img src="docks-sales/heros.png" width="1920" height="1080" alt="Bataille de karts sur un quai ensoleillé, entre des conteneurs et une grue jaune."></a><figcaption>Vue de trois quarts</figcaption></figure>
+      <figure><a href="docks-sales/plan.png"><img src="docks-sales/plan.png" width="1000" height="1000" alt="Plan du quai rectangulaire avec rampe ouest, flaques et grue au nord-est."></a><figcaption>Plan · Flaques hachurées et balayage de grue pointillé</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="mine" style="--accent:#ff8c63">
+    <h2>Mine de braise</h2>
+    <p>84 × 64 m. Les karts peuvent quitter la cuvette de basalte pour rejoindre la galerie au nord et éviter les wagonnets sur la voie transversale.</p>
+    <div class="images">
+      <figure><a href="mine-de-braise/heros.png"><img src="mine-de-braise/heros.png" width="1920" height="1080" loading="lazy" alt="Karts et wagonnets dans une carrière de basalte cerclée de lave."></a><figcaption>Vue de trois quarts</figcaption></figure>
+      <figure><a href="mine-de-braise/plan.png"><img src="mine-de-braise/plan.png" width="1000" height="1000" loading="lazy" alt="Plan octogonal avec coursive nord, deux rampes et rails est-ouest."></a><figcaption>Plan · Lave hachurée et couloir ferroviaire au centre</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="toits" style="--accent:#ff81ca">
+    <h2>Toits du néon</h2>
+    <p>90 × 68 m. Deux passerelles relient le toit principal aux terrasses hautes, qui se rejoignent d’un saut par-dessus le vide.</p>
+    <div class="images">
+      <figure><a href="toits-du-neon/heros.png"><img src="toits-du-neon/heros.png" width="1920" height="1080" loading="lazy" alt="Trois toits de nuit où les karts bondissent entre des néons roses et cyan."></a><figcaption>Vue de trois quarts</figcaption></figure>
+      <figure><a href="toits-du-neon/plan.png"><img src="toits-du-neon/plan.png" width="1000" height="1000" loading="lazy" alt="Plan des trois toits, avec deux passerelles et un saut entre les terrasses nord."></a><figcaption>Plan · Vide entre les toits et saut pointillé en rose</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="lac" style="--accent:#a8e8ff">
+    <h2>Lac gelé</h2>
+    <p>80 × 60 m. Les karts glissent autour du trou d’eau, avec quatre blocs destructibles pour s’abriter et une bordure de neige pour retrouver de l’adhérence.</p>
+    <div class="images">
+      <figure><a href="lac-gele/heros.png"><img src="lac-gele/heros.png" width="1920" height="1080" loading="lazy" alt="Karts en dérapage sur un lac alpin, autour d’un trou d’eau et de blocs de glace."></a><figcaption>Vue de trois quarts</figcaption></figure>
+      <figure><a href="lac-gele/plan.png"><img src="lac-gele/plan.png" width="1000" height="1000" loading="lazy" alt="Plan du lac ovale avec trou central, blocs de glace et deux rampes de neige."></a><figcaption>Plan · Eau libre hachurée, anneau blanc plus adhérent</figcaption></figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>
