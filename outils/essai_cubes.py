@@ -6,7 +6,7 @@ from essai_reseau import attendre, instances, positions
 
 def essai():
     with instances() as lancer:
-        serveur, processus = lancer("serveur", "--serveur")
+        serveur, processus = lancer("serveur", "--serveur", "--arme", "Knacki froide")
         attendre(serveur, "Serveur WebSocket", processus)
         a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A",
                             "--auto-avance", "--tir-auto", "--essai-cubes")

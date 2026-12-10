@@ -1,0 +1,352 @@
+extends Node3D
+
+signal effet_declenche(type: String, joueur: int) # Accroche audio.
+
+const IDS := ["googoo", "aleatoire", "hmigo", "remy", "margeniol", "vinaigre", "carbo", "dj_alpinus"]
+const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo"]
+const NOMS := {"googoo":"Flaque de vomi", "hmigo":"Bras de Hmigo", "remy":"Rémy à tête chercheuse",
+	"margeniol":"Drone", "carbo":"Ventre-glisse"}
+const RECHARGE := {"googoo":30, "aleatoire":30, "hmigo":30, "remy":30, "margeniol":30, "carbo":30}
+const DUREES := {"boost":2.0, "popups":4.0, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
+	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
+	"drone":12.0, "carbo":4.0}
+const ORDRES := ["À GAUCHE !", "FREINE !", "SAUTE !", "TOUT DROIT !"]
+const INTERVALLE_ORDRE := 1.5
+const INTERVALLE_SALVE := 2.0
+const TRANSFERT := 0.8
+const CONTACT := 2.1
+const RAYON_FLAQUE := 2.5
+const DISTANCE_MINE := 8.0
+const DEPOT := 2.2
+const LONGUEUR_BRAS := 7.0
+const EXTENSION := 0.5
+const VITESSE_MISSILE := 18.0
+const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12}
+const PARALYSIE := {"bras":2.5, "carbo":2.0}
+const POUSSEE := 9.0
+const HAUTEUR_DEPOT := 12.0
+const IMPULSION_BOISSON := 8.0
+const VITESSE_CARBO := 1.65
+const VISUELS := preload("res://partie/formes_pouvoirs.gd")
+
+@onready var combat := $"../Combat"
+@onready var karts := $"../Karts"
+var pilotes := {}
+var prochain := {}
+var recharge := {}
+var effets := {}
+var numero := 0
+var formes := VISUELS.new()
+
+func _ready() -> void:
+	formes.preparer()
+	if OS.has_feature("web"):
+		formes.prechauffer(self)
+
+func kart(id: int) -> Kart:
+	return karts.get_node_or_null(str(id)) as Kart
+
+func inscrire(id: int, indice: int) -> void:
+	pilotes[id] = IDS[indice] if indice >= 0 and indice < IDS.size() else IDS[0]
+	preparer(id)
+	for n: int in effets:
+		var e: Dictionary = effets[n]
+		creer.rpc_id(id, n, e.type, e.source, e.cible, e.position, e.restant, e.direction)
+		if e.ordre >= 0:
+			ordonner.rpc_id(id, n, e.ordre)
+
+func preparer(id: int) -> void:
+	var type: String = pilotes[id]
+	prochain[id] = TIRAGES.pick_random() if type == "aleatoire" else type
+	if type == "aleatoire" and get_parent().journal:
+		print("Tirage annoncé ", prochain[id])
+	fiche.rpc_id(id, type, prochain[id], 0)
+	recharge[id] = 0
+
+
+@rpc("authority", "call_local", "reliable")
+func fiche(type: String, suivant: String, secondes: int) -> void:
+	var id := multiplayer.get_unique_id()
+	if type == "aleatoire" and get_parent().journal:
+		if secondes > 0:
+			print("Pouvoir activé ", prochain.get(id))
+		print("Tirage annoncé ", suivant)
+	pilotes[id] = type
+	prochain[id] = suivant
+	recharge[id] = Time.get_ticks_msec() + secondes * 1000
+
+func pouvoir_hud(id: int) -> String:
+	var type: String = prochain.get(id, "")
+	if not NOMS.has(type):
+		return "Bientôt"
+	var secondes := ceili((int(recharge.get(id, 0)) - Time.get_ticks_msec()) / 1000.0)
+	return "%s · %s" % [NOMS[type], "%d s" % secondes if secondes > 0 else "Prêt"]
+
+func adversaires(id: int) -> Array[int]:
+	var autres: Array[int] = []
+	for autre: int in combat.etats:
+		if autre != id and combat.etats[autre].pv > 0:
+			autres.append(autre)
+	return autres
+
+@rpc("any_peer", "reliable")
+func activer(arriere: bool) -> void:
+	if not multiplayer.is_server() or get_parent().phase != "en_cours":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not pilotes.has(id) or combat.etats[id].pv <= 0:
+		return
+	if Time.get_ticks_msec() < recharge[id]:
+		if get_parent().journal:
+			print("Recharge en cours")
+		return
+	var type: String = prochain[id]
+	if not type in TIRAGES:
+		return
+	var k := kart(id)
+	var dir := k.global_basis.z if arriere else -k.global_basis.z
+	match type:
+		"googoo": ajouter("flaque", id, id, point_depot(k))
+		"hmigo": ajouter("bras", id, id, k.position)
+		"carbo": ajouter("carbo", id, id, k.position)
+		"remy":
+			var cible := 0
+			var distance := INF
+			for autre in adversaires(id):
+				var trajet := kart(autre).position - k.position
+				if trajet.dot(dir) > 0 and trajet.length_squared() < distance:
+					distance = trajet.length_squared()
+					cible = autre
+			ajouter("missile", id, cible, k.position, dir)
+		"margeniol":
+			var autres := adversaires(id)
+			if autres.is_empty():
+				return
+			var cible: int = autres.pick_random()
+			if vulnerable(cible):
+				ajouter("drone", id, cible, kart(cible).position)
+	if get_parent().journal:
+		print("Pouvoir activé ", type)
+	var perso: String = pilotes[id]
+	var secondes: int = RECHARGE[perso]
+	prochain[id] = TIRAGES.pick_random() if perso == "aleatoire" else perso
+	recharge[id] = Time.get_ticks_msec() + secondes * 1000
+	fiche.rpc_id(id, perso, prochain[id], secondes)
+
+func point_depot(k: Kart) -> Vector3:
+	var origine := k.position + k.basis.z * DEPOT + Vector3.UP
+	var sol := PhysicsRayQueryParameters3D.create(origine, origine + Vector3.DOWN * HAUTEUR_DEPOT, 1)
+	var impact := get_world_3d().direct_space_state.intersect_ray(sol)
+	return impact.get("position", k.position)
+
+func objet(id: int, arme: String) -> void:
+	var k := kart(id)
+	match arme:
+		"Eau gazeuse à prouts": ajouter("boost", id, id, k.position)
+		"Bouclier": ajouter("bouclier", id, id, k.position)
+		"Mine glitch": ajouter("mine", id, id, point_depot(k))
+		"Salve de pop-ups":
+			# En Course, filtrer ici les adversaires selon le classement.
+			for autre in adversaires(id):
+				if vulnerable(autre):
+					ajouter("popups", id, autre, kart(autre).position)
+
+func actif(id: int, type: String) -> bool:
+	for e: Dictionary in effets.values():
+		if e.type == type and e.cible == id:
+			return true
+	return false
+
+func vulnerable(id: int) -> bool:
+	if not combat.etats.has(id) or combat.etats[id].pv <= 0 or Time.get_ticks_msec() < combat.etats[id].protection:
+		return false
+	for n: int in effets:
+		if effets[n].type == "bouclier" and effets[n].cible == id:
+			if get_parent().journal:
+				print("Coup annulé par le bouclier")
+			retirer.rpc(n)
+			return false
+	return true
+
+func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
+	if type not in ["mine", "flaque", "missile", "drone"]:
+		for n: int in effets.keys():
+			if effets[n].type == type and effets[n].cible == cible:
+				retirer.rpc(n)
+	numero += 1
+	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction)
+	if type == "ordres_remy":
+		ordonner.rpc(numero, randi_range(0, ORDRES.size()-1))
+
+@rpc("authority", "call_local", "reliable")
+func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3) -> void:
+	if effets.has(n):
+		return
+	var visuel := formes.creer(type)
+	if visuel:
+		if type == "mine":
+			visuel.visible = false
+		add_child(visuel)
+		visuel.position = pos
+	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
+		"restant":duree, "age":0.0, "visuel":visuel, "touches":{}, "ordre":-1,
+		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0}
+	if cible == multiplayer.get_unique_id() and type in ["boost","carbo"] and kart(cible):
+		kart(cible).turbo(duree)
+		if type == "boost":
+			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
+	effet_declenche.emit(type, cible)
+	if get_parent().journal:
+		print("Effet ", type, " sur ", kart(cible).get_node("Pseudo").text if kart(cible) else "terrain")
+
+@rpc("authority", "call_local", "reliable")
+func retirer(n: int) -> void:
+	if not effets.has(n):
+		return
+	var e: Dictionary = effets[n]
+	if e.type == "bouclier" and get_parent().journal:
+		print("Fin du bouclier")
+	if e.visuel:
+		e.visuel.queue_free()
+	effets.erase(n)
+	if e.type in ["boost","carbo"] and e.cible == multiplayer.get_unique_id() and kart(e.cible) and not actif(e.cible, "boost") and not actif(e.cible, "carbo"):
+		kart(e.cible).turbo_restant = 0
+
+@rpc("authority", "call_local", "reliable")
+func ordonner(n: int, ordre: int) -> void:
+	if not effets.has(n):
+		return
+	effets[n].ordre = ordre
+	if get_parent().journal:
+		print("Ordre ", ORDRES[ordre])
+
+@rpc("authority", "call_local", "reliable")
+func transferer(n: int, cible: int) -> void:
+	if not effets.has(n):
+		return
+	effets[n].cible = cible
+	if get_parent().journal and kart(cible):
+		print("Drone transféré sur ", kart(cible).get_node("Pseudo").text)
+
+func oublier(id: int) -> void:
+	pilotes.erase(id)
+	prochain.erase(id)
+	recharge.erase(id)
+
+func nettoyer(id: int) -> void:
+	for n: int in effets.keys():
+		if effets[n].cible == id or effets[n].source == id:
+			retirer.rpc(n)
+
+func vider() -> void:
+	for n: int in effets.keys():
+		retirer.rpc(n)
+
+func _physics_process(delta: float) -> void:
+	var local := multiplayer.get_unique_id()
+	var joueur := kart(local)
+	if joueur and Input.is_action_just_pressed("googoo_time"):
+		activer.rpc_id(1, joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner"))
+	if joueur:
+		joueur.facteur_glisse = VITESSE_CARBO if actif(local, "carbo") else 1.0
+		joueur.paralyse = actif(local, "paralyse")
+		joueur.inverse = actif(local, "commandes_folles")
+		joueur.ordre = -1
+	for n: int in effets.keys():
+		if not effets.has(n):
+			continue
+		var e: Dictionary = effets[n]
+		e.age += delta
+		e.restant -= delta
+		if multiplayer.is_server() and e.restant <= 0:
+			if e.type == "drone" and e.age >= e.salve:
+				simuler(n, e)
+			if effets.has(n):
+				retirer.rpc(n)
+			continue
+		var cible := kart(e.cible)
+		if e.type == "missile":
+			if cible:
+				e.direction = e.position.direction_to(cible.position)
+			e.position += e.direction * VITESSE_MISSILE * delta
+		elif cible and e.type not in ["flaque","mine"]:
+			e.position = cible.position
+		if joueur and e.type == "ordres_remy" and e.cible == local:
+			joueur.ordre = e.ordre
+		if e.visuel:
+			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE)
+		if multiplayer.is_server():
+			simuler(n, e)
+
+func simuler(n: int, e: Dictionary) -> void:
+	match e.type:
+		"ordres_remy":
+			if e.age >= e.prochain_ordre:
+				e.prochain_ordre += INTERVALLE_ORDRE
+				ordonner.rpc(n, (e.ordre + randi_range(1, ORDRES.size()-1)) % ORDRES.size())
+		"drone":
+			if e.age >= e.salve:
+				e.salve += INTERVALLE_SALVE
+				if vulnerable(e.cible):
+					salve.rpc(n, e.cible)
+					combat.blesser(e.cible, e.source, DEGATS.drone, "mitraillé")
+			if effets.has(n) and e.age >= e.transfert:
+				for autre in adversaires(e.cible):
+					if kart(autre).position.distance_to(e.position) > CONTACT:
+						e.touches.erase(autre)
+						continue
+					if not e.touches.has(autre):
+						e.touches[autre] = true
+						if not vulnerable(autre):
+							continue
+						e.touches[e.cible] = true
+						transferer.rpc(n, autre)
+						e.transfert = e.age + TRANSFERT
+						break
+		"mine", "flaque", "boost", "bras", "carbo", "missile":
+			for autre in adversaires(e.source):
+				if not touche(e, kart(autre)):
+					if e.type == "flaque":
+						e.touches.erase(autre)
+					continue
+				if e.touches.has(autre):
+					continue
+				e.touches[autre] = true
+				if vulnerable(autre):
+					impact(e, autre)
+				if e.type in ["mine","missile"]:
+					retirer.rpc(n)
+					break
+
+func touche(e: Dictionary, cible: Kart) -> bool:
+	if e.type == "bras":
+		var point := kart(e.source).to_local(cible.position)
+		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
+	return cible.position.distance_to(e.position) <= (RAYON_FLAQUE if e.type == "flaque" else CONTACT)
+
+func impact(e: Dictionary, id: int) -> void:
+	var pos := kart(id).position
+	match e.type:
+		"mine":
+			ajouter("ecran_pixelise", e.source, id, pos)
+			combat.blesser(id, e.source, DEGATS.mine, "glitché")
+		"boost":
+			combat.blesser(id, e.source, DEGATS.boost, "gazé", (pos - Vector3(e.position)).normalized() * POUSSEE)
+		"carbo", "bras":
+			ajouter("paralyse", e.source, id, pos, Vector3.ZERO, PARALYSIE[e.type])
+			if e.type == "carbo":
+				combat.blesser(id, e.source, DEGATS.carbo, "renversé")
+		"flaque": ajouter("commandes_folles", e.source, id, pos)
+		"missile": ajouter("ordres_remy", e.source, id, pos)
+
+
+@rpc("authority", "call_local", "reliable")
+func salve(n: int, id: int) -> void:
+	if not effets.has(n):
+		return
+	var drone: Node3D = effets[n].visuel
+	if drone:
+		formes.flash_salve(drone)
+	effet_declenche.emit("salve", id)
+	if get_parent().journal and kart(id):
+		print("Le drone mitraille ", kart(id).get_node("Pseudo").text)

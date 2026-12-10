@@ -17,7 +17,7 @@ def attendre_relance(journal, processus, texte):
 
 def essai():
     with instances() as lancer:
-        serveur, processus = lancer("serveur", "--serveur", "--duree", "5", "--face-a-face")
+        serveur, processus = lancer("serveur", "--serveur", "--arme", "Knacki froide", "--duree", "5", "--face-a-face")
         attendre(serveur, "Serveur WebSocket", processus)
         a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A",
                             "--auto-avance", "--tir-auto")

@@ -8,6 +8,7 @@ const CLAVIER := {
 	"gauche": [KEY_A, KEY_LEFT],
 	"droite": [KEY_D, KEY_RIGHT],
 	"deraper": [KEY_SPACE, KEY_SHIFT],
+	"googoo_time": [KEY_F],
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
 	"tableau_scores": [KEY_TAB],
@@ -18,6 +19,7 @@ const BOUTONS := {
 	"accelerer": [JOY_BUTTON_A],
 	"freiner": [JOY_BUTTON_B, JOY_BUTTON_X],
 	"deraper": [JOY_BUTTON_RIGHT_SHOULDER],
+	"googoo_time": [JOY_BUTTON_Y],
 	"objet": [JOY_BUTTON_LEFT_SHOULDER],
 	"retour": [JOY_BUTTON_BACK],
 	"tableau_scores": [JOY_BUTTON_BACK],
@@ -26,7 +28,7 @@ const BOUTONS := {
 
 func _ready() -> void:
 	for action in CLAVIER:
-		var nom := "p1_" + String(action)
+		var nom := String(action) if action == "googoo_time" else "p1_" + String(action)
 		if InputMap.has_action(nom):
 			continue
 		InputMap.add_action(nom, 0.2)

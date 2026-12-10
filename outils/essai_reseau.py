@@ -38,11 +38,11 @@ def arreter(processus):
 @contextmanager
 def instances():
     with tempfile.TemporaryDirectory() as dossier, ExitStack() as ressources:
-        def lancer(nom, *arguments, pack=None):
+        def lancer(nom, *arguments, pack=None, graphique=False):
             journal = Path(dossier) / nom
             sortie = ressources.enter_context(journal.open("w"))
             source = ["--main-pack", pack] if pack else ["--path", PROJET]
-            commande = ["godot", "--headless", "--audio-driver", "Dummy", *source,
+            commande = ["godot", *(["--resolution", "900x540"] if graphique else ["--headless"]), "--audio-driver", "Dummy", *source,
                         "--", *arguments, "--journal"]
             processus = subprocess.Popen(commande, stdout=sortie, stderr=subprocess.STDOUT)
             ressources.callback(arreter, processus)

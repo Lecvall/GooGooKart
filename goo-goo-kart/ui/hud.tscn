@@ -67,7 +67,7 @@ mouse_filter = 2
 anchor_top = 1
 anchor_bottom = 1
 offset_left = 18
-offset_top = -144
+offset_top = -172
 offset_right = 278
 offset_bottom = -18
 grow_vertical = 0
@@ -92,6 +92,9 @@ show_percentage = false
 unique_name_in_owner = true
 mouse_filter = 2
 text = "Arme · Aucune"
+
+[node name="Pouvoir" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
 
 [node name="Eliminations" type="Label" parent="Interface/Bas/Statistiques"]
 unique_name_in_owner = true
