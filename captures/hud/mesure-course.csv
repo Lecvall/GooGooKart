@@ -1,0 +1,927 @@
+depuis_premiere_image_ms,intervalle_ms,dernier_evenement_client
+0.0,16.6,connexion
+16.8,16.8,connexion
+50.1,33.3,connexion
+66.7,16.6,connexion
+116.7,50,Partie reçue attente
+133.4,16.7,Partie reçue attente
+150.1,16.7,Partie reçue attente
+166.7,16.6,Partie reçue attente
+183.4,16.7,Partie reçue attente
+200.1,16.7,Partie reçue attente
+216.7,16.6,Partie reçue attente
+233.4,16.7,Partie reçue attente
+250.0,16.6,Partie reçue attente
+266.7,16.7,Partie reçue attente
+283.4,16.7,Partie reçue attente
+300.1,16.7,Partie reçue attente
+316.8,16.7,Partie reçue attente
+333.4,16.6,Partie reçue attente
+350.0,16.6,Partie reçue attente
+366.8,16.8,Partie reçue attente
+383.4,16.6,Partie reçue attente
+400.1,16.7,Partie reçue attente
+416.7,16.6,Partie reçue attente
+433.5,16.8,Partie reçue attente
+450.0,16.5,Partie reçue attente
+466.7,16.7,Partie reçue attente
+483.4,16.7,Partie reçue attente
+500.1,16.7,Partie reçue attente
+516.7,16.6,Partie reçue attente
+533.4,16.7,Partie reçue attente
+550.0,16.6,Partie reçue attente
+566.7,16.7,Partie reçue attente
+583.4,16.7,Partie reçue attente
+600.0,16.6,Partie reçue attente
+616.8,16.8,"Arrivée B, karts=2, pilote=Vinaigre Balzamik"
+633.4,16.6,"Arrivée B, karts=2, pilote=Vinaigre Balzamik"
+650.1,16.7,Partie reçue depart
+666.7,16.6,Partie reçue depart
+683.4,16.7,Partie reçue depart
+700.0,16.6,Partie reçue depart
+716.7,16.7,Partie reçue depart
+733.4,16.7,Partie reçue depart
+750.1,16.7,Partie reçue depart
+766.8,16.7,Partie reçue depart
+783.3,16.5,Partie reçue depart
+800.1,16.8,Partie reçue depart
+816.7,16.6,Partie reçue depart
+833.4,16.7,Partie reçue depart
+850.0,16.6,Partie reçue depart
+866.7,16.7,Partie reçue depart
+883.4,16.7,Partie reçue depart
+900.1,16.7,Partie reçue depart
+916.7,16.6,Partie reçue depart
+933.4,16.7,Partie reçue depart
+950.1,16.7,Partie reçue depart
+966.8,16.7,Partie reçue depart
+983.3,16.5,Partie reçue depart
+1000.0,16.7,Partie reçue depart
+1016.7,16.7,Partie reçue depart
+1033.4,16.7,Partie reçue depart
+1050.0,16.6,Partie reçue depart
+1066.7,16.7,Partie reçue depart
+1083.4,16.7,Partie reçue depart
+1100.1,16.7,Partie reçue depart
+1116.8,16.7,Partie reçue depart
+1133.4,16.6,Partie reçue depart
+1150.0,16.6,Partie reçue depart
+1166.7,16.7,Partie reçue depart
+1183.4,16.7,Partie reçue depart
+1200.0,16.6,Partie reçue depart
+1216.7,16.7,Partie reçue depart
+1233.4,16.7,Partie reçue depart
+1250.0,16.6,Partie reçue depart
+1266.7,16.7,Partie reçue depart
+1283.4,16.7,Partie reçue depart
+1300.1,16.7,Partie reçue depart
+1316.7,16.6,Partie reçue depart
+1333.4,16.7,Partie reçue depart
+1350.1,16.7,Partie reçue depart
+1366.7,16.6,Partie reçue depart
+1383.4,16.7,Partie reçue depart
+1400.0,16.6,Partie reçue depart
+1416.7,16.7,Partie reçue depart
+1433.4,16.7,Partie reçue depart
+1450.0,16.6,Partie reçue depart
+1466.7,16.7,Partie reçue depart
+1483.4,16.7,Partie reçue depart
+1500.0,16.6,Partie reçue depart
+1516.7,16.7,Partie reçue depart
+1533.3,16.6,Partie reçue depart
+1550.0,16.7,Partie reçue depart
+1566.7,16.7,Partie reçue depart
+1583.3,16.6,Partie reçue depart
+1600.0,16.7,Partie reçue depart
+1616.7,16.7,Partie reçue depart
+1633.4,16.7,Partie reçue depart
+1650.0,16.6,Partie reçue depart
+1666.7,16.7,Partie reçue depart
+1683.3,16.6,Partie reçue depart
+1700.0,16.7,Partie reçue depart
+1716.7,16.7,Partie reçue depart
+1733.4,16.7,Partie reçue depart
+1750.1,16.7,Partie reçue depart
+1766.6,16.5,Partie reçue depart
+1783.4,16.8,Partie reçue depart
+1800.0,16.6,Partie reçue depart
+1816.7,16.7,Partie reçue depart
+1833.4,16.7,Partie reçue depart
+1850.0,16.6,Partie reçue depart
+1866.7,16.7,Partie reçue depart
+1883.3,16.6,Partie reçue depart
+1900.0,16.7,Partie reçue depart
+1916.7,16.7,Partie reçue depart
+1933.3,16.6,Partie reçue depart
+1950.0,16.7,Partie reçue depart
+1966.6,16.6,Partie reçue depart
+1983.4,16.8,Partie reçue depart
+2000.0,16.6,Partie reçue depart
+2016.7,16.7,Partie reçue depart
+2033.3,16.6,Partie reçue depart
+2050.0,16.7,Partie reçue depart
+2066.6,16.6,Partie reçue depart
+2083.3,16.7,Partie reçue depart
+2100.0,16.7,Partie reçue depart
+2116.7,16.7,Partie reçue depart
+2133.3,16.6,Partie reçue depart
+2150.0,16.7,Partie reçue depart
+2166.6,16.6,Partie reçue depart
+2183.3,16.7,Partie reçue depart
+2200.0,16.7,Partie reçue depart
+2216.7,16.7,Partie reçue depart
+2233.3,16.6,Partie reçue depart
+2250.0,16.7,Partie reçue depart
+2266.7,16.7,Partie reçue depart
+2283.3,16.6,Partie reçue depart
+2300.0,16.7,Partie reçue depart
+2316.6,16.6,Partie reçue depart
+2333.3,16.7,Partie reçue depart
+2350.0,16.7,Partie reçue depart
+2366.6,16.6,Partie reçue depart
+2383.4,16.8,Partie reçue depart
+2400.0,16.6,Partie reçue depart
+2416.6,16.6,Partie reçue depart
+2433.3,16.7,Partie reçue depart
+2450.0,16.7,Partie reçue depart
+2466.7,16.7,Partie reçue depart
+2483.4,16.7,Partie reçue depart
+2500.0,16.6,Partie reçue depart
+2516.7,16.7,Partie reçue depart
+2533.3,16.6,Partie reçue depart
+2550.0,16.7,Partie reçue depart
+2566.6,16.6,Partie reçue depart
+2583.3,16.7,Partie reçue depart
+2600.0,16.7,Partie reçue depart
+2616.6,16.6,Partie reçue depart
+2633.3,16.7,Partie reçue depart
+2650.0,16.7,Partie reçue depart
+2666.7,16.7,Partie reçue depart
+2683.3,16.6,Partie reçue depart
+2700.0,16.7,Partie reçue depart
+2716.6,16.6,Partie reçue depart
+2733.3,16.7,Partie reçue depart
+2750.0,16.7,Partie reçue depart
+2766.6,16.6,Partie reçue depart
+2783.3,16.7,Partie reçue depart
+2800.0,16.7,Partie reçue depart
+2816.7,16.7,Partie reçue depart
+2833.3,16.6,Partie reçue depart
+2849.9,16.6,Partie reçue depart
+2866.6,16.7,Partie reçue depart
+2883.3,16.7,Partie reçue depart
+2900.0,16.7,Partie reçue depart
+2916.6,16.6,Partie reçue depart
+2933.3,16.7,Partie reçue depart
+2949.9,16.6,Partie reçue depart
+2966.6,16.7,Partie reçue depart
+2983.3,16.7,Partie reçue depart
+2999.9,16.6,Partie reçue depart
+3016.7,16.8,Partie reçue depart
+3033.3,16.6,Partie reçue depart
+3049.9,16.6,Partie reçue depart
+3066.6,16.7,Partie reçue depart
+3083.3,16.7,Partie reçue depart
+3100.0,16.7,Partie reçue depart
+3116.6,16.6,Partie reçue depart
+3133.3,16.7,Partie reçue depart
+3150.0,16.7,Partie reçue depart
+3166.6,16.6,Partie reçue depart
+3183.3,16.7,Partie reçue depart
+3200.0,16.7,Partie reçue depart
+3216.6,16.6,Partie reçue depart
+3233.3,16.7,Partie reçue depart
+3249.9,16.6,Partie reçue depart
+3266.7,16.8,Partie reçue depart
+3283.3,16.6,Partie reçue depart
+3299.9,16.6,Partie reçue depart
+3316.6,16.7,Partie reçue depart
+3333.2,16.6,Partie reçue depart
+3349.9,16.7,Partie reçue depart
+3366.6,16.7,Partie reçue depart
+3383.3,16.7,Partie reçue depart
+3399.9,16.6,Partie reçue depart
+3416.6,16.7,Partie reçue depart
+3433.3,16.7,Partie reçue depart
+3449.9,16.6,Partie reçue depart
+3466.6,16.7,Partie reçue depart
+3483.3,16.7,Partie reçue depart
+3500.0,16.7,Partie reçue depart
+3516.6,16.6,Partie reçue depart
+3533.2,16.6,Partie reçue depart
+3550.0,16.8,Partie reçue depart
+3566.6,16.6,Partie reçue depart
+3583.3,16.7,Partie reçue depart
+3600.0,16.7,Partie reçue depart
+3616.6,16.6,Partie reçue depart
+3633.3,16.7,Partie reçue en_cours
+3650.0,16.7,Partie reçue en_cours
+3666.6,16.6,Partie reçue en_cours
+3683.2,16.6,Partie reçue en_cours
+3699.9,16.7,Partie reçue en_cours
+3716.6,16.7,Partie reçue en_cours
+3733.3,16.7,Partie reçue en_cours
+3749.9,16.6,Partie reçue en_cours
+3766.6,16.7,Partie reçue en_cours
+3783.3,16.7,Partie reçue en_cours
+3799.9,16.6,Partie reçue en_cours
+3816.6,16.7,Partie reçue en_cours
+3833.3,16.7,Partie reçue en_cours
+3849.9,16.6,Partie reçue en_cours
+3866.6,16.7,Partie reçue en_cours
+3883.3,16.7,Partie reçue en_cours
+3899.9,16.6,Partie reçue en_cours
+3916.6,16.7,Partie reçue en_cours
+3933.3,16.7,Partie reçue en_cours
+3949.9,16.6,Partie reçue en_cours
+3966.6,16.7,Partie reçue en_cours
+3983.3,16.7,Partie reçue en_cours
+3999.9,16.6,Partie reçue en_cours
+4016.6,16.7,Partie reçue en_cours
+4033.3,16.7,Partie reçue en_cours
+4050.0,16.7,Partie reçue en_cours
+4066.6,16.6,Partie reçue en_cours
+4083.3,16.7,Partie reçue en_cours
+4099.9,16.6,Partie reçue en_cours
+4116.6,16.7,Partie reçue en_cours
+4133.2,16.6,Partie reçue en_cours
+4149.9,16.7,Partie reçue en_cours
+4166.6,16.7,Partie reçue en_cours
+4183.3,16.7,Partie reçue en_cours
+4199.9,16.6,Partie reçue en_cours
+4216.6,16.7,Partie reçue en_cours
+4233.2,16.6,Partie reçue en_cours
+4249.9,16.7,Partie reçue en_cours
+4266.6,16.7,Partie reçue en_cours
+4283.3,16.7,Partie reçue en_cours
+4299.9,16.6,Partie reçue en_cours
+4316.5,16.6,Partie reçue en_cours
+4333.2,16.7,Partie reçue en_cours
+4349.9,16.7,Partie reçue en_cours
+4366.6,16.7,Partie reçue en_cours
+4383.2,16.6,Partie reçue en_cours
+4399.9,16.7,Partie reçue en_cours
+4416.6,16.7,Partie reçue en_cours
+4433.2,16.6,Partie reçue en_cours
+4449.9,16.7,Partie reçue en_cours
+4466.6,16.7,Partie reçue en_cours
+4483.2,16.6,Partie reçue en_cours
+4499.9,16.7,Partie reçue en_cours
+4516.6,16.7,Partie reçue en_cours
+4533.3,16.7,Partie reçue en_cours
+4549.9,16.6,Partie reçue en_cours
+4566.6,16.7,Partie reçue en_cours
+4583.3,16.7,Partie reçue en_cours
+4599.9,16.6,Partie reçue en_cours
+4616.5,16.6,Partie reçue en_cours
+4633.3,16.8,Partie reçue en_cours
+4649.9,16.6,Partie reçue en_cours
+4666.6,16.7,Partie reçue en_cours
+4683.2,16.6,Partie reçue en_cours
+4699.9,16.7,Partie reçue en_cours
+4716.5,16.6,Partie reçue en_cours
+4733.3,16.8,Partie reçue en_cours
+4749.9,16.6,Partie reçue en_cours
+4766.5,16.6,Partie reçue en_cours
+4783.3,16.8,Partie reçue en_cours
+4799.9,16.6,Partie reçue en_cours
+4816.6,16.7,Partie reçue en_cours
+4833.2,16.6,Partie reçue en_cours
+4849.9,16.7,Partie reçue en_cours
+4866.5,16.6,Partie reçue en_cours
+4883.2,16.7,Partie reçue en_cours
+4899.9,16.7,Partie reçue en_cours
+4916.5,16.6,Partie reçue en_cours
+4933.3,16.8,Partie reçue en_cours
+4949.9,16.6,Partie reçue en_cours
+4966.6,16.7,Partie reçue en_cours
+4983.2,16.6,Partie reçue en_cours
+4999.9,16.7,Partie reçue en_cours
+5016.5,16.6,Partie reçue en_cours
+5033.2,16.7,Partie reçue en_cours
+5049.9,16.7,Partie reçue en_cours
+5066.5,16.6,Partie reçue en_cours
+5083.2,16.7,Partie reçue en_cours
+5099.8,16.6,Partie reçue en_cours
+5116.6,16.8,Partie reçue en_cours
+5133.2,16.6,Partie reçue en_cours
+5149.9,16.7,Partie reçue en_cours
+5166.5,16.6,Partie reçue en_cours
+5183.2,16.7,Partie reçue en_cours
+5199.9,16.7,Partie reçue en_cours
+5216.6,16.7,Partie reçue en_cours
+5233.2,16.6,Partie reçue en_cours
+5249.9,16.7,Partie reçue en_cours
+5266.5,16.6,Partie reçue en_cours
+5283.3,16.8,Partie reçue en_cours
+5299.9,16.6,Partie reçue en_cours
+5316.6,16.7,Partie reçue en_cours
+5333.2,16.6,Partie reçue en_cours
+5349.9,16.7,Partie reçue en_cours
+5366.6,16.7,Partie reçue en_cours
+5383.2,16.6,Partie reçue en_cours
+5399.9,16.7,Partie reçue en_cours
+5416.5,16.6,Partie reçue en_cours
+5433.2,16.7,Partie reçue en_cours
+5449.9,16.7,Partie reçue en_cours
+5466.6,16.7,Partie reçue en_cours
+5483.2,16.6,Partie reçue en_cours
+5499.9,16.7,Partie reçue en_cours
+5516.5,16.6,Partie reçue en_cours
+5533.2,16.7,Partie reçue en_cours
+5549.8,16.6,Partie reçue en_cours
+5566.5,16.7,Partie reçue en_cours
+5583.2,16.7,Partie reçue en_cours
+5599.9,16.7,Partie reçue en_cours
+5616.5,16.6,Partie reçue en_cours
+5633.2,16.7,Partie reçue en_cours
+5649.9,16.7,Partie reçue en_cours
+5666.5,16.6,Partie reçue en_cours
+5683.2,16.7,Partie reçue en_cours
+5699.8,16.6,Partie reçue en_cours
+5716.5,16.7,Partie reçue en_cours
+5733.2,16.7,Partie reçue en_cours
+5749.9,16.7,Partie reçue en_cours
+5766.5,16.6,Partie reçue en_cours
+5783.2,16.7,Partie reçue en_cours
+5799.8,16.6,Partie reçue en_cours
+5816.5,16.7,Partie reçue en_cours
+5833.2,16.7,Partie reçue en_cours
+5849.8,16.6,Partie reçue en_cours
+5866.5,16.7,Partie reçue en_cours
+5883.1,16.6,Partie reçue en_cours
+5899.9,16.8,Partie reçue en_cours
+5916.5,16.6,Partie reçue en_cours
+5933.2,16.7,Partie reçue en_cours
+5949.8,16.6,Partie reçue en_cours
+5966.5,16.7,Partie reçue en_cours
+5983.2,16.7,Partie reçue en_cours
+5999.9,16.7,Partie reçue en_cours
+6016.5,16.6,Partie reçue en_cours
+6033.2,16.7,Partie reçue en_cours
+6049.8,16.6,Partie reçue en_cours
+6066.5,16.7,Partie reçue en_cours
+6083.2,16.7,Partie reçue en_cours
+6099.9,16.7,Partie reçue en_cours
+6116.5,16.6,Partie reçue en_cours
+6133.2,16.7,Partie reçue en_cours
+6149.8,16.6,Partie reçue en_cours
+6166.5,16.7,Partie reçue en_cours
+6183.1,16.6,Partie reçue en_cours
+6199.9,16.8,Partie reçue en_cours
+6216.5,16.6,Partie reçue en_cours
+6233.2,16.7,Partie reçue en_cours
+6249.8,16.6,Partie reçue en_cours
+6266.5,16.7,Partie reçue en_cours
+6283.1,16.6,Partie reçue en_cours
+6299.8,16.7,Partie reçue en_cours
+6316.5,16.7,Partie reçue en_cours
+6333.2,16.7,Partie reçue en_cours
+6349.9,16.7,Partie reçue en_cours
+6366.5,16.6,Partie reçue en_cours
+6383.1,16.6,Partie reçue en_cours
+6399.8,16.7,Partie reçue en_cours
+6416.5,16.7,Partie reçue en_cours
+6433.1,16.6,Partie reçue en_cours
+6449.8,16.7,Partie reçue en_cours
+6466.5,16.7,Partie reçue en_cours
+6483.1,16.6,Partie reçue en_cours
+6499.8,16.7,Partie reçue en_cours
+6516.5,16.7,Partie reçue en_cours
+6533.2,16.7,Partie reçue en_cours
+6549.8,16.6,Partie reçue en_cours
+6566.5,16.7,Partie reçue en_cours
+6583.1,16.6,Partie reçue en_cours
+6599.8,16.7,Partie reçue en_cours
+6616.4,16.6,Partie reçue en_cours
+6633.1,16.7,Partie reçue en_cours
+6649.8,16.7,Partie reçue en_cours
+6666.5,16.7,Partie reçue en_cours
+6683.2,16.7,Partie reçue en_cours
+6699.8,16.6,Partie reçue en_cours
+6716.5,16.7,Partie reçue en_cours
+6733.2,16.7,Partie reçue en_cours
+6749.8,16.6,Partie reçue en_cours
+6766.5,16.7,Partie reçue en_cours
+6783.1,16.6,Partie reçue en_cours
+6799.8,16.7,Partie reçue en_cours
+6816.5,16.7,Partie reçue en_cours
+6833.2,16.7,Partie reçue en_cours
+6849.9,16.7,Partie reçue en_cours
+6866.5,16.6,Partie reçue en_cours
+6883.1,16.6,Partie reçue en_cours
+6899.8,16.7,Partie reçue en_cours
+6916.5,16.7,Partie reçue en_cours
+6933.1,16.6,Partie reçue en_cours
+6949.8,16.7,Partie reçue en_cours
+6966.4,16.6,Partie reçue en_cours
+6983.2,16.8,Partie reçue en_cours
+6999.8,16.6,Partie reçue en_cours
+7016.5,16.7,Partie reçue en_cours
+7033.2,16.7,Partie reçue en_cours
+7049.8,16.6,Partie reçue en_cours
+7066.5,16.7,Partie reçue en_cours
+7083.2,16.7,Partie reçue en_cours
+7099.9,16.7,Partie reçue en_cours
+7116.4,16.5,Partie reçue en_cours
+7133.1,16.7,Partie reçue en_cours
+7149.8,16.7,Partie reçue en_cours
+7166.4,16.6,Partie reçue en_cours
+7183.1,16.7,Partie reçue en_cours
+7199.8,16.7,Partie reçue en_cours
+7216.4,16.6,Partie reçue en_cours
+7233.1,16.7,Partie reçue en_cours
+7249.8,16.7,Partie reçue en_cours
+7266.4,16.6,Partie reçue en_cours
+7283.1,16.7,Partie reçue en_cours
+7299.8,16.7,Partie reçue en_cours
+7316.4,16.6,Partie reçue en_cours
+7333.2,16.8,Partie reçue en_cours
+7349.8,16.6,Partie reçue en_cours
+7366.4,16.6,Partie reçue en_cours
+7383.1,16.7,Partie reçue en_cours
+7399.8,16.7,Partie reçue en_cours
+7416.5,16.7,Partie reçue en_cours
+7433.1,16.6,Partie reçue en_cours
+7449.7,16.6,Partie reçue en_cours
+7466.4,16.7,Partie reçue en_cours
+7483.2,16.8,Partie reçue en_cours
+7499.8,16.6,Partie reçue en_cours
+7516.5,16.7,Partie reçue en_cours
+7533.2,16.7,Partie reçue en_cours
+7549.8,16.6,Partie reçue en_cours
+7566.4,16.6,Partie reçue en_cours
+7583.1,16.7,Partie reçue en_cours
+7599.8,16.7,Partie reçue en_cours
+7616.5,16.7,Partie reçue en_cours
+7633.1,16.6,Partie reçue en_cours
+7649.7,16.6,Partie reçue en_cours
+7666.5,16.8,Partie reçue en_cours
+7683.1,16.6,Partie reçue en_cours
+7699.8,16.7,Partie reçue en_cours
+7716.5,16.7,Partie reçue en_cours
+7733.1,16.6,Partie reçue en_cours
+7749.8,16.7,Partie reçue en_cours
+7766.4,16.6,Partie reçue en_cours
+7783.1,16.7,Partie reçue en_cours
+7799.7,16.6,Partie reçue en_cours
+7816.5,16.8,Partie reçue en_cours
+7833.1,16.6,Partie reçue en_cours
+7849.8,16.7,Partie reçue en_cours
+7866.4,16.6,Partie reçue en_cours
+7883.1,16.7,Partie reçue en_cours
+7899.8,16.7,Partie reçue en_cours
+7916.5,16.7,Partie reçue en_cours
+7933.1,16.6,Partie reçue en_cours
+7949.8,16.7,Partie reçue en_cours
+7966.4,16.6,Partie reçue en_cours
+7983.1,16.7,Partie reçue en_cours
+7999.8,16.7,Partie reçue en_cours
+8016.4,16.6,Partie reçue en_cours
+8033.1,16.7,Partie reçue en_cours
+8049.7,16.6,Partie reçue en_cours
+8066.4,16.7,Partie reçue en_cours
+8083.0,16.6,Partie reçue en_cours
+8099.7,16.7,Partie reçue en_cours
+8116.5,16.8,Partie reçue en_cours
+8133.1,16.6,Partie reçue en_cours
+8149.7,16.6,Partie reçue en_cours
+8166.4,16.7,Partie reçue en_cours
+8183.1,16.7,Partie reçue en_cours
+8199.7,16.6,Partie reçue en_cours
+8216.4,16.7,Partie reçue en_cours
+8233.1,16.7,Partie reçue en_cours
+8249.8,16.7,Partie reçue en_cours
+8266.4,16.6,Partie reçue en_cours
+8283.1,16.7,Partie reçue en_cours
+8299.8,16.7,Partie reçue en_cours
+8316.5,16.7,Partie reçue en_cours
+8333.0,16.5,Partie reçue en_cours
+8349.7,16.7,Partie reçue en_cours
+8366.4,16.7,Partie reçue en_cours
+8383.1,16.7,Partie reçue en_cours
+8399.8,16.7,Partie reçue en_cours
+8416.4,16.6,Partie reçue en_cours
+8433.1,16.7,Partie reçue en_cours
+8449.7,16.6,Partie reçue en_cours
+8466.4,16.7,Partie reçue en_cours
+8483.1,16.7,Partie reçue en_cours
+8499.7,16.6,Partie reçue en_cours
+8516.4,16.7,Partie reçue en_cours
+8533.1,16.7,Partie reçue en_cours
+8549.8,16.7,Partie reçue en_cours
+8566.4,16.6,Partie reçue en_cours
+8583.0,16.6,Partie reçue en_cours
+8599.7,16.7,Partie reçue en_cours
+8616.4,16.7,Partie reçue en_cours
+8633.1,16.7,Partie reçue en_cours
+8649.8,16.7,Partie reçue en_cours
+8666.4,16.6,Partie reçue en_cours
+8683.0,16.6,Partie reçue en_cours
+8699.7,16.7,Partie reçue en_cours
+8716.4,16.7,Partie reçue en_cours
+8733.1,16.7,Partie reçue en_cours
+8749.7,16.6,Partie reçue en_cours
+8766.4,16.7,Partie reçue en_cours
+8783.0,16.6,Partie reçue en_cours
+8799.7,16.7,Partie reçue en_cours
+8816.4,16.7,Partie reçue en_cours
+8833.1,16.7,Partie reçue en_cours
+8849.7,16.6,Partie reçue en_cours
+8866.4,16.7,Partie reçue en_cours
+8883.1,16.7,Partie reçue en_cours
+8899.8,16.7,Partie reçue en_cours
+8916.4,16.6,Partie reçue en_cours
+8933.1,16.7,Partie reçue en_cours
+8949.8,16.7,Partie reçue en_cours
+8966.4,16.6,Partie reçue en_cours
+8983.1,16.7,Partie reçue en_cours
+8999.8,16.7,Partie reçue en_cours
+9016.4,16.6,Partie reçue en_cours
+9033.1,16.7,Partie reçue en_cours
+9049.8,16.7,Partie reçue en_cours
+9066.4,16.6,Partie reçue en_cours
+9083.1,16.7,Partie reçue en_cours
+9099.7,16.6,Partie reçue en_cours
+9116.3,16.6,Partie reçue en_cours
+9133.0,16.7,Partie reçue en_cours
+9149.7,16.7,Partie reçue en_cours
+9166.4,16.7,Partie reçue en_cours
+9183.1,16.7,Partie reçue en_cours
+9199.7,16.6,Partie reçue en_cours
+9216.4,16.7,Partie reçue en_cours
+9233.1,16.7,Partie reçue en_cours
+9249.7,16.6,Partie reçue en_cours
+9266.4,16.7,Partie reçue en_cours
+9283.0,16.6,Partie reçue en_cours
+9299.8,16.8,Partie reçue en_cours
+9316.4,16.6,Partie reçue en_cours
+9333.0,16.6,Partie reçue en_cours
+9349.7,16.7,Partie reçue en_cours
+9366.3,16.6,Partie reçue en_cours
+9383.0,16.7,Partie reçue en_cours
+9399.7,16.7,Partie reçue en_cours
+9416.4,16.7,Partie reçue en_cours
+9433.1,16.7,Partie reçue en_cours
+9449.7,16.6,Partie reçue en_cours
+9466.3,16.6,Partie reçue en_cours
+9483.0,16.7,Partie reçue en_cours
+9499.7,16.7,Partie reçue en_cours
+9516.4,16.7,Partie reçue en_cours
+9533.0,16.6,Partie reçue en_cours
+9549.7,16.7,Partie reçue en_cours
+9566.4,16.7,Partie reçue en_cours
+9583.1,16.7,Partie reçue en_cours
+9599.7,16.6,Partie reçue en_cours
+9616.3,16.6,Partie reçue en_cours
+9633.1,16.8,Partie reçue en_cours
+9649.7,16.6,Partie reçue en_cours
+9666.4,16.7,Partie reçue en_cours
+9683.1,16.7,Partie reçue en_cours
+9699.7,16.6,Partie reçue en_cours
+9716.4,16.7,Partie reçue en_cours
+9733.0,16.6,Partie reçue en_cours
+9749.7,16.7,Partie reçue en_cours
+9766.4,16.7,Partie reçue en_cours
+9783.0,16.6,Partie reçue en_cours
+9799.6,16.6,Partie reçue en_cours
+9816.4,16.8,Partie reçue en_cours
+9833.0,16.6,Partie reçue en_cours
+9849.7,16.7,Partie reçue en_cours
+9866.4,16.7,Partie reçue en_cours
+9883.0,16.6,Partie reçue en_cours
+9899.7,16.7,Partie reçue en_cours
+9916.3,16.6,Partie reçue en_cours
+9933.1,16.8,Partie reçue en_cours
+9949.7,16.6,Partie reçue en_cours
+9966.3,16.6,Partie reçue en_cours
+9983.0,16.7,Partie reçue en_cours
+9999.7,16.7,Partie reçue en_cours
+10016.4,16.7,Partie reçue en_cours
+10033.1,16.7,Partie reçue en_cours
+10049.6,16.5,Partie reçue en_cours
+10066.3,16.7,Partie reçue en_cours
+10083.0,16.7,Partie reçue en_cours
+10099.7,16.7,Partie reçue en_cours
+10116.3,16.6,Partie reçue en_cours
+10133.0,16.7,Partie reçue en_cours
+10149.7,16.7,Partie reçue en_cours
+10166.4,16.7,Partie reçue en_cours
+10183.0,16.6,Partie reçue en_cours
+10199.7,16.7,Partie reçue en_cours
+10216.3,16.6,Partie reçue en_cours
+10233.0,16.7,Partie reçue en_cours
+10249.7,16.7,Partie reçue en_cours
+10266.3,16.6,Partie reçue en_cours
+10283.0,16.7,Partie reçue en_cours
+10299.7,16.7,Partie reçue en_cours
+10316.3,16.6,Partie reçue en_cours
+10333.0,16.7,Partie reçue en_cours
+10349.6,16.6,Partie reçue en_cours
+10366.3,16.7,Partie reçue en_cours
+10383.0,16.7,Partie reçue en_cours
+10399.7,16.7,Partie reçue en_cours
+10416.3,16.6,Partie reçue en_cours
+10433.0,16.7,Partie reçue en_cours
+10449.6,16.6,Partie reçue en_cours
+10466.4,16.8,Partie reçue en_cours
+10483.0,16.6,Partie reçue en_cours
+10499.6,16.6,Partie reçue en_cours
+10516.3,16.7,Partie reçue en_cours
+10533.0,16.7,Partie reçue en_cours
+10549.7,16.7,Partie reçue en_cours
+10566.3,16.6,Partie reçue en_cours
+10583.0,16.7,Partie reçue en_cours
+10599.6,16.6,Partie reçue en_cours
+10616.3,16.7,Partie reçue en_cours
+10633.0,16.7,Partie reçue en_cours
+10649.6,16.6,Partie reçue en_cours
+10666.4,16.8,Partie reçue en_cours
+10683.0,16.6,Partie reçue en_cours
+10699.6,16.6,Partie reçue en_cours
+10716.3,16.7,Partie reçue en_cours
+10733.0,16.7,Partie reçue en_cours
+10749.6,16.6,Partie reçue en_cours
+10766.4,16.8,Partie reçue en_cours
+10782.9,16.5,Partie reçue en_cours
+10799.7,16.8,Partie reçue en_cours
+10816.3,16.6,Partie reçue en_cours
+10833.0,16.7,Partie reçue en_cours
+10849.7,16.7,Partie reçue en_cours
+10866.3,16.6,Partie reçue en_cours
+10883.0,16.7,Partie reçue en_cours
+10899.6,16.6,Partie reçue en_cours
+10916.3,16.7,Partie reçue en_cours
+10933.0,16.7,Partie reçue en_cours
+10949.6,16.6,Partie reçue en_cours
+10966.3,16.7,Partie reçue en_cours
+10982.9,16.6,Partie reçue en_cours
+10999.7,16.8,Partie reçue en_cours
+11016.3,16.6,Partie reçue en_cours
+11033.0,16.7,Partie reçue en_cours
+11049.7,16.7,Partie reçue en_cours
+11066.3,16.6,Partie reçue en_cours
+11083.0,16.7,Partie reçue en_cours
+11099.6,16.6,Partie reçue en_cours
+11116.3,16.7,Partie reçue en_cours
+11133.0,16.7,Partie reçue en_cours
+11149.7,16.7,Partie reçue en_cours
+11166.3,16.6,Partie reçue en_cours
+11182.9,16.6,Partie reçue en_cours
+11199.6,16.7,Partie reçue en_cours
+11216.3,16.7,Partie reçue en_cours
+11233.0,16.7,Partie reçue en_cours
+11249.7,16.7,Partie reçue en_cours
+11266.3,16.6,Partie reçue en_cours
+11283.0,16.7,Partie reçue en_cours
+11299.6,16.6,Partie reçue en_cours
+11316.3,16.7,Partie reçue en_cours
+11333.0,16.7,Partie reçue en_cours
+11349.6,16.6,Partie reçue en_cours
+11366.3,16.7,Partie reçue en_cours
+11383.0,16.7,Partie reçue en_cours
+11399.7,16.7,Partie reçue en_cours
+11416.3,16.6,Partie reçue en_cours
+11433.0,16.7,Partie reçue en_cours
+11449.6,16.6,Partie reçue en_cours
+11466.3,16.7,Partie reçue en_cours
+11483.0,16.7,Partie reçue en_cours
+11499.7,16.7,Partie reçue en_cours
+11516.3,16.6,Partie reçue en_cours
+11533.0,16.7,Partie reçue en_cours
+11549.6,16.6,Partie reçue en_cours
+11566.3,16.7,Partie reçue en_cours
+11583.0,16.7,Partie reçue en_cours
+11599.6,16.6,Partie reçue en_cours
+11616.3,16.7,Partie reçue en_cours
+11632.9,16.6,Partie reçue en_cours
+11649.6,16.7,Partie reçue en_cours
+11666.3,16.7,Partie reçue en_cours
+11683.0,16.7,Partie reçue en_cours
+11699.6,16.6,Partie reçue en_cours
+11716.3,16.7,Partie reçue en_cours
+11732.9,16.6,Partie reçue en_cours
+11749.6,16.7,Partie reçue en_cours
+11766.3,16.7,Partie reçue en_cours
+11782.9,16.6,Partie reçue en_cours
+11799.7,16.8,Partie reçue en_cours
+11816.2,16.5,Partie reçue en_cours
+11833.0,16.8,Partie reçue en_cours
+11849.6,16.6,Partie reçue en_cours
+11866.3,16.7,Partie reçue en_cours
+11882.9,16.6,Partie reçue en_cours
+11899.6,16.7,Partie reçue en_cours
+11916.3,16.7,Partie reçue en_cours
+11933.0,16.7,Partie reçue en_cours
+11949.6,16.6,Partie reçue en_cours
+11966.2,16.6,Partie reçue en_cours
+11983.0,16.8,Partie reçue en_cours
+11999.6,16.6,Partie reçue en_cours
+12016.2,16.6,Partie reçue en_cours
+12032.9,16.7,Partie reçue en_cours
+12049.6,16.7,Partie reçue en_cours
+12066.3,16.7,Partie reçue en_cours
+12082.9,16.6,Partie reçue en_cours
+12099.6,16.7,Partie reçue en_cours
+12116.3,16.7,Partie reçue en_cours
+12132.9,16.6,Partie reçue en_cours
+12149.6,16.7,Partie reçue en_cours
+12166.3,16.7,Partie reçue en_cours
+12183.0,16.7,Partie reçue en_cours
+12199.6,16.6,Partie reçue en_cours
+12216.3,16.7,Partie reçue en_cours
+12232.9,16.6,Partie reçue en_cours
+12249.6,16.7,Partie reçue en_cours
+12266.2,16.6,Partie reçue en_cours
+12282.9,16.7,Partie reçue en_cours
+12299.6,16.7,Partie reçue en_cours
+12316.3,16.7,Partie reçue en_cours
+12332.9,16.6,Partie reçue en_cours
+12349.6,16.7,Partie reçue en_cours
+12366.3,16.7,Partie reçue en_cours
+12382.9,16.6,Partie reçue en_cours
+12399.6,16.7,Partie reçue en_cours
+12416.2,16.6,Partie reçue en_cours
+12432.9,16.7,Partie reçue en_cours
+12449.5,16.6,Partie reçue en_cours
+12466.3,16.8,Partie reçue en_cours
+12482.9,16.6,Partie reçue en_cours
+12499.5,16.6,Partie reçue en_cours
+12516.3,16.8,Partie reçue en_cours
+12532.9,16.6,Partie reçue en_cours
+12549.6,16.7,Partie reçue en_cours
+12566.2,16.6,Partie reçue en_cours
+12582.9,16.7,Partie reçue en_cours
+12599.6,16.7,Partie reçue en_cours
+12616.3,16.7,Partie reçue en_cours
+12632.9,16.6,Partie reçue en_cours
+12649.6,16.7,Partie reçue en_cours
+12666.2,16.6,Partie reçue en_cours
+12682.9,16.7,Partie reçue en_cours
+12699.6,16.7,Partie reçue en_cours
+12716.2,16.6,Partie reçue en_cours
+12732.9,16.7,Partie reçue en_cours
+12749.6,16.7,Partie reçue en_cours
+12766.2,16.6,Partie reçue en_cours
+12782.9,16.7,Partie reçue en_cours
+12799.5,16.6,Partie reçue en_cours
+12816.2,16.7,Partie reçue en_cours
+12832.9,16.7,Partie reçue en_cours
+12849.5,16.6,Partie reçue en_cours
+12866.2,16.7,Partie reçue en_cours
+12882.9,16.7,Partie reçue en_cours
+12899.6,16.7,Partie reçue en_cours
+12916.2,16.6,Partie reçue en_cours
+12932.9,16.7,Partie reçue en_cours
+12949.6,16.7,Partie reçue en_cours
+12966.2,16.6,Partie reçue en_cours
+12982.9,16.7,Partie reçue en_cours
+12999.5,16.6,Partie reçue en_cours
+13016.2,16.7,Partie reçue en_cours
+13032.9,16.7,Partie reçue en_cours
+13049.5,16.6,Partie reçue en_cours
+13066.3,16.8,Partie reçue en_cours
+13082.9,16.6,Partie reçue en_cours
+13099.5,16.6,Partie reçue en_cours
+13116.2,16.7,Partie reçue en_cours
+13132.9,16.7,Partie reçue en_cours
+13149.6,16.7,Partie reçue en_cours
+13166.2,16.6,Partie reçue en_cours
+13182.9,16.7,Partie reçue en_cours
+13199.6,16.7,Partie reçue en_cours
+13216.2,16.6,Partie reçue en_cours
+13232.9,16.7,Partie reçue en_cours
+13249.6,16.7,Partie reçue en_cours
+13266.2,16.6,Partie reçue en_cours
+13282.9,16.7,Partie reçue en_cours
+13299.6,16.7,Partie reçue en_cours
+13316.3,16.7,Partie reçue en_cours
+13332.9,16.6,Partie reçue en_cours
+13349.5,16.6,Partie reçue en_cours
+13366.2,16.7,Partie reçue en_cours
+13382.8,16.6,Partie reçue en_cours
+13399.6,16.8,Partie reçue en_cours
+13416.2,16.6,Partie reçue en_cours
+13432.8,16.6,Partie reçue en_cours
+13449.5,16.7,Partie reçue en_cours
+13466.3,16.8,Partie reçue en_cours
+13482.9,16.6,Partie reçue en_cours
+13499.5,16.6,Partie reçue en_cours
+13516.2,16.7,Partie reçue en_cours
+13532.9,16.7,Partie reçue en_cours
+13549.5,16.6,Partie reçue en_cours
+13566.2,16.7,Partie reçue en_cours
+13582.9,16.7,Partie reçue en_cours
+13599.6,16.7,Partie reçue en_cours
+13616.2,16.6,Partie reçue en_cours
+13632.8,16.6,Partie reçue en_cours
+13649.5,16.7,Partie reçue en_cours
+13666.2,16.7,Partie reçue en_cours
+13682.8,16.6,Partie reçue en_cours
+13699.5,16.7,Partie reçue en_cours
+13716.2,16.7,Partie reçue en_cours
+13732.9,16.7,Partie reçue scores
+13749.6,16.7,Tableau course affiché : 2 pilotes
+13766.2,16.6,Tableau course affiché : 2 pilotes
+13782.8,16.6,Tableau course affiché : 2 pilotes
+13799.6,16.8,Tableau course affiché : 2 pilotes
+13816.2,16.6,Tableau course affiché : 2 pilotes
+13832.9,16.7,Tableau course affiché : 2 pilotes
+13849.5,16.6,Tableau course affiché : 2 pilotes
+13866.2,16.7,Tableau course affiché : 2 pilotes
+13882.8,16.6,Tableau course affiché : 2 pilotes
+13899.5,16.7,Tableau course affiché : 2 pilotes
+13916.2,16.7,Tableau course affiché : 2 pilotes
+13932.9,16.7,Tableau course affiché : 2 pilotes
+13949.5,16.6,Tableau course affiché : 2 pilotes
+13966.1,16.6,Tableau course affiché : 2 pilotes
+13982.8,16.7,Tableau course affiché : 2 pilotes
+13999.5,16.7,Tableau course affiché : 2 pilotes
+14016.2,16.7,Tableau course affiché : 2 pilotes
+14032.9,16.7,Tableau course affiché : 2 pilotes
+14049.5,16.6,Tableau course affiché : 2 pilotes
+14066.2,16.7,Tableau course affiché : 2 pilotes
+14082.9,16.7,Tableau course affiché : 2 pilotes
+14099.5,16.6,Tableau course affiché : 2 pilotes
+14116.2,16.7,Tableau course affiché : 2 pilotes
+14132.8,16.6,Tableau course affiché : 2 pilotes
+14149.5,16.7,Tableau course affiché : 2 pilotes
+14166.2,16.7,Tableau course affiché : 2 pilotes
+14182.8,16.6,Tableau course affiché : 2 pilotes
+14199.5,16.7,Tableau course affiché : 2 pilotes
+14216.2,16.7,Tableau course affiché : 2 pilotes
+14232.8,16.6,Tableau course affiché : 2 pilotes
+14249.5,16.7,Tableau course affiché : 2 pilotes
+14266.2,16.7,Tableau course affiché : 2 pilotes
+14282.9,16.7,Tableau course affiché : 2 pilotes
+14299.5,16.6,Tableau course affiché : 2 pilotes
+14316.2,16.7,Tableau course affiché : 2 pilotes
+14332.9,16.7,Tableau course affiché : 2 pilotes
+14349.5,16.6,Tableau course affiché : 2 pilotes
+14366.2,16.7,Tableau course affiché : 2 pilotes
+14382.8,16.6,Tableau course affiché : 2 pilotes
+14399.5,16.7,Tableau course affiché : 2 pilotes
+14416.2,16.7,Tableau course affiché : 2 pilotes
+14432.8,16.6,Tableau course affiché : 2 pilotes
+14449.5,16.7,Tableau course affiché : 2 pilotes
+14466.1,16.6,Tableau course affiché : 2 pilotes
+14482.9,16.8,Tableau course affiché : 2 pilotes
+14499.5,16.6,Tableau course affiché : 2 pilotes
+14516.2,16.7,Tableau course affiché : 2 pilotes
+14532.9,16.7,Tableau course affiché : 2 pilotes
+14549.5,16.6,Tableau course affiché : 2 pilotes
+14566.1,16.6,Tableau course affiché : 2 pilotes
+14582.8,16.7,Tableau course affiché : 2 pilotes
+14599.5,16.7,Tableau course affiché : 2 pilotes
+14616.2,16.7,Tableau course affiché : 2 pilotes
+14632.8,16.6,Tableau course affiché : 2 pilotes
+14649.5,16.7,Tableau course affiché : 2 pilotes
+14666.1,16.6,Tableau course affiché : 2 pilotes
+14682.8,16.7,Tableau course affiché : 2 pilotes
+14699.5,16.7,Tableau course affiché : 2 pilotes
+14716.2,16.7,Tableau course affiché : 2 pilotes
+14732.9,16.7,Tableau course affiché : 2 pilotes
+14749.5,16.6,Tableau course affiché : 2 pilotes
+14766.2,16.7,Tableau course affiché : 2 pilotes
+14782.8,16.6,Tableau course affiché : 2 pilotes
+14799.5,16.7,Tableau course affiché : 2 pilotes
+14816.1,16.6,Tableau course affiché : 2 pilotes
+14832.9,16.8,Tableau course affiché : 2 pilotes
+14849.5,16.6,Tableau course affiché : 2 pilotes
+14866.2,16.7,Tableau course affiché : 2 pilotes
+14882.9,16.7,Tableau course affiché : 2 pilotes
+14899.5,16.6,Tableau course affiché : 2 pilotes
+14916.1,16.6,Tableau course affiché : 2 pilotes
+14932.8,16.7,Tableau course affiché : 2 pilotes
+14949.5,16.7,Tableau course affiché : 2 pilotes
+14966.2,16.7,Tableau course affiché : 2 pilotes
+14982.8,16.6,Tableau course affiché : 2 pilotes
+14999.4,16.6,Tableau course affiché : 2 pilotes
+15016.1,16.7,Tableau course affiché : 2 pilotes
+15032.8,16.7,Tableau course affiché : 2 pilotes
+15049.5,16.7,Tableau course affiché : 2 pilotes
+15066.2,16.7,Tableau course affiché : 2 pilotes
+15082.8,16.6,Tableau course affiché : 2 pilotes
+15099.5,16.7,Tableau course affiché : 2 pilotes
+15116.1,16.6,Tableau course affiché : 2 pilotes
+15132.8,16.7,Tableau course affiché : 2 pilotes
+15149.5,16.7,Tableau course affiché : 2 pilotes
+15166.1,16.6,Tableau course affiché : 2 pilotes
+15182.8,16.7,Tableau course affiché : 2 pilotes
+15199.5,16.7,Tableau course affiché : 2 pilotes
+15216.2,16.7,Tableau course affiché : 2 pilotes
+15232.8,16.6,Tableau course affiché : 2 pilotes
+15249.5,16.7,Tableau course affiché : 2 pilotes
+15266.1,16.6,Tableau course affiché : 2 pilotes
+15282.8,16.7,Tableau course affiché : 2 pilotes
+15299.5,16.7,Tableau course affiché : 2 pilotes
+15316.1,16.6,Tableau course affiché : 2 pilotes
+15332.8,16.7,Tableau course affiché : 2 pilotes
+15349.4,16.6,Tableau course affiché : 2 pilotes
+15366.2,16.8,Tableau course affiché : 2 pilotes
+15382.8,16.6,Tableau course affiché : 2 pilotes
+15399.5,16.7,Tableau course affiché : 2 pilotes
+15416.1,16.6,Tableau course affiché : 2 pilotes
+15432.8,16.7,Tableau course affiché : 2 pilotes
+15449.4,16.6,Tableau course affiché : 2 pilotes
+15466.2,16.8,Tableau course affiché : 2 pilotes

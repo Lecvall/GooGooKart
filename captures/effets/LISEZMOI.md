@@ -1,6 +1,6 @@
 # Effets visuels du MVP
 
-La [planche avant/après](planche.png) compare les cinq objets et les six premiers Googoo time. Le tableau inclut aussi les captures individuelles de Vinaigre et de DJ. Les images proviennent des scénarios WebSocket à deux ou trois clients. Le [contrat des scènes](../../goo-goo-kart/effets/LISEZMOI.md) explique le remplacement d’un prefab et le raccordement des sons.
+La [planche avant/après](planche.png) compare les cinq objets et les huit Googoo time avec le HUD Grille de départ. Le tableau inclut aussi les vues du projectile de Rémy et de l’onde de DJ. Les images proviennent des scénarios WebSocket à deux ou trois clients. Le [contrat des scènes](../../goo-goo-kart/effets/LISEZMOI.md) explique le remplacement d’un prefab et le raccordement des sons.
 
 | Effet | Avant | Après |
 |---|---|---|
@@ -12,7 +12,7 @@ La [planche avant/après](planche.png) compare les cinq objets et les six premie
 | GooGoo | [Flaque](avant/flaque.png) | [Flaque à bulles](apres/flaque.png) |
 | Aléatoire | [Annonce textuelle](avant/aleatoire.png) | [Icône au-dessus du kart et dans le HUD](apres/aleatoire.png) |
 | Hmigo | [Bras](avant/bras.png) | [Bras, lettrage et paralysie](apres/bras.png) |
-| Rémy | [Ordre](avant/ordres_remy.png) | [Rongeur à toque](apres/missile.png), [bulle d’ordre](apres/ordres_remy.png) |
+| Rémy | [Ordre](avant/ordres_remy.png) | [Rongeur à toque](apres/missile.png), [cartouche d’ordre animé](apres/ordres_remy.png) |
 | Margeniol | [Drone](avant/drone.png) | [Drone et hélices](apres/drone.png) |
 | Carbo-man | [Glissade](avant/carbo.png) | [Pilote sur le ventre](apres/carbo.png) |
 | Vinaigre Balzamik | [Sbires provisoires](../bonus/vinaigre.png) | [Tortues en survêtement](apres/vinaigre.png) |
@@ -20,7 +20,7 @@ La [planche avant/après](planche.png) compare les cinq objets et les six premie
 
 Les captures existantes de `captures/bonus` servent de référence pour les anciennes formes. Les vues de la Knacki et du tirage ont été complétées sur le commit `a9c5c6f` avec le banc photo de cette branche. Les vues en jeu mêlent une caméra de trois quarts pour la 3D et la caméra de poursuite pour les effets d’écran. Le tirage peut montrer un pouvoir différent entre les prises.
 
-Vues complémentaires à [3 m pour le Bouclier](3m/bouclier.png) et à 20 m pour [Hmigo](20m/bras.png) et [l’Eau gazeuse](20m/boost.png). L’option `--distance-photo` règle la distance des vues 3D.
+Les vues de distance de la première série montrent le [Bouclier à 3 m](3m/bouclier.png), [Hmigo à 20 m](20m/bras.png) et [l’Eau gazeuse à 20 m](20m/boost.png). L’option `--distance-photo` règle la distance des vues 3D.
 
 ## Reproduire les essais
 
@@ -151,4 +151,36 @@ dj_alpinus 162 16.8 0
 conduite 144 16.8 0
 Appels de dessin au pic avec trois effets : 199
 course 929 16.8 0
+```
+
+### Grille de départ et Docks salés
+
+La fusion avec `mvp` à `ecf9e01` conserve le classement, le fil d’éliminations, les échéances et les annonces du HUD. Le cartouche de Rémy apparaît puis tremble à chaque nouvel ordre. Rémy reste perché sur le kart dans la scène 3D.
+
+La mine et le flash affectent la vue derrière les cartes. Les pop-ups restent dans une bande à mi-hauteur, le tirage et le brouillage dans la zone centrale haute. Les captures de la [salve](apres/popups.png), de la [mine](apres/ecran_pixelise.png), de [Rémy](apres/ordres_remy.png) et du [HUD Course](apres/course.png) montrent ces dispositions et la lisibilité des cartes. L’essai Course confirme aussi qu’une fenêtre de pop-up apparaît chez un pilote ciblé.
+
+L’import et le démarrage headless sont passés. Les quatre scripts Godot, dont l’essai des Docks, et les essais réseau, combat, cubes, partie, bonus et Course sont passés. Les seize scénarios de bonus ont été terminés par lots. L’essai des Docks a vérifié la rampe, la fin de la perte d’adhérence, les huit départs et les six cubes.
+
+La première passe des bots a échoué au contrôle des erreurs dans les journaux. Le message d’origine avait été tronqué par le rapport du test. La relance à code identique, avec conservation des journaux complets, est sortie avec le code 0 et a compté 63 cubes, 10 roquettes et 32 activations de pouvoir. Le remplacement d’un bot par un joueur et son retour après déconnexion ont été validés.
+
+La passe Web unique est sortie avec le code 0.
+
+```text
+Scénario images maximum_ms intervalles_supérieurs_à_50_ms
+knacki 174 16.8 0
+boost 156 16.8 0
+popups 144 16.8 0
+mine 312 16.8 0
+bouclier 264 16.8 0
+flaque 144 16.8 0
+aleatoire 144 16.8 0
+bras 167 16.8 0
+missile 180 16.8 0
+drone 264 16.8 0
+carbo 156 16.8 0
+vinaigre 156 16.8 0
+dj_alpinus 155 16.8 0
+conduite 144 16.8 0
+Appels de dessin au pic avec trois effets : 265
+course 929 50.0 0
 ```

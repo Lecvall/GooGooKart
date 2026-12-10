@@ -41,6 +41,7 @@ static func depart(cas: String, place: int) -> Transform3D:
 			"missile": p.z -= 12
 			"missile_arriere": p.z += 5
 			"mine": p.z += 13
+			"popups": p += Vector3(3.2, 0, -4)
 			"bras": p.x += 5
 			"drone":
 				p.x += 6

@@ -28,7 +28,6 @@ const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
 	preload("res://effets/mine_ecran.tscn"),
 	preload("res://effets/popup.tscn"),
-	preload("res://effets/remy_bulle.tscn"),
 	preload("res://effets/aleatoire_hud.tscn"),
 	preload("res://effets/kart_flash.tscn"),
 ]

@@ -12,7 +12,7 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 | GooGoo | `googoo_flaque`, `googoo_spirale` |
 | Aléatoire | `aleatoire_tirage`, `aleatoire_hud` |
 | Hmigo | `hmigo_bras`, `paralysie` |
-| Rémy | `remy_projectile`, `remy_perche`, `remy_bulle` |
+| Rémy | `remy_projectile`, `remy_perche`. Le cartouche animé fait partie de la Grille de départ. |
 | Margeniol | `margeniol_drone`, `margeniol_transfert` |
 | Carbo-man | `carbo_glissade`, `paralysie` |
 | Vinaigre Balzamik | `vinaigre_sbire`. Le jeu place le sbire interpolé et oriente son avant dans le sens du trajet. |
@@ -30,7 +30,7 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 
 ## Scènes d’écran
 
-`popup`, `remy_bulle` et `aleatoire_hud` ont une racine `Control` et exposent `jouer(contenu: String, couleur: Color)`. Affiche la scène dans cette méthode et relance l’animation. Le HUD la place, la masque et la réutilise. `mine_ecran` et `kart_flash` couvrent toute l’interface via leurs ancres. Garde le filtre de souris sur Ignorer et la scène `kart_flash` sur une racine `ColorRect`.
+`popup` et `aleatoire_hud` ont une racine `Control` et exposent `jouer(contenu: String, couleur: Color)`. Affiche la scène dans cette méthode et relance l’animation. Le HUD la place, la masque et la réutilise. Les pop-ups ont une zone de découpe qui les tient à distance des cartes. `mine_ecran` et `kart_flash` couvrent la vue via leurs ancres, sous la Grille de départ. Garde le filtre de souris sur Ignorer et la scène `kart_flash` sur une racine `ColorRect`.
 
 `dj_brouille_ecran` a une racine `CanvasLayer`. La partie l’affiche et la masque chez le joueur brouillé.
 
