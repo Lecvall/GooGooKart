@@ -32,3 +32,22 @@ Le [banc précédent](../diagnostic-web/mesures.md) a exécuté ses 20 cycles de
 | 122,46 s | 7 348 | 0 | 16,8 ms | 20,7 ms |
 
 Godot a relevé 49 à 215 appels de dessin par image pour la scène entière, avec 20 sauts, 17 dérapages et 6 turbos. Aucun appel WebGL suivi n’a dépassé 5 ms pendant la conduite. Le plus long intervalle rAF avant la conduite était de 2,15 s. Le diagnostic Godot a également relevé 91,2 ms pendant la fermeture du navigateur, après le dernier échantillon de conduite.
+
+## Optimisation du modèle web
+
+Le maillage simplifié conserve les cinq surfaces et passe de **104 984 à 35 486 triangles** à pleine résolution (−66 %). La texture couleur du visage passe de 1 536 × 1 024 à 768 × 512 pixels. L’import Godot compresse les six textures intégrées en Basis Universal. L’échelle, la silhouette générale et les détails du visage restent lisibles depuis la caméra de poursuite. Les textures sont un peu plus douces de près. [Avant](avant-optimisation.png) · [Après](apres-optimisation.png) · [Import glTF dans Godot](https://docs.godotengine.org/en/4.7/classes/class_gltfstate.html#enum-gltfstate-handlebinaryimagemode).
+
+| Fichier | Avant | Après | Réduction |
+| --- | ---: | ---: | ---: |
+| GLB | 3 842 212 octets | 1 620 076 octets | 58 % |
+| PCK web | 8 082 020 octets | 2 366 852 octets | 71 % |
+
+La source haute définition est conservée dans le commit `8c86bdf`. Reproduction avec glTF Transform 4.5.1, à partir de cette source.
+
+```sh
+npx --yes @gltf-transform/cli@4.5.1 weld original.glb soude.glb
+npx --yes @gltf-transform/cli@4.5.1 simplify soude.glb simplifie.glb --ratio 0.30 --error 0.003
+npx --yes @gltf-transform/cli@4.5.1 resize simplifie.glb arbre_meme.glb --pattern Ecorce_du_visage --width 768 --height 768
+```
+
+Après redéploiement, deux clients Chromium ont rejoint la même partie sur le site public. Les six tests existants passent. Sur huit cycles du banc de conduite (48,99 s, 2 939 intervalles rAF), aucun intervalle n’a dépassé 50 ms. Le maximum était de 16,8 ms côté navigateur et de 18,4 ms dans Godot.
