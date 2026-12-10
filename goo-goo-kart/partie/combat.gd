@@ -6,22 +6,24 @@ const RAYON := 6.0
 const CENTRE := 1.5
 const VITESSE := 40.0
 const DUREE := 3.0
-const RECHARGE_MS := 1500
 const PROTECTION_MS := 2000
+const ARMES := ["Knacki froide"]
 
 var etats := {}
 var roquettes := {}
 var numero := 0
 var tir_auto := "--tir-auto" in OS.get_cmdline_user_args()
+var essai_cubes := "--essai-cubes" in OS.get_cmdline_user_args()
+var essai_sans_arme := essai_cubes
+var journal := "--journal" in OS.get_cmdline_user_args()
 @onready var karts := $"../Karts"
 
 static func degats(distance: float) -> int:
 	return roundi(100 * clampf((RAYON - distance) / (RAYON - CENTRE), 0, 1))
 
 func inscrire(id: int) -> void:
-	etats[id] = {"pv": 100, "arme": false, "eliminations": 0, "morts": 0,
-		"recharge": 0, "protection": 0}
-	donner_arme(id)
+	etats[id] = {"pv": 100, "arme": "", "eliminations": 0, "morts": 0, "protection": 0}
+	publier(id)
 	# Le nouveau joueur reçoit également les scores et les vies déjà en cours.
 	for autre: int in etats:
 		if autre != id:
@@ -32,10 +34,15 @@ func inscrire(id: int) -> void:
 		var r: Dictionary = roquettes[n]
 		creer_roquette.rpc_id(id, n, r.tireur, r.visuel.position, r.direction)
 
-func donner_arme(id: int) -> void:
-	if multiplayer.is_server() and etats.has(id):
-		etats[id].arme = true
-		publier(id)
+func donner_arme(id: int) -> bool:
+	if not multiplayer.is_server() or not etats.has(id):
+		return false
+	var etat: Dictionary = etats[id]
+	if etat.pv <= 0 or not etat.arme.is_empty():
+		return false
+	etat.arme = ARMES.pick_random()
+	publier(id)
+	return true
 
 func publier(id: int) -> void:
 	var restant := maxi(0, etats[id].protection - Time.get_ticks_msec())
@@ -51,11 +58,15 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 		kart.visible = etat.pv > 0
 		kart.collision_layer = 2 if kart.visible else 0
 		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority())
-	if kart and "--journal" in OS.get_cmdline_user_args():
-		print("État %s PV=%d éliminations=%d morts=%d" % [kart.get_node("Pseudo").text,
-				etat.pv, etat.eliminations, etat.morts])
+	var arme: String = "aucune" if etat.arme.is_empty() else etat.arme
+	if kart and journal:
+		print("État %s PV=%d éliminations=%d morts=%d arme=%s" % [kart.get_node("Pseudo").text,
+				etat.pv, etat.eliminations, etat.morts, arme])
 	if id == multiplayer.get_unique_id():
-		$PV.text = "PV %d / 100" % etat.pv
+		$PV.text = "PV %d / 100   |   Arme %s" % [etat.pv, arme]
+		if kart and essai_sans_arme and etat.arme.is_empty():
+			essai_sans_arme = false
+			demander_tir(kart)
 
 func demander_tir(kart: Kart) -> void:
 	tirer.rpc_id(1, kart.global_position, -kart.global_basis.z)
@@ -69,13 +80,18 @@ func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
-	if e.pv <= 0 or not e.arme or Time.get_ticks_msec() < e.recharge:
+	if e.pv <= 0:
+		return
+	if e.arme.is_empty():
+		if journal:
+			print("Tir refusé pour %s (aucune arme)" % kart.get_node("Pseudo").text)
 		return
 	if not position_annoncee.is_finite() or position_annoncee.distance_to(kart.position) > 4:
 		return
 	if not direction.is_finite() or not is_equal_approx(direction.length(), 1):
 		return
-	e.recharge = Time.get_ticks_msec() + RECHARGE_MS
+	e.arme = ""
+	publier(id)
 	numero += 1
 	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
 	print("Roquette créée par ", kart.get_node("Pseudo").text)
@@ -107,8 +123,13 @@ func _physics_process(delta: float) -> void:
 			var restant := int(etats[id].protection) - Time.get_ticks_msec()
 			kart.get_node("KartRig").visible = restant <= 0 or (restant / 120) % 2 == 0
 	if tir_auto and karts.get_child_count() == 2:
-		tir_auto = false
-		Input.action_press("p1_objet")
+		var id := multiplayer.get_unique_id()
+		var kart := karts.get_node_or_null(str(id)) as Kart
+		# L'essai des cubes traverse aussi Cube2, à z = -13, avant de tirer.
+		var arme: String = etats.get(id, {}).get("arme", "")
+		if kart and not arme.is_empty() and (not essai_cubes or kart.position.z < -18):
+			tir_auto = false
+			demander_tir(kart)
 	for n: int in roquettes.keys():
 		var r: Dictionary = roquettes[n]
 		var visuel: MeshInstance3D = r.visuel
@@ -149,6 +170,7 @@ func exploser(centre: Vector3, tireur: int) -> void:
 		print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 		if e.pv == 0:
 			e.morts += 1
+			e.arme = ""
 			effet.rpc(kart.position)
 			if tireur != id and etats.has(tireur):
 				etats[tireur].eliminations += 1

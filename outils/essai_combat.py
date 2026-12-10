@@ -7,10 +7,12 @@ def essai():
     with instances() as lancer:
         serveur, processus = lancer("serveur", "--serveur", "--face-a-face")
         attendre(serveur, "Serveur WebSocket", processus)
-        a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A", "--tir-auto")
+        a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A",
+                            "--auto-avance", "--tir-auto")
         attendre(a, "Arrivée A", premier)
         b, second = lancer("B", "--rejoindre", "127.0.0.1", "--pseudo", "B")
-        for texte in ("Roquette créée par A", "Explosion de la Knacki", "PV B 0", "A a knacké B"):
+        for texte in ("Cube5 ramassé", "Roquette créée par A", "Explosion de la Knacki",
+                      "PV B 0", "A a knacké B"):
             attendre(serveur, texte, processus)
             print(texte)
         mort = time.monotonic()
@@ -20,7 +22,8 @@ def essai():
         print(f"Réapparition B PV 100 après {delai:.2f} s")
         for journal, pair in ((a, premier), (b, second)):
             for texte in ("A a knacké B", "État A PV=100 éliminations=1 morts=0",
-                          "État B PV=0 éliminations=0 morts=1", "État B PV=100 éliminations=0 morts=1"):
+                          "État B PV=0 éliminations=0 morts=1 arme=aucune",
+                          "État B PV=100 éliminations=0 morts=1 arme=aucune"):
                 attendre(journal, texte, pair)
         print("Scores et PV répliqués chez A et B")
         for journal in (serveur, a, b):

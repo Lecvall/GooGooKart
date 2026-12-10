@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://arenes/arene.tscn" id="2"]
 
 [ext_resource type="Script" path="res://partie/combat.gd" id="3"]
+[ext_resource type="Script" path="res://partie/cubes.gd" id="4"]
 
 [node name="Partie" type="Node3D"]
 script = ExtResource("1")
@@ -21,3 +22,6 @@ script = ExtResource("3")
 [node name="PV" type="Label" parent="Combat"]
 offset_left = 16.0
 offset_top = 16.0
+
+[node name="Cubes" type="Node3D" parent="."]
+script = ExtResource("4")

@@ -32,9 +32,10 @@ func inscrire(pseudo: String) -> void:
 			places[id] = couleur
 			var depart := point.global_transform
 			if "--face-a-face" in OS.get_cmdline_user_args() and couleur == 1:
-				depart = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 12))
+				depart = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 0))
 			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart])
 			$Combat.inscrire(id)
+			$Cubes.synchroniser(id)
 			return
 		break
 	refuser.rpc_id(id)
