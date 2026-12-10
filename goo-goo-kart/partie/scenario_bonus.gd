@@ -10,11 +10,24 @@ var conduite_verifiee := false
 var images := {}
 var mine_lointaine := false
 var mine_proche := false
+var tentative_objet := false
+var equipe := false
 @onready var partie := get_parent()
 @onready var pouvoirs := $"../Pouvoirs"
+@onready var combat := $"../Combat"
 
 static func depart(cas: String, place: int) -> Transform3D:
 	var p := Vector3(0,.08,12)
+	if cas in ["vinaigre", "aleatoire_vinaigre"]:
+		p = Vector3(0, .08, 24)
+		if place == 1:
+			p.z -= 4
+		elif place == 2:
+			p.x = 28
+		return Transform3D(Basis.IDENTITY, p)
+	if cas in ["dj_alpinus", "aleatoire_dj"]:
+		p.x += [0.0, 5.0, 17.0][place] if place < 3 else 17.0 + place
+		return Transform3D(Basis.IDENTITY, p)
 	if place > 0:
 		match cas:
 			"flaque": p.z += 3
@@ -29,13 +42,29 @@ static func depart(cas: String, place: int) -> Transform3D:
 	return Transform3D(rotation, p)
 
 func _physics_process(delta: float) -> void:
-	if partie.phase != "en_cours" or partie.serveur:
+	if partie.phase != "en_cours":
+		return
+	if partie.serveur:
+		equiper_victime()
 		return
 	var id := multiplayer.get_unique_id()
 	var k: Kart = pouvoirs.kart(id)
 	if not k:
 		return
 	ages += delta
+	var pseudo: String = k.get_node("Pseudo").text
+	if scenario in ["vinaigre", "aleatoire_vinaigre"] and pseudo == "C" and not tentative_objet and ages > .2:
+		tentative_objet = true
+		combat.demander_tir(k)
+	if pseudo == "B" and scenario in ["dj_alpinus", "aleatoire_dj"]:
+		if pouvoirs.actif(id, "brouille") and not tentative_objet and not combat.etats.get(id, {}).get("arme", "").is_empty():
+			tentative_objet = true
+			Input.action_press("p1_objet")
+			# Vérifie aussi le refus serveur si un client contourne le filtre local.
+			combat.tirer.rpc_id(1, k.position, -k.global_basis.z)
+			print("Touche objet testée pendant le brouillage")
+		elif Input.is_action_pressed("p1_objet"):
+			Input.action_release("p1_objet")
 	if k.get_node("Pseudo").text == "B" and not conduite_verifiee:
 		verifier_conduite(k)
 	if not declenche and ages >= .7 and k.get_node("Pseudo").text == "A":
@@ -48,7 +77,7 @@ func _physics_process(delta: float) -> void:
 			Input.action_press("googoo_time")
 	elif Input.is_action_pressed("googoo_time"):
 		Input.action_release("googoo_time")
-	if declenche and not tentative_recharge and ages >= 1.4 and scenario == "aleatoire":
+	if declenche and not tentative_recharge and ages >= 1.4 and scenario.begins_with("aleatoire"):
 		tentative_recharge = true
 		pouvoirs.activer.rpc_id(1, false)
 	if k.get_node("Pseudo").text == "B" and scenario == "bouclier" and ages >= 1.9 and not declenche:
@@ -68,23 +97,52 @@ func _physics_process(delta: float) -> void:
 				print("Mine visible de près")
 	if not capture.is_empty():
 		for e: Dictionary in pouvoirs.effets.values():
+			if scenario == "vinaigre" and e.type != "sbire":
+				continue
+			if scenario == "dj_alpinus" and e.type != "brouille":
+				continue
 			if e.type == "commandes_folles" or (e.visuel and not e.visuel.visible):
 				continue
 			if images.has(e.type) or e.age < (.9 if e.type == "popups" else .22):
 				continue
-			if e.type in ["popups","ordres_remy","ecran_pixelise"] and e.cible != id:
+			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille"] and e.cible != id:
 				continue
 			images[e.type] = true
 			photographier(e)
 
+func equiper_victime() -> void:
+	if equipe:
+		return
+	for k: Kart in partie.get_node("Karts").get_children():
+		var id := int(str(k.name))
+		var pseudo: String = k.get_node("Pseudo").text
+		if pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
+			equipe = combat.donner_arme(id)
+		elif pseudo == "B" and (scenario == "dj_alpinus" or (scenario == "aleatoire_dj" and pouvoirs.actif(id, "brouille"))):
+			equipe = combat.donner_arme(id)
+
+
 func photographier(e: Dictionary) -> void:
 	var type: String = e.type
+	if type == "sbire":
+		type = "vinaigre"
+	elif type == "brouille":
+		type = "dj_alpinus"
 	var camera: Camera3D
-	if e.visuel and type in ["mine","flaque","drone","bras","boost","carbo","bouclier"]:
+	if e.visuel and type in ["mine","flaque","drone","bras","boost","carbo","bouclier","vinaigre","dj_alpinus"]:
 		var centre: Vector3 = e.visuel.position + Vector3.UP * .5
+		var recul := Vector3(3.5, 2.4, 4)
+		match type:
+			"bras": recul = Vector3(3, 4, 10)
+			"vinaigre":
+				centre = Vector3(0, .4, 24)
+				recul = Vector3(8, 10, 9)
+			"dj_alpinus":
+				centre = Vector3(2.5, .4, 12)
+				recul = Vector3(4, 7, 9)
 		camera = Camera3D.new()
 		add_child(camera)
-		camera.global_position = centre + (Vector3(3,4,10) if type == "bras" else Vector3(3.5,2.4,4))
+		camera.global_position = centre + recul
 		camera.look_at(centre)
 		camera.current = true
 	await RenderingServer.frame_post_draw

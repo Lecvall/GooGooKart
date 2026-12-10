@@ -23,6 +23,7 @@ const fichiers = http.createServer((req, res) => {
   } else fs.createReadStream(chemin).pipe(res);
 });
 const course = process.argv.includes("--course");
+const selection = process.argv.find(arg => arg.startsWith("--cas="))?.slice(6);
 const cas = course ? [["course", 0, "Salve de pop-ups", "Résultats course"]] : [
   ["knacki", 0, "Knacki froide", "Roquette créée"],
   ["boost", 0, "Eau gazeuse à prouts", "PV B 70"],
@@ -35,6 +36,8 @@ const cas = course ? [["course", 0, "Salve de pop-ups", "Résultats course"]] : 
   ["missile", 3, "", "Effet ordres_remy", true],
   ["drone", 4, "", "mitraille"],
   ["carbo", 6, "", "PV B 65"],
+  ["vinaigre", 5, "Bouclier", "PV B 85"],
+  ["dj_alpinus", 7, "", "Effet brouille sur B", true],
 ];
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function attendreTrace(pair, trace) {
@@ -62,8 +65,9 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     return lancer("--rejoindre",adresse,"--pseudo",pseudo,"--pilote",String(personnage));
   }
   try {
+    const nombre = ["drone", "vinaigre", "dj_alpinus"].includes(nom) ? 3 : 2;
     const serveur = lancer("--serveur","--arme",arme || "Knacki froide",
-      "--joueurs-min",nom === "drone" ? "3" : "2");
+      "--joueurs-min",String(nombre));
     await attendreTrace(serveur,"Serveur WebSocket");
     if (victime) await attendreTrace(joueur("A",pilote),"Arrivée A");
     const pseudo = victime ? "B" : "A";
@@ -92,8 +96,8 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     jeu.catch(()=>{});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?args=" + encodeURIComponent(JSON.stringify(args)));
     await attendreTrace(serveur,"Arrivée " + pseudo);
-    if (!victime) joueur("B",nom === "bouclier" ? 3 : 5);
-    if (nom === "drone") joueur("C",5);
+    if (!victime) await attendreTrace(joueur("B",nom === "bouclier" ? 3 : 5), "Arrivée B");
+    if (nombre === 3) joueur("C",5);
     await jeu;
     await page.evaluate(()=>window.mesure=true);
     await attendreTrace(serveur,trace);
@@ -118,7 +122,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     "--ignore-gpu-blocklist","--no-sandbox"]});
   try {
     console.log("Scénario images maximum_ms intervalles_supérieurs_à_50_ms");
-    for (const ligne of cas) {
+    for (const ligne of cas.filter(([nom]) => !selection || selection.split(",").includes(nom))) {
       try { await mesurer(navigateur,ligne); }
       catch(e) { console.error(ligne[0], e.message); process.exitCode = 1; }
     }
