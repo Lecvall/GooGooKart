@@ -11,7 +11,7 @@ from essai_reseau import arreter, attendre, instances
 def essai(captures=None):
     with TemporaryDirectory() as dossier, instances() as lancer:
         statut = Path(dossier) / "statut.json"
-        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--tours", "2",
+        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--bots", "7", "--tours", "2",
                                "--statut", str(statut), "--piste", "res://modes/course/piste_test.tscn", "--arme", "Salve de pop-ups")
         attendre(serveur, "Serveur WebSocket", proc)
         clients = []
@@ -27,6 +27,7 @@ def essai(captures=None):
             while time.monotonic() < limite:
                 valeur = json.loads(statut.read_text())
                 if valeur["mode"] == "Course" and valeur["etat"] == etat:
+                    assert (valeur["joueurs"], valeur["bots"]) == (2, 0), valeur
                     break
                 time.sleep(0.05)
             else:
@@ -71,7 +72,7 @@ def essai(captures=None):
 
 def essai_delai():
     with instances() as lancer:
-        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--tours", "1",
+        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--bots", "7", "--tours", "1",
                                "--delai-arrivee", "1", "--points", "20,15,12,10,8,6,4,2")
         attendre(serveur, "Serveur WebSocket", proc)
         a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A")

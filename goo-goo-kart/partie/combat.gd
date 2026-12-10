@@ -42,6 +42,8 @@ func reinitialiser() -> void:
 func inscrire(id: int) -> void:
 	etats[id] = _etat_initial()
 	publier(id)
+	if id < 0:
+		return
 	# Le nouveau joueur reçoit également les scores et les vies déjà en cours.
 	for autre: int in etats:
 		if autre != id:
@@ -100,13 +102,18 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 			demander_tir(kart)
 
 func demander_tir(kart: Kart) -> void:
+	if multiplayer.is_server():
+		_tirer(int(str(kart.name)), kart.global_position, -kart.global_basis.z)
+		return
 	tirer.rpc_id(1, kart.global_position, -kart.global_basis.z)
 
 @rpc("any_peer", "reliable")
 func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
+	_tirer(multiplayer.get_remote_sender_id(), position_annoncee, direction)
+
+func _tirer(id: int, position_annoncee: Vector3, direction: Vector3) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
-	var id := multiplayer.get_remote_sender_id()
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
 		return
 	var e: Dictionary = etats[id]
@@ -228,7 +235,10 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 				annoncer.rpc(tireur, id, verbe)
 		reapparition(id, manche)
 	elif poussee != Vector3.ZERO:
-		pousser.rpc_id(id, poussee)
+		if kart.is_multiplayer_authority():
+			kart.pousser(poussee)
+		else:
+			pousser.rpc_id(id, poussee)
 	publier(id)
 
 @rpc("authority", "reliable")
