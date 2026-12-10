@@ -91,11 +91,11 @@ async function essayer() {
     await page.waitForTimeout(1000);
     await page.keyboard.down("ArrowUp");
     await page.keyboard.down("ArrowRight");
-    await page.waitForTimeout(850);
+    await page.waitForTimeout(210);
     await page.keyboard.up("ArrowRight");
-    await page.waitForTimeout(1400);
+    await page.waitForTimeout(850);
     await page.keyboard.up("ArrowUp");
-    await page.waitForTimeout(6000);
+    await page.waitForTimeout(7200);
     console.log(await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const extension = gl.getExtension("WEBGL_debug_renderer_info");
@@ -110,10 +110,10 @@ async function essayer() {
     if (captures) {
       await page.screenshot({path: path.join(captures, "poursuite-1.png")});
       await page.keyboard.down("ArrowUp");
-      await page.keyboard.down("ArrowLeft");
-      await page.waitForTimeout(1000);
-      await page.keyboard.up("ArrowLeft");
-      await page.waitForTimeout(900);
+      await page.keyboard.down("ArrowRight");
+      await page.waitForTimeout(210);
+      await page.keyboard.up("ArrowRight");
+      await page.waitForTimeout(650);
       await page.keyboard.up("ArrowUp");
       await page.screenshot({path: path.join(captures, "poursuite-2.png")});
     }

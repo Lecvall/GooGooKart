@@ -82,6 +82,7 @@ func essayer() -> void:
         await physics_frame
         verifier(kart.position.distance_to(arene.get_node("Depart1").position)<1., "Retour après chute")
         kart.free()
+    verifier_couloirs(arene)
     await eprouver_obstacles(arene)
     print("Contrôle des repères, collisions et sauts en kart · ", echecs, " échec(s)")
     quit(int(echecs > 0))
@@ -125,3 +126,41 @@ func eprouver_obstacles(arene: Node3D) -> void:
     print(essais, " impacts à 28 m/s vérifiés")
     kart.free()
     piste.free()
+
+# Les enveloppes des groupes incluent toutes leurs collisions, y compris les
+# pieds des cuves et les caisses empilées. La distance est mesurée bord à bord.
+func verifier_couloirs(arene: Node3D) -> void:
+    var centres := [Vector2(-48,20),Vector2(-17,18),Vector2(15,20),Vector2(47,21),
+        Vector2(-46,45),Vector2(-15,46),Vector2(18,46),Vector2(47,46)]
+    var enveloppes := {}
+    for original: CollisionShape3D in arene.get_node("Architecture").get_children():
+        var famille := String(original.name).trim_suffix(str(String(original.name).to_int()))
+        if famille not in ["Ventilation","Edicule","PiedCuve","Reservoir","Caisse","TuyauBas"]:
+            continue
+        var forme := original.shape as ConvexPolygonShape3D
+        var limites := AABB(forme.points[0],Vector3.ZERO)
+        for point in forme.points:
+            limites = limites.expand(point)
+        var centre := Vector2(limites.get_center().x,limites.get_center().z)
+        if centre.y < 0:
+            continue
+        verifier(limites.size[limites.size.min_axis_index()] >= .5, "Collision mince : %s" % original.name)
+        var indice := 0
+        for i in centres.size():
+            if centre.distance_to(centres[i]) < centre.distance_to(centres[indice]):
+                indice = i
+        var sol := Rect2(limites.position.x,limites.position.z,limites.size.x,limites.size.z)
+        enveloppes[indice] = sol.merge(enveloppes[indice]) if enveloppes.has(indice) else sol
+    verifier(enveloppes.size() == 8,"Nombre de groupes de couverts sur le toit sud")
+    var minimum := INF
+    for i: int in enveloppes:
+        var a: Rect2 = enveloppes[i]
+        verifier(not a.intersects(Rect2(-10,24,20,19)), "Centre encombré")
+        for j: int in enveloppes:
+            if j <= i:
+                continue
+            var b: Rect2 = enveloppes[j]
+            var ecart := (a.position-b.end).max(b.position-a.end).max(Vector2.ZERO)
+            minimum = minf(minimum,ecart.length())
+    verifier(minimum >= 18., "Passage inférieur à 18 m")
+    print("Couverts au sud : ",enveloppes.size(),", passage minimal : %.2f m" % minimum)

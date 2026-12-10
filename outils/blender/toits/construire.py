@@ -15,7 +15,7 @@ palette = {
     "chaussée": "777382", "dalle": "746e87", "ardoise": "676781", "clair": "8b879a", "or": "ffbc55",
     "ville": "303365", "tour": "444074", "nuit": "272c55",
     "rose": "ff3fd8", "cyan": "3ff3ff", "ambre": "ffb94b", "violet": "ae56e9",
-    "tube": "8742b0", "ecran_rose": "fa50dd", "ecran_cyan": "32e9f4", "blanc": "d6fbff", "bleu": "2c9edb",
+    "galva": "c1b6ca", "peinture_lilas": "9e81aa", "cuivre": "b77c67", "tube": "8742b0", "ecran_rose": "fa50dd", "ecran_cyan": "32e9f4", "blanc": "d6fbff", "bleu": "2c9edb",
 }
 lumieres = {"ecran_rose","ecran_cyan","rose","cyan","ambre","violet","blanc","bleu"}
 for nom, hexadec in palette.items():
@@ -101,14 +101,15 @@ def garde(x,z,X,Z,y,couleur):
     longueur=math.hypot(X-x,Z-z)
     angle=math.atan2(Z-z,X-x)
     if longueur<.3:return
-    solide("Garde",rect((x+X)/2,(z+Z)/2,longueur,.78,angle=angle),lambda u,v:y+1.12,1.12,"acier")
-    for hauteur,largeur in [(.65,.85)]:
-        segment(x,z,X,Z,y+hauteur,largeur,.72,couleur)
-    n=math.ceil(longueur/4)
+    solide("Garde",rect((x+X)/2,(z+Z)/2,longueur,1.14,angle=angle),lambda u,v:y+1.52,1.52,"acier")
+    segment(x,z,X,Z,y+.80,1.20,1.08,couleur)
+    segment(x,z,X,Z,y+1.39,1.27,.13,"cadre")
+    n=math.ceil(longueur/6)
     for i in range(n+1):
         t=i/n
-        boite(x+(X-x)*t,y+.65,z+(Z-z)*t,.98,1.30,.98,"cadre",.07)
-        boite(x+(X-x)*t,y+1.34,z+(Z-z)*t,.85,.22,.85,"cyan",.06)
+        Xp,Zp=x+(X-x)*t,z+(Z-z)*t
+        boite(Xp,y+.81,Zp,1.20,1.62,1.20,"cadre",.12)
+        boite(Xp,y+1.74,Zp,1.28,.32,1.28,"cyan",.16)
 
 def toiture(x,z,l,p,y,arriere):
     x,z,l,p = [v*ECHELLE for v in (x,z,l,p)]
@@ -187,8 +188,8 @@ exporte("Terrasses")
 
 def ventilation(x,y,z,l):
     boite(x+.34,y+.033,z+.27,l+.58,.028,3.98,"acier",.52)
-    solide("Ventilation",rect(x,z,l,3.35,.35),lambda u,v:y+1.85,1.85,"cadre")
-    boite(x,y+1.88,z,l+.14,.22,3.45,"clair",.35)
+    solide("Ventilation",rect(x,z,l,3.35,.35),lambda u,v:y+1.85,1.85,"peinture_lilas")
+    boite(x,y+1.88,z,l+.14,.22,3.45,"galva",.35)
     boite(x,y+1.76,z,l+.08,.13,3.46,"cyan",.31)
     for dx in [-l/4,l/4]:
         disque(x+dx,y+2.03,z,1.34,.14,"acier")
@@ -204,8 +205,102 @@ def ventilation(x,y,z,l):
     for s in [-1,1]:
         boite(x+s*(l/2-.28),y+.92,z+1.66,.14,1.18,.15,"cyan")
 
-for x,y,z,l in [(-20,0,18,8),(15,0,24,8),(0,0,12,6),(-25,4,-18.5,5),(26,4,-18.5,5)]:
-    ventilation(x*ECHELLE,y,z*ECHELLE,l)
+# Les pièces répétées sont exportées une fois à l'origine. Godot les regroupe
+# par modèle en MultiMesh. Les collisions utilisent exactement les mêmes poses.
+series = {}
+def repeter(nom,positions,modeliser):
+    debut=len(formes)
+    modeliser()
+    modele=formes[debut:]
+    del formes[debut:]
+    for X,Y,Z in positions:
+        for etiquette,points in modele:
+            formes.append((etiquette,[(x+X,y+Y,z+Z) for x,y,z in points]))
+    series[nom]=positions
+    exporte(nom)
+
+def edicule():
+    boite_solide("Edicule",0,2.25,0,7.6,4.5,4.5,"peinture_lilas",.35)
+    boite(0,4.55,0,8.0,.38,4.9,"galva",.39)
+    boite(0,4.29,0,7.75,.14,4.62,"cyan",.32)
+    boite(-1.35,1.49,2.30,1.98,2.98,.14,"ombre",.06)
+    boite(-1.35,1.47,2.40,1.62,2.67,.09,"ardoise",.05)
+    boite(-1.35,2.09,2.46,1.16,.63,.07,"cyan")
+    boite(-.78,1.2,2.50,.24,.12,.08,"or")
+    for j in range(7):
+        boite(1.59,1.44+j*.19,2.29,2.60,.11,.14,"acier")
+    for dx in [-2.4,2.4]:
+        boite(dx,4.87,0,1.15,.42,2.6,"acier",.12)
+
+def citerne():
+    # Les quatre pieds laissent passer les tirs sous la cuve.
+    for x in [-1.60,1.60]:
+        for z in [-1.60,1.60]:
+            boite_solide("PiedCuve",x,.92,z,.70,1.84,.70,"acier",.09)
+            boite(x,.14,z,1.05,.26,1.05,"cadre",.12)
+    disque(0,1.85,0,2.63,.40,"ombre",20)
+    contour=[(2.62*math.cos(i*math.tau/20),2.62*math.sin(i*math.tau/20)) for i in range(20)]
+    solide("Reservoir",contour,lambda x,z:6.62,5.15,"cuivre")
+    for h in [1.95,3.55,5.18,6.51]:
+        disque(0,h,0,2.69,.13,"galva",20)
+    disque(0,6.70,0,2.64,.18,"cyan",20)
+    disque(0,6.85,0,2.51,.19,"acier",20)
+    disque(0,7.02,0,.81,.19,"clair",16)
+    for x in [-.45,.45]:
+        boite(x,4.05,2.64,.11,4.76,.14,"clair")
+    for i in range(9):
+        boite(0,1.99+i*.52,2.67,.92,.09,.16,"or")
+
+repeter("Climatiseurs",[(-17,0,18),(18,0,46)],lambda:ventilation(0,0,0,8))
+repeter("Escaliers",[(47,0,21),(-46,0,45)],edicule)
+repeter("Citernes",[(-48,0,20),(47,0,46)],citerne)
+for x in [-25,26]:
+    ventilation(x*ECHELLE,4,-18.5*ECHELLE,5)
+
+# Caisses cerclées de métal et évents à lamelles sur le passage est.
+for x,y,z in [(13,0,20),(16.3,0,20),(14.6,2.62,20)]:
+    boite_solide("Caisse",x,y+1.31,z,3.16,2.62,3.1,"cuivre",.17)
+    for dx in [-1.12,1.12]:
+        boite(x+dx,y+1.33,z,.20,2.69,3.18,"or",.06)
+    for h in [.25,2.35]:
+        boite(x,y+h,z,3.23,.20,3.20,"acier",.10)
+    boite(x,y+1.33,z+1.57,.96,.58,.06,"clair")
+
+# Deux gros conduits sur selles constituent un couvert bas près du bord sud.
+for z in [44.8,46.6]:
+    x=-15
+    for i in range(14):
+        a,b=i*math.tau/14,(i+1)*math.tau/14
+        def rive(X,t):
+            return (X,1.13+.84*math.sin(t),z+.84*math.cos(t))
+        face([rive(x-4,a),rive(x-4,b),rive(x+4,b),rive(x+4,a)],"tube")
+    for X in [x-4,x-2,x+2,x+4]:
+        boite(X,1.04,z,.36,1.80,1.78,"cadre",.15)
+    for X in [x-4,x+4]:
+        boite(X,1.13,z,.44,1.46,1.44,"violet",.19)
+    formes.append(("TuyauBas",[(u,h,v) for h in (.18,2.0) for u,v in rect(x,z,8.45,1.78,.18)]))
+
+# Marquage au sol : hachures de service, plaques et regards affleurants.
+for x,_,z in series["Escaliers"]:
+    for cote in [-1,1]:
+        for i in range(9):
+            X=x-4.4+i*1.03
+            Z=z+cote*3.1
+            prisme([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.055,.01,"or")
+            prisme([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.055,.01,"ombre")
+        boite(x+cote*4.85,.049,z,.23,.015,6.28,"or")
+for x,z in [(-32,35),(30,28),(1,52),(-3,13)]:
+    boite(x,.039,z,3.3,.033,2.2,"cadre",.15)
+    for i in range(8):
+        boite(x-1.24+i*.355,.064,z,.18,.018,1.64,"ombre")
+    for dx in [-1.45,1.45]:
+        for dz in [-.88,.88]:
+            disque(x+dx,.077,z+dz,.09,.02,"clair",6)
+for s in [-1,1]:
+    for z in [12,16,20]:
+        x=s*(25.9-(z-12)*.30)
+        pts=[(x-1.4,z+.55),(x,z-.54),(x+1.4,z+.55),(x+1.4,z+1.03),(x,z-.06),(x-1.4,z+1.03)]
+        prisme(pts,lambda u,v:.044,.012,"clair")
 
 # Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
 for s,col in [(-1,"cyan"),(1,"rose")]:
@@ -348,6 +443,10 @@ scene += ['[node name="ToitsDuNeon" type="Node3D"]\nscript = ExtResource("3")',
     '[node name="Ambiance" type="WorldEnvironment" parent="."]\nenvironment = SubResource("Nuit")',
     '[node name="ClairDeLune" type="DirectionalLight3D" parent="."]\nrotation_degrees = Vector3(-54, -32, 0)\nlight_color = Color(0.76, 0.85, 1, 1)\nlight_energy = 1.05',
     '[node name="Architecture" type="StaticBody3D" parent="."]']
+racine_scene = next(i for i,ligne in enumerate(scene) if ligne.startswith('[node name="ToitsDuNeon"'))
+for nom,positions in series.items():
+    valeurs=", ".join(str(v) for position in positions for v in position)
+    scene[racine_scene] += f'\nmetadata/{nom} = PackedVector3Array({valeurs})'
 for i,(nom,_) in enumerate(formes):
     scene.append(f'[node name="{nom}{i}" type="CollisionShape3D" parent="Architecture"]\nshape = SubResource("Forme{i}")')
 for groupe,nom,points in [
