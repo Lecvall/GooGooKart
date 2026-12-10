@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://effets/ecran_mvp.gd" id="1"]
+
+[node name="remy_bulle" type="Control"]
+offset_right = 270.0
+offset_bottom = 54.0
+mouse_filter = 2
+script = ExtResource("1")
+type = "ordre"
