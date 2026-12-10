@@ -110,8 +110,17 @@ func _texte(parent: Control, valeur: String, x: int, y: int, l: int, h: int, tai
 	n.add_theme_font_override("font", police_titre if gras else police_texte)
 	n.add_theme_font_size_override("font_size",taille)
 	n.add_theme_color_override("font_color",couleur)
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_placer(n,parent,x,y,l,h)
 	return n
+
+## Réduit la police jusqu’à ce que le texte tienne sur la largeur donnée.
+func _ajuster(n: Label, largeur: float) -> void:
+	var police := n.get_theme_font("font")
+	var taille := n.get_theme_font_size("font_size")
+	while taille > 12 and police.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > largeur:
+		taille -= 1
+	n.add_theme_font_size_override("font_size", taille)
 
 func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, action: Callable, taille := 22) -> Button:
 	var n := Button.new()
@@ -169,23 +178,25 @@ func accueil() -> void:
 	pavillon.texture = load("res://ui/theme/logo.svg")
 	pavillon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_placer(pavillon, page, 42, 48, 480, 194)
-	var logo := _texte(page,"GooGoo",112,48,350,104,75,CREME,true)
-	var kart := _texte(page,"Kart",204,122,240,100,77,CITRON,true)
+	var logo := _texte(page,"GooGoo",128,60,350,104,75,CREME,true)
+	var kart := _texte(page,"Kart",214,124,240,104,77,CITRON,true)
 	for mot in [logo,kart]:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
 	_bouton(page,"Solo          🔒 Bientôt",85,350,386,64,Callable(),29)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
-	_panneau(page,0,585,1152,63,SOMBRE)
-	_texte(page,"✚   Choisir        Ⓐ   Valider",61,596,710,38,21,CREME,true)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
+	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
 	if not OS.has_feature("web"):
-		_bouton(page,"Quitter",979,598,126,37,get_tree().quit)
+		_bouton(page,"Quitter",979,592,138,44,get_tree().quit)
 
 func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
 	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
 	bande.theme_type_variation = &"Bandeau"
-	var texte := _texte(bande, titre, 103, -3, largeur - 120, hauteur, 42, CREME, true)
+	# Le texte évite le damier (gauche), la virgule citron (droite) et l’ombre du bas.
+	var texte := _texte(bande, titre, 103, 0, largeur - 241, hauteur - 10, 42, CREME, true)
+	_ajuster(texte, largeur - 241)
 	texte.add_theme_constant_override("outline_size", 4)
 	texte.add_theme_color_override("font_outline_color", SOMBRE)
 	bande.position.x += 8
@@ -214,8 +225,9 @@ func _entete(titre: String) -> Panel:
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
-	var fond := _panneau(page, 35, 484, 317, 60, SOMBRE)
-	var nom := _texte(fond, valeur, 0, 0, 317, 60, 35, CREME, true)
+	var fond := _panneau(page, 35, 479, 317, 72, SOMBRE)
+	var nom := _texte(fond, valeur, 0, 0, 317, 66, 35, CREME, true)
+	_ajuster(nom, 285)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return nom
 
@@ -223,20 +235,20 @@ func liste(avis := "") -> void:
 	_ouvrir("liste")
 	selection = serveur
 	var panneau := _entete("Liste des serveurs")
-	_texte(panneau,"Pseudo",23,16,130,45,24,CREME,true)
-	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,18,474)
+	_texte(panneau,"Pseudo",23,16,130,42,24,CREME,true)
+	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,16,474)
 	champ_pseudo.max_length = 24
 	champ_pseudo.text_changed.connect(_memoriser)
-	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,65,620,28,16,CITRON,true)
+	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,62,620,28,16,CITRON,true)
 	var vue := ScrollContainer.new()
-	_placer(vue,panneau,18,98,646,232)
+	_placer(vue,panneau,18,92,646,244)
 	vue.follow_focus = true
 	lignes = VBoxContainer.new()
 	lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vue.add_child(lignes)
 	_remplir_liste()
-	message = _texte(panneau,avis,24,333,637,54,21,CREME)
-	_panneau(page,0,580,1152,68,SOMBRE)
+	message = _texte(panneau,avis,24,341,637,44,21,CREME)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
 	_bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
@@ -265,10 +277,19 @@ func _remplir_liste() -> void:
 	for entree: Dictionary in entrees:
 		var libelle: String = entree.nom
 		if not entree.get("manuel",false):
-			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
-			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENES.nom(ARENES.DEFAUT)),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
+				"départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
+			var lieu: String = entree.get("mode","Bataille")
+			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
+			if not arene.is_empty():
+				lieu += " · " + arene
+			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+			if entree.get("mot_de_passe",false):
+				libelle += "    🔒 Protégé"
 		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.custom_minimum_size.y = 58
+		bouton.clip_text = true
 		bouton.focus_entered.connect(func(): selection = entree)
 		if entree.get("adresse","") == ancienne:
 			selection = entree
@@ -319,35 +340,37 @@ func _creer() -> void:
 func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
-	_texte(p,"Nom du serveur",22,6,258,41,23,CREME,true)
-	var nom := _champ(p,nom_serveur,"Chez Knacki",278,6,380)
+	_texte(p,"Nom du serveur",22,14,258,42,23,CREME,true)
+	var nom := _champ(p,nom_serveur,"Chez Knacki",278,14,380)
 	nom.max_length = 28
 	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
-	_texte(p,"Mot de passe",22,74,253,42,23,CREME,true)
-	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
+	_texte(p,"Mot de passe",22,62,253,42,23,CREME,true)
+	var secret := _champ(p,mot_de_passe,"facultatif",278,62,380,true)
 	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,121,246,38,23,CREME,true)
-	_texte(p,"Bataille",278,121,120,38,23,CITRON,true)
-	_texte(p,"🔒 Course    🔒 Embrouilles",404,121,253,38,16)
-	_texte(p,"Arène",22,165,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,165,380,42,choix_arene,24)
-	_texte(p,"Joueurs max",22,215,231,42,23,CREME,true)
-	_bouton(p,"‹",279,215,72,42,_places.bind(-1),28)
-	boutons_places = _texte(p,"",380,215,114,42,25,CITRON,true)
-	_bouton(p,"›",507,215,72,42,_places.bind(1),28)
-	_texte(p,"Bots",22,265,231,42,23,CREME,true)
-	var nombre := _texte(p,str(bots),380,265,114,42,25,CITRON,true)
+	_texte(p,"Mode de jeu",22,110,246,42,23,CREME,true)
+	_texte(p,"Bataille",278,110,120,42,23,CITRON,true)
+	_texte(p,"🔒 Course    🔒 Embrouilles",404,110,253,42,16)
+	_texte(p,"Arène",22,158,250,42,23,CREME,true)
+	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,158,380,42,choix_arene,24)
+	_texte(p,"Joueurs max",22,206,231,42,23,CREME,true)
+	_bouton(p,"‹",278,206,72,42,_places.bind(-1),28)
+	boutons_places = _texte(p,"",350,206,236,42,25,CITRON,true)
+	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bouton(p,"›",586,206,72,42,_places.bind(1),28)
+	_texte(p,"Bots",22,254,231,42,23,CREME,true)
+	var nombre := _texte(p,str(bots),350,254,236,42,25,CITRON,true)
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
 		bots = clampi(bots + delta, 0, 7)
 		nombre.text = str(bots)
-	_bouton(p,"‹",279,265,72,42,changer_bots.bind(-1),28)
-	_bouton(p,"›",507,265,72,42,changer_bots.bind(1),28)
-	_texte(p,"Niveau des bots",22,315,250,42,23,CREME,true)
-	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,315,380,42,_changer_niveau,22)
-	aide_places = _texte(p,"",24,360,635,35,18)
+	_bouton(p,"‹",278,254,72,42,changer_bots.bind(-1),28)
+	_bouton(p,"›",586,254,72,42,changer_bots.bind(1),28)
+	_texte(p,"Niveau des bots",22,302,250,42,23,CREME,true)
+	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,302,380,42,_changer_niveau,22)
+	aide_places = _texte(p,"",24,350,635,35,18)
 	_places(0)
-	_panneau(page,0,580,1152,68,SOMBRE)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer",810,592,300,44,_creer)
 	(arene if revenir_arene else nom).grab_focus()
@@ -383,7 +406,7 @@ func choix_arene() -> void:
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(image, bouton, 13, 12, 332, 146)
-		var nom := _texte(bouton, ARENES.nom(id), 8, 160, 342, 42, 28, CREME, true)
+		var nom := _texte(bouton, ARENES.nom(id), 8, 158, 342, 42, 28, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
 			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
@@ -408,7 +431,7 @@ func choix_pilote(adresse := "") -> void:
 	_ouvrir("pilotes")
 	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
-	var presentation := _panneau(page, 23, 24, 349, 535, SOMBRE)
+	var presentation := _panneau(page, 12, 24, 349, 535, SOMBRE)
 	var grand := TextureRect.new()
 	grand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	grand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -422,6 +445,7 @@ func choix_pilote(adresse := "") -> void:
 	description.add_theme_constant_override("line_spacing", 1)
 	description.add_theme_constant_override("paragraph_spacing", 0)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
 	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
 	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
@@ -429,6 +453,7 @@ func choix_pilote(adresse := "") -> void:
 	effet.add_theme_constant_override("line_spacing", 1)
 	effet.add_theme_constant_override("paragraph_spacing", 0)
 	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	effet.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var bouton_initial: Button
 	for i in PILOTES.FICHES.size():
 		var fiche: Dictionary = PILOTES.FICHES[i]
@@ -443,10 +468,9 @@ func choix_pilote(adresse := "") -> void:
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(portrait, bouton, 9, 9, 136, 119)
 		_animer_carte(bouton)
-		var etiquette := _texte(bouton, "", 4, 129, 146, 42, 16, CREME, true)
-		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var etiquette := _texte(bouton, "", 4, 128, 146, 38, 16, CREME, true)
 		etiquette.text = fiche.get("nom_court", fiche.nom)
-		etiquette.add_theme_constant_override("paragraph_spacing", 0)
+		_ajuster(etiquette, 132)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
 			grand.texture = portrait.texture
@@ -517,7 +541,9 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
-	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
+	var salon := _texte(p,selection.nom,27,17,500,34,19,CITRON,true)
+	salon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	salon.size.x = 500
 	_bandeau(p, "Accès refusé" if titre == "Mot de passe incorrect." else titre, 16, 53, 518, 70)
 	if titre == "Mot de passe incorrect.":
 		_texte(p,titre,30,181,495,32,20,CITRON,true)

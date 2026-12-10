@@ -7,7 +7,7 @@ extends Resource
 
 @export_group("Vitesse")
 ## Vitesse maximale en m/s sur route (hors turbo).
-@export_range(5.0, 80.0, 0.5) var vitesse_max := 28.0
+@export_range(5.0, 80.0, 0.5) var vitesse_max := 14.0
 ## Accélération de départ en m/s². Elle diminue à l'approche de la vitesse max.
 @export_range(1.0, 100.0, 0.5) var acceleration := 17.5
 ## Forme de la courbe d'accélération : 1 = linéaire, 2+ = reprise nerveuse puis plafonnement doux.
@@ -17,7 +17,7 @@ extends Resource
 ## Freinage en m/s².
 @export_range(1.0, 150.0, 0.5) var freinage := 45.0
 ## Vitesse maximale en marche arrière, m/s.
-@export_range(1.0, 30.0, 0.5) var vitesse_arriere := 9.0
+@export_range(1.0, 30.0, 0.5) var vitesse_arriere := 4.5
 ## Ralentissement sans gaz, m/s².
 @export_range(0.0, 50.0, 0.5) var frein_moteur := 8.0
 ## Retour à la vitesse max quand on la dépasse (après un turbo), m/s².
@@ -37,7 +37,7 @@ extends Resource
 
 @export_group("Dérapage")
 ## Vitesse minimale pour démarrer un dérapage, m/s.
-@export_range(0.0, 30.0, 0.5) var derapage_vitesse_min := 10.0
+@export_range(0.0, 30.0, 0.5) var derapage_vitesse_min := 5.0
 ## Fraction du braquage brut à tenir à la retombée pour choisir un côté.
 @export_range(0.05, 1.0, 0.05) var derapage_seuil_direction := 0.35
 ## Tolérance de saisie après le contact réel des roues, en secondes. Au-delà, il faut ressauter.
@@ -69,7 +69,7 @@ extends Resource
 ## Multiplicateur de vitesse max pendant un turbo.
 @export_range(1.0, 2.5, 0.01) var turbo_multiplicateur := 1.32
 ## Coup de pied instantané à l'activation, m/s.
-@export_range(0.0, 30.0, 0.5) var turbo_impulsion := 6.0
+@export_range(0.0, 30.0, 0.5) var turbo_impulsion := 3.0
 ## Accélération supplémentaire pendant le turbo, m/s².
 @export_range(0.0, 150.0, 1.0) var turbo_acceleration := 60.0
 

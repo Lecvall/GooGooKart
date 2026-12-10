@@ -72,13 +72,14 @@ mouse_filter = 2
 
 [node name="Contenu" type="VBoxContainer" parent="Interface/Tableau/Panneau"]
 mouse_filter = 2
-custom_minimum_size = Vector2(470, 0)
+custom_minimum_size = Vector2(560, 0)
 theme_override_constants/separation = 12
 
 [node name="Titre" type="Label" parent="Interface/Tableau/Panneau/Contenu"]
 unique_name_in_owner = true
 mouse_filter = 2
 text = "Tableau des scores"
+autowrap_mode = 3
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(1, 0.83, 0.43, 1)

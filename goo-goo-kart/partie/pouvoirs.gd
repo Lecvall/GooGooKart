@@ -34,7 +34,7 @@ const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12, "sbire":15}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
 const POUSSEE := 9.0
 const HAUTEUR_DEPOT := 12.0
-const IMPULSION_BOISSON := 8.0
+const IMPULSION_BOISSON := 4.0
 const VITESSE_CARBO := 1.65
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
 

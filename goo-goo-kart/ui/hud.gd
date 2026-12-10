@@ -125,6 +125,7 @@ func _process(delta: float) -> void:
 		if not tirage.is_empty(): donnees.pouvoir = tirage.pouvoir
 	if partie.course:
 		preload("res://modes/course/affichage.gd").actualiser(self,partie,donnees)
+		donnees.tableau = %Tableau.visible
 		$Interface/Grille.afficher(donnees)
 		return
 	var restant := ceili(partie._temps_restant_ms()/1000.0)
@@ -135,10 +136,11 @@ func _process(delta: float) -> void:
 	var classement: Array = partie.classement()
 	for ligne: Dictionary in classement:
 		donnees.lignes.append(ligne_hud(ligne,str(ligne.eliminations)))
-	$Interface/Grille.afficher(donnees)
 	if not final:
 		tableau_final_affiche = false
 	%Tableau.visible = final or (partie.phase == "en_cours" and Input.is_action_pressed("p1_tableau_scores"))
+	donnees.tableau = %Tableau.visible
+	$Interface/Grille.afficher(donnees)
 	if not %Tableau.visible:
 		dernier_titre = ""
 		return
@@ -170,15 +172,18 @@ func _afficher_classement(titre: String, lignes: Array[Dictionary]) -> void:
 		var gagnant: bool = ligne.get("gagnant", false)
 		var nom: String = "★ " + ligne.pseudo if gagnant else ligne.pseudo
 		var couleur: Color = ligne.couleur
-		_cellule(nom, couleur.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT)
+		_cellule(nom, couleur.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 360)
 		var couleur_score := Color.WHEAT if gagnant else Color.WHITE
 		_cellule(str(ligne.eliminations), couleur_score, HORIZONTAL_ALIGNMENT_CENTER)
 		_cellule(str(ligne.morts), couleur_score, HORIZONTAL_ALIGNMENT_CENTER)
 
-func _cellule(texte: String, couleur: Color, alignement: HorizontalAlignment) -> void:
+func _cellule(texte: String, couleur: Color, alignement: HorizontalAlignment, largeur := 0) -> void:
 	var cellule := Label.new()
 	cellule.text = texte
 	cellule.horizontal_alignment = alignement
+	if largeur > 0:
+		cellule.custom_minimum_size.x = largeur
+		cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cellule.add_theme_color_override("font_color", couleur)
 	%Lignes.add_child(cellule)
