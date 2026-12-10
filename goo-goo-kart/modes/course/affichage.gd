@@ -14,20 +14,26 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		info = str(maxi(1,ceili(partie._temps_restant_ms()/1000.0)))
 	elif partie.phase == "attente": info = "EN ATTENTE"
 	elif partie.phase == "en_cours" and maintenant < 900: info = "PARTEZ !"
+	if not is_same(hud.dernier_instantane, course.lignes):
+		hud.dernier_instantane = course.lignes
+		hud.classement_course = []
+		for i in course.lignes.size():
+			var e: Dictionary = course.lignes[i]
+			var point := Vector2i(e.tour,e.porte)
+			# Le serveur publie les portes franchies. Comparer les passages à la même porte.
+			if not hud.passages.has(point): hud.passages[point] = {}
+			var passages: Dictionary = hud.passages[point]
+			if not passages.has(e.id): passages[e.id] = course.chrono
+			var leader: Dictionary = course.lignes[0]
+			var ecart := "—"
+			if i > 0 and e.temps and leader.temps:
+				ecart = "+%.2f" % ((e.temps-leader.temps)/1000.0)
+			elif i > 0 and passages.has(leader.id) and point != Vector2i(1,0):
+				ecart = "+%.2f" % (maxi(0,passages[e.id]-passages[leader.id])/1000.0)
+			hud.classement_course.append(hud.ligne_hud(e,ecart.replace(".",",")))
+	donnees.lignes = hud.classement_course
 	for i in course.lignes.size():
 		var e: Dictionary = course.lignes[i]
-		var point := Vector2i(e.tour,e.porte)
-		# Le serveur publie les portes franchies. Comparer les passages à la même porte.
-		if not hud.passages.has(point): hud.passages[point] = {}
-		var passages: Dictionary = hud.passages[point]
-		if not passages.has(e.id): passages[e.id] = course.chrono
-		var leader: Dictionary = course.lignes[0]
-		var ecart := "—"
-		if i > 0 and e.temps and leader.temps:
-			ecart = "+%.2f" % ((e.temps-leader.temps)/1000.0)
-		elif i > 0 and passages.has(leader.id) and point != Vector2i(1,0):
-			ecart = "+%.2f" % (maxi(0,passages[e.id]-passages[leader.id])/1000.0)
-		donnees.lignes.append(hud.ligne_hud(e,ecart.replace(".",",")))
 		if e.id == hud.multiplayer.get_unique_id():
 			donnees.rang = str(i+1) + ("ᵉʳ" if i==0 else "ᵉ")
 			donnees.tour = "%d / %d" % [e.tour,course.tours]

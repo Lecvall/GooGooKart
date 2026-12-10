@@ -18,6 +18,8 @@ var fil: Array[String] = []
 var echeances: Array[int] = []
 var prochain_affichage := 0
 var passages := {}
+var dernier_instantane: Array = []
+var classement_course: Array = []
 
 func _ready() -> void:
 	var mat := ShaderMaterial.new()
@@ -70,7 +72,7 @@ func _process(delta: float) -> void:
 	_effets(delta)
 	var maintenant := Time.get_ticks_msec()
 	if maintenant < prochain_affichage: return
-	prochain_affichage = maintenant + 50
+	prochain_affichage = maintenant + 83
 	while not echeances.is_empty() and echeances.front() <= maintenant:
 		echeances.pop_front()
 		fil.pop_front()
@@ -158,7 +160,7 @@ func ligne_hud(ligne: Dictionary, score: String) -> Dictionary:
 			if fiche.nom == kart.skin.nom:
 				pilote = fiche.id
 				break
-	return {"nom":ligne.pseudo,"score":score,"moi":ligne.id == multiplayer.get_unique_id(),
+	return {"nom":Pilotes.nom_affiche(ligne.pseudo),"score":score,"moi":ligne.id == multiplayer.get_unique_id(),
 		"pilote":pilote}
 
 func ajouter_elimination(texte: String) -> void:

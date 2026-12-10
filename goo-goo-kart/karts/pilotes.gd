@@ -37,6 +37,12 @@ const FICHES := [
 		"recharge": 0},
 ]
 
+static func nom_affiche(pseudo: String) -> String:
+	for fiche: Dictionary in FICHES:
+		if pseudo == fiche.nom or pseudo == "Bot " + fiche.nom:
+			return fiche.get("nom_court", fiche.nom)
+	return pseudo
+
 static func id(indice: int) -> StringName:
 	return FICHES[indice].id if valide(indice) else &""
 

@@ -11,7 +11,8 @@ const OBJETS := {"Knacki froide":"knacki", "Eau gazeuse à prouts":"eau", "Salve
 const RUBRIQUES := {
 	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
 	"pouvoir":["pilote","pouvoir","pct","sec"], "alerte":["alerte"],
-	"compteurs":["course","rang","total","tour","temps","record","tour_ecoule","pv","pulse"]
+	"compteurs":["course","rang","total","pv","pulse"],
+	"horloge":["course","tour","temps","record","tour_ecoule"]
 }
 var rubrique := ""
 var panneaux := {}
@@ -103,8 +104,11 @@ func _draw() -> void:
 		for texture: Texture2D in images.values():
 			draw_texture_rect(texture,Rect2(0,0,8,8),false)
 		boite(0,0,8,8)
-		texte("0123456789",0,15,19)
-		texte("Classement",0,35,27,Color.WHITE,true)
+		# Même police et mêmes tailles que les premières cartes après la connexion.
+		for taille in [17,18,19,20,21,22,23]:
+			texte("Classement MOI ÉCART Prêt 0123456789… /",0,35,taille)
+		for taille in [24,27,31,35,55,59]:
+			texte("Classement 0123456789:./ᵉʳ",0,35,taille,Color.WHITE,true)
 		return
 	if rubrique.is_empty() or donnees.is_empty(): return
 	var facteur := minf(size.x/1920,size.y/1080)
@@ -147,7 +151,11 @@ func classement() -> void:
 		image(e.pilote,96,y+6,32)
 		var disponible := 238.0-GRAS.get_string_size(e.score,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
 		if e.moi: disponible -= 47
-		texte(e.nom,136,y+30,21,couleur,false,disponible)
+		var nom := TextLine.new()
+		nom.add_string(e.nom,GRAS,21)
+		nom.width = disponible
+		nom.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nom.draw(get_canvas_item(),Vector2(136,y+30-nom.get_line_ascent()),couleur)
 		if e.moi:
 			var avance := minf(disponible,GRAS.get_string_size(e.nom,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x)
 			texte("MOI",143+avance,y+28,17,BASE)
@@ -177,11 +185,16 @@ func pouvoir() -> void:
 	var pret := pct == 100
 	var statut := "Prêt · F / Y" if pret else ("%d %% · %d s" % [pct,donnees.sec] if pct>=0 else "—")
 	if pret:
-		boite(x-233,y+13,148,34,CITRON,17,Color.TRANSPARENT,0)
-		eclat(Vector2(x-219,y+30),9,BASE)
+		var largeur_pastille := GRAS.get_string_size(statut,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+41
+		var gauche := x-87-largeur_pastille
+		boite(gauche,y+10,largeur_pastille,34,CITRON,17,Color.TRANSPARENT,0)
+		eclat(Vector2(gauche+14,y+27),9,BASE)
 		for i in range(12,0,-1):
 			draw_circle(Vector2(x,y),70+i,Color(CITRON,.035),true,-1,true)
-	texte(statut,x-44-w,y+38,23,BASE if pret else CITRON,false,w-41,HORIZONTAL_ALIGNMENT_RIGHT)
+	if pret:
+		texte(statut,x-51-w,y+35,23,BASE,false,w-47,HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		texte(statut,x-44-w,y+38,23,CITRON,false,w-41,HORIZONTAL_ALIGNMENT_RIGHT)
 	draw_circle(Vector2(x,y),71,Color("#151a20"),true,-1,true)
 	image(donnees.pilote,x-45,y-45,90)
 	image("grille",x-65,y-65,130)
@@ -196,7 +209,27 @@ func compteurs() -> void:
 		carte(40,y-106,170,106)
 		texte("PLACEMENT",57,y-77,19,PALE)
 		texte(donnees.rang,57,y-24,55,CITRON,true,82)
-		texte("/ %d" % donnees.total,140,y-23,22,PALE)
+		var fin_rang := 57+TITRE.get_string_size(donnees.rang,HORIZONTAL_ALIGNMENT_LEFT,-1,55).x
+		texte("/ %d" % donnees.total,fin_rang+5,y-23,22,PALE)
+
+	else:
+		var pv: int = donnees.pv
+		var couleur := CITRON if pv>=25 else ROUGE.lerp(Color("#bb4757"),donnees.pulse/8.0)
+		if pv < 25:
+			var halo := style(Color.TRANSPARENT,21,couleur,12)
+			halo.set_border_width_all(3)
+			halo.shadow_color = Color(ROUGE, .65-.05*donnees.pulse)
+			halo.shadow_offset = Vector2.ZERO
+			draw_style_box(halo,Rect2(37,y-135,270,138))
+		carte(40,y-132,264,132,BORD if pv>=25 else couleur)
+		texte("VIE CRITIQUE" if pv<25 else "VIE",57,y-101,19,PALE if pv>=25 else Color("#ffa5af"))
+		texte(str(pv),57,y-47,59,couleur,true)
+		texte("/ 100 PV",63+TITRE.get_string_size(str(pv),HORIZONTAL_ALIGNMENT_LEFT,-1,59).x,y-47,22,PALE)
+		boite(57,y-30,229,13,Color("#405953"),7,Color.TRANSPARENT,0)
+		if pv>0: boite(57,y-30,229*pv/100.0,13,couleur,7,Color.TRANSPARENT,0)
+
+func horloge() -> void:
+	if donnees.course:
 		var x := largeur/2-288
 		boite(x,36,576,79)
 		damier(x+19,62)
@@ -210,14 +243,6 @@ func compteurs() -> void:
 			dx += int(champ[2])
 			if dx<520: draw_line(Vector2(x+dx,46),Vector2(x+dx,104),BORD)
 	else:
-		var pv: int = donnees.pv
-		var couleur := CITRON if pv>=25 else ROUGE.lerp(Color("#bb4757"),donnees.pulse/8.0)
-		carte(40,y-132,264,132,BORD if pv>=25 else couleur)
-		texte("VIE CRITIQUE" if pv<25 else "VIE",57,y-101,19,PALE if pv>=25 else Color("#ffa5af"))
-		texte(str(pv),57,y-47,59,couleur,true)
-		texte("/ 100 PV",63+TITRE.get_string_size(str(pv),HORIZONTAL_ALIGNMENT_LEFT,-1,59).x,y-47,22,PALE)
-		boite(57,y-30,229,13,Color("#405953"),7,Color.TRANSPARENT,0)
-		if pv>0: boite(57,y-30,229*pv/100.0,13,couleur,7,Color.TRANSPARENT,0)
 		var x := largeur/2-190
 		boite(x,36,380,57)
 		damier(x+20,50)
