@@ -44,7 +44,8 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 				donnees.temps = temps(e.temps)
 				if not final: info = "ARRIVÉE"
 			elif e.inverse and partie.phase == "en_cours": info = "MAUVAIS SENS"
-	if not info.is_empty(): donnees.alerte = info
+	if not info.is_empty() and (info != "MAUVAIS SENS" or donnees.alerte.is_empty()):
+		donnees.alerte = info
 	if hud.get_node("%Chrono").text != info: hud.get_node("%Chrono").text = info
 	hud.get_node("%Tableau").visible = final
 	if final and not hud.tableau_final_affiche:
@@ -60,7 +61,8 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		var rang := 0
 		for e: Dictionary in partie.resultat.get("lignes",[]):
 			rang += 1
-			for valeur in [str(rang),e.pseudo,temps(e.temps) if e.temps else "Abandon",temps(e.meilleur) if e.meilleur else "—",str(e.points)]:
-				hud._cellule(valeur,Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER)
+			var valeurs := [str(rang),e.pseudo,temps(e.temps) if e.temps else "Abandon",temps(e.meilleur) if e.meilleur else "—",str(e.points)]
+			for i in valeurs.size():
+				hud._cellule(valeurs[i],Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,280 if i == 1 else 0)
 	elif not final:
 		hud.tableau_final_affiche = false

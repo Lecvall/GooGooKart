@@ -4,6 +4,7 @@ from pathlib import Path
 from essai_reseau import attendre, instances
 
 CAS = {
+    "knacki": (0, "Knacki froide", ["Roquette créée", "Explosion de la Knacki"]),
     "boost": (0, "Eau gazeuse à prouts", ["Effet boost sur A", "PV B 70"]),
     "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
@@ -20,13 +21,14 @@ CAS = {
     "aleatoire_vinaigre": (1, "Bouclier", ["Pouvoir activé vinaigre", "Effet sbire"]),
     "aleatoire_dj": (1, "", ["Pouvoir activé dj_alpinus", "Effet brouille sur B", "Fin du brouillage sur B"]),
 }
-IMAGES = {"boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
+IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
+          "boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
-          "missile":["ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
-          "dj_alpinus":["dj_alpinus"]}
+          "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
+          "dj_alpinus":["dj_onde", "dj_alpinus"]}
 
 
-def essai(cas, captures):
+def essai(cas, captures, distance_photo):
     pilote, arme, traces = CAS[cas]
     nombre = 3 if cas in ("drone", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
     with instances() as lancer:
@@ -38,6 +40,8 @@ def essai(cas, captures):
             nom = chr(65+i)
             photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups","dj_alpinus") else 0))
             options = ["--captures", str(captures)] if photo else []
+            if photo and distance_photo:
+                options += ["--distance-photo", str(distance_photo)]
             journal, proc = lancer(nom, "--rejoindre", "127.0.0.1", "--pseudo", nom,
                                    "--pilote", str(pilote if i == 0 else (3 if cas == "bouclier" else 5)), *commun, *options,
                                    graphique=photo)
@@ -47,6 +51,8 @@ def essai(cas, captures):
                 observateur = journal, proc
         for trace in traces:
             for index, (journal, proc) in enumerate(paires):
+                if trace in ("Roquette créée", "Explosion de la Knacki") and index:
+                    continue
                 if trace.startswith("PV "):
                     if index:
                         _, nom, valeur = trace.split()
@@ -109,9 +115,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cas", choices=CAS)
     parser.add_argument("--captures", type=Path)
+    parser.add_argument("--distance-photo", type=float)
     args = parser.parse_args()
+    if args.distance_photo is not None and (not args.captures or args.distance_photo <= 0):
+        parser.error("--distance-photo doit être positive et utilisée avec --captures")
     if args.captures:
         args.captures = args.captures.resolve()
         args.captures.mkdir(parents=True, exist_ok=True)
     for cas in [args.cas] if args.cas else CAS:
-        essai(cas, args.captures)
+        essai(cas, args.captures, args.distance_photo)

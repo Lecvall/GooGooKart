@@ -22,10 +22,9 @@ const fichiers = http.createServer((req, res) => {
       '"args":JSON.parse(new URLSearchParams(location.search).get("args"))'));
   } else fs.createReadStream(chemin).pipe(res);
 });
-const course = process.argv.includes("--course");
-const selection = process.argv.find(arg => arg.startsWith("--cas="))?.slice(6);
-const cas = course ? [["course", 0, "Salve de pop-ups", "Résultats course"]] : [
-  ["knacki", 0, "Knacki froide", "Roquette créée"],
+const selection = process.argv.slice(3).flatMap(arg => arg.startsWith("--cas=") ? arg.slice(6).split(",") : [arg === "--course" ? "course" : arg]);
+const cas = [
+  ["knacki", 0, "Knacki froide", "Explosion de la Knacki"],
   ["boost", 0, "Eau gazeuse à prouts", "PV B 70"],
   ["popups", 0, "Salve de pop-ups", "Effet popups", true],
   ["mine", 0, "Mine glitch", "Effet ecran_pixelise", true],
@@ -38,6 +37,8 @@ const cas = course ? [["course", 0, "Salve de pop-ups", "Résultats course"]] : 
   ["carbo", 6, "", "PV B 65"],
   ["vinaigre", 5, "Bouclier", "PV B 85"],
   ["dj_alpinus", 7, "", "Effet brouille sur B", true],
+  ["conduite", 2, "Eau gazeuse à prouts", "Effet boost"],
+  ["course", 0, "Salve de pop-ups", "Résultats course"],
 ];
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function attendreTrace(pair, trace) {
@@ -49,9 +50,25 @@ async function attendreTrace(pair, trace) {
   throw Error(trace + " absent · " + pair.log.slice(-1200));
 }
 async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
+  const course = nom === "course";
   const processus = [];
   const scenario = course ? ["--pilote-course","--mode","course","--tours","2"] : ["--scenario-bonus",nom];
   const page = await navigateur.newPage({viewport:{width:900,height:540}});
+  const erreurs = [];
+  let dessin = 0;
+  let prechauffe = false;
+  let fenetreCourseRecue = false;
+  let fenetreCourseVisible = false;
+  page.on("console", msg => {
+    const texte = msg.text();
+    if (/SCRIPT ERROR|Shader compilation failed|SHADER ERROR|Parse Error/i.test(texte)) erreurs.push(texte);
+    if (texte === "Effets préchauffés") prechauffe = true;
+    if (texte === "Effet popups sur A") fenetreCourseRecue = true;
+    if (texte === "Fenêtre d’effet visible en course") fenetreCourseVisible = true;
+    const pic = texte.match(/^Dessin conduite (\d+)/);
+    if (pic) dessin = Math.max(dessin, Number(pic[1]));
+  });
+  page.on("pageerror", erreur => erreurs.push(erreur.message));
   function lancer(...args) {
     const proc = spawn("godot", ["--headless","--audio-driver","Dummy","--path",projet,
       "--",...scenario,"--journal",...args], {env:{...process.env,GOOGOO_PORT:port}});
@@ -72,7 +89,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     if (victime) await attendreTrace(joueur("A",pilote),"Arrivée A");
     const pseudo = victime ? "B" : "A";
     const args = ["--","--rejoindre",adresse,"--pseudo",pseudo,"--pilote",String(victime ? 5 : pilote),
-      ...scenario,"--journal"];
+      ...scenario,"--journal","--mesure-effets"];
     await page.addInitScript(courseLocale => {
       if (courseLocale) {
         const Socket = window.WebSocket;
@@ -85,8 +102,12 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
       }
       window.intervalles = [];
       let dernier;
+      let debut;
       function image(t) {
-        if (dernier && window.mesure) window.intervalles.push(t-dernier);
+        if (window.mesure) {
+          if (debut === undefined) debut = t;
+          else window.intervalles.push([t - dernier, t - debut]);
+        }
         dernier = t;
         requestAnimationFrame(image);
       }
@@ -104,11 +125,24 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     await page.keyboard.down("ArrowUp");
     await page.waitForTimeout(1700);
     await page.keyboard.up("ArrowUp");
-    const temps = await page.evaluate(()=>window.intervalles);
-    if (!temps.length) throw Error("aucune image");
-    const pauses = temps.filter(x=>x>50).length;
-    console.log(nom, temps.length, Math.max(...temps).toFixed(1), pauses);
-    if (pauses) process.exitCode = 1;
+    if (erreurs.length) throw Error(erreurs.join("\n"));
+    if (!prechauffe) throw Error("préchauffage des effets non confirmé");
+    if (course && fenetreCourseRecue) {
+      if (!fenetreCourseVisible) throw Error("fenêtre de Course reçue sans affichage");
+      console.log("Fenêtre d’effet visible dans Chromium en course");
+    }
+    const images = await page.evaluate(()=>window.intervalles);
+    if (!images.length) throw Error("aucune image");
+    const pauses = images.filter(([duree])=>duree>50);
+    console.log(nom, images.length, Math.max(...images.map(([duree])=>duree)).toFixed(1), pauses.length);
+    for (const [duree, age] of pauses) {
+      console.log("  intervalle", duree.toFixed(1), "ms à", age.toFixed(0), "ms du premier affichage mesuré");
+    }
+    if (nom === "conduite") {
+      if (!dessin) throw Error("aucun compteur de dessin pour les trois effets simultanés");
+      console.log("Appels de dessin au pic avec trois effets :", dessin);
+    }
+    if (pauses.length) process.exitCode = 1;
   } finally {
     await page.close();
     for (const proc of processus) proc.kill();
@@ -117,12 +151,13 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   }
 }
 (async()=>{
-  await new Promise(resolve=>fichiers.listen(0,"127.0.0.1",resolve));
-  const navigateur = await chromium.launch({channel:"chromium",args:["--use-angle=gl","--enable-gpu",
+  const navigateur = await chromium.launch({channel:"chromium",args:["--use-angle=" + (process.env.GOOGOO_ANGLE || "gl"),"--enable-gpu",
     "--ignore-gpu-blocklist","--no-sandbox"]});
   try {
+    await new Promise(resolve=>fichiers.listen(0,"127.0.0.1",resolve));
     console.log("Scénario images maximum_ms intervalles_supérieurs_à_50_ms");
-    for (const ligne of cas.filter(([nom]) => !selection || selection.split(",").includes(nom))) {
+    if (selection.some(nom=>!cas.some(ligne=>ligne[0]===nom))) throw Error("Scénario inconnu");
+    for (const ligne of cas.filter(ligne=>!selection.length || selection.includes(ligne[0]))) {
       try { await mesurer(navigateur,ligne); }
       catch(e) { console.error(ligne[0], e.message); process.exitCode = 1; }
     }

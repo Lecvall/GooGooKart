@@ -22,7 +22,7 @@ func _init() -> void:
 
 	var corps := _noeud("Body", self, Vector3.ZERO)
 	_boite(corps, Vector3(0.9, 0.22, 1.45), Vector3(0, 0.3, 0), mats["Paint"])
-	_boite(corps, Vector3(0.7, 0.12, 0.35), Vector3(0, 0.42, -0.55), mats["Accent"])
+	_boite(corps, Vector3(0.7, 0.12, 0.35), Vector3(0, 0.42, -0.56), mats["Accent"])
 	_boite(corps, Vector3(1.05, 0.12, 0.2), Vector3(0, 0.25, -0.8), mats["Accent"])
 	_boite(corps, Vector3(0.5, 0.35, 0.12), Vector3(0, 0.55, 0.32), mats["Seat"])
 	for x in [-0.18, 0.18]:
