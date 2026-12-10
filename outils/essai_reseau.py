@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Essai WebSocket local avec trois instances Godot et des journaux horodatés."""
+"""Essai WebSocket avec deux clients Godot et des journaux horodatés."""
+import argparse
 import math
 from pathlib import Path
 import subprocess
@@ -37,10 +38,11 @@ def arreter(processus):
 @contextmanager
 def instances():
     with tempfile.TemporaryDirectory() as dossier, ExitStack() as ressources:
-        def lancer(nom, *arguments):
+        def lancer(nom, *arguments, pack=None):
             journal = Path(dossier) / nom
             sortie = ressources.enter_context(journal.open("w"))
-            commande = ["godot", "--headless", "--audio-driver", "Dummy", "--path", PROJET,
+            source = ["--main-pack", pack] if pack else ["--path", PROJET]
+            commande = ["godot", "--headless", "--audio-driver", "Dummy", *source,
                         "--", *arguments, "--journal"]
             processus = subprocess.Popen(commande, stdout=sortie, stderr=subprocess.STDOUT)
             ressources.callback(arreter, processus)
@@ -49,14 +51,19 @@ def instances():
         yield lancer
 
 
-def essai():
+def essai(adresse=None, pack=None):
     with instances() as lancer:
-        serveur, processus = lancer("serveur", "--serveur")
-        attendre(serveur, "Serveur WebSocket", processus)
-        a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A", "--auto-avance")
+        pairs = []
+        if adresse is None:
+            serveur, processus = lancer("serveur", pack=pack)
+            attendre(serveur, "Serveur WebSocket", processus)
+            pairs.append(("Serveur", serveur, processus))
+            adresse = "127.0.0.1"
+        a, premier = lancer("A", "--rejoindre", adresse, "--pseudo", "A", "--auto-avance")
         attendre(a, "Arrivée A", premier)
-        b, second = lancer("B", "--rejoindre", "127.0.0.1", "--pseudo", "B")
-        for nom, journal, pair in [("Serveur", serveur, processus), ("A", a, premier), ("B", b, second)]:
+        b, second = lancer("B", "--rejoindre", adresse, "--pseudo", "B")
+        pairs.extend([("A", a, premier), ("B", b, second)])
+        for nom, journal, pair in pairs:
             attendre(journal, "karts=2", pair)
             print(f"{nom} : 2 karts")
         time.sleep(2)
@@ -74,9 +81,14 @@ def essai():
         arreter(premier)
         attendre(b, "Départ A, karts=1", second)
         print("B : Départ A, karts=1")
-        for journal in (serveur, a, b):
+        for _, journal, _ in pairs:
             assert "ERROR:" not in journal.read_text(), journal.read_text()
 
 
 if __name__ == "__main__":
-    essai()
+    analyseur = argparse.ArgumentParser(description=__doc__)
+    source = analyseur.add_mutually_exclusive_group()
+    source.add_argument("--adresse", help="adresse d'un serveur déjà lancé")
+    source.add_argument("--pack", type=Path, help="fichier PCK à lancer en serveur local")
+    options = analyseur.parse_args()
+    essai(options.adresse, options.pack.resolve() if options.pack else None)

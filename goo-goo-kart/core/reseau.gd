@@ -5,7 +5,8 @@ var pseudo := "Pilote"
 
 func ouvrir_serveur() -> Error:
 	var pair := WebSocketMultiplayerPeer.new()
-	var erreur := pair.create_server(PORT)
+	# Le Pi dispose aussi d'une IPv6 publique. Le MVP écoute en IPv4.
+	var erreur := pair.create_server(PORT, "0.0.0.0")
 	if erreur == OK:
 		multiplayer.multiplayer_peer = pair
 		print("Serveur WebSocket sur le port ", PORT)

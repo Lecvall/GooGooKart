@@ -14,7 +14,7 @@ Dernière mise à jour : 2026-12-10
 | Moteur | Godot 4.7, GDScript, physique Jolt, rendu GL Compatibility (comme `gougoukart-tmp`) |
 | Premier mode | **Battle** façon Smash Karts : arène, cubes bonus aléatoires, armes |
 | Réseau | **Serveur dédié** qu'une seule machine fait tourner, transport **WebSocket** |
-| Hébergement | D'abord en local (PC), plus tard sur un VPS ou un Raspberry Pi 5 (8 Go) |
+| Hébergement | En local sur PC ou sur le Raspberry Pi 5 (8 Go) |
 | Plateformes | PC d'abord ; **navigateur plus tard** (d'où WebSocket dès le début) |
 | Joueurs | **8 max** par partie, en réseau local et sur Internet |
 | Écran partagé | Non |
@@ -77,17 +77,31 @@ Dernière mise à jour : 2026-12-10
 
 ---
 
-### Lancer une partie locale
+### Lancer un serveur
 
-Depuis la racine du dépôt, lancer le serveur avec
-`godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveur`.
-Dans un autre terminal, lancer `godot --path goo-goo-kart` pour chaque joueur,
-saisir son pseudo et rejoindre `127.0.0.1` (port WebSocket fixe 9080).
-Depuis un autre PC du réseau, saisir l’adresse IP locale du serveur.
+Depuis la racine du dépôt, `outils/lancer_local.sh [nombre de clients]` démarre un
+serveur et ouvre deux clients par défaut. Fermer les fenêtres ou faire Ctrl+C pour
+arrêter le serveur. Depuis un autre PC du réseau, saisir l’adresse IPv4 locale du serveur.
 
-L’essai automatique `python3 outils/essai_reseau.py` lance un serveur et deux clients
-headless, compare leurs positions et vérifie la disparition du kart déconnecté.
-Libérer le port du serveur avant de lancer cet essai.
+Après l’import Godot, exporter et lancer le pack avec Godot 4.7.2.
+
+```sh
+godot --headless --audio-driver Dummy --path goo-goo-kart --import
+godot --headless --audio-driver Dummy --path goo-goo-kart --export-pack "Serveur Linux" /tmp/goo.pck
+godot --headless --audio-driver Dummy --main-pack /tmp/goo.pck -- --serveur
+```
+
+Le Pi héberge le service utilisateur `googookart.service`. Les clients saisissent
+`192.168.1.22` sur le LAN du Pi ou `100.99.220.75` via Tailscale. Le port WebSocket est
+fixé à 9080. Depuis le dépôt, `outils/deployer_pi.sh` exporte le pack, le transfère
+et redémarre le service. Sur ce Pi, les logs du service utilisateur sont dans le journal
+système. Les lire avec `journalctl --user-unit=googookart.service`.
+L'accès est privé pour le MVP. Plus tard, une redirection de port sur la box
+pourrait servir aux clients PC, ou un tunnel Cloudflare en `wss://` à la version web.
+
+L’essai `python3 outils/essai_reseau.py --pack /tmp/goo.pck` lance lui-même le serveur
+et deux clients headless. Libérer le port 9080 avant de le lancer. Pour tester le service
+du Pi avec deux places libres, utiliser `python3 outils/essai_reseau.py --adresse 100.99.220.75`.
 
 ---
 
@@ -174,7 +188,6 @@ Points d'attention pour le réseau :
 ## 6. Hors MVP (plus tard)
 
 - **Version navigateur** (export web + serveur `wss://` sur VPS)
-- Serveur sur le Pi 5
 - Autres objets : eau gazeuse à prouts (boost), pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
   boules à pics, invincibilité… avec des **raretés** (inspiré de Smash Karts)
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
@@ -187,13 +200,14 @@ Points d'attention pour le réseau :
 
 ## 7. Plan de réalisation proposé
 
-1. **Base du projet** : copier le système de karts de `gougoukart-tmp`, une arène simple, un kart
+1. ✅ **Base du projet** : copier le système de karts de `gougoukart-tmp`, une arène simple, un kart
    jouable en solo au clavier et à la manette.
-2. **Réseau** : serveur dédié WebSocket, menu Rejoindre, karts des autres joueurs synchronisés.
-3. **Combat** : PV, knacki-roquette avec explosion à dégâts selon la distance, mort et réapparition.
-4. **Cubes bonus** : apparition, ramassage, Knacki froide comme arme portée.
-5. **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
-6. **Serveur sans fenêtre** : export headless et lancement simple (script), test à 2–3 PC.
+2. ✅ **Réseau** : serveur dédié WebSocket, menu Rejoindre, karts des autres joueurs synchronisés.
+3. ✅ **Combat** : PV, knacki-roquette avec explosion à dégâts selon la distance, mort et réapparition.
+4. ✅ **Cubes bonus** : apparition, ramassage, Knacki froide comme arme portée.
+5. ✅ **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
+6. ✅ **Serveur sans fenêtre** : export PCK, lancement local et service sur le Pi.
+   Essai réseau avec deux clients headless sur le PC et le serveur sur le Pi via Tailscale.
 
 ---
 
