@@ -75,6 +75,12 @@ func _ready() -> void:
 	_point_retour = global_transform
 
 
+signal tir_demande
+
+func reapparaitre(point: Transform3D) -> void:
+	_point_retour = point
+	replacer()
+
 func ratio_vitesse() -> float:
 	return vitesse_avant / stats.vitesse_max
 
@@ -117,6 +123,8 @@ func _physics_process(delta: float) -> void:
 	if commandes == null:
 		return
 	commandes.lire(delta)
+	if commandes.objet_appui:
+		tir_demande.emit()
 	var gaz := commandes.gaz
 	var frein := commandes.frein
 	var direction := commandes.direction

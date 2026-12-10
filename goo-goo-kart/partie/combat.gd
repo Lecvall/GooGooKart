@@ -1,0 +1,203 @@
+extends Node3D
+
+signal elimination(tireur: int, victime: int)
+
+const RAYON := 6.0
+const CENTRE := 1.5
+const VITESSE := 40.0
+const DUREE := 3.0
+const RECHARGE_MS := 1500
+const PROTECTION_MS := 2000
+
+var etats := {}
+var roquettes := {}
+var numero := 0
+var tir_auto := "--tir-auto" in OS.get_cmdline_user_args()
+@onready var karts := $"../Karts"
+
+static func degats(distance: float) -> int:
+	return roundi(100 * clampf((RAYON - distance) / (RAYON - CENTRE), 0, 1))
+
+func inscrire(id: int) -> void:
+	etats[id] = {"pv": 100, "arme": false, "eliminations": 0, "morts": 0,
+		"recharge": 0, "protection": 0}
+	donner_arme(id)
+	# Le nouveau joueur reçoit également les scores et les vies déjà en cours.
+	for autre: int in etats:
+		if autre != id:
+			var restant := maxi(0, etats[autre].protection - Time.get_ticks_msec())
+			recevoir_etat.rpc_id(id, autre, etats[autre], restant)
+
+	for n: int in roquettes:
+		var r: Dictionary = roquettes[n]
+		creer_roquette.rpc_id(id, n, r.tireur, r.visuel.position, r.direction)
+
+func donner_arme(id: int) -> void:
+	if multiplayer.is_server() and etats.has(id):
+		etats[id].arme = true
+		publier(id)
+
+func publier(id: int) -> void:
+	var restant := maxi(0, etats[id].protection - Time.get_ticks_msec())
+	recevoir_etat.rpc(id, etats[id], restant)
+
+@rpc("authority", "call_local", "reliable")
+func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
+	if not multiplayer.is_server():
+		etats[id] = etat
+		etat.protection = Time.get_ticks_msec() + protection_ms
+	var kart := karts.get_node_or_null(str(id)) as Kart
+	if kart:
+		kart.visible = etat.pv > 0
+		kart.collision_layer = 2 if kart.visible else 0
+		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority())
+	if kart and "--journal" in OS.get_cmdline_user_args():
+		print("État %s PV=%d éliminations=%d morts=%d" % [kart.get_node("Pseudo").text,
+				etat.pv, etat.eliminations, etat.morts])
+	if id == multiplayer.get_unique_id():
+		$PV.text = "PV %d / 100" % etat.pv
+
+func demander_tir(kart: Kart) -> void:
+	tirer.rpc_id(1, kart.global_position, -kart.global_basis.z)
+
+@rpc("any_peer", "reliable")
+func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not etats.has(id):
+		return
+	var e: Dictionary = etats[id]
+	var kart := karts.get_node(str(id)) as Kart
+	if e.pv <= 0 or not e.arme or Time.get_ticks_msec() < e.recharge:
+		return
+	if not position_annoncee.is_finite() or position_annoncee.distance_to(kart.position) > 4:
+		return
+	if not direction.is_finite() or not is_equal_approx(direction.length(), 1):
+		return
+	e.recharge = Time.get_ticks_msec() + RECHARGE_MS
+	numero += 1
+	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
+	print("Roquette créée par ", kart.get_node("Pseudo").text)
+
+@rpc("authority", "call_local", "reliable")
+func creer_roquette(n: int, id: int, origine: Vector3, direction: Vector3) -> void:
+	var cylindre := CylinderMesh.new()
+	cylindre.top_radius = 0.13
+	cylindre.bottom_radius = 0.13
+	cylindre.height = 0.8
+	var visuel := _forme(cylindre, Color.HOT_PINK, origine)
+	visuel.quaternion = Quaternion(Vector3.UP, direction)
+	roquettes[n] = {"visuel": visuel, "direction": direction, "tireur": id, "age": 0.0}
+
+func _forme(mesh: PrimitiveMesh, couleur: Color, origine: Vector3) -> MeshInstance3D:
+	var materiau := StandardMaterial3D.new()
+	materiau.albedo_color = couleur
+	mesh.material = materiau
+	var visuel := MeshInstance3D.new()
+	visuel.mesh = mesh
+	add_child(visuel)
+	visuel.global_position = origine
+	return visuel
+
+func _physics_process(delta: float) -> void:
+	for kart: Kart in karts.get_children():
+		var id := int(str(kart.name))
+		if etats.has(id):
+			var restant := int(etats[id].protection) - Time.get_ticks_msec()
+			kart.get_node("KartRig").visible = restant <= 0 or (restant / 120) % 2 == 0
+	if tir_auto and karts.get_child_count() == 2:
+		tir_auto = false
+		Input.action_press("p1_objet")
+	for n: int in roquettes.keys():
+		var r: Dictionary = roquettes[n]
+		var visuel: MeshInstance3D = r.visuel
+		var fin: Vector3 = visuel.position + r.direction * VITESSE * delta
+		if multiplayer.is_server():
+			var rayon := PhysicsRayQueryParameters3D.create(visuel.position, fin, 3)
+			rayon.hit_from_inside = true
+			var tireur := karts.get_node_or_null(str(r.tireur)) as Kart
+			if tireur and r.age < 0.1:
+				rayon.exclude = [tireur.get_rid()]
+			var impact := get_world_3d().direct_space_state.intersect_ray(rayon)
+			if not impact.is_empty() or r.age >= DUREE:
+				retirer.rpc(n)
+				if not impact.is_empty():
+					exploser(impact.position, r.tireur)
+				continue
+		visuel.position = fin
+		r.age += delta
+
+@rpc("authority", "call_local", "reliable")
+func retirer(n: int) -> void:
+	if roquettes.has(n):
+		roquettes[n].visuel.queue_free()
+		roquettes.erase(n)
+
+func exploser(centre: Vector3, tireur: int) -> void:
+	print("Explosion de la Knacki")
+	effet.rpc(centre)
+	for kart: Kart in karts.get_children():
+		var id := int(str(kart.name))
+		if not etats.has(id):
+			continue
+		var e: Dictionary = etats[id]
+		var perte := degats(centre.distance_to(kart.position + Vector3.UP * 0.42))
+		if perte == 0 or e.pv <= 0 or Time.get_ticks_msec() < e.protection:
+			continue
+		e.pv = maxi(0, e.pv - perte)
+		print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
+		if e.pv == 0:
+			e.morts += 1
+			effet.rpc(kart.position)
+			if tireur != id and etats.has(tireur):
+				etats[tireur].eliminations += 1
+				publier(tireur)
+				annoncer.rpc(tireur, id)
+			reapparition(id)
+		else:
+			pousser.rpc_id(id, (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
+		publier(id)
+
+@rpc("authority", "reliable")
+func pousser(impulsion: Vector3) -> void:
+	var kart := karts.get_node(str(multiplayer.get_unique_id())) as Kart
+	kart.pousser(impulsion)
+
+@rpc("authority", "call_local", "reliable")
+func annoncer(tireur: int, victime: int) -> void:
+	print("%s a knacké %s" % [karts.get_node(str(tireur)).get_node("Pseudo").text,
+		karts.get_node(str(victime)).get_node("Pseudo").text])
+	elimination.emit(tireur, victime)
+
+@rpc("authority", "call_local", "reliable")
+func effet(centre: Vector3) -> void:
+	var sphere := _forme(SphereMesh.new(), Color.ORANGE_RED, centre)
+	var materiau := sphere.mesh.surface_get_material(0) as StandardMaterial3D
+	materiau.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var tween := sphere.create_tween().set_parallel(true)
+	tween.tween_property(sphere, "scale", Vector3.ONE * RAYON * 2, 0.3)
+	tween.tween_property(materiau, "albedo_color:a", 0.0, 0.3)
+	tween.chain().tween_callback(sphere.queue_free)
+
+func reapparition(id: int) -> void:
+	await get_tree().create_timer(3.0).timeout
+	while etats.has(id):
+		var points := get_tree().get_nodes_in_group("points_reapparition")
+		points.shuffle()
+		for point: Marker3D in points:
+			if not get_parent()._depart_libre(point):
+				continue
+			teleporter.rpc(id, point.global_transform)
+			etats[id].pv = 100
+			etats[id].protection = Time.get_ticks_msec() + PROTECTION_MS
+			publier(id)
+			print("Réapparition %s PV 100" % karts.get_node(str(id)).get_node("Pseudo").text)
+			return
+		await get_tree().create_timer(0.2).timeout
+
+@rpc("authority", "call_local", "reliable")
+func teleporter(id: int, point: Transform3D) -> void:
+	var kart := karts.get_node(str(id)) as Kart
+	kart.reapparaitre(point)
+	kart.get_node("Synchronisation").cible = point

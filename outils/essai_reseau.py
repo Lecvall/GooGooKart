@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 
 PROJET = Path(__file__).resolve().parents[1] / "goo-goo-kart"
 
@@ -34,7 +34,8 @@ def arreter(processus):
             processus.wait()
 
 
-def essai():
+@contextmanager
+def instances():
     with tempfile.TemporaryDirectory() as dossier, ExitStack() as ressources:
         def lancer(nom, *arguments):
             journal = Path(dossier) / nom
@@ -45,6 +46,11 @@ def essai():
             ressources.callback(arreter, processus)
             return journal, processus
 
+        yield lancer
+
+
+def essai():
+    with instances() as lancer:
         serveur, processus = lancer("serveur", "--serveur")
         attendre(serveur, "Serveur WebSocket", processus)
         a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A", "--auto-avance")

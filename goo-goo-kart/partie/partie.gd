@@ -30,14 +30,18 @@ func inscrire(pseudo: String) -> void:
 			if not _depart_libre(point):
 				continue
 			places[id] = couleur
-			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, point.global_transform])
+			var depart := point.global_transform
+			if "--face-a-face" in OS.get_cmdline_user_args() and couleur == 1:
+				depart = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 12))
+			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart])
+			$Combat.inscrire(id)
 			return
 		break
 	refuser.rpc_id(id)
 
 func _depart_libre(point: Marker3D) -> bool:
 	for kart: Kart in $Karts.get_children():
-		if kart.global_position.distance_to(point.global_position) < 2.0:
+		if $Combat.etats.get(int(str(kart.name)), {}).get("pv", 100) > 0 and kart.global_position.distance_to(point.global_position) < 2.0:
 			return false
 	return true
 
@@ -54,6 +58,7 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.couleur = COULEURS[donnees[2]]
 	kart.get_node("Pseudo").text = donnees[1]
 	if id == multiplayer.get_unique_id():
+		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
@@ -67,6 +72,7 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	$Combat.etats.erase(id)
 	if multiplayer.is_server() and places.erase(id):
 		$Karts.get_node(str(id)).queue_free()
 
