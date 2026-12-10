@@ -1,6 +1,9 @@
 extends RefCounted
 
 const SCENES := {
+	"sbire": preload("res://effets/vinaigre_sbire.tscn"),
+	"onde": preload("res://effets/dj_onde.tscn"),
+	"brouille": preload("res://effets/dj_brouille.tscn"),
 	"boost": preload("res://effets/eau_gazeuse.tscn"),
 	"bouclier": preload("res://effets/bouclier.tscn"),
 	"mine": preload("res://effets/mine_glitch.tscn"),
@@ -21,6 +24,7 @@ const SCENES := {
 	"transfert": preload("res://effets/margeniol_transfert.tscn"),
 	"reapparition": preload("res://effets/kart_reapparition.tscn"),
 }
+const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
 	preload("res://effets/mine_ecran.tscn"),
 	preload("res://effets/popup.tscn"),
@@ -68,12 +72,19 @@ func flash_salve(drone: Node3D) -> void:
 	if drone.has_method("salve"):
 		drone.call("salve")
 
-func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float) -> void:
+func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0) -> void:
 	var v: Node3D = e.visuel
 	v.position = e.position
 	if cible:
 		v.rotation.y = cible.rotation.y
 	match e.type:
+		"sbire":
+			v.position = e.position_affichee
+			v.rotation.y = atan2(-e.direction.x, -e.direction.z)
+		"onde":
+			v.position.y += .14
+		"brouille":
+			v.position.y += 2.15 + .1 * sin(e.age * 8)
 		"mine":
 			v.visible = local != null and (local == cible or local.position.distance_to(v.position) <= distance_mine)
 		"missile":
@@ -85,7 +96,10 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 		"drone":
 			v.position.y += 2.0 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):
-		v.call("actualiser", {"longueur": longueur, "restant": e.restant})
+		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde})
+
+func creer_indicateur_brouille() -> CanvasLayer:
+	return BROUILLAGE_ECRAN.instantiate()
 
 func prechauffer(parent: Node) -> void:
 	var vue := SubViewport.new()
@@ -109,11 +123,15 @@ func prechauffer(parent: Node) -> void:
 			vue.add_child(forme)
 			place += 1
 			if forme.has_method("actualiser"):
-				forme.call("actualiser", {"longueur": 2.0})
+				forme.call("actualiser", {"longueur": 2.0, "rayon_onde": 1.2})
 			if type == "drone":
 				flash_salve(forme)
 	for scene in ECRANS:
 		vue.add_child(scene.instantiate())
+	var brouillage := creer_indicateur_brouille()
+	brouillage.custom_viewport = vue
+	vue.add_child(brouillage)
+	brouillage.show()
 	# Deux images laissent les émetteurs CPU soumettre leurs premiers maillages.
 	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for _image in 2:

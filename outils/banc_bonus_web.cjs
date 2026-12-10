@@ -22,7 +22,7 @@ const fichiers = http.createServer((req, res) => {
       '"args":JSON.parse(new URLSearchParams(location.search).get("args"))'));
   } else fs.createReadStream(chemin).pipe(res);
 });
-const selection = process.argv.slice(3).map(nom=>nom === "--course" ? "course" : nom);
+const selection = process.argv.slice(3).flatMap(arg => arg.startsWith("--cas=") ? arg.slice(6).split(",") : [arg === "--course" ? "course" : arg]);
 const cas = [
   ["knacki", 0, "Knacki froide", "Explosion de la Knacki"],
   ["boost", 0, "Eau gazeuse à prouts", "PV B 70"],
@@ -35,6 +35,8 @@ const cas = [
   ["missile", 3, "", "Effet ordres_remy", true],
   ["drone", 4, "", "mitraille"],
   ["carbo", 6, "", "PV B 65"],
+  ["vinaigre", 5, "Bouclier", "PV B 85"],
+  ["dj_alpinus", 7, "", "Effet brouille sur B", true],
   ["conduite", 2, "Eau gazeuse à prouts", "Effet boost"],
   ["course", 0, "Salve de pop-ups", "Résultats course"],
 ];
@@ -80,8 +82,9 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     return lancer("--rejoindre",adresse,"--pseudo",pseudo,"--pilote",String(personnage));
   }
   try {
+    const nombre = ["drone", "vinaigre", "dj_alpinus"].includes(nom) ? 3 : 2;
     const serveur = lancer("--serveur","--arme",arme || "Knacki froide",
-      "--joueurs-min",nom === "drone" ? "3" : "2");
+      "--joueurs-min",String(nombre));
     await attendreTrace(serveur,"Serveur WebSocket");
     if (victime) await attendreTrace(joueur("A",pilote),"Arrivée A");
     const pseudo = victime ? "B" : "A";
@@ -114,8 +117,8 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     jeu.catch(()=>{});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?args=" + encodeURIComponent(JSON.stringify(args)));
     await attendreTrace(serveur,"Arrivée " + pseudo);
-    if (!victime) joueur("B",nom === "bouclier" ? 3 : 5);
-    if (nom === "drone") joueur("C",5);
+    if (!victime) await attendreTrace(joueur("B",nom === "bouclier" ? 3 : 5), "Arrivée B");
+    if (nombre === 3) joueur("C",5);
     await jeu;
     await page.evaluate(()=>window.mesure=true);
     await attendreTrace(serveur,trace);

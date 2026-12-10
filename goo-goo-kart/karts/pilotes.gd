@@ -25,16 +25,16 @@ const FICHES := [
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
 		"description": "Une tortue tsar de Russie à l’air très influent.",
-		"pouvoir": "Bientôt", "effet": "",
-		"recharge": 0},
+		"pouvoir": "Les sbires", "effet": "Envoie quatre tortues qui rebondissent et heurtent les karts adverses.",
+		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"carbo", "nom": "Carbo-man", "casque": "#ffad56", "combinaison": "#79451f",
 		"description": "Un humain tout à fait normal, couvert de sauce.",
 		"pouvoir": "Ventre-glisse", "effet": "Quitte son kart pour glisser plus vite un moment et paralyse les adversaires heurtés, avec des dégâts en Bataille.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"dj_alpinus", "nom": "DJ Alpinus", "casque": "#62d2d2", "combinaison": "#38356c",
 		"description": "Un gorille cool à lunettes, sujet aux spasmes, avec un skateboard planté dans le crâne.",
-		"pouvoir": "Bientôt", "effet": "",
-		"recharge": 0},
+		"pouvoir": "Onde de choc", "effet": "Brouille les karts touchés et déclenche leurs objets au hasard.",
+		"recharge": RECHARGE_PAR_DEFAUT},
 ]
 
 static func id(indice: int) -> StringName:

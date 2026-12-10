@@ -15,7 +15,10 @@ const OR := Color("#ffd451")
 const LAIT := Color("#fff4d3")
 const BOUCLIER := preload("res://effets/bouclier.gdshader")
 const GLITCH := preload("res://effets/mine.gdshader")
-const ICONES := {"googoo":"◉", "hmigo":"✦", "remy":"♨", "margeniol":"⌖", "carbo":"➤"}
+const ICONES := {"googoo":"◉", "hmigo":"✦", "remy":"♨", "margeniol":"⌖", "carbo":"➤",
+	"vinaigre":"◆", "dj_alpinus":"♫"}
+const MENTHE := Color("#6effdd")
+const VIOLET := Color("#c486ff")
 static var maillages := {}
 
 var age := 0.0
@@ -118,6 +121,35 @@ func _ready() -> void:
 			gouttes = nuage("boite" if type != "explosion" else "bulle", teinte, 14)
 		"degats": etiquette("−100", Color("#ff5f64"), 1.45)
 		"aleatoire": etiquette("◉", Color("#dcb8ff"), 2.12)
+		"sbire":
+			var tortue := Node3D.new()
+			add_child(tortue)
+			pieces.append(tortue)
+			forme("bulle", Color("#173e38"), Vector3(0,-.12,0), Vector3(.82,.55,1.12), tortue)
+			forme("bulle", Color("#409642"), Vector3(0,.1,.16), Vector3(.95,.62,.94), tortue)
+			forme("disque", Color("#8bd45a"), Vector3(0,.36,.19), Vector3(.43,.11,.44), tortue)
+			forme("bulle", Color("#9fc65c"), Vector3(0,.16,-.49), Vector3(.49,.43,.48), tortue)
+			for signe in [-1, 1]:
+				forme("bulle", Color("#234857"), Vector3(signe * .38,-.16,-.21), Vector3(.27,.29,.71), tortue)
+				for bande in [-.045, .045]:
+					forme("boite", LAIT, Vector3(signe * .38 + bande,-.02,-.22), Vector3(.032,.015,.42), tortue)
+				forme("bulle", SOMBRE, Vector3(signe * .11,.2,-.69), Vector3.ONE * .081, tortue)
+			forme("disque", SOMBRE, Vector3(0,.37,-.5), Vector3(.66,.068,.59), tortue)
+			forme("disque", Color("#374054"), Vector3(0,.47,-.5), Vector3(.42,.22,.38), tortue)
+			forme("disque", Color("#daab59"), Vector3(0,.4,-.5), Vector3(.44,.07,.4), tortue)
+		"onde", "brouille":
+			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
+			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
+			for i in (6 if type == "onde" else 3):
+				var note := Label3D.new()
+				note.text = "♪" if i % 2 == 0 else "♫"
+				note.modulate = MENTHE if i % 2 == 0 else VIOLET
+				note.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				note.font_size = 48
+				note.outline_size = 11
+				note.pixel_size = .014
+				add_child(note)
+				pieces.append(note)
 
 func rongeur(parent: Node3D) -> void:
 	forme("bulle", Color("#bd8157"), Vector3(0,-.05,.14), Vector3(.64,.53,.85), parent)
@@ -172,6 +204,28 @@ func actualiser(parametres: Dictionary) -> void:
 func animer(parametres: Dictionary) -> void:
 	var t := clampf(age / maxf(.01, duree), 0, 1)
 	match type:
+		"sbire":
+			pieces[0].position.y = .065 * sin(age * 20.0)
+			pieces[0].rotation.z = .13 * sin(age * 20.0)
+		"onde":
+			if not parametres.has("rayon_onde"):
+				return
+			var portee := maxf(.01, float(parametres.rayon_onde))
+			pieces[0].scale = Vector3(portee * 2, .52, portee * 2)
+			pieces[1].scale = Vector3(portee * 1.68, .32, portee * 1.68)
+			for i in 6:
+				var angle := i * TAU / 6 + .2 + age
+				pieces[i + 2].position = Vector3(sin(angle) * portee * .91,
+					.44 + .24 * sin(age * 8 + i), cos(angle) * portee * .91)
+		"brouille":
+			for i in 2:
+				var largeur := .88 + i * .30 + sin(age * 11 + i) * .14
+				pieces[i].scale = Vector3(largeur, .058, largeur)
+				pieces[i].position.y = i * .19
+			for i in 3:
+				var angle := age * 4.0 + i * TAU / 3
+				pieces[i + 2].position = Vector3(cos(angle) * .57,
+					.32 + sin(angle * 2) * .14, sin(angle) * .57)
 		"boost":
 			for i in 9:
 				var cycle := fposmod(age * .95 + i / 9.0, 1)
@@ -298,11 +352,11 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			capsule.rings = 4
 			capsule.height = 1
 			mesh = capsule
-		"bague":
+		"bague", "anneau_son":
 			var anneau := TorusMesh.new()
-			anneau.inner_radius = .40
+			anneau.inner_radius = .47 if genre == "anneau_son" else .40
 			anneau.outer_radius = .50
-			anneau.rings = 24
+			anneau.rings = 40 if genre == "anneau_son" else 24
 			anneau.ring_segments = 6
 			mesh = anneau
 		"disque":
@@ -324,7 +378,7 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 	else:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = teinte
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if genre in ["bague","disque"] else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if genre in ["bague","anneau_son","disque"] else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		mesh.material = mat
 	maillages[cle] = mesh
 	return mesh

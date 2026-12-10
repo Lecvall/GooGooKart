@@ -1,6 +1,6 @@
 # Effets visuels du MVP
 
-La [planche avant/après](planche.png) compare les cinq objets et les six Googoo time. Les images proviennent des scénarios WebSocket à deux clients, trois pour le drone. Le [contrat des scènes](../../goo-goo-kart/effets/LISEZMOI.md) explique le remplacement d’un prefab et le raccordement des sons.
+La [planche avant/après](planche.png) compare les cinq objets et les six premiers Googoo time. Le tableau inclut aussi les captures individuelles de Vinaigre et de DJ. Les images proviennent des scénarios WebSocket à deux ou trois clients. Le [contrat des scènes](../../goo-goo-kart/effets/LISEZMOI.md) explique le remplacement d’un prefab et le raccordement des sons.
 
 | Effet | Avant | Après |
 |---|---|---|
@@ -15,6 +15,8 @@ La [planche avant/après](planche.png) compare les cinq objets et les six Googoo
 | Rémy | [Ordre](avant/ordres_remy.png) | [Rongeur à toque](apres/missile.png), [bulle d’ordre](apres/ordres_remy.png) |
 | Margeniol | [Drone](avant/drone.png) | [Drone et hélices](apres/drone.png) |
 | Carbo-man | [Glissade](avant/carbo.png) | [Pilote sur le ventre](apres/carbo.png) |
+| Vinaigre Balzamik | [Sbires provisoires](../bonus/vinaigre.png) | [Tortues en survêtement](apres/vinaigre.png) |
+| DJ Alpinus | [Brouillage provisoire](../bonus/dj_alpinus.png) | [Onde sonore](apres/dj_onde.png), [kart brouillé](apres/dj_alpinus.png) |
 
 Les captures existantes de `captures/bonus` servent de référence pour les anciennes formes. Les vues de la Knacki et du tirage ont été complétées sur le commit `a9c5c6f` avec le banc photo de cette branche. Les vues en jeu mêlent une caméra de trois quarts pour la 3D et la caméra de poursuite pour les effets d’écran. Le tirage peut montrer un pouvoir différent entre les prises.
 
@@ -26,18 +28,19 @@ Depuis la racine du dépôt, avec Godot 4.7.2, Python 3, Node.js, Playwright et 
 
 ```sh
 export GOOGOO_PORT=29044
-godot --headless --audio-driver Dummy --path goo-goo-kart --import
-godot --headless --audio-driver Dummy --path goo-goo-kart --quit-after 300
-python3 outils/essai_bonus.py
-xvfb-run -a python3 outils/essai_bonus.py --captures captures/effets/apres
-for cas in reseau combat cubes partie; do python3 outils/essai_$cas.py || break; done
-for cas in kart degats; do
-  godot --headless --audio-driver Dummy --path goo-goo-kart --script res://tests/essai_$cas.gd
+nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart --import
+nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart --quit-after 300
+for cas in reseau combat cubes partie bonus course bots; do
+  nice -n 10 python3 outils/essai_$cas.py || break
 done
+for cas in kart degats piste; do
+  nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart --script res://tests/essai_$cas.gd || break
+done
+nice -n 10 xvfb-run -a python3 outils/essai_bonus.py --captures captures/effets/apres
 
 mkdir -p /tmp/googookart-effets-web
-godot --headless --audio-driver Dummy --path goo-goo-kart --export-release Web /tmp/googookart-effets-web/index.html
-GOOGOO_ANGLE=vulkan xvfb-run -a node outils/banc_bonus_web.cjs /tmp/googookart-effets-web
+nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart --export-release Web /tmp/googookart-effets-web/index.html
+GOOGOO_ANGLE=vulkan nice -n 10 xvfb-run -a node outils/banc_bonus_web.cjs /tmp/googookart-effets-web
 ```
 
 Le banc Web charge une page neuve pour chaque scénario et vérifie que le préchauffage se termine. Il mesure les intervalles entre affichages du navigateur dès le début de la manche, autour de la première utilisation et pendant 1,7 s de conduite. Il mesure aussi le nombre total d’appels de dessin d’une image avec l’Eau gazeuse, le Bouclier et Hmigo visibles simultanément. Le dernier argument peut lister des scénarios précis, par exemple `knacki conduite`. `GOOGOO_ANGLE` choisit le moteur ANGLE du Chromium de test. L’export du jeu utilise WebGL Compatibility avec les threads désactivés.
@@ -118,4 +121,34 @@ carbo 162 16.8 0
 conduite 144 16.8 0
 Appels de dessin au pic avec trois effets : 199
 course 931 33.2 0
+```
+
+### Vinaigre Balzamik et DJ Alpinus
+
+La fusion avec `mvp` à `1403140` conserve le rebond et les contacts des sbires, leur ralentissement en Course, ainsi que l’onde de DJ, le refus du tir manuel et le tir forcé pendant le brouillage. Les deux pouvoirs restent disponibles dans le tirage d’Aléatoire. La scène de DJ affiche le front de l’onde au rayon de collision courant, tandis que le brouillage s’affiche en 3D au-dessus de la victime et par un avertissement sur son écran.
+
+Les nouveaux scénarios natifs valident les quatre sbires, le rebond, le bouclier, le passage de B à 85 PV, l’activation et la fin du brouillage et les deux tirages d’Aléatoire.
+
+L’import, le démarrage headless et les dix essais natifs ont réussi après la fusion. L’essai des bots a compté 30 activations de pouvoir et 11 tirs de roquette. Les captures graphiques de Vinaigre et de DJ ont aussi réussi.
+
+L’unique passe Web après cette fusion est sortie avec un code 0.
+
+```text
+Scénario images maximum_ms intervalles_supérieurs_à_50_ms
+knacki 174 16.8 0
+boost 149 16.8 0
+popups 144 16.8 0
+mine 313 16.8 0
+bouclier 263 16.8 0
+flaque 149 16.8 0
+aleatoire 144 16.8 0
+bras 167 16.8 0
+missile 174 16.8 0
+drone 270 16.8 0
+carbo 162 16.8 0
+vinaigre 150 16.8 0
+dj_alpinus 162 16.8 0
+conduite 144 16.8 0
+Appels de dessin au pic avec trois effets : 199
+course 929 16.8 0
 ```
