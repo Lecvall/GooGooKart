@@ -13,8 +13,11 @@ const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREE
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
 var serveur := false
+var solo := false
 var scenario := ""
 var places := {}
+var nombre_bots := 0
+var prochain_bot := -1
 var phase := "attente"
 var fin_ms := 0
 var prochaine_sync_ms := 0
@@ -26,11 +29,11 @@ var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
 
-func _option_entier(nom: String, defaut: int, maximum: int) -> int:
+func _option_entier(nom: String, defaut: int, maximum: int, minimum := 1) -> int:
 	var args := OS.get_cmdline_user_args()
 	var indice := args.find(nom)
 	if indice >= 0 and indice + 1 < args.size() and args[indice + 1].is_valid_int():
-		return clampi(int(args[indice + 1]), 1, maximum)
+		return clampi(int(args[indice + 1]), minimum, maximum)
 	return defaut
 
 func _publier_statut(chemin: String) -> void:
@@ -38,8 +41,9 @@ func _publier_statut(chemin: String) -> void:
 	if fichier == null:
 		push_warning("Statut inaccessible : " + chemin)
 		return
+	var bots_presents := _bots().size()
 	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille",
-		"joueurs":places.size(), "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
+		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -90,6 +94,10 @@ func _ready() -> void:
 	$Karts.child_exiting_tree.connect(_disparition)
 	set_process(journal)
 	$Combat.elimination.connect(_annoncer_elimination)
+	if solo:
+		_inscrire_kart(1, Reseau.pseudo, 0)
+	if serveur:
+		remplir_bots.call_deferred(_option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0))
 
 func _physics_process(_delta: float) -> void:
 	if not serveur:
@@ -232,6 +240,31 @@ func inscrire(pseudo: String, pilote := -1) -> void:
 		return
 	if course:
 		charger_course.rpc_id(id,course.chemin)
+	if places.size() >= COULEURS.size() and not _bots().is_empty():
+		_depart(_bots().back())
+	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
+		refuser.rpc_id(id)
+
+func _bots() -> Array[int]:
+	var ids: Array[int] = []
+	for id: int in places:
+		if id < 0:
+			ids.append(id)
+	return ids
+
+func remplir_bots(n: int) -> void:
+	if not serveur or course:
+		return
+	nombre_bots = clampi(n, 0, COULEURS.size())
+	while _bots().size() > nombre_bots:
+		_depart(_bots().back())
+	while places.size() < COULEURS.size() and _bots().size() < nombre_bots:
+		var pilote := randi_range(0, PILOTES.FICHES.size() - 1)
+		if not _inscrire_kart(prochain_bot, "Bot " + PILOTES.FICHES[pilote].nom, pilote):
+			break
+		prochain_bot -= 1
+
+func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 	for couleur in COULEURS.size():
 		if couleur in places.values():
 			continue
@@ -242,14 +275,15 @@ func inscrire(pseudo: String, pilote := -1) -> void:
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo.strip_edges().left(24), couleur, depart, pilote if PILOTES.valide(pilote) else -1])
+			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
-			$Cubes.synchroniser(id)
-			recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
-			return
+			if id > 0:
+				$Cubes.synchroniser(id)
+				recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
+			return true
 		break
-	refuser.rpc_id(id)
+	return false
 
 func _depart_libre(point: Marker3D) -> bool:
 	for kart: Kart in $Karts.get_children():
@@ -265,7 +299,7 @@ func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart
 	var id := int(donnees[0])
 	kart.name = str(id)
-	kart.set_multiplayer_authority(id)
+	kart.set_multiplayer_authority(1 if id < 0 else id)
 	kart.transform = donnees[3]
 	kart.en_course = course != null
 	kart.course_bloquee = kart.en_course
@@ -273,7 +307,11 @@ func _creer_kart(donnees: Array) -> Node:
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 	kart.get_node("Pseudo").text = donnees[1]
-	if id == multiplayer.get_unique_id():
+	if id < 0 and serveur:
+		kart.commandes = preload("res://bots/conduite.gd").new()
+		kart.add_child(kart.commandes)
+		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
+	elif id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
@@ -297,7 +335,11 @@ func _depart(id: int) -> void:
 	$Pouvoirs.oublier(id)
 	$Combat.etats.erase(id)
 	if multiplayer.is_server() and places.erase(id):
-		$Karts.get_node(str(id)).queue_free()
+		var kart := $Karts.get_node(str(id))
+		$Karts.remove_child(kart)
+		kart.queue_free()
+		if id > 0:
+			remplir_bots.call_deferred(nombre_bots)
 
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
@@ -317,6 +359,8 @@ func _apparition(kart: Node) -> void:
 		$Karts.get_child_count(), kart.skin.nom if kart.skin else "par défaut"])
 
 func _disparition(kart: Node) -> void:
+	if not serveur:
+		$Combat.etats.erase(int(str(kart.name)))
 	print("Départ %s, karts=%d" % [kart.get_node("Pseudo").text, $Karts.get_child_count() - 1])
 
 func _process(delta: float) -> void:
