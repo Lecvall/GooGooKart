@@ -1,0 +1,129 @@
+extends KartInput
+
+enum Etat { CUBE, CHASSE, RECUL }
+const REACTION := [0.24, 0.14, 0.10]
+const ANGLE_TIR := [0.28, 0.18, 0.11]
+
+@onready var kart := get_parent() as Kart
+@onready var partie := kart.get_parent().get_parent()
+@onready var combat := partie.get_node("Combat")
+@onready var pouvoirs := partie.get_node("Pouvoirs")
+@onready var cubes := partie.get_node("Cubes")
+@onready var id := int(str(kart.name))
+var niveau := 1
+var etat := Etat.CUBE
+var decision := randf_range(0, 0.1)
+var but := Vector3.ZERO
+var esquive := 0.0
+var point_temoin := Vector3.ZERO
+var observation := 0.0
+var recul := 0.0
+var tentatives := 0
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--bots-niveau")
+	if i >= 0 and i + 1 < args.size():
+		var choix := ["facile", "normal", "difficile"].find(args[i + 1])
+		if choix >= 0:
+			niveau = choix
+	point_temoin = kart.position
+
+func lire(delta: float) -> void:
+	remettre_a_zero()
+	if partie.phase != "en_cours" or kart.paralyse or kart.ordre >= 0:
+		return
+	if etat == Etat.RECUL:
+		recul -= delta
+		frein = 1
+		direction = -1
+		if recul <= 0:
+			etat = Etat.CUBE
+			decision = 0
+		return
+	decision -= delta
+	if decision <= 0:
+		decision = REACTION[niveau]
+		decider()
+	var local := kart.to_local(but)
+	var angle := atan2(local.x, -local.z)
+	direction = esquive if esquive != 0 else clampf(angle * 2, -1, 1)
+	gaz = 0.38 if absf(angle) > 0.65 or esquive != 0 else 0.85
+	observation += delta
+	if observation >= 1.5:
+		if kart.position.distance_to(point_temoin) < 2:
+			tentatives += 1
+			if tentatives >= 3:
+				for point: Marker3D in kart.get_tree().get_nodes_in_group("points_reapparition"):
+					if partie._depart_libre(point):
+						kart.reapparaitre(point.global_transform)
+						break
+				tentatives = 0
+			else:
+				etat = Etat.RECUL
+				recul = 0.95
+			if partie.journal:
+				print("Dégagement ", kart.name, " ", "replacement" if tentatives == 0 else "recul")
+		else:
+			if tentatives > 0 and partie.journal:
+				print("Dégagé ", kart.name)
+			tentatives = 0
+		observation = 0
+		point_temoin = kart.position
+
+func obstacle(vers: Vector3) -> bool:
+	var origine := kart.global_position + Vector3.UP * 0.6
+	var rayon := PhysicsRayQueryParameters3D.create(origine, vers + Vector3.UP * 0.6, 1)
+	return not kart.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
+
+func decider() -> void:
+	var cible: Kart
+	var score := INF
+	var derriere := false
+	var proche := INF
+	for autre: Kart in kart.get_parent().get_children():
+		if autre == kart or not autre.visible:
+			continue
+		var distance := kart.position.distance_to(autre.position)
+		proche = minf(proche, distance)
+		if distance < 10 and kart.to_local(autre.position).z > 0:
+			derriere = true
+		var pv: int = combat.etats.get(int(str(autre.name)), {}).get("pv", 100)
+		var valeur := distance + pv * niveau * 0.07
+		if niveau > 0 and obstacle(autre.position):
+			valeur += 15 * niveau
+		if valeur < score:
+			score = valeur
+			cible = autre
+	var arme: String = combat.etats[id].arme
+	etat = Etat.CUBE if arme.is_empty() else Etat.CHASSE
+	if cible:
+		but = cible.position
+		var relatif := kart.to_local(but)
+		match arme:
+			"Knacki froide":
+				objet_appui = absf(atan2(relatif.x, -relatif.z)) < ANGLE_TIR[niveau] and not obstacle(but)
+			"Mine glitch": objet_appui = derriere
+			"Bouclier": objet_appui = proche < 16
+			"Eau gazeuse à prouts": objet_appui = derriere or relatif.z < -2
+			"Salve de pop-ups": objet_appui = true
+		var type: String = pouvoirs.prochain.get(id, "")
+		if pouvoirs.secondes_recharge(id) == 0 and (type not in ["hmigo","carbo"] or proche < 7):
+			pouvoirs.activer_pour(id, relatif.z > 0)
+	if etat == Etat.CUBE:
+		var meilleur := INF
+		for cube: Node3D in cubes.cubes.values():
+			if cube.visible:
+				var cout := kart.position.distance_to(cube.position)
+				if cout < meilleur:
+					but = cube.position
+					meilleur = cout
+	esquive = 0
+	var longueur := clampf(absf(kart.vitesse_avant) * 0.35, 2.4, 6)
+	if obstacle(kart.to_global(Vector3.FORWARD * longueur)):
+		esquive = -1 if obstacle(kart.to_global(Vector3(2, 0, -longueur))) else 1
+	for effet: Dictionary in pouvoirs.effets.values():
+		if effet.type in ["mine", "flaque"] and effet.source != id:
+			var danger := kart.to_local(effet.position)
+			if danger.z < 0 and danger.z > -6 and absf(danger.x) < 2.6:
+				esquive = -1 if danger.x > 0 else 1
