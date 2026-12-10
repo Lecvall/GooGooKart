@@ -1,0 +1,39 @@
+extends SceneTree
+
+func _initialize() -> void:
+	verifier.call_deferred()
+
+func verifier() -> void:
+	var mine := (load("res://arenes/mine/mine.tscn") as PackedScene).instantiate()
+	root.add_child(mine)
+	await physics_frame
+	await physics_frame
+	var physique := root.world_3d.direct_space_state
+	var valide := true
+	var effectifs := {"points_reapparition": 8, "points_cubes": 6, "emplacements_venerarbre": 3}
+	for groupe in effectifs:
+		var attendu: int = effectifs[groupe]
+		if get_nodes_in_group(groupe).size() != attendu:
+			push_error("Effectif incorrect pour " + groupe)
+			valide = false
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(1.6, 1, 2)
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = volume
+	for point: Marker3D in get_nodes_in_group("points_reapparition"):
+		requete.transform = point.global_transform.translated(Vector3.UP * .6)
+		var sol := PhysicsRayQueryParameters3D.create(point.position, point.position + Vector3.DOWN * .3)
+		if not physique.intersect_shape(requete).is_empty() or physique.intersect_ray(sol).is_empty():
+			push_error("Départ obstrué ou sans sol : " + point.name)
+			valide = false
+	for x in [-26.0, 26.0]:
+		for z in [-5.0, -11.0, -17.0, -19.0]:
+			var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 6, z), Vector3(x, -1, z))
+			var contact := physique.intersect_ray(rayon)
+			var hauteur := clampf((-4.0 - z) * 4.0 / 14.0, 0, 4)
+			if contact.is_empty() or absf(contact.position.y - hauteur) > .08:
+				push_error("Rampe interrompue en (%s, %s)" % [x, z])
+				valide = false
+	valide = valide and mine.find_children("*", "CollisionShape3D").size() >= 10
+	print("Mine de braise : ", "groupes, collisions, rampes et dégagement validés" if valide else "échec")
+	quit(0 if valide else 1)
