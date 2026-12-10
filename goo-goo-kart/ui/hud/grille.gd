@@ -51,6 +51,9 @@ func afficher(etat: Dictionary) -> void:
 				panneau.donnees = etat
 				panneau.queue_redraw()
 				break
+	# Le tableau des scores recouvre ces rubriques, qui répètent les mêmes noms.
+	for nom: String in ["classement","fil_eliminations","alerte"]:
+		panneaux[nom].visible = not etat.get("tableau",false)
 
 func style(couleur: Color, rayon: int, bord: Color, ombre: int) -> StyleBoxFlat:
 	var cle := [couleur, rayon, bord, ombre]
@@ -147,9 +150,10 @@ func classement() -> void:
 		if e.moi or i%2:
 			boite(48,y,338,44,CITRON if e.moi else Color("#20413b"),8,Color.TRANSPARENT,0)
 		if i == 0: image("medaille",49,y+2,40)
-		texte(str(i+1),50,y+30,20,couleur,false,38,HORIZONTAL_ALIGNMENT_CENTER)
+		texte(str(i+1),50,y+30,20,Color.WHITE if i == 0 else couleur,false,38,HORIZONTAL_ALIGNMENT_CENTER)
 		image(e.pilote,96,y+6,32)
-		var disponible := 238.0-GRAS.get_string_size(e.score,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+		var largeur_score := GRAS.get_string_size(e.score,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+		var disponible := 230.0-largeur_score
 		if e.moi: disponible -= 47
 		var nom := TextLine.new()
 		nom.add_string(e.nom,GRAS,21)
@@ -159,7 +163,7 @@ func classement() -> void:
 		if e.moi:
 			var avance := minf(disponible,GRAS.get_string_size(e.nom,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x)
 			texte("MOI",143+avance,y+28,17,BASE)
-		texte(e.score,312,y+29,19,couleur,false,65,HORIZONTAL_ALIGNMENT_RIGHT)
+		texte(e.score,377-largeur_score,y+29,19,couleur)
 
 func objet() -> void:
 	var nom: String = donnees.arme
@@ -210,8 +214,7 @@ func compteurs() -> void:
 		texte("PLACEMENT",57,y-77,19,PALE)
 		texte(donnees.rang,57,y-24,55,CITRON,true,82)
 		var fin_rang := 57+TITRE.get_string_size(donnees.rang,HORIZONTAL_ALIGNMENT_LEFT,-1,55).x
-		texte("/ %d" % donnees.total,fin_rang+5,y-23,22,PALE)
-
+		if donnees.total > 0: texte("/ %d" % donnees.total,fin_rang+5,y-23,22,PALE)
 	else:
 		var pv: int = donnees.pv
 		var couleur := CITRON if pv>=25 else ROUGE.lerp(Color("#bb4757"),donnees.pulse/8.0)
@@ -237,24 +240,28 @@ func horloge() -> void:
 			boite(x+116,123,344,48)
 			texte("TOUR EN COURS   "+donnees.tour_ecoule,x+128,154,22,PALE,false,320,HORIZONTAL_ALIGNMENT_CENTER)
 		var dx := 53
-		for champ in [["TOUR",donnees.tour,102],["COURSE",donnees.temps,201],["MEILLEUR TOUR",donnees.record,210]]:
-			texte(champ[0],x+dx,63,19,PALE,false,champ[2],HORIZONTAL_ALIGNMENT_CENTER)
-			texte(champ[1],x+dx,100,35,Color.WHITE,true,champ[2],HORIZONTAL_ALIGNMENT_CENTER)
+		for champ in [["TOUR",donnees.tour,128],["COURSE",donnees.temps,185],["MEILLEUR TOUR",donnees.record,200]]:
+			texte(champ[0],x+dx+8,63,19,PALE,false,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
+			texte(champ[1],x+dx+8,100,35,Color.WHITE,true,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
 			dx += int(champ[2])
 			if dx<520: draw_line(Vector2(x+dx,46),Vector2(x+dx,104),BORD)
 	else:
-		var x := largeur/2-190
-		boite(x,36,380,57)
+		var x := largeur/2-210
+		boite(x,36,420,57)
 		damier(x+20,50)
-		texte("TEMPS RESTANT",x+65,65,19,PALE)
-		texte(donnees.temps,x+218,78,35,Color.WHITE,true,143,HORIZONTAL_ALIGNMENT_RIGHT)
+		texte("TEMPS RESTANT",x+65,71,19,PALE)
+		texte(donnees.temps,x+232,77,35,Color.WHITE,true,168,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func fil_eliminations() -> void:
 	var y := 164
 	for message: String in donnees.fil:
-		var w := minf(550,GRAS.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+51)
+		var ligne := TextLine.new()
+		ligne.add_string(message,GRAS,21)
+		ligne.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ligne.width = minf(590,ceilf(ligne.get_line_width())+1)
+		var w := ligne.width+49
 		var x := largeur-40-w
 		boite(x,y,w,42)
 		eclat(Vector2(x+22,y+21),9,CITRON)
-		texte(message,x+39,y+28,21,Color.WHITE,false,w-49)
+		ligne.draw(get_canvas_item(),Vector2(x+39,y+28-ligne.get_line_ascent()),Color.WHITE)
 		y += 48

@@ -132,8 +132,9 @@ func creer_indicateur_brouille() -> CanvasLayer:
 	affiche.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	affiche.anchor_left = 0.0
 	affiche.anchor_right = 1.0
-	affiche.anchor_top = .22
-	affiche.anchor_bottom = .22
+	affiche.anchor_top = .15
+	affiche.anchor_bottom = .15
+	affiche.add_theme_font_override("font", preload("res://ui/polices/LiberationSans-BoldItalic.ttf"))
 	affiche.add_theme_font_size_override("font_size", 32)
 	affiche.add_theme_color_override("font_color", Color.TURQUOISE)
 	affiche.add_theme_color_override("font_outline_color", Color.BLACK)

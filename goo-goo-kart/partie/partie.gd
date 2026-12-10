@@ -230,6 +230,11 @@ func _annoncer_elimination(tireur: int, victime: int, verbe: String) -> void:
 		"%s a %s %s" % [nom, verbe, kart_victime.get_node("Pseudo").text])
 	print(texte)
 	if hud:
+		# Le fil du HUD abrège les noms pour que la victime reste lisible.
+		for kart in [kart_tireur, kart_victime]:
+			var complet: String = kart.get_node("Pseudo").text
+			var court := PILOTES.nom_affiche(complet)
+			texte = texte.replace(complet, court if court.length() <= 18 else court.left(17) + "…")
 		hud.ajouter_elimination(texte)
 
 func classement() -> Array[Dictionary]:
