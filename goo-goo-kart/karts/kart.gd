@@ -43,6 +43,16 @@ var vitesse_laterale := 0.0
 var volant := 0.0
 var au_sol := false
 var normale_sol := Vector3.UP
+var en_course := false
+var course_bloquee := false:
+	set(valeur):
+		if valeur and not course_bloquee:
+			velocity = Vector3.ZERO
+			vitesse_avant = 0.0
+			vitesse_laterale = 0.0
+			turbo_restant = 0.0
+		course_bloquee = valeur
+var zones_lentes := 0
 var hors_piste := false
 var derape := false
 ## -1 = dérapage à gauche, 1 = à droite.
@@ -125,7 +135,7 @@ func replacer() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if commandes == null:
+	if commandes == null or course_bloquee:
 		return
 	commandes.lire(delta)
 	if paralyse:
@@ -211,7 +221,7 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	var vmax := stats.vitesse_max * facteur_glisse
 	if turbo_actif():
 		vmax *= stats.turbo_multiplicateur
-	elif hors_piste:
+	elif hors_piste or zones_lentes > 0:
 		vmax *= stats.hors_piste
 
 	if turbo_actif() and ordre < 0:
@@ -400,6 +410,6 @@ func _surveiller_retour(delta: float) -> void:
 		replacer()
 		return
 	_minuteur_retour -= delta
-	if au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(Vector3.UP) > 0.9:
+	if not en_course and au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(Vector3.UP) > 0.9:
 		_minuteur_retour = 0.5
 		_point_retour = global_transform

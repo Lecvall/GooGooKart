@@ -22,7 +22,8 @@ const fichiers = http.createServer((req, res) => {
       '"args":JSON.parse(new URLSearchParams(location.search).get("args"))'));
   } else fs.createReadStream(chemin).pipe(res);
 });
-const cas = [
+const course = process.argv.includes("--course");
+const cas = course ? [["course", 0, "Salve de pop-ups", "Résultats course"]] : [
   ["knacki", 0, "Knacki froide", "Roquette créée"],
   ["boost", 0, "Eau gazeuse à prouts", "PV B 70"],
   ["popups", 0, "Salve de pop-ups", "Effet popups", true],
@@ -46,10 +47,11 @@ async function attendreTrace(pair, trace) {
 }
 async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   const processus = [];
+  const scenario = course ? ["--pilote-course","--mode","course","--tours","2"] : ["--scenario-bonus",nom];
   const page = await navigateur.newPage({viewport:{width:900,height:540}});
   function lancer(...args) {
     const proc = spawn("godot", ["--headless","--audio-driver","Dummy","--path",projet,
-      "--","--scenario-bonus",nom,"--journal",...args], {env:{...process.env,GOOGOO_PORT:port}});
+      "--",...scenario,"--journal",...args], {env:{...process.env,GOOGOO_PORT:port}});
     processus.push(proc);
     const pair = {proc,log:""};
     proc.stdout.on("data", data => pair.log += data);
@@ -66,8 +68,17 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     if (victime) await attendreTrace(joueur("A",pilote),"Arrivée A");
     const pseudo = victime ? "B" : "A";
     const args = ["--","--rejoindre",adresse,"--pseudo",pseudo,"--pilote",String(victime ? 5 : pilote),
-      "--scenario-bonus",nom,"--journal"];
-    await page.addInitScript(() => {
+      ...scenario,"--journal"];
+    await page.addInitScript(courseLocale => {
+      if (courseLocale) {
+        const Socket = window.WebSocket;
+        window.WebSocket = class extends Socket {
+          constructor(...args) {
+            super(...args);
+            this.addEventListener("open", () => { window.mesure = true; }, {once:true});
+          }
+        };
+      }
       window.intervalles = [];
       let dernier;
       function image(t) {
@@ -76,8 +87,8 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
         requestAnimationFrame(image);
       }
       requestAnimationFrame(image);
-    });
-    const jeu = page.waitForEvent("console",{predicate:m=>m.text().includes("Partie reçue en_cours"),timeout:60000});
+    }, course);
+    const jeu = page.waitForEvent("console",{predicate:m=>m.text().includes(course ? "Partie reçue depart" : "Partie reçue en_cours"),timeout:60000});
     jeu.catch(()=>{});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?args=" + encodeURIComponent(JSON.stringify(args)));
     await attendreTrace(serveur,"Arrivée " + pseudo);
