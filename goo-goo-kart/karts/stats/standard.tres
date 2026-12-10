@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="KartStats" format=3]
+
+[ext_resource type="Script" path="res://karts/kart_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nom = "Standard"
+acceleration = 17.5
+nervosite = 1.4
+braquage = 115.0
+reactivite_volant = 9.0
+reactivite_lacet = 17.0
+derapage_ouvert = 12.0
+derapage_neutre = 52.0
+derapage_serre = 88.0
+derapage_glisse = 0.06
+gravite = 60.0
+saut = 6.4

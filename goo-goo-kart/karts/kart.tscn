@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://karts/kart.gd" id="1"]
+[ext_resource type="Script" path="res://karts/kart_rig.gd" id="2"]
+[ext_resource type="Script" path="res://karts/effects/kart_effets.gd" id="3"]
+[ext_resource type="Resource" path="res://karts/stats/standard.tres" id="5"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.42
+height = 1.5
+
+[node name="Kart" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1")
+stats = ExtResource("5")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.42, 0)
+shape = SubResource("capsule")
+
+[node name="KartRig" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="KartEffets" type="Node" parent="."]
+script = ExtResource("3")

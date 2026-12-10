@@ -1,0 +1,378 @@
+## Kart arcade : physique de conduite, dérapage à paliers et turbo.
+##
+## Le kart ne gère QUE le mouvement. Le visuel (KartRig), les effets (KartEffets), la caméra
+## et le son écoutent ses signaux et lisent son état public : on peut les remplacer sans
+## toucher à ce script. Les réglages sont dans une ressource KartStats.
+##
+## Repère : l'avant du kart est -Z. Commande « droite » = +1.
+class_name Kart
+extends CharacterBody3D
+
+signal saut
+signal atterrissage(force: float)
+signal derapage_debut(sens: int)
+signal derapage_palier(palier: int)
+signal derapage_fin(palier: int)
+signal turbo_debut(duree: float)
+signal turbo_fin
+signal choc(force: float, normale: Vector3)
+signal replace
+
+@export var stats: KartStats
+@export var skin: KartSkin
+## Couleur de la carrosserie, modifiable avant ou après l'apparition.
+@export var couleur := Color("e23b3b"):
+	set(valeur):
+		couleur = valeur
+		var rig := get_node_or_null("KartRig") as KartRig
+		if rig and rig.modele:
+			rig.appliquer_couleur()
+## Source des commandes. Vide = premier enfant KartInput.
+@export var commandes: KartInput
+## Distance sous le kart où le sol compte encore comme touché (colle aux bosses).
+@export var distance_sonde := 0.3
+## Altitude sous laquelle le kart est replacé sur la piste.
+@export var altitude_chute := -25.0
+
+# --- État public, lu par le visuel, les effets, la caméra et le HUD ---
+## Vitesse le long de l'avant du kart (m/s, négative en marche arrière).
+var vitesse_avant := 0.0
+## Glisse latérale (m/s, positive vers la droite).
+var vitesse_laterale := 0.0
+## Volant lissé, de -1 à 1.
+var volant := 0.0
+var au_sol := false
+var normale_sol := Vector3.UP
+var hors_piste := false
+var derape := false
+## -1 = dérapage à gauche, 1 = à droite.
+var sens_derapage := 0
+var charge := 0.0
+var palier := 0
+var turbo_restant := 0.0
+## Empêche de conduire (compte à rebours, fin de course).
+var bloque := false
+
+# Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
+var _delai_derapage := -1.0
+var _saut_en_cours := false
+var _taux_lacet := 0.0
+var _point_retour: Transform3D
+var _minuteur_retour := 0.0
+
+
+func _ready() -> void:
+	if stats == null:
+		stats = KartStats.new()
+	if commandes == null:
+		for enfant in get_children():
+			if enfant is KartInput:
+				commandes = enfant
+				break
+	floor_snap_length = distance_sonde + 0.05
+	floor_max_angle = deg_to_rad(55.0)
+	floor_stop_on_slope = true
+	_point_retour = global_transform
+
+
+func ratio_vitesse() -> float:
+	return vitesse_avant / stats.vitesse_max
+
+
+func turbo_actif() -> bool:
+	return turbo_restant > 0.0
+
+
+## Donne un turbo (dérapage, champignon, plaque d'accélération...).
+func turbo(duree: float) -> void:
+	if turbo_restant <= 0.0:
+		turbo_debut.emit(duree)
+	turbo_restant = maxf(turbo_restant, duree)
+	var plafond := stats.vitesse_max * stats.turbo_multiplicateur
+	vitesse_avant = maxf(vitesse_avant, minf(vitesse_avant + stats.turbo_impulsion, plafond))
+
+
+## Poussée extérieure (choc d'un autre kart, explosion...).
+func pousser(impulsion: Vector3) -> void:
+	velocity += impulsion
+
+
+## Replace le kart au dernier point sûr.
+func replacer() -> void:
+	global_transform = _point_retour
+	velocity = Vector3.ZERO
+	vitesse_avant = 0.0
+	vitesse_laterale = 0.0
+	volant = 0.0
+	_taux_lacet = 0.0
+	_saut_en_cours = false
+	au_sol = false
+	_annuler_derapage()
+	turbo_restant = 0.0
+	reset_physics_interpolation()
+	replace.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if commandes == null:
+		return
+	commandes.lire(delta)
+	var gaz := commandes.gaz
+	var frein := commandes.frein
+	var direction := commandes.direction
+	if bloque:
+		gaz = 0.0
+		frein = 0.0
+
+	_sonder_sol()
+	# En dérapage, le volant est plus progressif : de petites touches au clavier dosent l'arc.
+	var course := stats.derapage_reactivite_volant if derape else stats.reactivite_volant
+	volant = move_toward(volant, direction, course * delta)
+
+	# Décomposition de la vitesse dans le repère du kart, posé sur le sol.
+	var haut := normale_sol
+	var plan := velocity.slide(haut)
+	var vertical := velocity - plan
+	var avant := (-global_basis.z).slide(haut).normalized()
+	var droite := avant.cross(haut).normalized()
+	vitesse_avant = plan.dot(avant)
+	vitesse_laterale = plan.dot(droite)
+
+	if commandes.derapage_appui and au_sol and not derape and not bloque:
+		# L'impulsion verticale ne pousse pas de côté sur un dévers.
+		vertical = Vector3.UP * stats.saut
+		au_sol = false
+		_saut_en_cours = true
+		_delai_derapage = stats.derapage_tolerance
+		_taux_lacet = 0.0
+		saut.emit()
+
+	_gerer_derapage(delta, direction)
+	_gerer_turbo(delta)
+	_accelerer(delta, gaz, frein)
+	_tourner(delta)
+	_adherer(delta)
+
+	# Reconstruction : la vitesse suit le nouveau cap, c'est ce qui donne le côté arcade.
+	avant = (-global_basis.z).slide(haut).normalized()
+	droite = avant.cross(haut).normalized()
+	if au_sol:
+		vertical = Vector3.ZERO
+	else:
+		vertical += Vector3.DOWN * stats.gravite * delta
+	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
+
+	var vitesse_avant_choc := velocity
+	move_and_slide()
+	# Dans un creux on accompagne le sol. En sortant d'une rampe en montée,
+	# la vitesse tangente doit emmener le kart au-dessus de la lèvre.
+	if au_sol and not is_on_floor():
+		if vitesse_avant_choc.y > 0.0:
+			_sonder_sol()
+		if au_sol:
+			apply_floor_snap()
+	elif not au_sol and is_on_floor():
+		_sonder_sol()
+		_atterrir(maxf(-vitesse_avant_choc.dot(get_floor_normal()), 0.0), direction)
+	_traiter_chocs(vitesse_avant_choc)
+	_surveiller_retour(delta)
+
+
+func _accelerer(delta: float, gaz: float, frein: float) -> void:
+	if not au_sol:
+		return
+	var vmax := stats.vitesse_max
+	if turbo_actif():
+		vmax *= stats.turbo_multiplicateur
+	elif hors_piste:
+		vmax *= stats.hors_piste
+
+	if turbo_actif():
+		gaz = 1.0
+		frein = 0.0
+
+	if gaz > 0.05 and frein < 0.5:
+		var cible := vmax * gaz
+		if vitesse_avant < 0.0:
+			vitesse_avant += stats.freinage * delta
+		elif vitesse_avant < cible:
+			var r := clampf(vitesse_avant / vmax, 0.0, 1.0)
+			var poussee := maxf(1.0 - pow(r, stats.nervosite), stats.reprise_min)
+			# La poussée s'éteint progressivement dans les derniers km/h.
+			var acc := stats.acceleration * minf(poussee, sqrt(1.0 - r))
+			if turbo_actif():
+				acc += stats.turbo_acceleration
+			vitesse_avant = minf(vitesse_avant + acc * delta, cible)
+		else:
+			var retour := stats.retour_survitesse * (2.5 if hors_piste else 1.0)
+			vitesse_avant = move_toward(vitesse_avant, cible, retour * delta)
+	elif frein > 0.05:
+		if vitesse_avant > 0.5:
+			vitesse_avant = move_toward(vitesse_avant, 0.0, stats.freinage * frein * delta)
+		else:
+			vitesse_avant = move_toward(vitesse_avant, -stats.vitesse_arriere * frein,
+					stats.acceleration * 0.7 * delta)
+	else:
+		vitesse_avant = move_toward(vitesse_avant, 0.0, stats.frein_moteur * delta)
+		if vitesse_avant > vmax:
+			vitesse_avant = move_toward(vitesse_avant, vmax, stats.retour_survitesse * delta)
+
+
+func _tourner(delta: float) -> void:
+	if _saut_en_cours:
+		return
+	var taux: float  # degrés par seconde, positif = vers la droite
+	if derape:
+		var serre := volant * sens_derapage
+		var butee := stats.derapage_serre if serre >= 0.0 else stats.derapage_ouvert
+		taux = sens_derapage * lerpf(stats.derapage_neutre, butee, absf(serre))
+	else:
+		taux = volant * stats.braquage * stats.facteur_braquage(ratio_vitesse())
+		# Pas de rotation sur place, et direction inversée en marche arrière.
+		taux *= clampf(absf(vitesse_avant) / 3.0, 0.0, 1.0) * signf(vitesse_avant)
+	if not au_sol:
+		taux *= stats.controle_air
+	_taux_lacet = lerpf(_taux_lacet, taux, 1.0 - exp(-stats.reactivite_lacet * delta))
+	rotate_y(-deg_to_rad(_taux_lacet) * delta)
+
+
+func _adherer(delta: float) -> void:
+	var adherence := stats.derapage_adherence if derape else stats.adherence
+	if not au_sol:
+		adherence *= 0.15
+	var cible := 0.0
+	if derape:
+		cible = -sens_derapage * stats.derapage_glisse * vitesse_avant
+	vitesse_laterale = lerpf(vitesse_laterale, cible, 1.0 - exp(-adherence * delta))
+
+
+func _gerer_derapage(delta: float, direction: float) -> void:
+	if not commandes.derapage or bloque:
+		_delai_derapage = -1.0
+		if derape:
+			_finir_derapage()
+		return
+	if derape:
+		if vitesse_avant < stats.derapage_vitesse_min * 0.5:
+			_annuler_derapage()
+			return
+		if au_sol:
+			var serre := maxf(direction * sens_derapage, 0.0)
+			charge += delta * (1.0 + stats.bonus_charge_serre * serre)
+			var nouveau := stats.palier_pour(charge)
+			if nouveau != palier:
+				palier = nouveau
+				derapage_palier.emit(palier)
+		return
+
+	if not _saut_en_cours and _delai_derapage >= 0.0:
+		_delai_derapage -= delta
+		if au_sol:
+			_essayer_derapage(direction)
+
+
+func _essayer_derapage(direction: float) -> void:
+	if _delai_derapage < 0.0 or absf(direction) < stats.derapage_seuil_direction:
+		return
+	if vitesse_avant < stats.derapage_vitesse_min:
+		return
+	_delai_derapage = -1.0
+	derape = true
+	sens_derapage = 1 if direction > 0.0 else -1
+	# Le dérapage commence sur l'arc neutre : la touche tenue le resserre ensuite progressivement.
+	volant = 0.0
+	derapage_debut.emit(sens_derapage)
+
+
+func _finir_derapage() -> void:
+	var gain := palier
+	_annuler_derapage()
+	if gain > 0:
+		turbo(stats.paliers_turbo[mini(gain, stats.paliers_turbo.size()) - 1])
+
+
+func _annuler_derapage() -> void:
+	_delai_derapage = -1.0
+	if derape:
+		derape = false
+		derapage_fin.emit(palier)
+	sens_derapage = 0
+	charge = 0.0
+	palier = 0
+
+
+func _gerer_turbo(delta: float) -> void:
+	if turbo_restant > 0.0:
+		turbo_restant -= delta
+		if turbo_restant <= 0.0:
+			turbo_restant = 0.0
+			turbo_fin.emit()
+
+
+func _atterrir(force: float, direction: float) -> void:
+	if force > 1.0 or _saut_en_cours:
+		atterrissage.emit(force)
+	if _saut_en_cours:
+		_saut_en_cours = false
+		if is_zero_approx(direction):
+			volant = 0.0
+		_essayer_derapage(direction)
+
+
+func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var n := collision.get_normal()
+		if n.dot(Vector3.UP) > 0.6:
+			continue
+		var impact := -vitesse_avant_choc.dot(n)
+		if impact < 1.5:
+			continue
+		var autre := collision.get_collider()
+		if autre is Kart:
+			var part := (autre as Kart).stats.poids / (stats.poids + (autre as Kart).stats.poids)
+			pousser(n * impact * part * 1.3)
+			(autre as Kart).pousser(-n * impact * (1.0 - part) * 1.3)
+		else:
+			var frontal := clampf(impact / maxf(vitesse_avant_choc.length(), 1.0), 0.0, 1.0)
+			velocity *= 1.0 - stats.perte_mur * frontal
+			velocity += n * impact * stats.rebond_mur
+			if derape and frontal > 0.6:
+				_annuler_derapage()
+		choc.emit(impact, n)
+		break
+
+
+## Sonde le sol par un rayon sous le kart : plus stable que is_on_floor() sur les
+## jointures de maillage, et donne la normale et la surface (groupe « hors_piste »).
+func _sonder_sol() -> void:
+	var haut := global_basis.y
+	var requete := PhysicsRayQueryParameters3D.create(
+			global_position + haut * 0.5, global_position - haut * distance_sonde, collision_mask, [get_rid()])
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	# La sonde prolonge un contact existant sur une jointure. Une fois en l'air,
+	# seul le contact de move_and_slide() peut faire atterrir le kart.
+	if not is_on_floor() and (not au_sol or touche.is_empty()):
+		au_sol = false
+		normale_sol = Vector3.UP
+		hors_piste = false
+		return
+	au_sol = true
+	if touche.is_empty():
+		normale_sol = get_floor_normal()
+		hors_piste = false
+		return
+	var n: Vector3 = touche.normal
+	normale_sol = n if n.dot(Vector3.UP) > cos(floor_max_angle) else Vector3.UP
+	var sol: Object = touche.collider
+	hors_piste = sol is Node and (sol as Node).is_in_group("hors_piste")
+
+
+func _surveiller_retour(delta: float) -> void:
+	if global_position.y < altitude_chute or commandes.retour_appui:
+		replacer()
+		return
+	_minuteur_retour -= delta
+	if au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(Vector3.UP) > 0.9:
+		_minuteur_retour = 0.5
+		_point_retour = global_transform

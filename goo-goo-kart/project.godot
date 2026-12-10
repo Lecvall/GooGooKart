@@ -11,8 +11,13 @@ config_version=5
 [application]
 
 config/name="GooGooKart"
+run/main_scene="res://principal.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Commandes="*res://core/commandes.gd"
 
 [display]
 
@@ -21,6 +26,7 @@ window/stretch/aspect="expand"
 
 [physics]
 
+common/physics_interpolation=true
 3d/physics_engine="Jolt Physics"
 
 [rendering]

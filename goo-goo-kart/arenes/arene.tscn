@@ -1,0 +1,205 @@
+[gd_scene format=3]
+
+[sub_resource type="Environment" id="environnement"]
+background_mode = 1
+background_color = Color(0.52, 0.67, 0.76, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.82, 0.9, 1, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="StandardMaterial3D" id="sol"]
+albedo_color = Color(0.24, 0.31, 0.34, 1)
+
+[sub_resource type="StandardMaterial3D" id="mur"]
+albedo_color = Color(0.13, 0.35, 0.39, 1)
+
+[sub_resource type="StandardMaterial3D" id="boite"]
+albedo_color = Color(0.79, 0.38, 0.17, 1)
+
+[sub_resource type="StandardMaterial3D" id="rampe"]
+albedo_color = Color(0.58, 0.45, 0.22, 1)
+
+[sub_resource type="BoxShape3D" id="forme_Sol"]
+size = Vector3(64, 1, 64)
+
+[sub_resource type="BoxMesh" id="maillage_Sol"]
+material = SubResource("sol")
+size = Vector3(64, 1, 64)
+
+[sub_resource type="BoxShape3D" id="forme_MurHorizontal"]
+size = Vector3(64, 3, 1)
+
+[sub_resource type="BoxMesh" id="maillage_MurHorizontal"]
+material = SubResource("mur")
+size = Vector3(64, 3, 1)
+
+[sub_resource type="BoxShape3D" id="forme_MurVertical"]
+size = Vector3(1, 3, 64)
+
+[sub_resource type="BoxMesh" id="maillage_MurVertical"]
+material = SubResource("mur")
+size = Vector3(1, 3, 64)
+
+[sub_resource type="BoxShape3D" id="forme_BoiteLongue"]
+size = Vector3(5, 2, 6)
+
+[sub_resource type="BoxMesh" id="maillage_BoiteLongue"]
+material = SubResource("boite")
+size = Vector3(5, 2, 6)
+
+[sub_resource type="BoxShape3D" id="forme_BoiteLarge"]
+size = Vector3(6, 2, 5)
+
+[sub_resource type="BoxMesh" id="maillage_BoiteLarge"]
+material = SubResource("boite")
+size = Vector3(6, 2, 5)
+
+[node name="Arene" type="Node3D"]
+
+[node name="Environnement" type="WorldEnvironment" parent="."]
+environment = SubResource("environnement")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.96, -0.5, 0)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Sol" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.5, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="Sol"]
+shape = SubResource("forme_Sol")
+
+[node name="Maillage" type="MeshInstance3D" parent="Sol"]
+mesh = SubResource("maillage_Sol")
+
+[node name="MurNord" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.5, -32)
+
+[node name="Collision" type="CollisionShape3D" parent="MurNord"]
+shape = SubResource("forme_MurHorizontal")
+
+[node name="Maillage" type="MeshInstance3D" parent="MurNord"]
+mesh = SubResource("maillage_MurHorizontal")
+
+[node name="MurSud" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.5, 32)
+
+[node name="Collision" type="CollisionShape3D" parent="MurSud"]
+shape = SubResource("forme_MurHorizontal")
+
+[node name="Maillage" type="MeshInstance3D" parent="MurSud"]
+mesh = SubResource("maillage_MurHorizontal")
+
+[node name="MurEst" type="StaticBody3D" parent="."]
+position = Vector3(32, 1.5, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="MurEst"]
+shape = SubResource("forme_MurVertical")
+
+[node name="Maillage" type="MeshInstance3D" parent="MurEst"]
+mesh = SubResource("maillage_MurVertical")
+
+[node name="MurOuest" type="StaticBody3D" parent="."]
+position = Vector3(-32, 1.5, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="MurOuest"]
+shape = SubResource("forme_MurVertical")
+
+[node name="Maillage" type="MeshInstance3D" parent="MurOuest"]
+mesh = SubResource("maillage_MurVertical")
+
+[node name="BoiteNordOuest" type="StaticBody3D" parent="."]
+position = Vector3(-12, 1, -11)
+
+[node name="Collision" type="CollisionShape3D" parent="BoiteNordOuest"]
+shape = SubResource("forme_BoiteLongue")
+
+[node name="Maillage" type="MeshInstance3D" parent="BoiteNordOuest"]
+mesh = SubResource("maillage_BoiteLongue")
+
+[node name="BoiteNordEst" type="StaticBody3D" parent="."]
+position = Vector3(15, 1, -17)
+
+[node name="Collision" type="CollisionShape3D" parent="BoiteNordEst"]
+shape = SubResource("forme_BoiteLarge")
+
+[node name="Maillage" type="MeshInstance3D" parent="BoiteNordEst"]
+mesh = SubResource("maillage_BoiteLarge")
+
+[node name="BoiteSudOuest" type="StaticBody3D" parent="."]
+position = Vector3(-15, 1, 14)
+
+[node name="Collision" type="CollisionShape3D" parent="BoiteSudOuest"]
+shape = SubResource("forme_BoiteLarge")
+
+[node name="Maillage" type="MeshInstance3D" parent="BoiteSudOuest"]
+mesh = SubResource("maillage_BoiteLarge")
+
+[node name="BoiteSudEst" type="StaticBody3D" parent="."]
+position = Vector3(19, 1, 15)
+
+[node name="Collision" type="CollisionShape3D" parent="BoiteSudEst"]
+shape = SubResource("forme_BoiteLongue")
+
+[node name="Maillage" type="MeshInstance3D" parent="BoiteSudEst"]
+mesh = SubResource("maillage_BoiteLongue")
+
+[node name="Rampe" type="CSGPolygon3D" parent="."]
+position = Vector3(7, -0.05, 2.5)
+polygon = PackedVector2Array(0, 0, 8, 0, 8, 2.6)
+depth = 5.0
+use_collision = true
+material = SubResource("rampe")
+
+[node name="Reapparitions" type="Node3D" parent="."]
+
+[node name="Depart1" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(0, 0.08, 24)
+
+[node name="Depart2" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(-24, 0.08, 17)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Depart3" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(24, 0.08, 17)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Depart4" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(-24, 0.08, -17)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="Depart5" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(24, 0.08, -17)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Depart6" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(0, 0.08, -24)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Depart7" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(-12, 0.08, -24)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="Depart8" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
+position = Vector3(12, 0.08, 24)
+
+[node name="Cubes" type="Node3D" parent="."]
+
+[node name="Cube1" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(-12, 0.6, -19)
+
+[node name="Cube2" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(0, 0.6, -13)
+
+[node name="Cube3" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(17, 0.6, -8)
+
+[node name="Cube4" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(-18, 0.6, 1)
+
+[node name="Cube5" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(0, 0.6, 12)
+
+[node name="Cube6" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
+position = Vector3(12, 0.6, 20)

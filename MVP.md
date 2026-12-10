@@ -103,19 +103,13 @@ Dernière mise à jour : 2026-12-10
 
 ### 4.4 Cubes bonus
 - Apparaissent sur les 6 points fixes ; reviennent **10 s** après avoir été ramassés.
-- Donnent une arme au hasard. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
+- Donnent une Knacki froide. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
 
-### 4.5 Armes du MVP (à valider)
+### 4.5 Arme du MVP
 
-Habillées avec les items du Google Doc :
-
-| Item | Rôle | Effet |
-|---|---|---|
-| **Knacki froide** | Roquette | Tirée tout droit, explose à l'impact. Dégâts selon la distance au centre : mort directe au centre, moins en s'éloignant, rien au-delà du rayon. |
-| **Eau gazeuse à prouts** | Boost | Propulsion (`kart.turbo(duree)`) ; idée bonus : le prout blesse le kart juste derrière. |
-
-Si on veut deux armes qui font des dégâts, l'eau gazeuse peut être remplacée par une mitraillette
-ou le pain explosif (bombe posée derrière soi).
+- **Knacki froide** : roquette tirée tout droit qui explose à l'impact. Les dégâts dépendent de
+  la distance au centre de l'explosion : mort directe au centre, moins en s'éloignant et aucun
+  dégât au-delà du rayon.
 
 ### 4.6 Partie et HUD
 - Durée : **3 minutes**.
@@ -135,7 +129,7 @@ Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
 | Sauter / déraper | Espace / Maj | RB |
 | Utiliser l'arme | E / Ctrl | LB |
 | Se replacer | R | Back |
-| Tableau des scores | Tab | Select (à voir) |
+| Tableau des scores | Tab | Select |
 
 Les touches sont physiques : ZQSD en AZERTY = WASD en QWERTY.
 
@@ -167,7 +161,7 @@ Points d'attention pour le réseau :
 
 - **Version navigateur** (export web + serveur `wss://` sur VPS)
 - Serveur sur le Pi 5
-- Autres armes : pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
+- Autres objets : eau gazeuse à prouts (boost), pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
   boules à pics, invincibilité… avec des **raretés** (inspiré de Smash Karts)
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
 - Autres modes (« Embrouilles », etc.), plusieurs arènes
@@ -183,7 +177,7 @@ Points d'attention pour le réseau :
    jouable en solo au clavier et à la manette.
 2. **Réseau** : serveur dédié WebSocket, menu Rejoindre, karts des autres joueurs synchronisés.
 3. **Combat** : PV, knacki-roquette avec explosion à dégâts selon la distance, mort et réapparition.
-4. **Cubes bonus** : apparition, ramassage, arme portée, eau gazeuse.
+4. **Cubes bonus** : apparition, ramassage, Knacki froide comme arme portée.
 5. **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
 6. **Serveur sans fenêtre** : export headless et lancement simple (script), test à 2–3 PC.
 
@@ -191,6 +185,5 @@ Points d'attention pour le réseau :
 
 ## 8. Questions encore ouvertes
 
-- Les deux armes du MVP : **knacki-roquette + eau gazeuse-boost**, ou une 2ᵉ arme qui fait des dégâts ?
 - Réglages à décider en jouant : rayon d'explosion, dégâts, durée de partie, nombre de cubes.
 - Port du serveur et nom de domaine pour le futur VPS.
