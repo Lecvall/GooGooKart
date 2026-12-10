@@ -1,0 +1,196 @@
+# GooGooKart : brainstorm et plan du MVP
+
+> Jeu de kart **fun et sans prise de tête**, façon Mario Kart / Smash Karts, en multijoueur.
+> Idées en vrac, mises à jour en direct : [Google Doc Googookart](https://docs.google.com/document/d/1HLVwniGmks8oDDMsDRjBuhEIkE0q7mNb9auIW3Kf_9Y/edit?usp=sharing)
+
+Dernière mise à jour : 2026-12-10
+
+---
+
+## 1. Décisions prises
+
+| Sujet | Décision |
+|---|---|
+| Moteur | Godot 4.7, GDScript, physique Jolt, rendu GL Compatibility (comme `gougoukart-tmp`) |
+| Premier mode | **Battle** façon Smash Karts : arène, cubes bonus aléatoires, armes |
+| Réseau | **Serveur dédié** qu'une seule machine fait tourner, transport **WebSocket** |
+| Hébergement | D'abord en local (PC), plus tard sur un VPS ou un Raspberry Pi 5 (8 Go) |
+| Plateformes | PC d'abord ; **navigateur plus tard** (d'où WebSocket dès le début) |
+| Joueurs | **8 max** par partie, en réseau local et sur Internet |
+| Écran partagé | Non |
+| Bots | Non pour l'instant |
+| Victoire | Partie **chronométrée** : celui qui a **le plus d'éliminations** gagne |
+| Santé | Les karts ont des **PV** ; les explosions peuvent tuer d'un coup selon la distance au centre |
+| Visuels | **Pas de modèle 3D** pour l'instant : formes simples (boîtes, cylindres) |
+| Contrôles | **Clavier + manette** dès le MVP |
+| Philosophie | MVP **le plus simple possible**, quitte à couper des armes et des fonctionnalités |
+
+---
+
+## 2. Pourquoi un serveur dédié en WebSocket
+
+- **Un navigateur ne peut pas héberger** une partie, seulement en rejoindre une. Avec une version
+  web prévue, il faut donc un hôte hors navigateur : un serveur dédié.
+- **WebSocket fonctionne sur PC et dans le navigateur.** ENet (UDP) est plus rapide mais pas
+  disponible sur le web ; WebRTC (vrai P2P) demande quand même un serveur de mise en relation.
+- **Une page en https ne peut parler qu'à un serveur sécurisé (`wss://`).** Pour la version web,
+  le serveur devra avoir un nom de domaine et un certificat (VPS + Caddy en proxy, par exemple).
+  Pas nécessaire pour le MVP sur PC (`ws://` direct).
+- **Jouer sur Internet avant d'avoir un VPS** : ouvrir le port sur la box de l'hôte, ou passer par
+  **Tailscale** / ZeroTier (faux réseau local, rien à configurer sur la box).
+
+### Le multijoueur de Godot en bref
+
+- **Transport** (`MultiplayerPeer`) : ici `WebSocketMultiplayerPeer`. Le reste du code n'en dépend pas.
+- **Pairs** : chaque machine a un identifiant ; le serveur a toujours l'id `1`.
+- **Autorité** : chaque nœud a un propriétaire qui décide de son état.
+- **RPC** (`@rpc`) : appeler une fonction sur une autre machine.
+- **MultiplayerSpawner** : ce que le serveur fait apparaître apparaît chez tout le monde.
+- **MultiplayerSynchronizer** : recopie automatiquement des propriétés (position, PV…) vers les autres.
+
+---
+
+## 3. Architecture réseau du MVP
+
+```
+             Serveur dédié (PC, VPS ou Pi 5), sans fenêtre
+        ┌──────────────────────────────────────────────┐
+        │ fait foi pour : PV, dégâts, éliminations,      │
+        │ cubes bonus, armes tirées, chrono, scores      │
+        └──────────────────────────────────────────────┘
+           ▲ position du kart,        │ état de la partie,
+           │ « je tire »              ▼ explosions, scores
+     Joueur PC        Joueur PC        …  (8 max)
+```
+
+- **Un seul projet Godot** : au lancement, il démarre en serveur (argument `--serveur` ou build
+  sans fenêtre) ou en client (menu).
+- **Chaque joueur pilote son propre kart chez lui** (autorité client sur la position) : aucun
+  retard ressenti sur la conduite. La position est envoyée aux autres via un
+  `MultiplayerSynchronizer`, avec un lissage (interpolation) chez ceux qui regardent.
+- **Le serveur décide de tout le reste** : ramassage des cubes, trajectoire des projectiles,
+  explosions, PV, éliminations, réapparitions, chrono et fin de partie. Pas de dispute
+  « je l'ai touché ! ».
+- Facile à durcir plus tard (serveur qui simule aussi les karts) si la triche devient un sujet.
+- **Tester sur un seul PC** : lancer un serveur + 2 clients (Godot sait lancer plusieurs instances
+  depuis l'éditeur : *Débogage > Personnaliser les instances*).
+
+---
+
+## 4. Contenu du MVP
+
+### 4.1 Menu
+- Champ **pseudo**.
+- Champ **adresse du serveur** (par défaut `127.0.0.1`, port fixe).
+- Bouton **Rejoindre**.
+- Pas de salon d'attente : on arrive directement dans l'arène. La partie démarre quand il y a au
+  moins 2 joueurs (ou au premier joueur pour les tests), et une nouvelle partie se relance
+  automatiquement après l'écran des scores.
+
+### 4.2 Arène
+- Un sol plat fermé par des murs, 3 ou 4 obstacles (boîtes), éventuellement une rampe.
+- Tout en formes simples, sans décor.
+- 8 points de réapparition, 6 points d'apparition de cubes.
+
+### 4.3 Kart
+- **Repris de `gougoukart-tmp`** (voir section 5) : conduite arcade, dérapage à paliers, turbo,
+  caméra de poursuite, effets.
+- Visuel : le **modèle provisoire** en formes simples (`karts/visual/modele_provisoire.gd`),
+  avec une couleur par joueur.
+- **100 PV**. À 0 : explosion, +1 élimination pour le tireur, réapparition après **3 s** à un
+  point libre au hasard, quelques secondes d'invincibilité.
+- Pseudo affiché au-dessus du kart.
+
+### 4.4 Cubes bonus
+- Apparaissent sur les 6 points fixes ; reviennent **10 s** après avoir été ramassés.
+- Donnent une arme au hasard. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
+
+### 4.5 Armes du MVP (à valider)
+
+Habillées avec les items du Google Doc :
+
+| Item | Rôle | Effet |
+|---|---|---|
+| **Knacki froide** | Roquette | Tirée tout droit, explose à l'impact. Dégâts selon la distance au centre : mort directe au centre, moins en s'éloignant, rien au-delà du rayon. |
+| **Eau gazeuse à prouts** | Boost | Propulsion (`kart.turbo(duree)`) ; idée bonus : le prout blesse le kart juste derrière. |
+
+Si on veut deux armes qui font des dégâts, l'eau gazeuse peut être remplacée par une mitraillette
+ou le pain explosif (bombe posée derrière soi).
+
+### 4.6 Partie et HUD
+- Durée : **3 minutes**.
+- HUD : PV, arme portée, chrono, mes éliminations.
+- Fil des éliminations (« X a knacké Y ») : bonus si simple.
+- Fin : tableau des scores (éliminations, morts), puis nouvelle partie.
+
+### 4.7 Contrôles (clavier + manette)
+
+Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
+
+| Action | Clavier | Manette (Xbox) |
+|---|---|---|
+| Accélérer | Z / ↑ | A ou gâchette droite |
+| Freiner / reculer | S / ↓ | B / X ou gâchette gauche |
+| Tourner | Q D / ← → | Stick gauche |
+| Sauter / déraper | Espace / Maj | RB |
+| Utiliser l'arme | E / Ctrl | LB |
+| Se replacer | R | Back |
+| Tableau des scores | Tab | Select (à voir) |
+
+Les touches sont physiques : ZQSD en AZERTY = WASD en QWERTY.
+
+---
+
+## 5. Ce qu'on reprend de `gougoukart-tmp`
+
+| Fichier(s) | Réutilisation |
+|---|---|
+| `karts/kart.gd` + `kart_stats.gd` + `stats/*.tres` | Physique de conduite, dérapage, turbo, saut, chocs |
+| `karts/kart_camera.gd` | Caméra de poursuite |
+| `karts/kart_rig.gd`, `karts/effects/*` | Inclinaisons, roues, étincelles, flammes (côté client) |
+| `karts/visual/modele_provisoire.gd` | Visuel en formes simples (pas de vrai modèle 3D) |
+| `karts/input/kart_input.gd`, `player_kart_input.gd` | Commandes du joueur |
+| `core/commandes.gd` | Création des actions clavier + manette |
+
+Points d'attention pour le réseau :
+- Le kart lit ses commandes via un `KartInput` : idéal pour le réseau. Seul le kart local a un
+  `PlayerKartInput` ; les karts des autres joueurs n'ont pas de commandes et sont seulement
+  positionnés par la synchronisation.
+- Les effets écoutent les signaux du kart (`derapage_*`, `turbo_*`, `saut`…) : il faudra
+  transmettre l'état utile (dérapage, palier, turbo) pour que les autres voient les étincelles.
+- Le bouton « objet » (`objet_appui`) existe déjà dans `KartInput`.
+- Pas besoin de l'IA (`ia_kart_input.gd`) ni du plugin Meshy pour le MVP.
+
+---
+
+## 6. Hors MVP (plus tard)
+
+- **Version navigateur** (export web + serveur `wss://` sur VPS)
+- Serveur sur le Pi 5
+- Autres armes : pain explosif, mitraillette, mines, boulets en cloche, boule de neige qui gèle,
+  boules à pics, invincibilité… avec des **raretés** (inspiré de Smash Karts)
+- **Persos du Google Doc** et choix du kart, vrais modèles 3D
+- Autres modes (« Embrouilles », etc.), plusieurs arènes
+- Sons et musique, vibrations de manette
+- Salon d'attente, liste de serveurs, reconnexion
+- Bots
+
+---
+
+## 7. Plan de réalisation proposé
+
+1. **Base du projet** : copier le système de karts de `gougoukart-tmp`, une arène simple, un kart
+   jouable en solo au clavier et à la manette.
+2. **Réseau** : serveur dédié WebSocket, menu Rejoindre, karts des autres joueurs synchronisés.
+3. **Combat** : PV, knacki-roquette avec explosion à dégâts selon la distance, mort et réapparition.
+4. **Cubes bonus** : apparition, ramassage, arme portée, eau gazeuse.
+5. **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
+6. **Serveur sans fenêtre** : export headless et lancement simple (script), test à 2–3 PC.
+
+---
+
+## 8. Questions encore ouvertes
+
+- Les deux armes du MVP : **knacki-roquette + eau gazeuse-boost**, ou une 2ᵉ arme qui fait des dégâts ?
+- Réglages à décider en jouant : rayon d'explosion, dégâts, durée de partie, nombre de cubes.
+- Port du serveur et nom de domaine pour le futur VPS.
