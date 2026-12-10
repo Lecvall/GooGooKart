@@ -1,0 +1,10 @@
+[Unit]
+Description=Salons GooGooKart
+[Service]
+WorkingDirectory=%h/googookart
+RuntimeDirectory=googookart
+ExecStart=/usr/bin/python3 %h/googookart/lobby.py
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=default.target

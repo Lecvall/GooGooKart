@@ -20,6 +20,7 @@ var prochaine_sync_ms := 0
 var phase_publiee := false
 var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
+var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
@@ -37,8 +38,8 @@ func _publier_statut(chemin: String) -> void:
 	if fichier == null:
 		push_warning("Statut inaccessible : " + chemin)
 		return
-	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Bataille",
-		"joueurs":places.size(), "max":COULEURS.size(), "etat":phase,
+	fichier.store_string(JSON.stringify({"nom":OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel", "mode":"Bataille",
+		"joueurs":places.size(), "max":maximum, "etat":phase,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -190,13 +191,17 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1) -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if places.has(id):
 		return
-	for couleur in COULEURS.size():
+	var empreinte := OS.get_environment("GOOGOO_EMPREINTE")
+	if not empreinte.is_empty() and (OS.get_environment("GOOGOO_SEL") + secret).sha256_text() != empreinte:
+		refuser.rpc_id(id, "Mot de passe incorrect.")
+		return
+	for couleur in maximum:
 		if couleur in places.values():
 			continue
 		for point: Marker3D in get_tree().get_nodes_in_group("points_reapparition"):
@@ -220,8 +225,8 @@ func _depart_libre(point: Marker3D) -> bool:
 	return true
 
 @rpc("authority", "reliable")
-func refuser() -> void:
-	refus.emit("Partie complète ou aucun départ libre.")
+func refuser(raison := "Partie complète ou aucun départ libre.") -> void:
+	refus.emit(raison)
 
 func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart

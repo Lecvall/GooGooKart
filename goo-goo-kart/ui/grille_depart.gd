@@ -26,11 +26,12 @@ var pilote := 0
 var adresse_en_attente := ""
 var serveur: Dictionary
 var selection: Dictionary
-var etat := "Recherche…"
+const API := "https://googookart.davidtom.ovh/api/salons"
 var requete := HTTPRequest.new()
 var horloge := Timer.new()
-var colonnes: Array[Label] = []
-var ligne: Button
+var lignes: VBoxContainer
+var liste_connue: Array = []
+var secret_connexion := ""
 var message: Label
 var champ_pseudo: LineEdit
 var modal: Control
@@ -229,31 +230,21 @@ func liste(avis := "") -> void:
 	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,18,474)
 	champ_pseudo.max_length = 24
 	champ_pseudo.text_changed.connect(_memoriser)
-	champ_pseudo.text_submitted.connect(func(_s): ligne.grab_focus())
-	var positions := [14,282,394,489]
-	var largeurs := [266,106,91,144]
-	var titres := ["SERVEUR","MODE","JOUEURS","ÉTAT"]
-	for i in titres.size():
-		_texte(panneau,titres[i],18+positions[i],78,largeurs[i],32,16,CITRON,true)
-	ligne = _bouton(panneau,"",18,119,646,56,_choisir.bind(serveur))
-	ligne.focus_entered.connect(func(): selection = serveur)
-	colonnes.clear()
-	for i in titres.size():
-		colonnes.append(_texte(ligne,"",positions[i],0,largeurs[i],56,22 if i == 0 else 20,Color.WHITE,i == 0))
-	ligne.focus_entered.connect(_couleur_ligne.bind(SOMBRE))
-	ligne.focus_exited.connect(_couleur_ligne.bind(Color.WHITE))
-	_ligne_statut()
-	var manuel := {"nom":"Adresse manuelle…","manuel":true}
-	_ligne_option(panneau,manuel,184)
-	if "--demo-menus" in OS.get_cmdline_user_args():
-		_ligne_option(panneau,{"nom":"Salon de démonstration   🔒","mot_de_passe":true},248)
+	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,65,620,28,16,CITRON,true)
+	var vue := ScrollContainer.new()
+	_placer(vue,panneau,18,98,646,232)
+	vue.follow_focus = true
+	lignes = VBoxContainer.new()
+	lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vue.add_child(lignes)
+	_remplir_liste()
 	message = _texte(panneau,avis,24,333,637,54,21,CREME)
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
 	_bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
 	_bouton(page,"Ⓐ   Rejoindre",797,592,320,44,func(): _choisir(selection))
-	ligne.grab_focus()
+	lignes.get_child(0).grab_focus()
 	actualiser()
 	horloge.start(5)
 
@@ -262,36 +253,71 @@ func _memoriser(valeur: String) -> void:
 	prefs.set_value("profil","pseudo",pseudo)
 	prefs.save("user://pilote.cfg")
 
-func _ligne_option(parent: Control, entree: Dictionary, y: int) -> void:
-	var n := _bouton(parent,entree.nom,18,y,646,52,_choisir.bind(entree))
-	n.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	n.focus_entered.connect(func(): selection = entree)
-
-func _ligne_statut() -> void:
-	var valeurs := [serveur.nom,serveur.get("mode","Bataille"),serveur.get("places","—"),etat]
-	for i in colonnes.size():
-		colonnes[i].text = valeurs[i]
-
-func _couleur_ligne(couleur: Color) -> void:
-	for colonne in colonnes:
-		colonne.add_theme_color_override("font_color",couleur)
+func _remplir_liste() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	var restaurer := focus != null and lignes.is_ancestor_of(focus)
+	var ancienne: String = selection.get("adresse","")
+	for enfant in lignes.get_children():
+		lignes.remove_child(enfant)
+		enfant.queue_free()
+	var entrees := liste_connue.duplicate()
+	if entrees.is_empty():
+		entrees.append(serveur)
+	entrees.append({"nom":"Adresse manuelle…","manuel":true})
+	selection = entrees[0]
+	for entree: Dictionary in entrees:
+		var libelle: String = entree.nom
+		if not entree.get("manuel",false):
+			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
+			libelle += ("   🔒" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENE),entree.get("joueurs","—"),entree.get("max",8),phase]
+		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
+		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.focus_entered.connect(func(): selection = entree)
+		if entree.get("adresse","") == ancienne:
+			selection = entree
+			if restaurer:
+				bouton.grab_focus()
+	if restaurer and not get_viewport().gui_get_focus_owner():
+		lignes.get_child(0).grab_focus()
 
 func actualiser() -> void:
-	if ecran != "liste" or requete.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
-		return
-	if requete.request(serveur.statut + "?t=" + str(Time.get_unix_time_from_system())) != OK:
-		_statut_recu(-1,0,[],PackedByteArray())
+	if ecran == "liste" and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
+		requete.request(API + "?t=" + str(Time.get_unix_time_from_system()))
 
 func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: PackedByteArray) -> void:
-	etat = "Hors ligne"
-	serveur.places = "—"
-	if resultat == HTTPRequest.RESULT_SUCCESS and code == 200:
-		var donnees = JSON.parse_string(corps.get_string_from_utf8())
-		if donnees is Dictionary and donnees.has_all(["joueurs","max","etat","horodatage"]) and absf(Time.get_unix_time_from_system()-donnees.horodatage)<30:
-			serveur.places = "%d / %d" % [donnees.joueurs,donnees.max]
-			etat = "En attente" if donnees.etat == "attente" else "En partie"
-	if ecran == "liste":
-		_ligne_statut()
+	if ecran != "liste" or modal:
+		return
+	var donnees = JSON.parse_string(corps.get_string_from_utf8()) if not corps.is_empty() else null
+	if resultat == HTTPRequest.RESULT_SUCCESS and code == 200 and donnees is Array:
+		if liste_connue != donnees:
+			liste_connue = donnees
+			_remplir_liste()
+	else:
+		message.text = "Annuaire indisponible."
+
+func _creer() -> void:
+	if occupe:
+		return
+	occupe = true
+	var envoi := HTTPRequest.new()
+	add_child(envoi)
+	envoi.timeout = 10
+	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":ARENE,"max":places,"mot_de_passe":mot_de_passe}
+	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
+	if erreur == OK:
+		var reponse: Array = await envoi.request_completed
+		var salon = JSON.parse_string(reponse[3].get_string_from_utf8()) if not reponse[3].is_empty() else null
+		if reponse[1] == 201 and salon is Dictionary:
+			selection = salon
+			secret_connexion = mot_de_passe
+			mot_de_passe = ""
+			choix_pilote(salon.adresse)
+		else:
+			aide_places.text = salon.get("erreur","Création impossible.") if salon is Dictionary else "Annuaire indisponible."
+	else:
+		aide_places.text = "Annuaire indisponible."
+	occupe = false
+	envoi.queue_free()
 
 func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
@@ -315,7 +341,7 @@ func creation(revenir_arene := false) -> void:
 	_places(0)
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
-	_bouton(page,"Créer   ·   Bientôt",810,592,300,44,Callable())
+	_bouton(page,"Créer",810,592,300,44,_creer)
 	(arene if revenir_arene else nom).grab_focus()
 
 func choix_arene() -> void:
@@ -457,12 +483,20 @@ func _places(delta: int) -> void:
 func _choisir(entree: Dictionary) -> void:
 	if occupe:
 		return
+	selection = entree
+	secret_connexion = ""
 	if entree.get("manuel",false):
 		_dialogue("Adresse manuelle","127.0.0.1",false,choix_pilote)
 	elif entree.get("mot_de_passe",false):
-		_dialogue("Mot de passe","Mot de passe",true,func(_secret): message.text = "Salon de démonstration.")
+		demander_secret(entree)
 	else:
 		choix_pilote(entree.adresse)
+
+func demander_secret(entree: Dictionary, titre := "Mot de passe") -> void:
+	selection = entree
+	_dialogue(titre,"Mot de passe",true,func(valeur):
+		secret_connexion = valeur
+		choix_pilote(entree.adresse))
 
 func _dialogue(titre: String, indice: String, secret: bool, action: Callable) -> void:
 	dernier_focus = get_viewport().gui_get_focus_owner()

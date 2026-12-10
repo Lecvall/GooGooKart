@@ -246,3 +246,13 @@ Points d'attention pour le réseau :
 - Équilibrer les poids des objets et la recharge de chaque pouvoir après des parties à plusieurs.
 - Pour le futur mode Course, définir le classement utilisé par les pop-ups.
 - Pistes à discuter pour Vinaigre et DJ Alpinus : une traînée acide qui réduit l’adhérence, et un rythme musical qui alterne de courtes impulsions de vitesse.
+
+### Salons de bataille sur le Pi
+
+La grille consulte `/api/salons` toutes les cinq secondes. Le lobby Python
+(`salons/lobby.py`) supervise l’officiel sur 9080 et un processus Godot
+par salon temporaire sur 9101–9116. Le réglage systemd `SALONS_MAX=6`
+comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
+en secondes. Les salons temporaires disparaissent au redémarrage du service.
+Le champ `bots` vaut zéro en attendant l’intégration des pilotes automatiques.
+Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.

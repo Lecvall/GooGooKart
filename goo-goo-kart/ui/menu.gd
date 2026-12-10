@@ -2,6 +2,8 @@ extends Node
 
 const PILOTES := preload("res://karts/pilotes.gd")
 var interface: Control
+var salon: Dictionary
+var secret := ""
 var pilote := -1
 var chargement: CanvasLayer
 var diagnostic := false
@@ -36,6 +38,7 @@ func _ready() -> void:
 		if argument >= 0 and argument + 1 < args.size():
 			var valeur := args[argument + 1]
 			interface.pilote = valeur.to_int() if valeur.is_valid_int() else -1
+		interface.secret_connexion = OS.get_environment("GOOGOO_SECRET_CLIENT")
 		interface.liste()
 		_rejoindre(args[automatique + 1], pseudo)
 
@@ -77,6 +80,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
 	interface.occupe = true
+	salon = interface.selection
+	secret = interface.secret_connexion
 	pilote = interface.pilote
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
@@ -93,7 +98,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
+	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
@@ -130,6 +136,8 @@ func _retour_menu(message: String) -> void:
 		chargement = null
 	_ouvrir_menu()
 	interface.liste(message)
+	if message == "Mot de passe incorrect." and salon.has("adresse"):
+		interface.demander_secret(salon, message)
 	fermeture_en_cours = false
 
 ## GL Compatibility compile certaines variantes au premier dessin. Rendre la
