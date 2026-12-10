@@ -22,7 +22,7 @@ const fichiers = http.createServer((req, res) => {
 async function essayer() {
   const jeu = spawn("godot", ["--headless", "--audio-driver", "Dummy", "--path",
     path.resolve(__dirname, "../goo-goo-kart"), "--", "--serveur", "--arene", "docks",
-    "--bots", "4", "--port", port, "--journal"], { stdio: ["ignore", "pipe", "inherit"] });
+    "--bots", "4", "--port", port, "--journal"], { env: { ...process.env, GOOGOO_PORT: port }, stdio: ["ignore", "pipe", "inherit"] });
   let navigateur;
   try {
     await new Promise((ok, erreur) => {
@@ -34,7 +34,7 @@ async function essayer() {
     });
     await new Promise(ok => fichiers.listen(0, "127.0.0.1", ok));
     const moteur = process.env.DOCKS_ANGLE || "gl";
-    navigateur = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle",
+    navigateur = await chromium.launch({ executablePath: process.env.DOCKS_CHROMIUM, args: ["--enable-unsafe-swiftshader", "--use-gl=angle",
       "--use-angle=" + moteur, "--ignore-gpu-blocklist"] });
     const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
     await page.addInitScript(() => {
