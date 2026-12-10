@@ -98,9 +98,10 @@ et redémarre le service. Sur ce Pi, les logs du service utilisateur sont dans l
 système. Les lire avec `journalctl --user-unit=googookart.service`.
 ### Jouer dans le navigateur
 
-Ouvrir [GooGooKart](https://googookart.davidtom.ovh), cliquer dans le jeu, saisir son pseudo
-et choisir **Rejoindre**. Le clavier et la manette utilisent les commandes du §4.7.
-Sur PC, le menu accepte aussi `wss://googookart.davidtom.ovh/ws`. Le tunnel Cloudflare
+Ouvrir [GooGooKart](https://googookart.davidtom.ovh), choisir **Multijoueur**, saisir son pseudo
+puis sélectionner **GooGooKart officiel** et valider avec Entrée ou A. Le clavier et la manette utilisent les commandes du §4.7.
+Le [pack PC](https://googookart.davidtom.ovh/GooGooKart-PC.pck) se lance avec
+`godot --main-pack GooGooKart-PC.pck` (Godot 4.7.2). **Adresse manuelle…** accepte aussi `wss://googookart.davidtom.ovh/ws`. Le tunnel Cloudflare
 transmet cette connexion à nginx sur le Pi, qui relaie les échanges au serveur sur le port 9080.
 Le script de déploiement exporte également le client avec les modèles Web Godot 4.7.2.
 
@@ -113,9 +114,10 @@ du Pi avec deux places libres, utiliser `python3 outils/essai_reseau.py --adress
 ## 4. Contenu du MVP
 
 ### 4.1 Menu
-- Champ **pseudo**.
-- Champ **adresse du serveur** (par défaut `127.0.0.1`, port fixe).
-- Bouton **Rejoindre**.
+- **Accueil** → **Multijoueur** → liste des serveurs, pseudo mémorisé et adresse manuelle (LAN ou Tailscale).
+- **GooGooKart officiel** affiche les places et la phase via [statut.json](https://googookart.davidtom.ovh/statut.json).
+- **Créer un serveur** présente les réglages des futurs salons. Le bouton de création est verrouillé.
+- Les [captures et essais des menus](captures/menus/LISEZMOI.md) documentent la navigation et la vitrine.
 - Pas de salon d'attente : on arrive directement dans l'arène. La partie démarre quand il y a au
   moins 2 joueurs (ou au premier joueur pour les tests), et une nouvelle partie se relance
   automatiquement après l'écran des scores.
