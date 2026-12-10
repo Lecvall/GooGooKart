@@ -1,0 +1,256 @@
+"""Depuis la racine du dépôt : blender -b --python outils/blender/docks/modeliser.py."""
+import math
+import random
+from pathlib import Path
+import bpy
+from mathutils import Vector
+
+racine = Path(__file__).resolve().parents[3]
+sortie = racine / "goo-goo-kart/assets/arenes/docks"
+random.seed(73)
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete()
+sommets, faces, teintes = [], [], []
+or_ = "ecaa27"
+soleil = "ffcf52"
+acier = "354853"
+rouille = "9c563c"
+rouge = "c74530"
+bleu = "167e92"
+craie = "f1dbc0"
+
+
+def face(points, couleur):
+    debut = len(sommets)
+    sommets.extend((x, -z, y) for x, y, z in points)
+    faces.append(tuple(range(debut, debut + len(points))))
+    teintes.append(couleur)
+
+
+def boite(x, y, z, l, h, p, couleur, pente=0):
+    coins = [(x+i*l/2, y+j*h/2+k*p*pente/2, z+k*p/2)
+             for i, j, k in [(-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1),
+                             (-1,1,-1),(1,1,-1),(1,1,1),(-1,1,1)]]
+    for indices in [(0,1,2,3),(7,6,5,4),(1,0,4,5),(2,1,5,6),(3,2,6,7),(0,3,7,4)]:
+        face([coins[i] for i in indices], couleur)
+
+
+def tige(a, b, rayon, couleur, n=8, fin=None):
+    a, b = Vector(a), Vector(b)
+    axe = (b-a).normalized()
+    u = axe.orthogonal().normalized()
+    v = axe.cross(u)
+    cercle = [u*math.cos(i*math.tau/n)+v*math.sin(i*math.tau/n) for i in range(n)]
+    bas = [a+r*rayon for r in cercle]
+    haut = [b+r*(rayon if fin is None else fin) for r in cercle]
+    face(bas[::-1], couleur)
+    face(haut, couleur)
+    for i in range(n):
+        face([bas[i-1],bas[i],haut[i],haut[i-1]], couleur)
+
+
+peinture = bpy.data.materials.new("Peinture mate")
+peinture.use_nodes = True
+palette = peinture.node_tree.nodes.new("ShaderNodeVertexColor")
+palette.layer_name = "Palette"
+surface = peinture.node_tree.nodes.get("Principled BSDF")
+peinture.node_tree.links.new(palette.outputs["Color"], surface.inputs["Base Color"])
+surface.inputs["Roughness"].default_value = 0.9
+
+
+def exporter(nom):
+    maillage = bpy.data.meshes.new(nom)
+    maillage.from_pydata(sommets, [], faces)
+    couleurs = maillage.color_attributes.new(name="Palette", type="BYTE_COLOR", domain="CORNER")
+    for polygone, couleur in zip(maillage.polygons, teintes):
+        rgba = tuple(int(couleur[i:i+2],16)/255 for i in (0,2,4))+(1,)
+        for i in polygone.loop_indices:
+            couleurs.data[i].color_srgb = rgba
+    maillage.materials.append(peinture)
+    objet = bpy.data.objects.new(nom,maillage)
+    bpy.context.collection.objects.link(objet)
+    objet.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(sortie / (nom+".glb")),use_selection=True,
+                              export_vertex_color="ACTIVE",export_materials="EXPORT")
+    objet.select_set(False)
+    sommets.clear()
+    faces.clear()
+    teintes.clear()
+
+
+def conteneur(x,y,z,l,p,c):
+    h = 2.85
+    boite(x,y+h/2,z,l,h,p,c)
+    for signe in (-1,1):
+        for i in range(round(l/.64)):
+            xx=x-l/2+.38+i*.64
+            teinte={"167e92":"3993a1","c74530":"dc6348","ecaa27":"f6bf50"}.get(c,"bc7651")
+            # Nervure trapézoïdale, ouverte sur ses faces cachées.
+            profil=[(xx-.13,z+signe*p/2),(xx-.065,z+signe*(p/2+.11)),
+                    (xx+.065,z+signe*(p/2+.11)),(xx+.13,z+signe*p/2)]
+            for (a,b),(d,e) in zip(profil,profil[1:]):
+                points=[(a,y+.13,b),(d,y+.13,e),(d,y+h-.13,e),(a,y+h-.13,b)]
+                face(points if signe>0 else points[::-1],teinte)
+            if signe==1:
+                face([(xx-.06,y+h+.01,z+p/2-.15),(xx+.06,y+h+.01,z+p/2-.15),
+                      (xx+.06,y+h+.01,z-p/2+.15),(xx-.06,y+h+.01,z-p/2+.15)],teinte)
+        for xx in (x-l/2+.13,x+l/2-.13):
+            boite(xx,y+h/2,z+signe*p/2,.23,h,.19,c)
+            for yy in (y+.15,y+h-.15):
+                boite(xx,yy,z+signe*(p/2+.1),.14,.12,.02,acier)
+        for yy in (y+.12,y+h-.12):
+            boite(x,yy,z+signe*p/2,l,.18,.16,c)
+        for zz in (-.32,.32):
+            boite(x+signe*l/2,y+h/2,z+zz*p,.12,h-.25,.07,"abb1a6")
+        boite(x-l*.35,y+2,z+signe*(p/2+.1),.85,.32,.02,craie)
+
+
+# Dalles jointoyées et bord du quai.
+boite(0,-1.7,0,88,3.34,64,"766f68")
+for ligne in range(8):
+    for colonne in range(11):
+        x,z = -40+8*colonne,-28+8*ligne
+        boite(x,-.027,z,7.96,.054,7.96,random.choice(["b4a195","bfac9b","b3a296","bba999"]))
+        for _ in range(4):
+            xx,zz=x+random.uniform(-3,3),z+random.uniform(-3,3)
+            face([(xx,.004,zz),(xx+.14,.004,zz+.12),(xx+.42,.004,zz+.035)],"a59487")
+for z in (-32,32):
+    for x in range(-42,44,4):
+        boite(x,-1.1,z,3.93,2.2,.45,"ac9982")
+        boite(x,.014,z*.98,3.35,.025,.31,or_)
+        if z<0 or abs(x)>32:
+            tige((x,.05,z),(x,1.12,z),.17,or_)
+            if x<42 and (z<0 or abs(x+2)>32):
+                tige((x,.8,z),(x+4,.8,z),.078,or_)
+        if x%12==-6%12:
+            for i in range(12):
+                a,b=i*math.tau/12,(i+1)*math.tau/12
+                tige((x+.85*math.cos(a),-1+.85*math.sin(a),z*1.012),
+                     (x+.85*math.cos(b),-1+.85*math.sin(b),z*1.012),.29,"303a40")
+for x in (-44,44):
+    for z in range(-30,32,4):
+        tige((x,0,z),(x,1.1,z),.15,or_)
+        tige((x,.8,z),(x,.8,z+4),.075,or_)
+for x,z,l,p,c in [(-17,-14,18,5,bleu),(-18,-8,15,4.6,rouille),(11,-18,14,5,or_),
+                    (15,8,16,5.6,bleu),(17,14,13,4.8,bleu),(-36,14,7,4,rouille)]:
+    conteneur(x,0,z,l,p,c)
+conteneur(-16,2.85,-14,14,4.8,rouge)
+conteneur(-21,2.85,-8,8,4.5,or_)
+conteneur(16,2.85,8,12,5,or_)
+conteneur(17,2.85,14,10,4.5,rouge)
+# Plateau ouest et chevrons peints sur le tablier incliné.
+boite(-35,1,-14,9,2,16,bleu)
+boite(-35,.94,-1,9,.12,10,"566371",-.2)
+for x in (-39.25,-30.75):
+    boite(x,1.02,-1,.3,.06,10,or_,-.2)
+for z in (-4,-1,2):
+    for s in (-1,1):
+        pts=[(-35, z-1),(-35+s*2,z+.5),(-35+s*2,z+1.4),(-35,z-.1)]
+        coords=[(x,1.02-(zz+1)*.2,zz) for x,zz in pts]
+        face(coords if s<0 else coords[::-1],soleil)
+# Cuves, bornes d'amarrage et accessoires de manutention.
+for x,z in [(-27,-13),(-26,-12),(25,12),(24,13),(4,-18)]:
+    for y,r,h,c in [(0,.64,1.55,rouge),(.47,.66,.48,craie),(.08,.67,.09,acier),(1.43,.67,.11,acier)]:
+        tige((x,y,z),(x,y+h,z),r,c,12)
+for x in range(-40,44,10):
+    for z in (-30,30):
+        tige((x,0,z),(x,.24,z),.95,acier)
+        tige((x,.24,z),(x,.85,z),.48,or_)
+        tige((x,.85,z),(x,1.08,z),.73,or_)
+# Défenses mobiles bicolores devant les piles et légère usure circulaire du béton.
+for x,z in [(-17,-5),(17,17.4),(10,-14.5)]:
+    boite(x,.48,z,4.7,.96,.78,"948c83")
+    boite(x,.98,z,4.35,.14,.56,"c3b4a1")
+    for j in range(4):
+        xx=x-2.1+j*1.1
+        face([(xx,.06,z+.401),(xx+.53,.06,z+.401),(xx+.92,.91,z+.401),
+              (xx+.39,.91,z+.401)],soleil)
+for rayon in (13.7,14.05,15.2,15.55):
+    for i in range(52):
+        a,b=-1.85+i*.084,-1.85+(i+1)*.084
+        face([(-2+r*math.cos(t),.009,3+.70*r*math.sin(t))
+              for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
+# Baraque de manutention derrière le plateau.
+boite(-35,3.55,-20,8.35,3.1,3.7,"277689")
+boite(-35,5.16,-20,8.7,.22,4,"cead73")
+for xx in (-37.6,-35.7,-32.6):
+    boite(xx,3.9,-18.12,1.35,1.2,.12,acier)
+    boite(xx,3.94,-18.03,1.12,.96,.06,"65a5b4")
+tige((-37,5.25,-20),(-37,6.65,-20),.23,rouille)
+tige((-37,6.55,-20),(-37,6.79,-20),.36,or_)
+# Flaques aux contours irréguliers et reflets du ciel.
+for x,z,rx,rz in [(-23,17,6,3.4),(4,21,5.1,2.7)]:
+    bord=[]
+    for i in range(36):
+        a=-i*math.tau/36
+        r=random.uniform(.89,1.04)
+        bord.append((x+rx*r*math.cos(a),.018,z+rz*r*math.sin(a)))
+    for i in range(36):
+        face([(x,.018,z),bord[i-1],bord[i]],"6199a9")
+    for _ in range(18):
+        xx,zz=x+random.uniform(-.6,.6)*rx,z+random.uniform(-.65,.65)*rz
+        boite(xx,.026,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
+# Couronne de sécurité, socle et tour de grue.
+for i in range(36):
+    a,b=i*math.tau/36,(i+.72)*math.tau/36
+    face([(33+r*math.cos(t),.012,-15+r*math.sin(t)) for r,t in
+          [(7,a),(7,b),(8.2,b),(8.2,a)]],or_)
+for y,h,r,c in [(0,.75,3.6,acier),(.75,.55,3.4,or_),(1.3,.5,2.8,acier)]:
+    tige((33,y,-15),(33,y+h,-15),r,c,20)
+for s in (-1,1):
+    for t in (-1,1):
+        tige((33+s*1.9,1.7,-15+t*1.9),(33+s*1.05,9,-15+t*1.05),.37,or_)
+    for y in (2,5):
+        e=1.6-(y-2)*.1
+        tige((33-e,y,-15+s*e),(33+e-.3,y+3,-15+s*(e-.3)),.19,soleil)
+        tige((33+s*e,y,-15-e),(33+s*(e-.3),y+3,-15+e-.3),.19,or_)
+boite(33,8.85,-15,4.3,.7,4.3,acier)
+exporter("quai")
+# Mer, crêtes et îlots de l'horizon.
+boite(0,-3.85,0,1700,.4,1700,"247e9d")
+for _ in range(2600):
+    x,z=random.uniform(-290,290),random.uniform(-290,290)
+    if abs(x)<44 and abs(z)<32: continue
+    l=random.uniform(.7,6)
+    face([(x-l,-3.63,z),(x,-3.63,z+.3),(x+l,-3.63,z),(x+.3,-3.63,z-.25)],
+         random.choice(["5897ae","74b1bc","438ba6","3c84a1","468cab"]))
+for x,z in [(36,-109),(-107,-83),(141,48),(-96,94)]:
+    for _ in range(48):
+        xx,zz=x+random.gauss(0,8),z+random.gauss(0,3)
+        tige((xx,-4,zz),(xx,random.uniform(-1,2),zz),random.uniform(2,5),
+             random.choice(["88858c","a79991","747b83"]),7,random.uniform(.5,2))
+for y,h,r,fin,c in [(0,7,2.4,1.7,craie),(7,3,1.7,1.45,rouge),(10,1,1.6,1.55,craie),
+                    (11,.4,2,2,acier),(11.4,1.7,1.3,1.3,soleil),(13.1,1.2,1.9,.15,rouge)]:
+    tige((36,y,-109),(36,y+h,-109),r,c,12,fin)
+for _ in range(33):
+    x,z=random.uniform(-155,155),random.choice((-1,1))*random.uniform(58,160)
+    boite(x,-3.15,z,2.9,.7,1.15,acier)
+    face([(x,-2.8,z),(x+.05,.9,z),(x+1.2,-2.6,z)],craie)
+    face([(x+1.2,-2.6,z),(x+.05,.9,z),(x,-2.8,z)],craie)
+for i in range(600):
+    x=random.uniform(-46,46)
+    z=random.choice((-1,1))*random.uniform(32.4,34.4)
+    l=random.uniform(.25,1.8)
+    face([(x-l,-3.60,z),(x,-3.60,z+.25),(x+l,-3.60,z),(x,-3.60,z-.11)],
+         random.choice(["78bcc2","addacc","d8e6d6","58a6b0"]))
+exporter("rade")
+# Partie tournante en coordonnées locales.
+boite(1.1,1.85,0,4.8,3.3,3.7,or_)
+for s in (-1,1):
+    for x in (-.25,1.1,2.45):
+        boite(x,2.25,s*1.86,1.1,1.5,.1,"334f63")
+    for i in range(3):
+        boite(2.6,.64+i*.16,s*1.87,.85,.07,.08,acier)
+    tige((1,3,s*1.4),(-1,8,s*.85),.25,or_)
+    tige((-1,8,s*.85),(-15,5.6,s*.55),.09,acier)
+    for y in (0,1.15):
+        tige((0,1+y,s*1.15),(-15,4.5+y,s*.55),.19,or_)
+    for i in range(10):
+        x=-i*1.5
+        tige((x,1+i*.35+(i%2)*1.15,s*(1.15-i*.06)),
+             (x-1.5,1+(i+1)*.35+((i+1)%2)*1.15,s*(1.09-i*.06)),.14,soleil)
+    tige((-15,4.6,s*.43),(-15,-2,s*.43),.07,acier)
+    for x in (-17.9,-12.1):
+        tige((-15,-2,s*.4),(x,-4,s*1.1),.075,acier)
+conteneur(-15,-6.85,0,6.4,2.6,rouge)
+exporter("fleche")
