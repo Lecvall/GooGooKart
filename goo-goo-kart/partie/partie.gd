@@ -13,6 +13,7 @@ const ARENES := preload("res://arenes/catalogue.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
+var arenes_disponibles := {}
 var arene_id: String = ARENES.DEFAUT
 var serveur := false
 var solo := false
@@ -26,6 +27,7 @@ var prochaine_sync_ms := 0
 var phase_publiee := false
 var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
+var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
@@ -43,9 +45,12 @@ func _publier_statut(chemin: String) -> void:
 	if fichier == null:
 		push_warning("Statut inaccessible : " + chemin)
 		return
+	var nom := OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel"
+	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
-	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille", "arene":"" if course else ARENES.nom(arene_id),
-		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
+	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
+		"arene":"" if course else ARENES.nom(arene_id), "arenes_disponibles":arenes_disponibles,
+		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":maximum, "etat":etat,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -111,6 +116,9 @@ func _ready() -> void:
 		add_child(essai)
 	var indice := args.find("--statut")
 	if serveur and indice >= 0 and indice + 1 < args.size():
+		for id in ARENES.ARENES:
+			if ARENES.disponible(id):
+				arenes_disponibles[id] = ARENES.nom(id)
 		var horloge := Timer.new()
 		add_child(horloge)
 		horloge.timeout.connect(_publier_statut.bind(args[indice + 1]))
@@ -260,17 +268,20 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1) -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if places.has(id):
 		return
+	if not Reseau.AUTH.verifier(secret):
+		refuser.rpc_id(id, "Mot de passe incorrect.")
+		return
 	if course:
 		charger_course.rpc_id(id,course.chemin)
 	elif arene_id != ARENES.DEFAUT:
 		charger_arene.rpc_id(id, arene_id)
-	if places.size() >= COULEURS.size() and not _bots().is_empty():
+	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
 		refuser.rpc_id(id)
@@ -288,14 +299,14 @@ func remplir_bots(n: int) -> void:
 	nombre_bots = clampi(n, 0, COULEURS.size())
 	while _bots().size() > nombre_bots:
 		_depart(_bots().back())
-	while places.size() < COULEURS.size() and _bots().size() < nombre_bots:
+	while places.size() < maximum and _bots().size() < nombre_bots:
 		var pilote := randi_range(0, PILOTES.FICHES.size() - 1)
 		if not _inscrire_kart(prochain_bot, "Bot " + PILOTES.FICHES[pilote].nom, pilote):
 			break
 		prochain_bot -= 1
 
 func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
-	for couleur in COULEURS.size():
+	for couleur in maximum:
 		if couleur in places.values():
 			continue
 		for point: Marker3D in get_tree().get_nodes_in_group("points_reapparition"):
@@ -322,8 +333,8 @@ func _depart_libre(point: Marker3D) -> bool:
 	return true
 
 @rpc("authority", "reliable")
-func refuser() -> void:
-	refus.emit("Partie complète ou aucun départ libre.")
+func refuser(raison := "Partie complète ou aucun départ libre.") -> void:
+	refus.emit(raison)
 
 func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart

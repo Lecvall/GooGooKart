@@ -2,15 +2,11 @@ extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
 const PILOTES := preload("res://karts/pilotes.gd")
-const ARENE := "Arène d’essai"
-const ARENES := [
-	[ARENE, "res://ui/vitrine/arenes/essai.webp", true],
-	["Docks salés", "res://ui/vitrine/arenes/docks.webp", false],
-	["Mine de braise", "res://ui/vitrine/arenes/mine.webp", false],
-	["Jardin suspendu", "res://ui/vitrine/arenes/jardin.webp", false],
-	["Toits du néon", "res://ui/vitrine/arenes/toits.webp", false],
-	["Lac gelé", "res://ui/vitrine/arenes/lac.webp", false],
-]
+const ARENES := preload("res://arenes/catalogue.gd")
+const NIVEAUX := ["facile", "normal", "difficile"]
+var arene_id: String = ARENES.DEFAUT
+var bots := 0
+var niveau := 1
 var police_titre := load("res://ui/polices/titre.tres")
 var police_texte := load("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
@@ -26,11 +22,12 @@ var pilote := 0
 var adresse_en_attente := ""
 var serveur: Dictionary
 var selection: Dictionary
-var etat := "Recherche…"
+const API := "https://googookart.davidtom.ovh/api/salons"
 var requete := HTTPRequest.new()
 var horloge := Timer.new()
-var colonnes: Array[Label] = []
-var ligne: Button
+var lignes: VBoxContainer
+var liste_connue: Array = []
+var secret_connexion := ""
 var message: Label
 var champ_pseudo: LineEdit
 var modal: Control
@@ -40,6 +37,7 @@ var places := 6
 var nom_serveur := ""
 var mot_de_passe := ""
 var boutons_places: Label
+var bouton_niveau: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
 
@@ -212,7 +210,7 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
 	if ecran != "arenes":
-		_cartouche(ARENE)
+		_cartouche(ARENES.nom(arene_id))
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
@@ -229,31 +227,21 @@ func liste(avis := "") -> void:
 	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,18,474)
 	champ_pseudo.max_length = 24
 	champ_pseudo.text_changed.connect(_memoriser)
-	champ_pseudo.text_submitted.connect(func(_s): ligne.grab_focus())
-	var positions := [14,282,394,489]
-	var largeurs := [266,106,91,144]
-	var titres := ["SERVEUR","MODE","JOUEURS","ÉTAT"]
-	for i in titres.size():
-		_texte(panneau,titres[i],18+positions[i],78,largeurs[i],32,16,CITRON,true)
-	ligne = _bouton(panneau,"",18,119,646,56,_choisir.bind(serveur))
-	ligne.focus_entered.connect(func(): selection = serveur)
-	colonnes.clear()
-	for i in titres.size():
-		colonnes.append(_texte(ligne,"",positions[i],0,largeurs[i],56,22 if i == 0 else 20,Color.WHITE,i == 0))
-	ligne.focus_entered.connect(_couleur_ligne.bind(SOMBRE))
-	ligne.focus_exited.connect(_couleur_ligne.bind(Color.WHITE))
-	_ligne_statut()
-	var manuel := {"nom":"Adresse manuelle…","manuel":true}
-	_ligne_option(panneau,manuel,184)
-	if "--demo-menus" in OS.get_cmdline_user_args():
-		_ligne_option(panneau,{"nom":"Salon de démonstration   🔒","mot_de_passe":true},248)
+	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,65,620,28,16,CITRON,true)
+	var vue := ScrollContainer.new()
+	_placer(vue,panneau,18,98,646,232)
+	vue.follow_focus = true
+	lignes = VBoxContainer.new()
+	lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vue.add_child(lignes)
+	_remplir_liste()
 	message = _texte(panneau,avis,24,333,637,54,21,CREME)
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
 	_bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
 	_bouton(page,"Ⓐ   Rejoindre",797,592,320,44,func(): _choisir(selection))
-	ligne.grab_focus()
+	lignes.get_child(0).grab_focus()
 	actualiser()
 	horloge.start(5)
 
@@ -262,60 +250,106 @@ func _memoriser(valeur: String) -> void:
 	prefs.set_value("profil","pseudo",pseudo)
 	prefs.save("user://pilote.cfg")
 
-func _ligne_option(parent: Control, entree: Dictionary, y: int) -> void:
-	var n := _bouton(parent,entree.nom,18,y,646,52,_choisir.bind(entree))
-	n.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	n.focus_entered.connect(func(): selection = entree)
-
-func _ligne_statut() -> void:
-	var valeurs := [serveur.nom,serveur.get("mode","Bataille"),serveur.get("places","—"),etat]
-	for i in colonnes.size():
-		colonnes[i].text = valeurs[i]
-
-func _couleur_ligne(couleur: Color) -> void:
-	for colonne in colonnes:
-		colonne.add_theme_color_override("font_color",couleur)
+func _remplir_liste() -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	var restaurer := focus != null and lignes.is_ancestor_of(focus)
+	var ancienne: String = selection.get("adresse","")
+	for enfant in lignes.get_children():
+		lignes.remove_child(enfant)
+		enfant.queue_free()
+	var entrees := liste_connue.duplicate()
+	if entrees.is_empty():
+		entrees.append(serveur)
+	entrees.append({"nom":"Adresse manuelle…","manuel":true})
+	selection = entrees[0]
+	for entree: Dictionary in entrees:
+		var libelle: String = entree.nom
+		if not entree.get("manuel",false):
+			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
+			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENES.nom(ARENES.DEFAUT)),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
+		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.focus_entered.connect(func(): selection = entree)
+		if entree.get("adresse","") == ancienne:
+			selection = entree
+			if restaurer:
+				bouton.grab_focus()
+	if restaurer and not get_viewport().gui_get_focus_owner():
+		lignes.get_child(0).grab_focus()
 
 func actualiser() -> void:
-	if ecran != "liste" or requete.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
-		return
-	if requete.request(serveur.statut + "?t=" + str(Time.get_unix_time_from_system())) != OK:
-		_statut_recu(-1,0,[],PackedByteArray())
+	if ecran == "liste" and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
+		requete.request(API + "?t=" + str(Time.get_unix_time_from_system()))
 
 func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: PackedByteArray) -> void:
-	etat = "Hors ligne"
-	serveur.places = "—"
-	if resultat == HTTPRequest.RESULT_SUCCESS and code == 200:
-		var donnees = JSON.parse_string(corps.get_string_from_utf8())
-		if donnees is Dictionary and donnees.has_all(["joueurs","max","etat","horodatage"]) and absf(Time.get_unix_time_from_system()-donnees.horodatage)<30:
-			serveur.places = "%d / %d" % [donnees.joueurs,donnees.max]
-			etat = "En attente" if donnees.etat == "attente" else "En partie"
-	if ecran == "liste":
-		_ligne_statut()
+	if ecran != "liste" or modal:
+		return
+	var donnees = JSON.parse_string(corps.get_string_from_utf8()) if not corps.is_empty() else null
+	if resultat == HTTPRequest.RESULT_SUCCESS and code == 200 and donnees is Array:
+		if liste_connue != donnees:
+			liste_connue = donnees
+			_remplir_liste()
+	else:
+		message.text = "Annuaire indisponible."
+
+func _creer() -> void:
+	if occupe:
+		return
+	occupe = true
+	var envoi := HTTPRequest.new()
+	add_child(envoi)
+	envoi.timeout = 10
+	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,"mot_de_passe":mot_de_passe}
+	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
+	if erreur == OK:
+		var reponse: Array = await envoi.request_completed
+		var salon = JSON.parse_string(reponse[3].get_string_from_utf8()) if not reponse[3].is_empty() else null
+		if reponse[1] == 201 and salon is Dictionary:
+			selection = salon
+			secret_connexion = mot_de_passe
+			mot_de_passe = ""
+			choix_pilote(salon.adresse)
+		else:
+			aide_places.text = salon.get("erreur","Création impossible.") if salon is Dictionary else "Annuaire indisponible."
+	else:
+		aide_places.text = "Annuaire indisponible."
+	occupe = false
+	envoi.queue_free()
 
 func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
 	_texte(p,"Nom du serveur",22,6,258,41,23,CREME,true)
 	var nom := _champ(p,nom_serveur,"Chez Knacki",278,6,380)
+	nom.max_length = 28
 	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
 	_texte(p,"Mot de passe",22,74,253,42,23,CREME,true)
 	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
+	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,123,246,42,23,CREME,true)
-	_texte(p,"Bataille",290,123,350,42,25,CITRON,true)
-	_texte(p,"🔒 Course       🔒 Embrouilles",290,164,373,38,17)
-	_texte(p,"Arène",22,207,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENE + "   ›",278,207,380,42,choix_arene,24)
-	_texte(p,"Joueurs max",22,265,231,46,23,CREME,true)
-	_bouton(p,"‹",279,265,72,48,_places.bind(-1),32)
-	boutons_places = _texte(p,"",380,265,114,48,28,CITRON,true)
-	_bouton(p,"›",507,265,72,48,_places.bind(1),32)
-	aide_places = _texte(p,"",24,331,620,48,23)
+	_texte(p,"Mode de jeu",22,121,246,38,23,CREME,true)
+	_texte(p,"Bataille",278,121,120,38,23,CITRON,true)
+	_texte(p,"🔒 Course    🔒 Embrouilles",404,121,253,38,16)
+	_texte(p,"Arène",22,165,250,42,23,CREME,true)
+	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,165,380,42,choix_arene,24)
+	_texte(p,"Joueurs max",22,215,231,42,23,CREME,true)
+	_bouton(p,"‹",279,215,72,42,_places.bind(-1),28)
+	boutons_places = _texte(p,"",380,215,114,42,25,CITRON,true)
+	_bouton(p,"›",507,215,72,42,_places.bind(1),28)
+	_texte(p,"Bots",22,265,231,42,23,CREME,true)
+	var nombre := _texte(p,str(bots),380,265,114,42,25,CITRON,true)
+	var changer_bots := func(delta: int):
+		bots = clampi(bots + delta, 0, 7)
+		nombre.text = str(bots)
+	_bouton(p,"‹",279,265,72,42,changer_bots.bind(-1),28)
+	_bouton(p,"›",507,265,72,42,changer_bots.bind(1),28)
+	_texte(p,"Niveau des bots",22,315,250,42,23,CREME,true)
+	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,315,380,42,_changer_niveau,22)
+	aide_places = _texte(p,"",24,360,635,35,18)
 	_places(0)
 	_panneau(page,0,580,1152,68,SOMBRE)
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
-	_bouton(page,"Créer   ·   Bientôt",810,592,300,44,Callable())
+	_bouton(page,"Créer",810,592,300,44,_creer)
 	(arene if revenir_arene else nom).grab_focus()
 
 func choix_arene() -> void:
@@ -333,22 +367,23 @@ func choix_arene() -> void:
 	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind(true))
 
 	var bouton_initial: Button
-	for i in ARENES.size():
-		var carte: Array = ARENES[i]
-		var disponible: bool = carte[2]
+	var ids := ARENES.ARENES.keys()
+	for i in ids.size():
+		var id := str(ids[i])
+		var disponible := ARENES.disponible(id)
 		var colonne := i % 3
 		@warning_ignore("integer_division")
 		var rangee := i / 3
 		var bouton := _bouton(page, "", 25 + colonne * 372, 112 + rangee * 226,
-			358, 210, _valider_arene.bind(disponible))
+			358, 210, _valider_arene.bind(id))
 		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
-		image.texture = load(carte[1])
+		image.texture = load("res://ui/vitrine/arenes/%s.webp" % id)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(image, bouton, 13, 12, 332, 146)
-		var nom := _texte(bouton, carte[0], 8, 160, 342, 42, 28, CREME, true)
+		var nom := _texte(bouton, ARENES.nom(id), 8, 160, 342, 42, 28, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
 			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
@@ -359,12 +394,13 @@ func choix_arene() -> void:
 			nom.add_theme_color_override("font_color", SOMBRE)
 			aide.text = "✚   Parcourir       Ⓐ   Choisir" if disponible else "Cette arène est à venir.")
 		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
-		if i == 0:
+		if id == arene_id:
 			bouton_initial = bouton
 	bouton_initial.grab_focus()
 
-func _valider_arene(disponible: bool) -> void:
-	if disponible:
+func _valider_arene(id: String) -> void:
+	if ARENES.disponible(id):
+		arene_id = id
 		creation(true)
 
 func choix_pilote(adresse := "") -> void:
@@ -449,20 +485,32 @@ func _retour_pilotes() -> void:
 	else:
 		liste()
 
+func _changer_niveau() -> void:
+	niveau = (niveau + 1) % NIVEAUX.size()
+	bouton_niveau.text = NIVEAUX[niveau].capitalize() + "   ›"
+
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
-	aide_places.text = "●  ".repeat(places) + "○  ".repeat(8-places) + "    2 à 8 places"
+	aide_places.text = "Les bots libèrent leur place quand un joueur rejoint."
 
 func _choisir(entree: Dictionary) -> void:
 	if occupe:
 		return
+	selection = entree
+	secret_connexion = ""
 	if entree.get("manuel",false):
 		_dialogue("Adresse manuelle","127.0.0.1",false,choix_pilote)
 	elif entree.get("mot_de_passe",false):
-		_dialogue("Mot de passe","Mot de passe",true,func(_secret): message.text = "Salon de démonstration.")
+		demander_secret(entree)
 	else:
 		choix_pilote(entree.adresse)
+
+func demander_secret(entree: Dictionary, titre := "Mot de passe") -> void:
+	selection = entree
+	_dialogue(titre,"Mot de passe",true,func(valeur):
+		secret_connexion = valeur
+		choix_pilote(entree.adresse))
 
 func _dialogue(titre: String, indice: String, secret: bool, action: Callable) -> void:
 	dernier_focus = get_viewport().gui_get_focus_owner()
@@ -470,7 +518,9 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
 	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
-	_bandeau(p, titre, 16, 53, 518, 70)
+	_bandeau(p, "Accès refusé" if titre == "Mot de passe incorrect." else titre, 16, 53, 518, 70)
+	if titre == "Mot de passe incorrect.":
+		_texte(p,titre,30,181,495,32,20,CITRON,true)
 	var champ := _champ(p,"",indice,27,137,499,secret)
 	var valider := func():
 		var valeur := champ.text
