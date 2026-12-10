@@ -34,6 +34,18 @@ func verifier() -> void:
 			if contact.is_empty() or absf(contact.position.y - hauteur) > .08:
 				push_error("Rampe interrompue en (%s, %s)" % [x, z])
 				valide = false
+	# Même couche et même requête que la caméra de poursuite. Les quatre lisses
+	# doivent repousser la caméra et laisser le couloir central du kart ouvert.
+	for x in [-26.0, 26.0]:
+		for z in [-6.0, -11.0, -16.0]:
+			var h: float = (-4.0 - z) * 4.0 / 14.0 + .84
+			for cote in [-1.0, 1.0]:
+				var origine := Vector3(x, h, z)
+				var rayon := PhysicsRayQueryParameters3D.create(origine, origine + Vector3.RIGHT * cote * 6.0, 1)
+				var impact := physique.intersect_ray(rayon)
+				if impact.is_empty() or absf(absf(impact.position.x - x) - 4.4) > .12:
+					push_error("La caméra traverse la lisse ou la rampe est encombrée.")
+					valide = false
 	valide = valide and mine.find_children("*", "CollisionShape3D").size() >= 10
 	print("Mine de braise : ", "groupes, collisions, rampes et dégagement validés" if valide else "échec")
 	quit(0 if valide else 1)

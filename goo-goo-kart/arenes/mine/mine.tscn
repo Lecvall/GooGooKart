@@ -10,13 +10,11 @@
 code = "shader_type sky;
 void sky() {
 	vec3 d = EYEDIR;
-	float elevation = d.y + 0.13;
-	vec3 ciel = mix(vec3(1.0,0.54,0.32),vec3(0.19,0.13,0.39),smoothstep(-0.15,0.26,elevation));
-	vec2 uv = vec2(atan(d.x,d.z),elevation);
-	float nuage = 0.50 + .20*sin(uv.y*52.0 + 1.9*sin(uv.x*5.0)) + .07*sin(uv.y*89.0 + 3.2*cos(uv.x*8.0));
-	float bande = smoothstep(-0.16,0.02,elevation)*(1.0-smoothstep(0.2,0.65,elevation));
-	ciel = mix(ciel, vec3(0.97,0.40,0.44), smoothstep(0.51,0.58,nuage)*bande);
-	ciel = mix(ciel, vec3(0.30,0.17,0.43), smoothstep(0.57,0.68,nuage)*bande);
+	float y = d.y;
+	float brume = exp(-abs(y+.015)*17.0);
+	float bande = .6+.4*sin(y*130.0 + 1.8*sin(atan(d.x,d.z)*5.0));
+	vec3 ciel = mix(vec3(.12,.085,.24),vec3(.29,.19,.42),exp(-abs(y)*5.0));
+	ciel = mix(ciel, vec3(.96,.44,.17),brume*bande);
 	COLOR = ciel;
 }"
 
@@ -30,13 +28,13 @@ sky_material = SubResource("Crepuscule")
 background_mode = 2
 sky = SubResource("Ciel")
 ambient_light_source = 2
-ambient_light_color = Color(0.74, 0.62, 0.92, 1)
+ambient_light_color = Color(0.59, 0.66, 0.85, 1)
 ambient_light_energy = 0.52
 reflected_light_source = 1
 fog_enabled = true
 fog_sky_affect = 0.0
 fog_density = 0.0007
-fog_light_color = Color(0.66, 0.41, 0.57, 1)
+fog_light_color = Color(0.31, 0.32, 0.46, 1)
 
 [sub_resource type="ConvexPolygonShape3D" id="Sol"]
 points = PackedVector3Array(-34, -1.7, -31, -34, 0, -31, 34, -1.7, -31, 34, 0, -31, 41, -1.7, -23, 41, 0, -23, 41, -1.7, 22, 41, 0, 22, 33, -1.7, 30, 33, 0, 30, -33, -1.7, 30, -33, 0, 30, -41, -1.7, 22, -41, 0, 22, -41, -1.7, -23, -41, 0, -23)
@@ -60,58 +58,58 @@ size = Vector3(90, 8, 1)
 size = Vector3(66, 0.4, 12)
 
 [sub_resource type="BoxShape3D" id="Pilier0_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier0_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier1_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier1_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier2_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier2_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier3_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier3_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier4_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier4_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier5_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier5_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier6_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier6_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier7_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier7_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier8_0"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="BoxShape3D" id="Pilier8_1"]
-size = Vector3(0.75, 8, 0.8)
+size = Vector3(1, 8, 1)
 
 [sub_resource type="ConvexPolygonShape3D" id="Rampe1"]
 points = PackedVector3Array(-30.56, -0.25, -18, -30.56, 4, -18, -30.56, -0.25, -4, -30.56, 0, -4, -21.44, -0.25, -18, -21.44, 4, -18, -21.44, -0.25, -4, -21.44, 0, -4)
@@ -131,6 +129,15 @@ points = PackedVector3Array(-26.75, 0, 11.7, -26.75, 2.7, 11.7, -25.8, 0, 10.65,
 [sub_resource type="ConvexPolygonShape3D" id="Couvert4"]
 points = PackedVector3Array(16.25, 0, 13.7, 16.25, 2.7, 13.7, 17.2, 0, 12.65, 17.2, 2.7, 12.65, 22.8, 0, 12.65, 22.8, 2.7, 12.65, 23.75, 0, 13.7, 23.75, 2.7, 13.7, 23.75, 0, 16.3, 23.75, 2.7, 16.3, 22.8, 0, 17.35, 22.8, 2.7, 17.35, 17.2, 0, 17.35, 17.2, 2.7, 17.35, 16.25, 0, 16.3, 16.25, 2.7, 16.3)
 
+[sub_resource type="BoxShape3D" id="Lisse"]
+size = Vector3(0.55, 1.25, 14.56)
+
+[sub_resource type="BoxShape3D" id="FondGalerie"]
+size = Vector3(64, 1.48, 0.45)
+
+[sub_resource type="BoxShape3D" id="Chariot"]
+size = Vector3(4.3, 1.65, 2.45)
+
 [node name="MineDeBraise" type="Node3D" ]
 script = ExtResource("logique")
 
@@ -139,7 +146,7 @@ environment = SubResource("Atmosphere")
 
 [node name="Couchant" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-48, -34, 0)
-light_color = Color(1, 0.76, 0.58, 1)
+light_color = Color(0.92, 0.94, 1.0, 1)
 light_energy = 0.94
 shadow_enabled = true
 directional_shadow_mode = 0
@@ -348,3 +355,67 @@ rotation_degrees = Vector3(0, -164.745, 0)
 [node name="Arbre3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
 position = Vector3(29, 0.08, 25)
 rotation_degrees = Vector3(0, 49.236, 0)
+
+[node name="Halo1" type="OmniLight3D" parent="."]
+position = Vector3(-38.7, 2.8, 24.3)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="Halo2" type="OmniLight3D" parent="."]
+position = Vector3(36.2, 2.8, 26.8)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="Halo3" type="OmniLight3D" parent="."]
+position = Vector3(-16, 6.6, -18)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="Halo4" type="OmniLight3D" parent="."]
+position = Vector3(16, 6.6, -18)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="Lisse1" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Lisse")
+position = Vector3(-30.68, 2.52, -11)
+rotation_degrees = Vector3(15.9454, 0, 0)
+
+[node name="Lisse2" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Lisse")
+position = Vector3(-21.32, 2.52, -11)
+rotation_degrees = Vector3(15.9454, 0, 0)
+
+[node name="Lisse3" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Lisse")
+position = Vector3(21.32, 2.52, -11)
+rotation_degrees = Vector3(15.9454, 0, 0)
+
+[node name="Lisse4" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Lisse")
+position = Vector3(30.68, 2.52, -11)
+rotation_degrees = Vector3(15.9454, 0, 0)
+
+[node name="FondGalerie" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("FondGalerie")
+position = Vector3(0, 4.74, -29)
+
+[node name="Stock1" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Chariot")
+position = Vector3(-14, 4.86, -19.85)
+
+[node name="Stock2" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Chariot")
+position = Vector3(-4, 4.86, -19.85)
+
+[node name="Stock3" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Chariot")
+position = Vector3(6, 4.86, -19.85)
+
+[node name="Stock4" type="CollisionShape3D" parent="Massifs"]
+shape = SubResource("Chariot")
+position = Vector3(16, 4.86, -19.85)

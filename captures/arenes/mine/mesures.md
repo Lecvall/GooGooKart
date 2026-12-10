@@ -1,8 +1,8 @@
 # Mine de braise
 
-La galerie nord est à 4 m au-dessus des rails. Deux rampes de 14 m de long et 9,1 m de large permettent d’y monter. Les quatre groupes de colonnes arrêtent les projectiles. Le bassin de lave entoure le plateau octogonal et inflige 100 dégâts dès que le kart descend sous le seuil du quai.
+La galerie nord est à 4 m au-dessus des rails. Deux rampes de 14 m de long et 9,1 m de large permettent d’y monter. Les quatre groupes de colonnes arrêtent les projectiles. Les rampes ont des garde-corps continus sur la couche de collision utilisée par le kart et sa caméra. Les deux sorties de rampe restent ouvertes. Le bassin de lave entoure le plateau octogonal et inflige 100 dégâts dès que le kart descend sous le seuil du quai.
 
-Les deux wagonnets traversent l’arène à 8 m/s avec un espacement de 18 m. Leur position est calculée à partir du temps de manche répliqué. Le serveur vérifie le contact, inflige 30 dégâts et transmet une impulsion au kart. Un délai de 1,6 s empêche les coups à répétition pendant un contact. Les braises et la lueur des roches proviennent du décor et de son matériau partagé. Le préchauffage dessine la scène réelle dans un viewport de 16 × 16 pixels pendant la connexion.
+Les deux wagonnets traversent l’arène à 8 m/s avec un espacement de 18 m. Leur position est calculée à partir du temps de manche répliqué. Le serveur vérifie le contact, inflige 30 dégâts et transmet une impulsion au kart. Un délai de 1,6 s empêche les coups à répétition pendant un contact. Quatre lumières orange sans ombre éclairent le quai et la galerie autour des lanternes. Les fissures, les deux cascades et les braises utilisent le matériau partagé du décor. Le préchauffage dessine la scène réelle dans un viewport de 16 × 16 pixels pendant la connexion.
 
 ## Lancer et reproduire
 
@@ -22,9 +22,9 @@ nice -n 10 /snap/bin/blender -b --threads 4 --python outils/blender/mine/modelis
 
 ## Vérifications
 
-L’import Godot 4.7.2 et le lancement headless de 300 images passent sans erreur de script. Le test de scène vérifie les huit départs dégagés avec sol, les six cubes, les trois emplacements du Vénérarbre, les collisions et la hauteur des deux rampes en quatre points chacune.
+L’import Godot 4.7.2 et le lancement headless de 300 images passent sans erreur de script. Le test de scène vérifie les huit départs dégagés avec sol, les six cubes, les trois emplacements du Vénérarbre, les collisions et la hauteur des deux rampes en quatre points chacune. Douze rayons transversaux sur la couche de la caméra vérifient que chaque garde-corps arrête le rayon à 4,4 m de l’axe et que le passage central reste libre.
 
-Une bataille de 60 secondes avec deux clients headless et quatre bots s’est terminée sans erreur dans les trois journaux. Les quatre bots ont parcouru respectivement 180, 83, 90 et 63 m dans les dix dernières secondes, déplacements de réapparition compris.
+Une bataille de 60 secondes avec deux clients headless et quatre bots s’est terminée sans erreur dans les trois journaux. Les quatre bots ont parcouru respectivement 138, 134, 146 et 78 m dans les dix dernières secondes, déplacements de réapparition compris.
 
 ## Comparaison visuelle
 
@@ -36,11 +36,11 @@ Les falaises et les wagonnets ont des facettes plus grandes que dans l’illustr
 
 | Périmètre | Résultat |
 |---|---:|
-| Décor seul, passe visible de la vue de trois quarts, GL Compatibility | 43 299 triangles, 6 appels |
-| Ressources propres à la mine dans le PCK Web, entrées et alignement inclus, hors métadonnées communes | 1 231 484 octets |
-| Partie Chromium, maxima par image, toutes passes, karts, effets et HUD compris | 221 800 triangles soumis, 370 appels |
-| En jeu, 558 intervalles entre images | p95 16,8 ms, maximum 33,3 ms, aucun > 50 ms |
-| Chargement complet, 32 intervalles entre images | p95 1 216,5 ms, maximum 1 683,2 ms, 13 > 50 ms |
+| Décor seul, passe visible de la vue de trois quarts, GL Compatibility | 57 503 triangles, 6 appels |
+| Ressources propres à la mine dans le PCK Web, entrées et alignement inclus, hors métadonnées communes | 1 717 852 octets |
+| Partie Chromium, maxima par image, toutes passes, karts, effets et HUD compris | 295 016 triangles soumis, 390 appels |
+| En jeu, 558 intervalles entre images | p95 16,8 ms, maximum 33,3 ms, 0 > 50 ms |
+| Chargement complet, 33 intervalles entre images | p95 1 099,9 ms, maximum 1 566,7 ms, 11 > 50 ms |
 
 Le budget du décor et le seuil en jeu sont tenus sur ce parcours. Le seuil de 50 ms au chargement du document est dépassé. La fenêtre comprend le démarrage WebAssembly et la connexion, sans attribution du temps à chaque ressource.
 
@@ -50,4 +50,4 @@ Une passe Chromium à 1 280 × 720, export release sans threads, AMD Radeon Re
 node outils/banc_mine_web.cjs /chemin/export captures/arenes/mine
 ```
 
-Les tests kart, dégâts, piste, docks, réseau, combat, cubes, partie et dix scénarios de bonus à deux clients passent. Les suites bots et course demandent sept bots, et le cas drone demande trois clients. Ils restent non vérifiés dans la limite de deux clients et quatre bots imposée pour cette reprise.
+Lors de la passe précédente, les tests kart, dégâts, piste, docks, réseau, combat, cubes, partie et dix scénarios de bonus à deux clients passent. Les suites bots et course demandent sept bots, et le cas drone demande trois clients. Ils restent non vérifiés dans la limite de deux clients et quatre bots imposée pour cette reprise.

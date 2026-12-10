@@ -42,9 +42,9 @@ def poutre(a,b,largeur,c,ep=None):
 def roche(x,z,bas,r,h,c,n=7):
     phase=random.random()
     tour=[(math.cos(i*math.tau/n+phase)*random.uniform(.9,1.1),math.sin(i*math.tau/n+phase)*random.uniform(.9,1.1)) for i in range(n)]
-    couronnes=[[(x+a*r*k,z+b*r*k,bas+v+h*random.uniform(-.045,.045)) for a,b in tour] for k,v in [(1,0),(.93,h*.84),(.72,h)]]
+    couronnes=[[(x+a*r*k,z+b*r*k,bas+v+h*random.uniform(-.045,.045)) for a,b in tour] for k,v in [(1,0),(.96,h*.82),(.90,h*.93),(.77,h)]]
     for a,b in zip(couronnes,couronnes[1:]):
-        for i in range(n): face([a[i-1],a[i],b[i],b[i-1]],c,random.uniform(.63,1.13))
+        for i in range(n): face([a[i-1],a[i],b[i],b[i-1]],c,random.uniform(.82,1.04))
     face(couronnes[-1],c,1.18)
 
 def exporter(nom):
@@ -88,10 +88,12 @@ for x,z in graines:
             poly=couper(poly,u-x,v-z,(u*u+v*v-x*x-z*z)/2)
     if poly:
         cx=sum(p[0] for p in poly)/len(poly); cz=sum(p[1] for p in poly)/len(poly)
-        if random.random()<.14:
+        if random.random()<.24:
             a,b=poly[0],poly[1]
-            poutre((*a,-.012),(*b,-.012),.074,'ff891e',.02)
-        face([(cx+(a-cx)*.989,cz+(b-cz)*.989,0) for a,b in poly],random.choice(['625267','695669','705e70','63536b','756171']))
+            mx=(a[0]+b[0])*.5+.08; mz=(a[1]+b[1])*.5-.04
+            poutre((*a,.012),(mx,mz,.012),.065,'ff8819',.008)
+            poutre((mx,mz,.012),(*b,.012),.047,'ffaf33',.008)
+        face([(cx+(a-cx)*.989,cz+(b-cz)*.989,0) for a,b in poly],random.choice(['414352','505060','464655','393c48','595869']))
 # Lave, veines incandescentes et falaises concentriques.
 prisme([(76*math.cos(i*math.tau/64), 59*math.sin(i*math.tau/64)) for i in range(64)],-2.35,-2.15,'ff5312')
 for i in range(220):
@@ -104,27 +106,33 @@ for i in range(300):
     x=math.cos(a)*53*rayon;z=math.sin(a)*44*rayon
     if abs(x)<45 and abs(z)<35: continue
     h=(rayon-1)*21+random.uniform(2,7)
-    roche(x,z,-2.5,random.uniform(1.7,4.2),h,random.choice(['584166','634766','483a57','76506a','473550']))
+    roche(x,z,-2.5,random.uniform(1.7,4.2),h,random.choice(['49455c','50485c','3c394e','554b5e','363547']))
     if i%12==0:
         boite(x,z+1.9,-2,1.1,.12,h-1,'ff8617')
 # Quais maçonnés, balises et marquages jaunes.
 def lampe(x,z,h):
     boite(x,z,h,.66,.66,1.15,'4d3643')
-    boite(x,z,h+1.1,.49,.49,.72,'ffda66')
-    boite(x,z,h+1.82,.79,.79,.18,'754631')
+    boite(x,z,h+1.1,.70,.70,.88,'fff089')
+    boite(x,z,h+1.98,.96,.96,.18,'754631')
 for i,(x,z) in enumerate(contour):
     u,v=contour[i-1];d=math.hypot(u-x,v-z);n=math.ceil(d/2.5)
     for j in range(n):
         def point(t,h): return (x+(u-x)*t,z+(v-z)*t,h)
-        poutre(point(j/n,-.42),point((j+.97)/n,-.42),.94,'826075',1.45)
+        poutre(point(j/n,-.34),point((j+.98)/n,-.34),1.45,'544f60',1.94)
+        poutre(point(j/n,.69),point((j+.98)/n,.69),1.58,'78727f',.18)
         if j%8 in [2,3,4,5]:
-            px,pz,_=point(j/n,.33)
-            poutre((px*.99,pz*.99,.322),(px*1.011+.55,pz*1.011,.322),.96,'ffbd38',.02)
+            poutre(point(j/n,.80),point((j+.98)/n,.80),1.52,'262634',.04)
+            tx,tz=(u-x)/d,(v-z)/d
+            nx,nz=-tz,tx
+            for t in [.18,.68]:
+                px,pz,_=point((j+t)/n,.84)
+                face([(px+tx*a+nx*b,pz+tz*a+nz*b,.837) for a,b in
+                      [(-.56,-.74),(.04,-.74),(.55,.74),(-.05,.74)]],'f2bc38')
         if j%3==0:
             px,pz,_=point(j/n,0)
             for k in range(3):
                 roche(px*1.07+random.random(),pz*1.07+random.random(),random.uniform(-1,2),.065,random.uniform(.13,.31),'ffbd32',4)
-        if j%5==1: lampe(*point(j/n,.01))
+        if j%5==1: lampe(*point(j/n,.79))
         if j%8 in [2,3,4]:
             px,pz,_=point(j/n,.02)
             poutre((px*.967,pz*.967,.035),(px*.988+.36,pz*.988,.035),.75,'efae39',.012)
@@ -139,7 +147,7 @@ for x in [-42.8,42.8]:
 boite(0,-24,3.65,66,12,.35,'a87760')
 for x in range(-32,33,8):
     for z in [-29,-18.5]:
-        boite(x,z,-.1,.74,.8,8.35,'815743')
+        boite(x,z,-.1,1.0,1.0,8.35,'815743')
         for s in [-1,1]:
             poutre((x,z,2),(x+s*1.65,z,3.66),.39,'a97451')
             poutre((x,z,6.3),(x+s*1.65,z,8),.37,'a97451')
@@ -164,17 +172,23 @@ for x,z in [(-12,-10),(13,-10),(-23,13),(20,15)]:
     for j in range(8):
         roche(x+(j%4-1.5)*1.6,z+(j//4-.5)*2+random.uniform(-.27,.27),0,1.56,random.uniform(2.4,4),random.choice(['5c4860','73586e','52415f']),6)
 # Cascades sur les falaises du fond et stocks de minerai sous l'auvent.
-for x,z,h in [(-43,-32,7),(-31,-41,8),(40,-33,10),(47,5,7),(-47,8,7)]:
-    roche(x,z,-2.5,4,h+1.5,'50415d')
-    for j in range(5):
-        dx=(j-2)*.34
-        poutre((x+dx,z+2.35,h-1.6),(x+dx*1.3,z+4,-2.12),.43,
-               ['ff6212','ffa321','ffcc36','ff9821','ff5414'][j],.12)
-for x in [-22,-10,5,19]:
-    boite(x,-27,4.04,3.8,1.9,.55,'755040')
-    for j in range(12):
-        roche(x+random.uniform(-1.65,1.65),-27+random.uniform(-.7,.7),4.56,
-              random.uniform(.32,.68),random.uniform(.32,.83),random.choice(['ff9b24','ed6722','ffcd55']),5)
+for sens in [-1,1]:
+    x,z=sens*46,-10
+    roche(x,z,-2.5,4.6,14,'494658',8)
+    for j in range(11):
+        lateral=(j-5)*.37
+        couleur=['ff7418','ffab24','ffcb42','ff881e'][j%4]
+        trajet=[(x-sens*2,z+lateral,10.6),(x-sens*4.4,z+lateral,9.7),
+                (x-sens*5,z+lateral*1.04,3.8),(x-sens*5.7,z+lateral*1.14,-2.08)]
+        for a,b in zip(trajet,trajet[1:]): poutre(a,b,.43,couleur,.18)
+for x in [-14,-4,6,16]:
+    for dx in [-1.4,1.4]:
+        for dz in [-.91,.91]: roche(x+dx,-19.85+dz,4.04,.43,.65,'382e36',8)
+    for j in range(3):
+        boite(x,-19.85,4.49+j*.3,3.8+j*.25,2.1+j*.16,.30,['84563d','ae794a','583e38'][j])
+    for j in range(16):
+        roche(x+random.uniform(-1.65,1.65),-19.85+random.uniform(-.7,.7),5.38,
+              random.uniform(.40,.68),random.uniform(.55,1.18),random.choice(['ffa52a','ff7922','ffcd55']),5)
 # Éboulis au pied des falaises et colonnes jointives ferment l'horizon.
 for i in range(176):
     a=i*math.tau/176
@@ -198,12 +212,10 @@ for x in range(-32,33,8):
         poutre((x-.34,z,6.15),(x+.34,z,6.15),.9,'634150',.20)
         boite(x,z+.41,6.35,.49,.5,.75,'ffd163')
         boite(x,z+.41,7.10,.64,.65,.14,'6b4c42')
-for x in [-43,43,-30,29]:
-    z=-34 if abs(x)>40 else -43
-    for j in range(7):
-        dx=(j-3)*.33
-        poutre((x+dx,z,7),(x+dx*.84,z+1,2.3),.38,['ff5a14','ffc53b','ff881c'][j%3],.1)
-        poutre((x+dx*.84,z+1,2.3),(x+dx*1.35,z+2,-2.1),.38,['ff5a14','ffc53b','ff881c'][j%3],.1)
+# La rambarde arrière laisse libres les deux débouchés des rampes.
+for x in range(-32,32,8):
+    for h in [4.57,5.25]:
+        poutre((x,-29,h),(x+8,-29,h),.37,'9f6946')
 exporter('basaltes')
 # Wagon à benne évasée, roues cerclées, chargement de cristaux ardents.
 def ellipsoide(x,z,h,rx,rz,rh,c):
