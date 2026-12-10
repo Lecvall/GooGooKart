@@ -1,7 +1,7 @@
 extends Node3D
 
 # Les karts joueurs simulent leur conduite chez le propriétaire, les bots sur le serveur.
-const FLAQUES := [Vector2(-23, 17), Vector2(4, 21)]
+const FLAQUES := [Vector2(-39.1, 28.9), Vector2(6.8, 35.7)]
 const RAYONS := [Vector2(6, 3.4), Vector2(5.1, 2.7)]
 const BARIL := preload("res://assets/arenes/docks/baril.glb")
 const JERSEY := preload("res://assets/arenes/docks/jersey.glb")
@@ -32,30 +32,54 @@ func _ready() -> void:
 		zone.body_entered.connect(_mouiller)
 		zone.body_exited.connect(_secher)
 	set_process(DisplayServer.get_name() != "headless")
+	_instancier_accessoires(BARIL, [
+		Vector2(-45.2, -9), Vector2(-48.1, -9.35), Vector2(-46.8, -11.8),
+		Vector2(42.67, 24.14), Vector2(45.48, 24.9), Vector2(43.69, 27.2),
+		Vector2(4.76, -29.58), Vector2(3.91, -32.38)], Vector2(0.85, 1.94))
+	# Le placement des Jersey suit les corps de la scène.
+	var jersey: Array[Vector2] = []
+	for corps in [$Defense0, $Defense1, $Defense2, $Glissiere0, $Glissiere1]:
+		jersey.append(Vector2(corps.position.x, corps.position.z))
+	_instancier_accessoires(JERSEY, jersey)
+	_instancier_accessoires(PLOT, [Vector2(-46.58, -6.46), Vector2(-23.8, -8.16),
+		Vector2(14.79, 29.58), Vector2(33.83, 29.58), Vector2(-68, 5.1),
+		Vector2(-51, 5.1)], Vector2(0.39, 1.24))
 	if is_processing():
-		_instancier_accessoires(BARIL, [
-			Vector2(-26.6,-5.3), Vector2(-28.3,-5.5), Vector2(-27.55,-6.95),
-			Vector2(25.1,14.2), Vector2(26.75,14.65), Vector2(25.7,16.0),
-			Vector2(2.8,-17.4), Vector2(2.3,-19.05)])
-		_instancier_accessoires(JERSEY, [Vector2(-17,-5), Vector2(17,17.4), Vector2(10,-14.5),
-			Vector2(-22.15,-5), Vector2(11.85,17.4)])
-		_instancier_accessoires(PLOT, [Vector2(-27.4,-3.8), Vector2(-14,-4.8),
-			Vector2(8.7,17.4), Vector2(19.9,17.4), Vector2(-40,3), Vector2(-30,3)])
 		_prechauffer()
 
-func _instancier_accessoires(modele: PackedScene, positions: Array[Vector2]) -> void:
+func _instancier_accessoires(modele: PackedScene, positions: Array[Vector2],
+		dimensions := Vector2.ZERO) -> void:
+	if dimensions != Vector2.ZERO:
+		var corps := StaticBody3D.new()
+		corps.name = "Barils" if modele == BARIL else "Plots"
+		add_child(corps)
+		var volume := CylinderShape3D.new()
+		volume.radius = dimensions.x
+		volume.height = dimensions.y
+		for point in positions:
+			var collision := CollisionShape3D.new()
+			collision.position = Vector3(point.x, dimensions.y * 0.5, point.y)
+			collision.shape = volume
+			corps.add_child(collision, true)
 	var source := modele.instantiate()
 	var forme := source.get_child(0) as MeshInstance3D
 	var exemplaires := MultiMesh.new()
 	exemplaires.transform_format = MultiMesh.TRANSFORM_3D
 	exemplaires.mesh = forme.mesh
 	exemplaires.instance_count = positions.size()
+	var poses: Array[Transform3D] = []
 	for i in positions.size():
 		var p := positions[i]
-		exemplaires.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.y)))
+		var pose := Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.y))
+		poses.append(pose)
+		exemplaires.set_instance_transform(i, pose)
 	source.free()
 	var lot := MultiMeshInstance3D.new()
+	lot.name = "Visuel" + modele.resource_path.get_file().get_basename().capitalize()
 	lot.multimesh = exemplaires
+	# Le serveur de rendu factice ne conserve pas les transformations MultiMesh.
+	if DisplayServer.get_name() == "headless":
+		lot.set_meta("audit_instances", poses)
 	lot.material_override = preload("res://arenes/docks/peinture.tres")
 	add_child(lot)
 

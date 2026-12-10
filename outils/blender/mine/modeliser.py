@@ -67,6 +67,15 @@ def exporter(nom):
     bpy.ops.export_scene.gltf(filepath=str(dossier/(nom+'.glb')),export_yup=True,export_vertex_color='MATERIAL',export_normals=True)
     sommets.clear(); faces.clear(); teintes.clear()
 
+# Déforme uniquement les surfaces de terrain et les structures longues.
+SX, SZ = 76 / 41, 56 / 31
+
+def dilater(debut, fx, fz):
+    sommets[debut:] = [(fx(x), -fz(-nord), h) for x, nord, h in sommets[debut:]]
+
+def galerie(z):
+    return -34 + (z + 18) * 1.45
+
 # Dalles de basalte : cellules de Voronoï découpées sur le contour octogonal.
 contour=[(-34,-31),(34,-31),(41,-23),(41,22),(33,30),(-33,30),(-41,22),(-41,-23)]
 def couper(poly,a,b,k):
@@ -110,14 +119,20 @@ for i in range(300):
     if i%12==0:
         boite(x,z+1.9,-2,1.1,.12,h-1,'ff8617')
 # Quais maçonnés, balises et marquages jaunes.
+dilater(0, lambda x: x*SX, lambda z: z*SZ)
+
 def lampe(x,z,h):
     boite(x,z,h,.66,.66,1.15,'4d3643')
     boite(x,z,h+1.1,.70,.70,.88,'fff089')
     boite(x,z,h+1.98,.96,.96,.18,'754631')
+contour = [(x*SX, z*SZ) for x,z in contour]
 for i,(x,z) in enumerate(contour):
-    u,v=contour[i-1];d=math.hypot(u-x,v-z);n=math.ceil(d/2.5)
+    u,v=contour[i-1];d=math.hypot(u-x,v-z);n=math.ceil(d/4.5)
     for j in range(n):
         def point(t,h): return (x+(u-x)*t,z+(v-z)*t,h)
+        milieu = (j+.5)/n
+        if (i == 5 and .34 < milieu < .66) or (i in (3,7) and .42 < milieu < .58):
+            continue
         poutre(point(j/n,-.34),point((j+.98)/n,-.34),1.45,'544f60',1.94)
         poutre(point(j/n,.69),point((j+.98)/n,.69),1.58,'78727f',.18)
         if j%8 in [2,3,4,5]:
@@ -137,13 +152,14 @@ for i,(x,z) in enumerate(contour):
             px,pz,_=point(j/n,.02)
             poutre((px*.967,pz*.967,.035),(px*.988+.36,pz*.988,.035),.75,'efae39',.012)
 # Rails des wagonnets et portiques aux entrées.
-for x in range(-47,48,2): boite(x,0,.015,.6,3.8,.11,'634551')
-for z in [-1.23,1.23]: boite(0,z,.13,95,.20,.12,'b8a2a3')
-for x in [-42.8,42.8]:
+for x in range(-87,88,4): boite(x,0,.015,.6,3.8,.11,'634551')
+for z in [-1.23,1.23]: boite(0,z,.13,175,.20,.12,'b8a2a3')
+for x in [-79.8,79.8]:
     for z in [-2.7,2.7]:
         boite(x,z,-1,1,1,5.3,'775044'); lampe(x,z,4.35)
     boite(x,0,4,.9,6.6,.72,'9e6953')
 # Galerie charpentée : trois rangs de poutres, jambages, équerres et toit en tôles.
+debut_galerie = len(sommets)
 boite(0,-24,3.65,66,12,.35,'a87760')
 for x in range(-32,33,8):
     for z in [-29,-18.5]:
@@ -158,22 +174,32 @@ for z in [-29,-18.6]:
     boite(0,z,3.34,66,.58,.5,'795044')
 for i in range(83): boite(-32.8+i*.8,-25.5,8.42,.79,9,.14,random.choice(['80627c','725770','96757c']))
 for i in range(82): boite(-32.6+i*.8,-24,3.96,.785,12,.065,random.choice(['a27c6d','956d61','ad8676']))
-for x in [-26,26]:
+dilater(debut_galerie, lambda x: x*1.65, galerie)
+for x in [-50,50]:
     for i in range(26):
-        z=-18+(i+.5)*14/26
-        poutre((x,z-7/26,( -4-z+7/26)*4/14),(x,z+7/26,(-4-z-7/26)*4/14),9,random.choice(['91778a','987d8a','a08791']),.12)
-    for s in [-1,1]:
-        poutre((x+s*4.65,-4,.23),(x+s*4.65,-18,4.23),.35,'c09779')
-    for z in [-8,-11.5,-15]:
-        h=(-4-z)*4/14+.10
-        for s in [-1,1]: poutre((x+s*1.6,z+.85,h-.24),(x,z-.55,h+.16),.52,'ffc447',.035)
+        z=-34+(i+.5)*24/26
+        a,b=z-12/26,z+12/26
+        poutre((x,a,(-10-a)/6),(x,b,(-10-b)/6),9,
+               random.choice(['91778a','987d8a','a08791']),.12)
+    for signe in [-1,1]:
+        xx=x+signe*4.68
+        for z in [-32,-25,-18,-11]:
+            h=(-10-z)/6
+            boite(xx,z,h,.36,.36,1.12,'795040')
+            boite(xx,z,h+1.12,.43,.43,.14,'ffaf31')
+        poutre((xx,-34,5.06),(xx,-10,1.06),.20,'ba8050')
+        poutre((xx,-34,4.23),(xx,-10,.23),.35,'c09779')
+    for z in [-16,-22,-28]:
+        h=(-10-z)/6+.10
+        for signe in [-1,1]:
+            poutre((x+signe*1.6,z+.85,h-.14),(x,z-.55,h+.09),.52,'ffc447',.035)
 # Quatre îlots de colonnes prismatiques.
 for x,z in [(-12,-10),(13,-10),(-23,13),(20,15)]:
     for j in range(8):
-        roche(x+(j%4-1.5)*1.6,z+(j//4-.5)*2+random.uniform(-.27,.27),0,1.56,random.uniform(2.4,4),random.choice(['5c4860','73586e','52415f']),6)
+        roche(x*SX+(j%4-1.5)*1.6,z*SZ+(j//4-.5)*2+random.uniform(-.27,.27),0,1.56,random.uniform(2.4,4),random.choice(['5c4860','73586e','52415f']),6)
 # Cascades sur les falaises du fond et stocks de minerai sous l'auvent.
 for sens in [-1,1]:
-    x,z=sens*46,-10
+    x,z=sens*46*SX,-10*SZ
     roche(x,z,-2.5,4.6,14,'494658',8)
     for j in range(11):
         lateral=(j-5)*.37
@@ -181,7 +207,9 @@ for sens in [-1,1]:
         trajet=[(x-sens*2,z+lateral,10.6),(x-sens*4.4,z+lateral,9.7),
                 (x-sens*5,z+lateral*1.04,3.8),(x-sens*5.7,z+lateral*1.14,-2.08)]
         for a,b in zip(trajet,trajet[1:]): poutre(a,b,.43,couleur,.18)
+debut_stocks = len(sommets)
 for x in [-14,-4,6,16]:
+    x *= 1.65
     for dx in [-1.4,1.4]:
         for dz in [-.91,.91]: roche(x+dx,-19.85+dz,4.04,.43,.65,'382e36',8)
     for j in range(3):
@@ -189,7 +217,9 @@ for x in [-14,-4,6,16]:
     for j in range(16):
         roche(x+random.uniform(-1.65,1.65),-19.85+random.uniform(-.7,.7),5.38,
               random.uniform(.40,.68),random.uniform(.55,1.18),random.choice(['ffa52a','ff7922','ffcd55']),5)
+dilater(debut_stocks, lambda x: x, lambda z: galerie(-19.85) + z + 19.85)
 # Éboulis au pied des falaises et colonnes jointives ferment l'horizon.
+debut_falaises = len(sommets)
 for i in range(176):
     a=i*math.tau/176
     x,z=78*math.cos(a),60*math.sin(a)
@@ -199,14 +229,8 @@ for i in range(120):
     x,z=math.cos(a)*53,math.sin(a)*44
     if abs(x)>42 or abs(z)>33:
         roche(x,z,-2.25,random.uniform(.5,1.8),random.uniform(.5,2.4),'66485c',6)
-for x in [-26,26]:
-    for s in [-1,1]:
-        xx=x+s*4.68
-        for z in [-17,-13,-9,-5]:
-            h=(-4-z)*4/14
-            boite(xx,z,h,.36,.36,1.12,'795040')
-            boite(xx,z,h+1.12,.43,.43,.14,'ffaf31')
-        poutre((xx,-18,5.06),(xx,-4,1.06),.20,'ba8050')
+dilater(debut_falaises, lambda x: x*SX, lambda z: z*SZ)
+debut_galerie = len(sommets)
 for x in range(-32,33,8):
     for z in [-18.5,-29]:
         poutre((x-.34,z,6.15),(x+.34,z,6.15),.9,'634150',.20)
@@ -216,6 +240,7 @@ for x in range(-32,33,8):
 for x in range(-32,32,8):
     for h in [4.57,5.25]:
         poutre((x,-29,h),(x+8,-29,h),.37,'9f6946')
+dilater(debut_galerie, lambda x: x*1.65, galerie)
 exporter('basaltes')
 # Wagon à benne évasée, roues cerclées, chargement de cristaux ardents.
 def ellipsoide(x,z,h,rx,rz,rh,c):

@@ -1,4 +1,6 @@
 // Exécuter avec Playwright disponible dans NODE_PATH et un export Web index.html.
+// Arguments : dossier Web, dossier de captures (ou "-"), puis identifiants d'arène.
+// Sans identifiant, conserve le parcours historique des Docks.
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
@@ -7,7 +9,8 @@ const path = require("node:path");
 
 const dossier = path.resolve(process.argv[2]);
 const port = process.env.GOOGOO_PORT || "19493";
-const captures = process.argv[3];
+const captures = process.argv[3] === "-" ? undefined : process.argv[3];
+const arenes = process.argv.slice(4);
 const args = ["--", "--rejoindre", "ws://127.0.0.1:" + port, "--pseudo", "Gabier", "--journal"];
 const fichiers = http.createServer((req, res) => {
   const fichier = path.join(dossier, path.basename(new URL(req.url, "http://localhost").pathname));
@@ -19,11 +22,11 @@ const fichiers = http.createServer((req, res) => {
   } else fs.createReadStream(fichier).pipe(res);
 });
 
-async function essayer() {
+async function essayer(navigateur, arene) {
   const jeu = spawn("godot", ["--headless", "--audio-driver", "Dummy", "--path",
-    path.resolve(__dirname, "../goo-goo-kart"), "--", "--serveur", "--arene", "docks",
+    path.resolve(__dirname, "../goo-goo-kart"), "--", "--serveur", "--arene", arene,
     "--bots", "4", "--port", port, "--journal"], { env: { ...process.env, GOOGOO_PORT: port }, stdio: ["ignore", "pipe", "inherit"] });
-  let navigateur;
+  let page;
   try {
     await new Promise((ok, erreur) => {
       const delai = setTimeout(() => erreur(Error("Démarrage du serveur expiré")), 20000);
@@ -32,11 +35,7 @@ async function essayer() {
         if (texte.includes("Serveur WebSocket")) { clearTimeout(delai); ok(); }
       });
     });
-    await new Promise(ok => fichiers.listen(0, "127.0.0.1", ok));
-    const moteur = process.env.DOCKS_ANGLE || "gl";
-    navigateur = await chromium.launch({ executablePath: process.env.DOCKS_CHROMIUM, args: ["--enable-unsafe-swiftshader", "--use-gl=angle",
-      "--use-angle=" + moteur, "--ignore-gpu-blocklist"] });
-    const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
+    page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
     await page.addInitScript(() => {
       window.phase = "chargement";
       window.intervalles = { chargement: [], jeu: [] };
@@ -87,7 +86,7 @@ async function essayer() {
     await page.waitForTimeout(1400);
     await page.keyboard.up("ArrowUp");
     await page.waitForTimeout(6000);
-    console.log(await page.evaluate(() => {
+    console.log(arene, await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const extension = gl.getExtension("WEBGL_debug_renderer_info");
       const mesures = { maximumJeuToutesPasses: window.maximum, moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
@@ -99,19 +98,35 @@ async function essayer() {
       return mesures;
     }));
     if (captures) {
-      await page.screenshot({path: path.join(captures, "poursuite-quai.png")});
+      await page.screenshot({path: path.join(captures, arene === "docks" ? "poursuite-quai.png" : arene + "-poursuite.png")});
       await page.keyboard.down("ArrowUp");
       await page.keyboard.down("ArrowLeft");
       await page.waitForTimeout(1000);
       await page.keyboard.up("ArrowLeft");
       await page.waitForTimeout(900);
       await page.keyboard.up("ArrowUp");
-      await page.screenshot({path: path.join(captures, "poursuite-cargaisons.png")});
+      await page.screenshot({path: path.join(captures, arene === "docks" ? "poursuite-cargaisons.png" : arene + "-virage.png")});
     }
   } finally {
-    jeu.kill();
-    fichiers.close();
-    if (navigateur) await navigateur.close();
+    if (page) await page.close();
+    if (jeu.exitCode === null && jeu.signalCode === null) {
+      const termine = new Promise(ok => jeu.once("exit", ok));
+      jeu.kill();
+      await termine;
+    }
   }
 }
-essayer().catch(e => { console.error(e); process.exitCode = 1; });
+async function executer() {
+  await new Promise(ok => fichiers.listen(0, "127.0.0.1", ok));
+  let navigateur;
+  try {
+    navigateur = await chromium.launch({ executablePath: process.env.DOCKS_CHROMIUM,
+      args: ["--enable-unsafe-swiftshader", "--use-gl=angle",
+        "--use-angle=" + (process.env.DOCKS_ANGLE || "gl"), "--ignore-gpu-blocklist"] });
+    for (const arene of arenes.length ? arenes : ["docks"]) await essayer(navigateur, arene);
+  } finally {
+    if (navigateur) await navigateur.close();
+    fichiers.close();
+  }
+}
+executer().catch(e => { console.error(e); process.exitCode = 1; });
