@@ -33,7 +33,7 @@ Le parcours passe par Multijoueur (A), Créer un serveur (X), Retour (B), le sal
 
 Depuis la liste, A ouvre les huit portraits. La croix et le survol actualisent la vitrine. B annule, A mémorise le pilote et connecte le client. Les indices de `--pilote` vont de 0 (Menthe) à 7 (Réglisse), et -1 utilise l’apparence par défaut. Depuis Créer, le champ Arène ouvre six cartes. A sur l’arène d’essai ou B restitue le formulaire et le focus.
 
-Les captures 07 à 10 montrent la sélection d’arène, deux pilotes survolés et les karts répliqués sur le client Piment avec une caméra de preuve. Le parcours natif a mesuré 16,39 ms/image sur les 120 images du choix de pilote sous Xvfb/llvmpipe, limité à 60 images/s.
+Les captures 07 à 10 montrent la sélection d’arène, deux pilotes survolés et les karts répliqués sur le client Aléatoire avec une caméra de preuve. Le parcours natif a mesuré 16,39 ms/image sur les 120 images du choix de pilote sous Xvfb/llvmpipe, limité à 60 images/s.
 
 ## Mesures du 10 décembre 2026
 

@@ -1,6 +1,8 @@
 ## Lancer avec Xvfb et -- --demo-menus, avec un serveur local et un second client GooGoo.
 extends SceneTree
 
+const PILOTES := preload("res://karts/pilotes.gd")
+
 var interface: Control
 var dossier := ProjectSettings.globalize_path("res://../captures/menus/style2/apres/")
 
@@ -42,7 +44,7 @@ func _parcourir() -> void:
 	assert(interface.ecran == "creation" and root.gui_get_focus_owner() is LineEdit)
 	await _capturer("03-creer")
 	var champ := root.gui_get_focus_owner() as LineEdit
-	champ.text = "Chez Piment"
+	champ.text = "Chez GooGoo"
 	champ.text_changed.emit(champ.text)
 	await _appuyer(JOY_BUTTON_DPAD_DOWN)
 	await _appuyer(JOY_BUTTON_DPAD_DOWN)
@@ -50,7 +52,7 @@ func _parcourir() -> void:
 	assert(interface.ecran == "arenes")
 	await _capturer("07-arenes")
 	await _appuyer(JOY_BUTTON_B)
-	assert(interface.ecran == "creation" and interface.nom_serveur == "Chez Piment")
+	assert(interface.ecran == "creation" and interface.nom_serveur == "Chez GooGoo")
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.ligne)
 	await _appuyer(JOY_BUTTON_DPAD_DOWN)
@@ -82,6 +84,11 @@ func _parcourir() -> void:
 	await _appuyer(JOY_BUTTON_A)
 	await create_timer(2).timeout
 	assert(scene.pilote == 1 and not is_instance_valid(interface) and scene.chargement == null)
+	for i in PILOTES.FICHES.size():
+		assert(not ResourceLoader.has_cached(PILOTES.portrait(i)))
+	for chemin in ["res://ui/theme/grille_depart.tres", "res://ui/theme/bitume.webp",
+			"res://ui/vitrine/arenes/essai.webp"]:
+		assert(not ResourceLoader.has_cached(chemin))
 	var karts := scene.get_node("Partie/Karts")
 	assert(karts.get_child_count() == 2)
 	var premier := karts.get_child(0) as Kart

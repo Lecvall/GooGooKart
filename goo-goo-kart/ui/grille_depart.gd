@@ -407,10 +407,9 @@ func choix_pilote(adresse := "") -> void:
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(portrait, bouton, 9, 9, 136, 119)
 		_animer_carte(bouton)
-		var etiquette := _texte(bouton, "", 4, 129, 146, 42, 14 if i == 4 else 16, CREME, true)
+		var etiquette := _texte(bouton, "", 4, 129, 146, 42, 16, CREME, true)
 		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		etiquette.text = "Margeniol-\nGardenwarfer II" if i == 4 else fiche.nom
-		etiquette.add_theme_constant_override("line_spacing", -10 if i == 4 else 0)
+		etiquette.text = fiche.get("nom_court", fiche.nom)
 		etiquette.add_theme_constant_override("paragraph_spacing", 0)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
@@ -418,16 +417,17 @@ func choix_pilote(adresse := "") -> void:
 			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
 			nom.text = fiche.nom
 			description.text = fiche.description
-			pouvoir.text = fiche.pouvoir if fiche.pouvoir else "Bientôt"
+			pouvoir.text = fiche.pouvoir
 			effet.text = fiche.effet
-			recharge.text = "GOOGOO TIME   ·   Recharge %d s" % fiche.recharge if fiche.pouvoir else "GOOGOO TIME"
+			var delai := PILOTES.texte_recharge(fiche)
+			recharge.text = "GOOGOO TIME" if delai.is_empty() else "GOOGOO TIME   ·   " + delai
 			etiquette.add_theme_color_override("font_color", SOMBRE))
 		bouton.focus_exited.connect(func(): etiquette.add_theme_color_override("font_color", CREME))
 		if i == pilote:
 			bouton_initial = bouton
 	_panneau(page, 0, 580, 1152, 68, SOMBRE)
 	_bouton(page, "Ⓑ   Retour", 28, 592, 170, 44, _retour_pilotes)
-	_texte(page, "✚   Parcourir       Ⓐ   Choisir", 765, 592, 360, 44, 22, CREME, true)
+	_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
 	bouton_initial.grab_focus()
 
 func _valider_pilote(indice: int) -> void:

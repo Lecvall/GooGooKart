@@ -65,10 +65,10 @@ Un quatrième client a aussi rejoint une manche après le transfert du drone. Il
 Sortie des six essais existants :
 
 ```text
-Serveur : 2 karts, Piment et Bulle
-A : 2 karts, Piment et Bulle
-B : 2 karts, Piment et Bulle
-A vu par B : déplacement 25.69 m, écart moyen 0.66 m
+Serveur : 2 karts, Aléatoire et Margeniol-Gardenwarfer II
+A : 2 karts, Aléatoire et Margeniol-Gardenwarfer II
+B : 2 karts, Aléatoire et Margeniol-Gardenwarfer II
+A vu par B : déplacement 23.04 m, écart moyen 0.19 m
 B : Départ A, karts=1
 Cube5 ramassé
 Roquette créée par A

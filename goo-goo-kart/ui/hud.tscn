@@ -68,7 +68,7 @@ anchor_top = 1
 anchor_bottom = 1
 offset_left = 18
 offset_top = -172
-offset_right = 278
+offset_right = 350
 offset_bottom = -18
 grow_vertical = 0
 
@@ -95,6 +95,17 @@ text = "Arme · Aucune"
 
 [node name="Pouvoir" type="Label" parent="Interface/Bas/Statistiques"]
 unique_name_in_owner = true
+
+[node name="Recharge" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 14
+visible = false
+
+[node name="Effet" type="Label" parent="Interface/Bas/Statistiques"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+visible = false
 
 [node name="Eliminations" type="Label" parent="Interface/Bas/Statistiques"]
 unique_name_in_owner = true

@@ -2,11 +2,8 @@ extends Node3D
 
 signal effet_declenche(type: String, joueur: int) # Accroche audio.
 
-const IDS := ["googoo", "aleatoire", "hmigo", "remy", "margeniol", "vinaigre", "carbo", "dj_alpinus"]
+const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo"]
-const NOMS := {"googoo":"Flaque de vomi", "hmigo":"Bras de Hmigo", "remy":"Rémy à tête chercheuse",
-	"margeniol":"Drone", "carbo":"Ventre-glisse"}
-const RECHARGE := {"googoo":30, "aleatoire":30, "hmigo":30, "remy":30, "margeniol":30, "carbo":30}
 const DUREES := {"boost":2.0, "popups":4.0, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0}
@@ -47,7 +44,7 @@ func kart(id: int) -> Kart:
 	return karts.get_node_or_null(str(id)) as Kart
 
 func inscrire(id: int, indice: int) -> void:
-	pilotes[id] = IDS[indice] if indice >= 0 and indice < IDS.size() else IDS[0]
+	pilotes[id] = String(Pilotes.id(indice) if Pilotes.valide(indice) else Pilotes.id(0))
 	preparer(id)
 	for n: int in effets:
 		var e: Dictionary = effets[n]
@@ -75,12 +72,8 @@ func fiche(type: String, suivant: String, secondes: int) -> void:
 	prochain[id] = suivant
 	recharge[id] = Time.get_ticks_msec() + secondes * 1000
 
-func pouvoir_hud(id: int) -> String:
-	var type: String = prochain.get(id, "")
-	if not NOMS.has(type):
-		return "Bientôt"
-	var secondes := ceili((int(recharge.get(id, 0)) - Time.get_ticks_msec()) / 1000.0)
-	return "%s · %s" % [NOMS[type], "%d s" % secondes if secondes > 0 else "Prêt"]
+func secondes_recharge(id: int) -> int:
+	return maxi(0, ceili((int(recharge.get(id, 0)) - Time.get_ticks_msec()) / 1000.0))
 
 func adversaires(id: int) -> Array[int]:
 	var autres: Array[int] = []
@@ -128,7 +121,7 @@ func activer(arriere: bool) -> void:
 	if get_parent().journal:
 		print("Pouvoir activé ", type)
 	var perso: String = pilotes[id]
-	var secondes: int = RECHARGE[perso]
+	var secondes: int = Pilotes.fiche_par_id(perso).recharge
 	prochain[id] = TIRAGES.pick_random() if perso == "aleatoire" else perso
 	recharge[id] = Time.get_ticks_msec() + secondes * 1000
 	fiche.rpc_id(id, perso, prochain[id], secondes)

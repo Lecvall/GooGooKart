@@ -5,7 +5,7 @@ const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
 	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",
 		"description": "La mascotte du jeu, un gars qui vomit.",
-		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque temporaire qui rend les commandes incontrôlables au passage.",
+		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque qui inverse la direction des pilotes qui la traversent.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"aleatoire", "nom": "Aléatoire", "casque": "#bb95fb", "combinaison": "#39216e",
 		"description": "Une tête pixelisée façon JPEG mal compressé.",
@@ -19,26 +19,37 @@ const FICHES := [
 		"description": "Une grosse gerbille en tenue de cuisinier.",
 		"pouvoir": "Rémy à tête chercheuse", "effet": "Lance un Rémy vers l’avant ou l’arrière qui s’accroche à sa cible et lui impose ses ordres.",
 		"recharge": RECHARGE_PAR_DEFAUT},
-	{"id": &"margeniol", "nom": "Margeniol-Gardenwarfer II", "casque": "#dde3b5", "combinaison": "#48542a",
+	{"id": &"margeniol", "nom": "Margeniol-Gardenwarfer II", "nom_court": "Margeniol II", "casque": "#dde3b5", "combinaison": "#48542a",
 		"description": "Un squelette obèse en couvre-chef militaire.",
-		"pouvoir": "Drone de combat", "effet": "Un drone s’accroche à un joueur au hasard, tire des salves et passe sur le joueur qu’il touche.",
+		"pouvoir": "Drone de combat", "effet": "Un drone s’accroche à un joueur au hasard, tire des salves et change de porteur lors d’un contact entre karts.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
 		"description": "Une tortue tsar de Russie à l’air très influent.",
-		"pouvoir": "", "effet": "",
-		"recharge": RECHARGE_PAR_DEFAUT},
+		"pouvoir": "Bientôt", "effet": "",
+		"recharge": 0},
 	{"id": &"carbo", "nom": "Carbo-man", "casque": "#ffad56", "combinaison": "#79451f",
 		"description": "Un humain tout à fait normal, couvert de sauce.",
 		"pouvoir": "Ventre-glisse", "effet": "Quitte son kart pour glisser plus vite un moment et paralyse les adversaires heurtés, avec des dégâts en Bataille.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"dj_alpinus", "nom": "DJ Alpinus", "casque": "#62d2d2", "combinaison": "#38356c",
 		"description": "Un gorille cool à lunettes, sujet aux spasmes, avec un skateboard planté dans le crâne.",
-		"pouvoir": "", "effet": "",
-		"recharge": RECHARGE_PAR_DEFAUT},
+		"pouvoir": "Bientôt", "effet": "",
+		"recharge": 0},
 ]
 
 static func id(indice: int) -> StringName:
 	return FICHES[indice].id if valide(indice) else &""
+
+static func fiche_par_id(pilote: StringName) -> Dictionary:
+	for fiche: Dictionary in FICHES:
+		if fiche.id == pilote:
+			return fiche
+	return {}
+
+
+static func texte_recharge(fiche: Dictionary) -> String:
+	return "Recharge %d s" % fiche.recharge if fiche.recharge > 0 else ""
+
 
 static func portrait(indice: int) -> String:
 	return "res://ui/vitrine/pilotes/%s.webp" % id(indice)

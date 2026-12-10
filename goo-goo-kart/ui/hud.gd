@@ -2,6 +2,8 @@ extends CanvasLayer
 
 signal quitter
 
+const Pilotes := preload("res://karts/pilotes.gd")
+
 const CAPACITE_FIL := 5
 const DUREE_LIGNE := 4.0
 const COLONNES := 3
@@ -38,7 +40,24 @@ func _ready() -> void:
 func _effets(delta: float) -> void:
 	var pouvoirs := partie.get_node("Pouvoirs")
 	var id := multiplayer.get_unique_id()
-	%Pouvoir.text = "F / Y · " + pouvoirs.pouvoir_hud(id)
+	var fiche := Pilotes.fiche_par_id(pouvoirs.pilotes.get(id, &""))
+	if not fiche.is_empty():
+		var secondes: int = pouvoirs.secondes_recharge(id)
+		var titre: String = fiche.pouvoir
+		var recharge := Pilotes.texte_recharge(fiche)
+		if not recharge.is_empty():
+			var statut := "%d s" % secondes if secondes > 0 else "Prêt"
+			titre = "F / Y · %s · %s" % [titre, statut]
+		%Pouvoir.text = titre
+		var effet: String = fiche.effet
+		if fiche.id == &"aleatoire":
+			var tirage := Pilotes.fiche_par_id(pouvoirs.prochain.get(id, &""))
+			if not tirage.is_empty():
+				effet += "\nTirage annoncé · " + tirage.pouvoir
+		%Effet.text = effet
+		%Effet.visible = not effet.is_empty()
+		%Recharge.text = recharge
+		%Recharge.visible = not recharge.is_empty()
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	ordre.text = pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""

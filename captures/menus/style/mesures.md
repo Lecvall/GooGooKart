@@ -1,6 +1,6 @@
 # Grille de départ • validation du 10 décembre 2026
 
-Le client public du commit `a15b265` a rejoint le serveur du Pi par WSS avec Piment. Sur Chromium, ANGLE/OpenGL et Radeon Renoir à 1152 × 648, la sélection du pilote prend **16,67 ms/image** sur 120 images, pour 40 appels WebGL médians. La même sélection prend 16,39 ms/image sous Xvfb/llvmpipe à 60 images/s.
+Le client public du commit `a15b265` a rejoint le serveur du Pi par WSS avec le pilote de la version de l’époque. Sur Chromium, ANGLE/OpenGL et Radeon Renoir à 1152 × 648, la sélection du pilote prend **16,67 ms/image** sur 120 images, pour 40 appels WebGL médians. La même sélection prend 16,39 ms/image sous Xvfb/llvmpipe à 60 images/s.
 
 | Conduite en ligne | Mesure |
 |---|---:|
@@ -22,6 +22,6 @@ L’indicateur de chargement a été présent pendant 3,90 s avant l’arrivée 
 
 La vignette d’arène est libérée dès la fermeture de sa grille. Le compteur de ressources inclut les modèles, matériaux et effets du jeu. Un aller-retour par Échap suivi d’une seconde connexion a reproduit la libération des quatre ressources.
 
-Le PCK Web public passe de 4 517 720 à 5 766 032 octets, soit **+1 248 312 octets** pour le restylage et le chargement. Les deux tests Godot et les quatre essais Python passent. Deux clients WSS ont chacun reçu Piment et Bulle, avec 25,54 m de déplacement répliqué et un écart moyen de 0,83 m. Les essais locaux couvrent également le choix par défaut (-1), la correction d’un indice invalide et deux joueurs avec le même pilote.
+Le PCK Web public passe de 4 517 720 à 5 766 032 octets, soit **+1 248 312 octets** pour le restylage et le chargement. Les deux tests Godot et les quatre essais Python passent. Deux clients WSS ont chacun reçu les deux pilotes de la version de l’époque, avec 25,54 m de déplacement répliqué et un écart moyen de 0,83 m. Les essais locaux couvrent également le choix par défaut (-1), la correction d’un indice invalide et deux joueurs avec le même pilote.
 
 [Captures avant](avant/) · [Captures après](apres/) · [Pilotes, concept et jeu](pilotes-concept-jeu.webp) · [Arènes, concept et jeu](arenes-concept-jeu.webp) · [Données et journaux](releves.tar.gz)
