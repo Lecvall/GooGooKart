@@ -8,17 +8,20 @@ float valeur(vec2 p) {
 }
 void fragment() {
     vec2 p = monde.xz;
+    vec2 plan = p / 1.65;
     vec2 t = p / vec2(4.5, 3.3);
     t.x += .5*mod(floor(t.y),2.);
     vec2 joint = min(fract(t),1.-fract(t));
     float bords = smoothstep(.001,.012,min(joint.x,joint.y));
     float grain = valeur(floor(p*22.));
     float bruit = .91+.10*valeur(floor(t))+.035*grain;
-    vec3 teinte = mix(vec3(.21,.21,.31), vec3(.38,.355,.44)*bruit,bords);
+    float trace = smoothstep(.91,.99,cos(length((p-vec2(-7.,20.))*vec2(.8,1.))*2.2))*(1.-smoothstep(3.,10.,length(p-vec2(-7.,20.))));
+    float huile = 1.0 - smoothstep(.3,1.0,length((p - vec2(-33.,30.)) * vec2(.18,.31)) + .09 * grain);
+    vec3 teinte = mix(vec3(.21,.21,.31), vec3(.38,.355,.44)*bruit,bords)*(1.-.09*trace-.21*huile);
     float haut = step(3.,monde.y);
-    float bord = mix(min(abs(abs(p.x)-38.),abs(p.y-36.)),min(abs(abs(abs(p.x)-25.)-17.),abs(abs(p.y+23.)-11.)),haut);
+    float bord = mix(min(abs(abs(plan.x)-38.),abs(plan.y-36.)),min(abs(abs(abs(plan.x)-25.)-17.),abs(abs(plan.y+23.)-11.)),haut);
     float rose = exp(-.28*bord) * (.8+.2*sin(p.x*1.1+p.y*.23));
-    float cyan = exp(-.11*length(vec2(abs(p.x)-17.,p.y-5.)));
+    float cyan = exp(-.11*length(vec2(abs(plan.x)-17.,plan.y-5.)));
     ALBEDO = teinte + vec3(.39,.018,.24)*rose + vec3(.0,.08,.11)*cyan;
     ROUGHNESS = .51;
 }

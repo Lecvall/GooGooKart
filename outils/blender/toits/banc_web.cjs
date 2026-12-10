@@ -50,6 +50,14 @@ async function essayer() {
       let triangles = 0;
       window.maximum = { appels: 0, triangles: 0 };
       const prototype = WebGL2RenderingContext.prototype;
+      window.programmes = { chargement: 0, jeu: 0 };
+      const lier = prototype.linkProgram;
+      prototype.linkProgram = function (...args) {
+        window.programmes[window.phase]++;
+        return lier.apply(this, args);
+      };
+      window.pauses = [];
+      const debut = performance.now();
       for (const nom of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
         const original = prototype[nom];
         prototype[nom] = function (...argumentsGL) {
@@ -65,6 +73,7 @@ async function essayer() {
       function enregistrer(t) {
         if (t > precedent) window.intervalles[window.phase].push(t - precedent);
         if (window.phase === "jeu") {
+          if (t - precedent > 50) window.pauses.push({ ms: t - precedent, depuisNavigation: t - debut, appels, triangles, programmes: window.programmes.jeu });
           window.maximum.appels = Math.max(appels, window.maximum.appels);
           window.maximum.triangles = Math.max(triangles, window.maximum.triangles);
         }
@@ -90,7 +99,7 @@ async function essayer() {
     console.log(await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const extension = gl.getExtension("WEBGL_debug_renderer_info");
-      const mesures = { maximumJeuToutesPasses: window.maximum, moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
+      const mesures = { programmes: window.programmes, pauses: window.pauses, maximumJeuToutesPasses: window.maximum, moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
       for (const [phase, valeurs] of Object.entries(window.intervalles)) {
         valeurs.sort((a, b) => a - b);
         mesures[phase] = { images: valeurs.length, max: valeurs.at(-1),

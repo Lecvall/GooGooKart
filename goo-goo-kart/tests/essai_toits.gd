@@ -31,34 +31,46 @@ func essayer() -> void:
         verifier(not monde.intersect_ray(rayon).is_empty(), "%s sans toit" % point.name)
         var centre := Vector3(-point.position.x,0,-point.position.z).normalized()
         verifier((-point.basis.z).dot(centre) > .99, "%s mal orienté" % point.name)
+    # Échantillonne les trois dalles en respectant les pans coupés.
+    for dalle in [[Vector2(0,33),Vector2(62.7,26.4),13.,0.],
+            [Vector2(-41.25,-37.95),Vector2(28.05,18.15),2.,4.],
+            [Vector2(41.25,-37.95),Vector2(28.05,18.15),2.,4.]]:
+        var demi: Vector2 = dalle[1]
+        for x in range(-floori(demi.x),floori(demi.x)+1,2):
+            for z in range(-floori(demi.y),floori(demi.y)+1,2):
+                if abs(x)+abs(z) >= demi.x+demi.y-float(dalle[2])-.1:
+                    continue
+                var position := Vector3(dalle[0].x+x,dalle[3]+.25,dalle[0].y+z)
+                var sol := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*.6,1)
+                verifier(not monde.intersect_ray(sol).is_empty(), "Trou dans la dalle en %s" % position)
     for trajet in [[Vector3(0,.7,32),Vector3(0,.7,39)],
             [Vector3(-27,12,-27),Vector3(-27,12,-34)],
             [Vector3(27,12,-27),Vector3(27,12,-34)]]:
-        var sonde := PhysicsRayQueryParameters3D.create(trajet[0],trajet[1],1)
+        var sonde := PhysicsRayQueryParameters3D.create(trajet[0]*Vector3(1.65,1,1.65),trajet[1]*Vector3(1.65,1,1.65),1)
         verifier(not monde.intersect_ray(sonde).is_empty(), "Décor transparent au rayon caméra")
     for x in [-1,1]:
         var kart := load("res://karts/kart.tscn").instantiate() as Kart
         kart.commandes = KartInput.new()
         kart.add_child(kart.commandes)
         kart.commandes.gaz = 1.
-        kart.position = Vector3(x*23,4.1,-23)
+        kart.position = Vector3(x*23,4.1,-23*1.65)
         kart.rotation.y = x*PI/2.
         kart.velocity = Vector3(-x*24.,0,0)
         root.add_child(kart)
         var arrive := false
-        for i in 150:
+        for i in 240:
             await physics_frame
             if kart.position.x*x < -15 and kart.au_sol and kart.position.y > 3.8:
                 arrive = true
                 break
         verifier(arrive, "Saut manqué depuis le côté %s, position %s" % [x,kart.position])
-        kart.position = Vector3(x*14.9,.12,7)
+        kart.position = Vector3(x*14.9*1.65,.12,7*1.65)
         kart.rotation.y = -x*atan(8.5/16.)
         kart.velocity = -kart.basis.z*12.
         var traverse := false
-        for i in 150:
+        for i in 240:
             await physics_frame
-            if kart.position.z < -14 and kart.au_sol and kart.position.y > 3.8:
+            if kart.position.z < -14*1.65 and kart.au_sol and kart.position.y > 3.8:
                 traverse = true
                 break
         verifier(traverse, "Passerelle impraticable du côté %s" % x)
@@ -70,5 +82,46 @@ func essayer() -> void:
         await physics_frame
         verifier(kart.position.distance_to(arene.get_node("Depart1").position)<1., "Retour après chute")
         kart.free()
+    await eprouver_obstacles(arene)
     print("Contrôle des repères, collisions et sauts en kart · ", echecs, " échec(s)")
     quit(int(echecs > 0))
+
+# Isole chaque forme pour que le sol ou un garde-corps voisin ne puisse
+# masquer une collision manquante. Le déplacement utilise la capsule du kart.
+func eprouver_obstacles(arene: Node3D) -> void:
+    var piste := StaticBody3D.new()
+    root.add_child(piste)
+    var kart := load("res://karts/kart.tscn").instantiate() as Kart
+    root.add_child(kart)
+    kart.set_physics_process(false)
+    var essais := 0
+    for original: CollisionShape3D in arene.get_node("Architecture").get_children():
+        var nom := String(original.name)
+        if nom.begins_with("Toiture") or nom.begins_with("Facade") or nom.begins_with("Passerelle") or nom.begins_with("Tremplin"):
+            continue
+        var forme := original.shape as ConvexPolygonShape3D
+        var limites := AABB(forme.points[0],Vector3.ZERO)
+        for point in forme.points:
+            limites = limites.expand(point)
+        var centre := limites.get_center()
+        var axe := Vector3.RIGHT if limites.size.x < limites.size.z else Vector3.BACK
+        var largeur := limites.size.dot(axe)
+        var copie := CollisionShape3D.new()
+        copie.shape = forme
+        copie.position = Vector3(200,20,200)-centre
+        piste.add_child(copie)
+        await physics_frame
+        for sens in [-1,1]:
+            kart.position = Vector3(200,19.58,200)+axe*sens*(largeur*.5+2.)
+            var touche := false
+            for pas in ceili((largeur+4.)*60./28.):
+                var impact := kart.move_and_collide(-axe*sens*28./60.)
+                if impact and impact.get_collider() == piste:
+                    touche = true
+                    break
+            verifier(touche, "Traversée à 28 m/s de %s, sens %s" % [nom,sens])
+            essais += 1
+        copie.free()
+    print(essais, " impacts à 28 m/s vérifiés")
+    kart.free()
+    piste.free()
