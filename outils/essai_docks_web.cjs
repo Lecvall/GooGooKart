@@ -40,6 +40,11 @@ async function essayer() {
     await page.addInitScript(() => {
       window.phase = "chargement";
       window.intervalles = { chargement: [], jeu: [] };
+      let ecranVu = false;
+      new MutationObserver(() => {
+        if (document.getElementById("ggk-chargement")) ecranVu = true;
+        else if (ecranVu) window.phase = "jeu";
+      }).observe(document, { childList: true, subtree: true });
       let precedent = performance.now();
       let appels = 0;
       let triangles = 0;
@@ -73,16 +78,14 @@ async function essayer() {
     entree.catch(() => {});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html");
     await entree;
-    await page.evaluate(() => { window.phase = "jeu"; });
+    await page.waitForFunction(() => window.phase === "jeu");
     await page.waitForTimeout(1000);
-    if (captures) await page.screenshot({path: path.join(captures, "poursuite-quai.png")});
     await page.keyboard.down("ArrowUp");
     await page.keyboard.down("ArrowRight");
     await page.waitForTimeout(850);
     await page.keyboard.up("ArrowRight");
     await page.waitForTimeout(1400);
     await page.keyboard.up("ArrowUp");
-    if (captures) await page.screenshot({path: path.join(captures, "poursuite-cargaisons.png")});
     await page.waitForTimeout(6000);
     console.log(await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
@@ -95,6 +98,16 @@ async function essayer() {
       }
       return mesures;
     }));
+    if (captures) {
+      await page.screenshot({path: path.join(captures, "poursuite-quai.png")});
+      await page.keyboard.down("ArrowUp");
+      await page.keyboard.down("ArrowLeft");
+      await page.waitForTimeout(1000);
+      await page.keyboard.up("ArrowLeft");
+      await page.waitForTimeout(900);
+      await page.keyboard.up("ArrowUp");
+      await page.screenshot({path: path.join(captures, "poursuite-cargaisons.png")});
+    }
   } finally {
     jeu.kill();
     fichiers.close();

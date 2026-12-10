@@ -6,8 +6,20 @@
 [ext_resource type="Script" path="res://arenes/docks/docks.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/arenes/docks/ciel.jpg" id="4"]
 
-[sub_resource type="PanoramaSkyMaterial" id="Panorama"]
-panorama = ExtResource("4")
+[ext_resource type="Shader" path="res://arenes/docks/mer.gdshader" id="Mer"]
+
+[ext_resource type="Shader" path="res://arenes/docks/ciel.gdshader" id="CielShader"]
+
+[sub_resource type="ShaderMaterial" id="Eau"]
+shader = ExtResource("Mer")
+
+[sub_resource type="PlaneMesh" id="Surface"]
+size = Vector2(1700, 1700)
+material = SubResource("Eau")
+
+[sub_resource type="ShaderMaterial" id="Panorama"]
+shader = ExtResource("CielShader")
+shader_parameter/panorama = ExtResource("4")
 
 [sub_resource type="Sky" id="Ciel"]
 sky_material = SubResource("Panorama")
@@ -16,13 +28,19 @@ sky_material = SubResource("Panorama")
 background_mode = 2
 sky = SubResource("Ciel")
 ambient_light_source = 2
-ambient_light_color = Color(0.82, 0.84, 0.95, 1)
-ambient_light_energy = 0.69
+ambient_light_color = Color(0.96, 0.82, 0.85, 1)
+ambient_light_energy = 0.78
 reflected_light_source = 1
 fog_enabled = true
-fog_density = 0.0007
+adjustment_enabled = true
+adjustment_saturation = 1.13
+adjustment_contrast = 1.06
+fog_density = 0.00048
 fog_light_color = Color(0.88, 0.74, 0.74, 1)
 fog_sky_affect = 0.0
+
+[sub_resource type="BoxShape3D" id="Haut"]
+size = Vector3(8, 2.85, 4.35)
 
 [sub_resource type="BoxShape3D" id="Sol"]
 size = Vector3(88, 3.4, 64)
@@ -90,20 +108,32 @@ size = Vector3(5.4, 9, 5.4)
 [node name="DocksSales" type="Node3D"]
 script = ExtResource("3")
 
+[node name="Mer" type="MeshInstance3D" parent="."]
+mesh = SubResource("Surface")
+position = Vector3(0, -3.69, 0)
+cast_shadow = 0
+
 [node name="Quai" parent="." instance=ExtResource("1")]
 
 [node name="Rade" parent="." instance=ExtResource("5")]
 
 [node name="Fleche" parent="." instance=ExtResource("2")]
 position = Vector3(33, 9.2, -15)
+scale = Vector3(1.18, 1.2, 1.18)
+
+[node name="SommetPile" type="StaticBody3D" parent="."]
+position = Vector3(-16, 7.125, -14)
+
+[node name="Collision" type="CollisionShape3D" parent="SommetPile"]
+shape = SubResource("Haut")
 
 [node name="Atmosphere" type="WorldEnvironment" parent="."]
 environment = SubResource("Air")
 
 [node name="Soleil" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-32, -142, 0)
-light_color = Color(1, 0.87, 0.69, 1)
-light_energy = 1.15
+rotation_degrees = Vector3(-20, 157, 0)
+light_color = Color(1, 0.87, 0.72, 1)
+light_energy = 1.32
 shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 120.0

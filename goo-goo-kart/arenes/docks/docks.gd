@@ -35,15 +35,13 @@ func _ready() -> void:
 func _prechauffer() -> void:
 	var vue := SubViewport.new()
 	vue.size = Vector2i(16, 16)
-	vue.own_world_3d = true
+	# Dessine le quai réel sous l'écran de connexion : mer, ciel, peinture et ombres.
+	vue.world_3d = get_world_3d()
 	add_child(vue)
 	var camera := Camera3D.new()
 	vue.add_child(camera)
-	camera.position.z = 2
-	var temoin := MeshInstance3D.new()
-	temoin.mesh = BoxMesh.new()
-	temoin.material_override = preload("res://arenes/docks/peinture.tres")
-	vue.add_child(temoin)
+	camera.position = Vector3(0, 30, 60)
+	camera.look_at(Vector3.ZERO)
 	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	vue.queue_free()

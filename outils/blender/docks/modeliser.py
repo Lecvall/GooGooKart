@@ -11,12 +11,12 @@ random.seed(73)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
 sommets, faces, teintes = [], [], []
-or_ = "ecaa27"
+or_ = "ffb517"
 soleil = "ffcf52"
 acier = "354853"
 rouille = "9c563c"
-rouge = "c74530"
-bleu = "167e92"
+rouge = "e04021"
+bleu = "087e9d"
 craie = "f1dbc0"
 
 
@@ -84,7 +84,7 @@ def conteneur(x,y,z,l,p,c):
     for signe in (-1,1):
         for i in range(round(l/.64)):
             xx=x-l/2+.38+i*.64
-            teinte={"167e92":"3993a1","c74530":"dc6348","ecaa27":"f6bf50"}.get(c,"bc7651")
+            teinte={"087e9d":"3993a1","e04021":"dc6348","ffb517":"f6bf50"}.get(c,"bc7651")
             # Nervure trapézoïdale, ouverte sur ses faces cachées.
             profil=[(xx-.13,z+signe*p/2),(xx-.065,z+signe*(p/2+.11)),
                     (xx+.065,z+signe*(p/2+.11)),(xx+.13,z+signe*p/2)]
@@ -110,7 +110,7 @@ boite(0,-1.7,0,88,3.34,64,"766f68")
 for ligne in range(8):
     for colonne in range(11):
         x,z = -40+8*colonne,-28+8*ligne
-        boite(x,-.027,z,7.96,.054,7.96,random.choice(["b4a195","bfac9b","b3a296","bba999"]))
+        boite(x,-.027,z,7.96,.054,7.96,random.choice(["baa79c","c4afaa","b3a19b","bfaba0"]))
         for _ in range(4):
             xx,zz=x+random.uniform(-3,3),z+random.uniform(-3,3)
             face([(xx,.004,zz),(xx+.14,.004,zz+.12),(xx+.42,.004,zz+.035)],"a59487")
@@ -122,11 +122,26 @@ for z in (-32,32):
             tige((x,.05,z),(x,1.12,z),.17,or_)
             if x<42 and (z<0 or abs(x+2)>32):
                 tige((x,.8,z),(x+4,.8,z),.078,or_)
-        if x%12==-6%12:
+        if x%8==2:
             for i in range(12):
                 a,b=i*math.tau/12,(i+1)*math.tau/12
-                tige((x+.85*math.cos(a),-1+.85*math.sin(a),z*1.012),
-                     (x+.85*math.cos(b),-1+.85*math.sin(b),z*1.012),.29,"303a40")
+                tige((x+1.04*math.cos(a),-1+1.04*math.sin(a),z*1.012),
+                     (x+1.04*math.cos(b),-1+1.04*math.sin(b),z*1.012),.38,"292c3a")
+# Fissures fines et reprises de béton entre les dalles.
+for _ in range(90):
+    x,z=random.uniform(-42,42),random.uniform(-30,30)
+    direction=random.uniform(0,math.tau)
+    for j in range(random.randint(2,5)):
+        direction+=random.uniform(-.6,.6)
+        dx,dz=math.cos(direction)*.72,math.sin(direction)*.72
+        face([(x,.011,z),(x+dx,.011,z+dz),(x+dx+.035,.011,z+dz-.036),(x+.035,.011,z-.036)],"968b83")
+        x,z=x+dx,z+dz
+# Deux rangs de pierres en quinconce, faces maritimes.
+for z in (-32.25,32.25):
+    for rang in range(2):
+        for i in range(25):
+            x=-43+i*3.58+rang*.75
+            boite(x,-.85-rang*1.52,z,3.54,1.48,.65,random.choice(["99877e","a4978a","b69c85","867b79"]))
 for x in (-44,44):
     for z in range(-30,32,4):
         tige((x,0,z),(x,1.1,z),.15,or_)
@@ -205,34 +220,66 @@ for s in (-1,1):
         tige((33-e,y,-15+s*e),(33+e-.3,y+3,-15+s*(e-.3)),.19,soleil)
         tige((33+s*e,y,-15-e),(33+s*(e-.3),y+3,-15+e-.3),.19,or_)
 boite(33,8.85,-15,4.3,.7,4.3,acier)
+# Contrepoids de quai, glissières rayées et peinture au sol.
+for x,z in [(-17,-5),(17,17.4),(10,-14.5)]:
+    for i in range(4):
+        xx=x-2.23+i*1.1
+        face([(xx,.06,z+.407),(xx+.52,.06,z+.407),(xx+.91,.91,z+.407),(xx+.39,.91,z+.407)],acier)
+for i in range(24):
+    a=i*math.tau/24
+    for inner,outer,c in [(8.2,9.3,soleil),(9.3,9.6,acier)]:
+        face([(33+r*math.cos(t),.028,-15+r*math.sin(t)) for r,t in
+              [(inner,a),(inner,a+.20),(outer,a+.25),(outer,a+.05)]],c)
+# Îlot affleurant : la tondeuse et les karts peuvent traverser la pelouse.
+for rayon,y,c in [(4.25,.04,"d4ac7d"),(3.92,.055,"698834"),(3.35,.067,"7f9e3f")]:
+    tige((-31,y-.012,22),(-31,y,22),rayon,c,26)
+for _ in range(115):
+    a=random.random()*math.tau
+    r=3.8*math.sqrt(random.random())
+    x,z=-31+r*math.cos(a),22+r*math.sin(a)
+    face([(x-.09,.074,z),(x,.16,z+.035),(x+.09,.074,z)],random.choice(["a9b94e","647c31"]))
+# Réseau de tuyaux de la capitainerie, avec coudes et colliers.
+for yy in (3.4,3.85):
+    tige((-39.25,yy,-17.98),(-34.2,yy,-17.98),.16,or_)
+    tige((-34.2,yy,-17.98),(-34.2,yy+1.25,-17.98),.16,or_)
+    for xx in (-38.7,-36.5,-34.5):
+        tige((xx,yy,-17.98),(xx+.12,yy,-17.98),.21,acier)
+# Un troisième conteneur sur la pile du fond.
+conteneur(-16,5.7,-14,8,4.35,or_)
 exporter("quai")
 # Mer, crêtes et îlots de l'horizon.
-boite(0,-3.85,0,1700,.4,1700,"247e9d")
-for _ in range(2600):
+
+for _ in range(1300):
     x,z=random.uniform(-290,290),random.uniform(-290,290)
     if abs(x)<44 and abs(z)<32: continue
     l=random.uniform(.7,6)
     face([(x-l,-3.63,z),(x,-3.63,z+.3),(x+l,-3.63,z),(x+.3,-3.63,z-.25)],
          random.choice(["5897ae","74b1bc","438ba6","3c84a1","468cab"]))
-for x,z in [(36,-109),(-107,-83),(141,48),(-96,94)]:
+for x,z in [(25,-72),(-107,-83),(141,48),(-96,94)]:
     for _ in range(48):
         xx,zz=x+random.gauss(0,8),z+random.gauss(0,3)
         tige((xx,-4,zz),(xx,random.uniform(-1,2),zz),random.uniform(2,5),
              random.choice(["88858c","a79991","747b83"]),7,random.uniform(.5,2))
 for y,h,r,fin,c in [(0,7,2.4,1.7,craie),(7,3,1.7,1.45,rouge),(10,1,1.6,1.55,craie),
                     (11,.4,2,2,acier),(11.4,1.7,1.3,1.3,soleil),(13.1,1.2,1.9,.15,rouge)]:
-    tige((36,y,-109),(36,y+h,-109),r,c,12,fin)
+    tige((25,y,-72),(25,y+h,-72),r,c,12,fin)
 for _ in range(33):
     x,z=random.uniform(-155,155),random.choice((-1,1))*random.uniform(58,160)
     boite(x,-3.15,z,2.9,.7,1.15,acier)
     face([(x,-2.8,z),(x+.05,.9,z),(x+1.2,-2.6,z)],craie)
     face([(x+1.2,-2.6,z),(x+.05,.9,z),(x,-2.8,z)],craie)
-for i in range(600):
+for i in range(1100):
     x=random.uniform(-46,46)
-    z=random.choice((-1,1))*random.uniform(32.4,34.4)
+    z=random.choice((-1,1))*random.uniform(32.35,35.6)
     l=random.uniform(.25,1.8)
     face([(x-l,-3.60,z),(x,-3.60,z+.25),(x+l,-3.60,z),(x,-3.60,z-.11)],
          random.choice(["78bcc2","addacc","d8e6d6","58a6b0"]))
+# Rubans d’écume cassés au contact des pierres.
+for cote in (-1,1):
+    for i in range(180):
+        x=-45+i*.5
+        zz=cote*(33.2+.49*math.sin(x*.72)+.26*math.sin(x*1.71))
+        face([(x,-3.55,zz),(x+.7,-3.55,zz+.12),(x+1.05,-3.55,zz+.33),(x+.1,-3.55,zz+.18)],"f1eee0")
 exporter("rade")
 # Partie tournante en coordonnées locales.
 boite(1.1,1.85,0,4.8,3.3,3.7,or_)
@@ -253,4 +300,10 @@ for s in (-1,1):
     for x in (-17.9,-12.1):
         tige((-15,-2,s*.4),(x,-4,s*1.1),.075,acier)
 conteneur(-15,-6.85,0,6.4,2.6,rouge)
+boite(3.9,1.45,0,2.1,2.35,3.45,"e19520")
+for yy in (1,1.6,2.2):
+    boite(4.99,yy,0,.1,.095,3.22,acier)
+boite(1.05,3.57,0,5.45,.29,4.28,soleil)
+for xx in (-9,-6,-3):
+    tige((xx,2-xx*.23,-.8),(xx,2-xx*.23,.8),.14,acier)
 exporter("fleche")
