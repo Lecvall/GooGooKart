@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="1_arbre"]
+
 [sub_resource type="Environment" id="environnement"]
 background_mode = 1
 background_color = Color(0.52, 0.67, 0.76, 1)
@@ -81,6 +83,11 @@ shape = SubResource("forme_MurHorizontal")
 
 [node name="Maillage" type="MeshInstance3D" parent="MurNord"]
 mesh = SubResource("maillage_MurHorizontal")
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(0, 0, -40)
+scale = Vector3(3, 3, 3)
+script = ExtResource("1_arbre")
 
 [node name="MurSud" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.5, 32)

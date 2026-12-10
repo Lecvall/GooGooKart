@@ -112,6 +112,13 @@ func _preparer_rendu() -> void:
 	kart.derapage_palier.emit(1)
 	for image in 6:
 		await RenderingServer.frame_post_draw
+	var arbre := Node3D.new()
+	arbre.set_script(preload("res://arenes/arbre_meme.gd"))
+	arbre.position.z = -9.0
+	vue.add_child(arbre)
+	camera.look_at(arbre.position + Vector3.UP * 3.5)
+	for image in 2:
+		await RenderingServer.frame_post_draw
 	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	vue.process_mode = Node.PROCESS_MODE_DISABLED
 	vue_preparation = vue
