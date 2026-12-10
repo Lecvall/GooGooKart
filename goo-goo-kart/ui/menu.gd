@@ -6,6 +6,7 @@ var salon: Dictionary
 var secret := ""
 var pilote := -1
 var chargement: CanvasLayer
+var musique: AudioStreamPlayer
 var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
@@ -44,6 +45,11 @@ func _ouvrir_menu() -> void:
 	$Menu.add_child(interface)
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
+	musique = AudioStreamPlayer.new()
+	musique.stream = load("res://ui/musique/accueil.ogg")
+	musique.volume_db = -6.0
+	add_child(musique)
+	musique.play()
 
 func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
@@ -85,6 +91,9 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	add_child(chargement)
 	interface.queue_free()
 	interface = null
+	var fondu := create_tween()
+	fondu.tween_property(musique, "volume_db", -60.0, 1.0)
+	fondu.tween_callback(musique.queue_free)
 	await _etape("Préparation de la grille…", 10)
 	if OS.has_feature("web"):
 		await _preparer_rendu()
