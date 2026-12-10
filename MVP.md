@@ -218,7 +218,7 @@ Points d'attention pour le réseau :
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
 - Autres modes (« Embrouilles », etc.), plusieurs arènes
 - Sons et musique, vibrations de manette
-- Salon d'attente, liste de serveurs, reconnexion
+- Reconnexion automatique après une coupure
 - Bots
 
 ---
@@ -233,7 +233,8 @@ Points d'attention pour le réseau :
 5. ✅ **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
 6. ✅ **Serveur sans fenêtre** : export PCK, lancement local et service sur le Pi.
    Essai réseau avec deux clients headless sur le PC et le serveur sur le Pi via Tailscale.
-7. Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+7. ✅ Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+   Création de salons de bataille publics ou protégés, annuaire dynamique et accès manuel.
 
 ---
 
@@ -256,3 +257,5 @@ comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
 en secondes. Les salons temporaires disparaissent au redémarrage du service.
 Le champ `bots` vaut zéro en attendant l’intégration des pilotes automatiques.
 Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.
+
+[Consulter les mesures du Pi et les captures de validation](captures/salons/LISEZMOI.md).

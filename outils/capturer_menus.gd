@@ -1,4 +1,4 @@
-## Lancer avec Xvfb et -- --demo-menus, avec un serveur local et un second client GooGoo.
+## Lancer avec Xvfb, avec un serveur local et un second client GooGoo.
 extends SceneTree
 
 const PILOTES := preload("res://karts/pilotes.gd")
@@ -29,6 +29,11 @@ func _parcourir() -> void:
 	var scene := load("res://ui/menu.tscn").instantiate() as Node
 	root.add_child(scene)
 	interface = scene.interface
+	# La navigation doit rester déterministe quel que soit le contenu de l’annuaire public.
+	interface.requete.request_completed.disconnect(interface._statut_recu)
+	interface.serveur.adresse = "127.0.0.1"
+	interface.liste_connue = [interface.serveur, {"nom":"Salon de démonstration",
+		"adresse":"127.0.0.1", "mot_de_passe":true, "etat":"attente", "joueurs":0, "max":2}]
 	await _capturer("01-accueil")
 	var debut := Time.get_ticks_usec()
 	for image in 120:
@@ -37,7 +42,7 @@ func _parcourir() -> void:
 		(Time.get_ticks_usec() - debut) / 120000.0,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	await _appuyer(JOY_BUTTON_A)
-	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.ligne)
+	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.lignes.get_child(0))
 	await create_timer(2.0).timeout
 	await _capturer("02-serveurs")
 	await _appuyer(JOY_BUTTON_X)
@@ -54,15 +59,13 @@ func _parcourir() -> void:
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.ecran == "creation" and interface.nom_serveur == "Chez GooGoo")
 	await _appuyer(JOY_BUTTON_B)
-	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.ligne)
-	await _appuyer(JOY_BUTTON_DPAD_DOWN)
+	assert(interface.ecran == "liste" and root.gui_get_focus_owner() == interface.lignes.get_child(0))
 	await _appuyer(JOY_BUTTON_DPAD_DOWN)
 	await _appuyer(JOY_BUTTON_A)
 	assert(interface.modal and root.gui_get_focus_owner().secret)
 	await _capturer("04-mot-de-passe")
 	await _appuyer(JOY_BUTTON_B)
 	assert(interface.modal == null and root.gui_get_focus_owner() != null)
-	interface.serveur.adresse = "127.0.0.1"
 	interface.pilote = 0
 	await _appuyer(JOY_BUTTON_B)
 	await _appuyer(JOY_BUTTON_A)
