@@ -90,4 +90,32 @@ Les douze scénarios de `essai_bonus.py` ont réussi en local, dont le tir arri�
 
 ## Fusion
 
-Les points de jonction sont `Pouvoirs.creer/retirer` pour les scènes en jeu, `Combat.recevoir_etat` pour les retours de coups et `HUD._effets` pour les scènes d’écran. Le mode Course peut également toucher le HUD et `Pouvoirs`. Les bots et les salons peuvent toucher les mêmes points d’entrée au moment de publier leurs états. Conserver la simulation et les états de ces branches, puis reprendre les appels d’affichage de ce commit. Les dégâts, les durées, les recharges et les signatures RPC de gameplay sont repris du MVP. Les clients déduisent le K.-O. de l’état de PV déjà répliqué. Le bouclier utilise le temps restant pour choisir l’intensité de son éclatement.
+La fusion avec `mvp` à `f2055b8` conserve le déclenchement des pouvoirs par les bots côté serveur et le filtrage des pop-ups selon le classement de Course. En Bataille, les clients déduisent le K.-O. de l’état de PV déjà répliqué. En Course, un coup fatal déclenche l’arrêt temporaire et le retour à 100 PV prévus par le MVP, avec une explosion de kart distincte de l’onde de la Knacki. Le bouclier utilise le temps restant pour choisir l’intensité de son éclatement.
+
+Le banc Web inclut maintenant le scénario Course dans la passe complète. L’option `--course` lance uniquement ce scénario.
+
+### Vérifications après fusion
+
+L’import Godot, les trois scripts `tests/*.gd` et les sept essais Python (`reseau`, `combat`, `cubes`, `partie`, `bonus`, `course`, `bots`) sont sortis avec un code 0. Tous ont été lancés en série avec `nice -n 10`.
+
+En Course, deux fenêtres ont été envoyées devant leur lanceur et un client a confirmé qu’une fenêtre du nouveau HUD était visible. Le test a aussi validé les deux tours, le classement, la relance et le délai de clôture. L’essai des bots a recensé 62 cubes ramassés, 9 roquettes tirées par un bot, 27 activations de pouvoir et 11 éliminations par un bot. Un joueur a pu prendre la place d’un bot puis la lui rendre en quittant.
+
+La passe Web unique après fusion est sortie avec un code 0. Le scénario Course a atteint les résultats dans Chromium. La visibilité des fenêtres chez leur destinataire a été vérifiée par l’essai natif.
+
+```text
+Scénario images maximum_ms intervalles_supérieurs_à_50_ms
+knacki 174 16.8 0
+boost 156 16.8 0
+popups 144 16.8 0
+mine 312 16.8 0
+bouclier 264 16.8 0
+flaque 150 16.8 0
+aleatoire 150 16.8 0
+bras 167 16.8 0
+missile 174 16.8 0
+drone 270 16.8 0
+carbo 162 16.8 0
+conduite 144 16.8 0
+Appels de dessin au pic avec trois effets : 199
+course 931 33.2 0
+```

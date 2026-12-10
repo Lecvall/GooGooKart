@@ -43,6 +43,8 @@ func reinitialiser() -> void:
 func inscrire(id: int) -> void:
 	etats[id] = _etat_initial()
 	publier(id)
+	if id < 0:
+		return
 	# Le nouveau joueur reçoit également les scores et les vies déjà en cours.
 	for autre: int in etats:
 		if autre != id:
@@ -56,10 +58,18 @@ func inscrire(id: int) -> void:
 func donner_arme(id: int) -> bool:
 	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
 		return false
+	if get_parent().course and not get_parent().course.actif(id):
+		return false
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
 		return false
-	var indice := hasard.rand_weighted(PackedFloat32Array(POIDS))
+	var poids := PackedFloat32Array(POIDS)
+	if get_parent().course and "--ponderation" in OS.get_cmdline_user_args():
+		for autre: int in etats:
+			if get_parent().course.devant(id, autre):
+				poids[1] += 0.5
+				poids[2] += 0.5
+	var indice := hasard.rand_weighted(poids)
 	var args := OS.get_cmdline_user_args()
 	var option := args.find("--arme")
 	if option >= 0 and option + 1 < args.size() and args[option + 1] in ARMES:
@@ -100,14 +110,19 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 			demander_tir(kart)
 
 func demander_tir(kart: Kart) -> void:
+	if multiplayer.is_server():
+		_tirer(int(str(kart.name)), kart.global_position, -kart.global_basis.z)
+		return
 	tirer.rpc_id(1, kart.global_position, -kart.global_basis.z)
 
 @rpc("any_peer", "reliable")
 func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
+	_tirer(multiplayer.get_remote_sender_id(), position_annoncee, direction)
+
+func _tirer(id: int, position_annoncee: Vector3, direction: Vector3) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
-	var id := multiplayer.get_remote_sender_id()
-	if not etats.has(id):
+	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
@@ -188,6 +203,8 @@ func exploser(centre: Vector3, tireur: int) -> void:
 			blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 
 func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
+	if get_parent().course and not get_parent().course.actif(id):
+		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
 	e.pv = maxi(0, e.pv - perte)
@@ -195,6 +212,14 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 	if e.pv == 0:
 		pouvoirs.nettoyer(id)
 		e.arme = ""
+		if get_parent().course:
+			effet.rpc(kart.position, true)
+			var course = get_parent().course
+			course.pilotes[id].gel = Time.get_ticks_msec() + course.gel_ms
+			e.pv = 100
+			course.publier()
+			publier(id)
+			return
 		if get_parent().phase == "en_cours":
 			e.morts += 1
 			if tireur != id and etats.has(tireur):
@@ -204,7 +229,10 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 				annoncer.rpc(tireur, id, verbe)
 		reapparition(id, manche)
 	elif poussee != Vector3.ZERO:
-		pousser.rpc_id(id, poussee)
+		if kart.is_multiplayer_authority():
+			kart.pousser(poussee)
+		else:
+			pousser.rpc_id(id, poussee)
 	publier(id)
 
 @rpc("authority", "reliable")
@@ -217,8 +245,12 @@ func annoncer(tireur: int, victime: int, verbe: String) -> void:
 	elimination.emit(tireur, victime, verbe)
 
 @rpc("authority", "call_local", "reliable")
-func effet(centre: Vector3) -> void:
+func effet(centre: Vector3, arret_course := false) -> void:
 	if DisplayServer.get_name() == "headless":
+		return
+	if arret_course:
+		pouvoirs.formes.lancer(self, "elimination", centre + Vector3.UP * .32,
+			{"temporaire": true, "duree": .68, "rayon": 2.8})
 		return
 	var requete := PhysicsRayQueryParameters3D.create(centre + Vector3.UP, centre + Vector3.DOWN * 12.0, 1)
 	var surface := get_world_3d().direct_space_state.intersect_ray(requete)

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GooGooKart · Maquettes de HUD</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #101a20; color: #eef4f3; font: 1rem/1.5 system-ui, sans-serif }
+    main { max-width: 1540px; margin: auto; padding: clamp(20px, 4vw, 64px) }
+    h1 { font-size: clamp(2.4rem, 5vw, 5rem); line-height: 1; letter-spacing: -.05em; margin: 0 0 24px }
+    h2 { font-size: 1.8rem; margin: 0; letter-spacing: -.025em }
+    p { margin: 0 0 14px; color: #c9d8da }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px }
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em }
+    nav a { border: 1px solid #547174; border-radius: 100px; padding: 5px 13px }
+    a:focus-visible { outline: 3px solid #d6ff4b; outline-offset: 3px }
+    section { border-top: 1px solid #40535b; padding: 20px 0 30px }
+    .maquettes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px }
+    figure { margin: 0; border: 1px solid #40535b; border-radius: 12px; overflow: hidden; background: #1d2b32 }
+    figure a { display: block }
+    figure a:focus-visible { outline-offset: -4px }
+    img { display: block; width: 100%; height: auto }
+    figcaption { padding: 8px 12px; font-weight: 650 }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GooGooKart · HUD</h1>
+    <p>Trois directions. Sélectionnez une maquette pour l’ouvrir en 1920 × 1080.</p>
+    <nav aria-label="Directions"><a href="#grille">Grille de départ</a><a href="#arcade">Arcade</a><a href="#minimal">Minimal</a></nav>
+    <section id="grille">
+      <h2>Grille de départ</h2>
+      <p>Verts profonds, damier et citron. La direction recommandée.</p>
+      <div class="maquettes">
+        <figure>
+          <a href="grille/bataille.png" aria-label="Grille de départ, Bataille en pleine résolution">
+            <img src="grille/bataille.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Bataille</figcaption>
+        </figure>
+        <figure>
+          <a href="grille/course.png" aria-label="Grille de départ, Course en pleine résolution">
+            <img src="grille/course.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Course</figcaption>
+        </figure>
+        <figure>
+          <a href="grille/etats.png" aria-label="Grille de départ, États en pleine résolution">
+            <img src="grille/etats.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>États</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="arcade">
+      <h2>Arcade</h2>
+      <p>Plaques violettes, ombres dures et grands chiffres ambre.</p>
+      <div class="maquettes">
+        <figure>
+          <a href="arcade/bataille.png" aria-label="Arcade, Bataille en pleine résolution">
+            <img src="arcade/bataille.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Bataille</figcaption>
+        </figure>
+        <figure>
+          <a href="arcade/course.png" aria-label="Arcade, Course en pleine résolution">
+            <img src="arcade/course.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Course</figcaption>
+        </figure>
+        <figure>
+          <a href="arcade/etats.png" aria-label="Arcade, États en pleine résolution">
+            <img src="arcade/etats.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>États</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="minimal">
+      <h2>Minimal</h2>
+      <p>Cartouches ardoise et repères bleu glace pour dégager le décor.</p>
+      <div class="maquettes">
+        <figure>
+          <a href="minimal/bataille.png" aria-label="Minimal, Bataille en pleine résolution">
+            <img src="minimal/bataille.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Bataille</figcaption>
+        </figure>
+        <figure>
+          <a href="minimal/course.png" aria-label="Minimal, Course en pleine résolution">
+            <img src="minimal/course.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>Course</figcaption>
+        </figure>
+        <figure>
+          <a href="minimal/etats.png" aria-label="Minimal, États en pleine résolution">
+            <img src="minimal/etats.png" width="1920" height="1080" alt="">
+          </a>
+          <figcaption>États</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

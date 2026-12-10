@@ -17,4 +17,5 @@ grep -Fq "src=\"index.js?v=$empreinte\"" "$dossier/web/index.html"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
 rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --delete -- "$dossier/web/" "$pi:googookart/web/"
-ssh "$pi" 'systemctl --user restart googookart.service && systemctl --user is-active googookart.service'
+rsync -ac -- "$projet"/../salons/{lobby.py,googookart.service,googookart.nginx,installer_pi.sh} "$pi:googookart/"
+ssh "$pi" 'bash ~/googookart/installer_pi.sh'

@@ -2,6 +2,8 @@ extends Node
 
 const PILOTES := preload("res://karts/pilotes.gd")
 var interface: Control
+var salon: Dictionary
+var secret := ""
 var pilote := -1
 var chargement: CanvasLayer
 var diagnostic := false
@@ -24,9 +26,6 @@ func _ready() -> void:
 	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
 		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
 	_ouvrir_menu()
-	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
-	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
-	multiplayer.connected_to_server.connect(_connecte)
 	if automatique >= 0 and automatique + 1 < args.size():
 		var indice := args.find("--pseudo")
 		var pseudo: String = interface.pseudo
@@ -36,6 +35,7 @@ func _ready() -> void:
 		if argument >= 0 and argument + 1 < args.size():
 			var valeur := args[argument + 1]
 			interface.pilote = valeur.to_int() if valeur.is_valid_int() else -1
+		interface.secret_connexion = OS.get_environment("GOOGOO_SECRET_CLIENT")
 		interface.liste()
 		_rejoindre(args[automatique + 1], pseudo)
 
@@ -77,6 +77,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
 	interface.occupe = true
+	salon = interface.selection
+	secret = interface.secret_connexion
 	pilote = interface.pilote
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
@@ -87,13 +89,23 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if OS.has_feature("web"):
 		await _preparer_rendu()
 	await _etape("Chargement de l’arène…", 75)
+	# Une tentative annulée peut laisser un signal d'authentification en attente.
+	var scene_reseau := SceneMultiplayer.new()
+	get_tree().set_multiplayer(scene_reseau)
+	scene_reseau.connection_failed.connect(_echec.bind("Connexion impossible."))
+	scene_reseau.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
+	scene_reseau.connected_to_server.connect(_connecte)
+	if not secret.is_empty():
+		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
+		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
 	_preparer_partie()
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
+	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
@@ -130,6 +142,8 @@ func _retour_menu(message: String) -> void:
 		chargement = null
 	_ouvrir_menu()
 	interface.liste(message)
+	if message == "Mot de passe incorrect." and salon.has("adresse"):
+		interface.demander_secret(salon, message)
 	fermeture_en_cours = false
 
 ## GL Compatibility compile certaines variantes au premier dessin. Rendre la

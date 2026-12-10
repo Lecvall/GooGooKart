@@ -47,6 +47,8 @@ func kart(id: int) -> Kart:
 func inscrire(id: int, indice: int) -> void:
 	pilotes[id] = String(Pilotes.id(indice) if Pilotes.valide(indice) else Pilotes.id(0))
 	preparer(id)
+	if id < 0:
+		return
 	for n: int in effets:
 		var e: Dictionary = effets[n]
 		creer.rpc_id(id, n, e.type, e.source, e.cible, e.position, e.restant, e.direction)
@@ -58,7 +60,8 @@ func preparer(id: int) -> void:
 	prochain[id] = TIRAGES.pick_random() if type == "aleatoire" else type
 	if type == "aleatoire" and get_parent().journal:
 		print("Tirage annoncé ", prochain[id])
-	fiche.rpc_id(id, type, prochain[id], 0)
+	if id > 0:
+		fiche.rpc_id(id, type, prochain[id], 0)
 	recharge[id] = 0
 
 
@@ -90,9 +93,13 @@ func adversaires(id: int) -> Array[int]:
 
 @rpc("any_peer", "reliable")
 func activer(arriere: bool) -> void:
+	activer_pour(multiplayer.get_remote_sender_id(), arriere)
+
+func activer_pour(id: int, arriere: bool) -> void:
 	if not multiplayer.is_server() or get_parent().phase != "en_cours":
 		return
-	var id := multiplayer.get_remote_sender_id()
+	if get_parent().course and not get_parent().course.actif(id):
+		return
 	if not pilotes.has(id) or combat.etats[id].pv <= 0:
 		return
 	if Time.get_ticks_msec() < recharge[id]:
@@ -118,7 +125,7 @@ func activer(arriere: bool) -> void:
 					cible = autre
 			ajouter("missile", id, cible, k.position, dir)
 		"margeniol":
-			var autres := adversaires(id)
+			var autres := cibles_devant(id)
 			if autres.is_empty():
 				return
 			var cible: int = autres.pick_random()
@@ -130,7 +137,8 @@ func activer(arriere: bool) -> void:
 	var secondes: int = Pilotes.fiche_par_id(perso).recharge
 	prochain[id] = TIRAGES.pick_random() if perso == "aleatoire" else perso
 	recharge[id] = Time.get_ticks_msec() + secondes * 1000
-	fiche.rpc_id(id, perso, prochain[id], secondes)
+	if id > 0:
+		fiche.rpc_id(id, perso, prochain[id], secondes)
 
 func point_depot(k: Kart) -> Vector3:
 	var origine := k.position + k.basis.z * DEPOT + Vector3.UP
@@ -145,8 +153,12 @@ func objet(id: int, arme: String) -> void:
 		"Bouclier": ajouter("bouclier", id, id, k.position)
 		"Mine glitch": ajouter("mine", id, id, point_depot(k))
 		"Salve de pop-ups":
-			# En Course, filtrer ici les adversaires selon le classement.
-			for autre in adversaires(id):
+			if get_parent().course and get_parent().journal:
+				var ordre := PackedStringArray()
+				for ligne: Dictionary in get_parent().course.lignes:
+					ordre.append(ligne.pseudo)
+				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
+			for autre in cibles_devant(id):
 				if vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
 
@@ -157,6 +169,8 @@ func actif(id: int, type: String) -> bool:
 	return false
 
 func vulnerable(id: int) -> bool:
+	if get_parent().course and not get_parent().course.actif(id):
+		return false
 	if not combat.etats.has(id) or combat.etats[id].pv <= 0 or Time.get_ticks_msec() < combat.etats[id].protection:
 		return false
 	for n: int in effets:
@@ -187,7 +201,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0}
-	if cible == multiplayer.get_unique_id() and type in ["boost","carbo"] and kart(cible):
+	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		kart(cible).turbo(duree)
 		if type == "boost":
 			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
@@ -215,7 +229,7 @@ func retirer(n: int) -> void:
 				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65})
 		formes.arreter(e.visuel)
 	effets.erase(n)
-	if e.type in ["boost","carbo"] and e.cible == multiplayer.get_unique_id() and kart(e.cible) and not actif(e.cible, "boost") and not actif(e.cible, "carbo"):
+	if e.type in ["boost","carbo"] and kart(e.cible) and kart(e.cible).is_multiplayer_authority() and not actif(e.cible, "boost") and not actif(e.cible, "carbo"):
 		kart(e.cible).turbo_restant = 0
 
 @rpc("authority", "call_local", "reliable")
@@ -258,12 +272,19 @@ func _physics_process(delta: float) -> void:
 	var local := multiplayer.get_unique_id()
 	var joueur := kart(local)
 	if joueur and Input.is_action_just_pressed("googoo_time"):
-		activer.rpc_id(1, joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner"))
-	if joueur:
-		joueur.facteur_glisse = VITESSE_CARBO if actif(local, "carbo") else 1.0
-		joueur.paralyse = actif(local, "paralyse")
-		joueur.inverse = actif(local, "commandes_folles")
-		joueur.ordre = -1
+		var arriere := joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
+		if multiplayer.is_server():
+			activer_pour(local, arriere)
+		else:
+			activer.rpc_id(1, arriere)
+	for pilote: Kart in karts.get_children():
+		if not pilote.is_multiplayer_authority():
+			continue
+		var id := int(str(pilote.name))
+		pilote.facteur_glisse = VITESSE_CARBO if actif(id, "carbo") else 1.0
+		pilote.paralyse = actif(id, "paralyse")
+		pilote.inverse = actif(id, "commandes_folles")
+		pilote.ordre = -1
 	for n: int in effets.keys():
 		if not effets.has(n):
 			continue
@@ -283,8 +304,8 @@ func _physics_process(delta: float) -> void:
 			e.position += e.direction * VITESSE_MISSILE * delta
 		elif cible and e.type not in ["flaque","mine"]:
 			e.position = cible.position
-		if joueur and e.type == "ordres_remy" and e.cible == local:
-			joueur.ordre = e.ordre
+		if cible and cible.is_multiplayer_authority() and e.type == "ordres_remy":
+			cible.ordre = e.ordre
 		if e.visuel:
 			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE)
 		if multiplayer.is_server():
@@ -366,3 +387,9 @@ func salve(n: int, id: int) -> void:
 func afficher_tirage(k: Kart, emprunt: String) -> void:
 	formes.lancer(k, "aleatoire", Vector3.ZERO,
 		{"temporaire": true, "duree": 1.75, "texte": emprunt})
+
+func cibles_devant(id: int) -> Array[int]:
+	var autres := adversaires(id)
+	if get_parent().course:
+		autres = autres.filter(func(autre): return get_parent().course.devant(id, autre))
+	return autres

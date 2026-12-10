@@ -1,0 +1,41 @@
+geo $googookart_tunnel {
+    default 0;
+    127.0.0.1 1;
+    ::1 1;
+}
+map "$googookart_tunnel:$http_cf_connecting_ip" $googookart_ip {
+    default $remote_addr;
+    ~^1:(.+)$ $1;
+}
+server {
+    listen 80;
+    listen [::]:80;
+    server_name googookart.davidtom.ovh;
+    root /home/tomda/googookart/web;
+    index index.html;
+
+    location ~* \.(html|pck|wasm|js)$ {
+        add_header Cache-Control no-cache;
+        try_files $uri =404;
+    }
+
+    location = /api/salons {
+        client_max_body_size 2k;
+        proxy_set_header X-Adresse-Joueur $googookart_ip;
+        proxy_pass http://127.0.0.1:9099;
+    }
+    location ~ ^/ws/(91(0[1-9]|1[0-6]))$ {
+        proxy_pass http://127.0.0.1:$1;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 1h;
+    }
+    location = /ws {
+        proxy_pass http://127.0.0.1:9080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 1h;
+    }
+}

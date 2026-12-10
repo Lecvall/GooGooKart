@@ -218,7 +218,7 @@ Points d'attention pour le réseau :
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
 - Autres modes (« Embrouilles », etc.), plusieurs arènes
 - Sons et musique, vibrations de manette
-- Salon d'attente, liste de serveurs, reconnexion
+- Reconnexion automatique après une coupure
 - Bots
 
 ---
@@ -233,7 +233,8 @@ Points d'attention pour le réseau :
 5. ✅ **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
 6. ✅ **Serveur sans fenêtre** : export PCK, lancement local et service sur le Pi.
    Essai réseau avec deux clients headless sur le PC et le serveur sur le Pi via Tailscale.
-7. Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+7. ✅ Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+   Création de salons de bataille publics ou protégés, annuaire dynamique et accès manuel.
 
 ---
 
@@ -246,3 +247,21 @@ Points d'attention pour le réseau :
 - Équilibrer les poids des objets et la recharge de chaque pouvoir après des parties à plusieurs.
 - Pour le futur mode Course, définir le classement utilisé par les pop-ups.
 - Pistes à discuter pour Vinaigre et DJ Alpinus : une traînée acide qui réduit l’adhérence, et un rythme musical qui alterne de courtes impulsions de vitesse.
+
+### Salons de bataille sur le Pi
+
+La grille consulte `/api/salons` toutes les cinq secondes. Le lobby Python
+(`salons/lobby.py`) supervise l’officiel sur 9080 et un processus Godot
+par salon temporaire sur 9101–9116. Le réglage systemd `SALONS_MAX=6`
+comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
+en secondes. Les salons temporaires disparaissent au redémarrage du service.
+Le créateur choisit de zéro à sept bots et leur niveau (facile, normal ou
+difficile). Les bots occupent les places libres et les libèrent à l’arrivée
+des humains. Seuls les humains maintiennent le salon ouvert. L’officiel a
+zéro bot par défaut, réglable avec `SALONS_BOTS_OFFICIEL`. Le catalogue
+d’arènes du pack officiel fournit au lobby les identifiants autorisés.
+L’API accepte `arene` (identifiant), `bots` et `bots_niveau`, puis publie
+le nom de l’arène, `arene_id`, le nombre de bots demandé et `bots_presents`.
+Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.
+
+[Consulter les mesures du Pi et les captures de validation](captures/salons/LISEZMOI.md).

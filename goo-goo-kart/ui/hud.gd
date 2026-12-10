@@ -117,6 +117,9 @@ func _process(delta: float) -> void:
 	%Sante.value = pv
 	%Arme.text = "Arme · %s" % ("Aucune" if arme.is_empty() else arme)
 	%Eliminations.text = "Éliminations · %d" % etat.get("eliminations", 0)
+	if partie.course:
+		preload("res://modes/course/affichage.gd").actualiser(self, partie)
+		return
 	var secondes := ceili(partie._temps_restant_ms() / 1000.0)
 	var final: bool = partie.phase == "scores"
 	match partie.phase:

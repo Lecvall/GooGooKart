@@ -1,0 +1,220 @@
+extends Node
+
+const PISTE_TEST := "res://modes/course/piste_test.tscn"
+var piste
+var chemin: String
+var pilotes := {}
+var lignes: Array = []
+var tours: int
+var delai: int
+var debut := 0
+var limite := 0
+var publier_a := 0
+var bareme := PackedInt32Array([10,8,6,5,4,3,2,1])
+var partie
+var gel_ms := 2000
+var chrono := 0
+var reception := 0
+
+func configurer(parent: Node, scene: String) -> bool:
+	partie = parent
+	chemin = scene
+	if not scene.begins_with("res://") or scene != scene.simplify_path() or not ResourceLoader.exists(scene,"PackedScene"):
+		return false
+	var ressource := load(scene) as PackedScene
+	if not ressource:
+		return false
+	piste = ressource.instantiate()
+	if piste.get_script() != preload("res://modes/course/piste.gd"):
+		piste.free()
+		return false
+	parent.get_node("Arene").free()
+	add_to_group("gestion_course")
+	parent.add_child(piste)
+	if not piste._get_configuration_warnings().is_empty():
+		push_error(str(piste._get_configuration_warnings()))
+		return false
+	tours = parent._option_entier("--tours", piste.tours, 99)
+	delai = parent._option_entier("--delai-arrivee", 30, 600)
+	gel_ms = parent._option_entier("--arret", 2, 30) * 1000
+	var args := OS.get_cmdline_user_args()
+	var opt := args.find("--points")
+	if opt >= 0 and opt+1 < args.size():
+		var valeurs := args[opt+1].split(",")
+		if valeurs.size() == 8:
+			for i in 8:
+				bareme[i] = maxi(0, valeurs[i].to_int())
+	return true
+
+func commencer() -> void:
+	pilotes.clear()
+	lignes.clear()
+	limite = 0
+	for id: int in partie.places:
+		var point: Marker3D = piste.grille[partie.places[id]]
+		pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
+			"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
+			"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
+			"recul":0.0, "abscisse":abscisse(point.global_position), "gel":0, "abandon":false}
+		partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
+	partie._changer_phase("depart", 3)
+	publier()
+
+func abscisse(pos: Vector3) -> float:
+	return piste.curve.get_closest_offset(piste.to_local(pos))
+
+func depart(id: int) -> void:
+	if pilotes.has(id) and not pilotes[id].temps:
+		pilotes[id].abandon = true
+
+func actif(id: int) -> bool:
+	return partie.phase == "en_cours" and pilotes.has(id) and not pilotes[id].abandon and pilotes[id].temps == 0 and pilotes[id].gel <= Time.get_ticks_msec()
+
+func devant(id: int, autre: int) -> bool:
+	for ligne: Dictionary in lignes:
+		if ligne.id == id:
+			return false
+		if ligne.id == autre:
+			return actif(autre)
+	return false
+
+func avancer() -> void:
+	var maintenant := Time.get_ticks_msec()
+	if partie.phase == "depart" and maintenant >= partie.fin_ms:
+		debut = maintenant
+		partie._changer_phase("en_cours", 0)
+	if partie.phase != "en_cours":
+		return
+	var restants := 0
+	for id: int in pilotes:
+		var e: Dictionary = pilotes[id]
+		if e.temps or e.abandon:
+			continue
+		var kart: Kart = partie.get_node("Karts/"+str(id))
+		if actif(id):
+			mesurer(e, kart.global_position, maintenant)
+		if not e.temps:
+			restants += 1
+	if restants == 0 or (limite and maintenant >= limite):
+		publier()
+		partie.get_node("Pouvoirs").vider()
+		partie.get_node("Combat").vider_roquettes()
+		partie._changer_phase("scores", partie.DUREE_SCORES)
+		if partie.journal:
+			print("Résultats course ", JSON.stringify(lignes))
+	elif maintenant >= publier_a:
+		publier_a = maintenant + 100
+		publier()
+
+func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
+	var longueur: float = piste.curve.get_baked_length()
+	var d := abscisse(pos)
+	var centre: Vector3 = piste.to_global(piste.curve.sample_baked(d))
+	if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur:
+		replacer(e)
+		return
+	var variation := wrapf(d - float(e.abscisse), -longueur/2, longueur/2)
+	e.recul = clampf(float(e.recul) - variation, 0, 5)
+	e.inverse = e.recul > 2.5
+	e.abscisse = d
+	var suivant: int = (int(e.porte)+1) % piste.portes.size()
+	var porte: Marker3D = piste.portes[suivant]
+	var avant := porte.to_local(e.precedent)
+	var apres := porte.to_local(pos)
+	e.precedent = pos
+	if avant.z >= 0 and apres.z < 0:
+		var passage := avant.lerp(apres, avant.z/(avant.z-apres.z))
+		if absf(passage.x) <= piste.largeur/2 and absf(passage.y) <= 3:
+			e.porte = suivant
+			var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
+			point_retour.rpc_id(e.id, retour)
+			if suivant == 0:
+				var chrono := maintenant - debut
+				var tour := chrono - int(e.debut_tour)
+				e.meilleur = mini(e.meilleur, tour) if e.meilleur else tour
+				e.debut_tour = chrono
+				if e.tour == tours:
+					e.temps = maxi(1, chrono)
+					if partie.journal:
+						print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
+					if not limite:
+						limite = maintenant + delai*1000
+				else:
+					e.tour += 1
+	var borne: float = piste.distances[e.porte]
+	var fin: float = longueur if e.porte == piste.portes.size()-1 else piste.distances[e.porte+1]
+	e.distance = d-longueur if e.porte == 0 and d > piste.distances[-1] else clampf(d, borne, fin)
+
+func replacer(e: Dictionary) -> void:
+	var retour: Transform3D = piste.portes[e.porte].global_transform.translated_local(Vector3(0,0.2,-1))
+	e.precedent = retour.origin
+	e.abscisse = abscisse(retour.origin)
+	e.recul = 0.0
+	e.inverse = false
+	partie.get_node("Combat").teleporter.rpc(e.id, retour)
+
+@rpc("authority","reliable")
+func turbo() -> void:
+	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
+	if kart:
+		kart.turbo(1.0)
+
+@rpc("authority","reliable")
+func point_retour(point: Transform3D) -> void:
+	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
+	if kart:
+		kart._point_retour = point
+
+func publier() -> void:
+	var liste := pilotes.values()
+	liste.sort_custom(func(a,b):
+		if a.temps or b.temps:
+			if a.temps != b.temps:
+				return a.temps > 0 and (b.temps == 0 or a.temps < b.temps)
+		if a.abandon != b.abandon:
+			return not a.abandon
+		for cle in ["tour","porte","distance"]:
+			if a[cle] != b[cle]:
+				return a[cle] > b[cle]
+		return a.id < b.id)
+	var affichage := []
+	for i in liste.size():
+		var e: Dictionary = liste[i]
+		var ligne := {}
+		for cle in ["id","pseudo","tour","porte","temps","meilleur","debut_tour","inverse","gel"]:
+			ligne[cle] = e[cle]
+		ligne.gel = maxi(0,e.gel-Time.get_ticks_msec())
+		ligne.points = bareme[i] if e.temps else 0
+		affichage.append(ligne)
+	var ecoule := maxi(0,Time.get_ticks_msec()-debut) if partie.phase == "en_cours" else 0
+	etat(affichage,tours,ecoule)
+	for id: int in partie.places:
+		etat.rpc_id(id,affichage,tours,ecoule)
+
+@rpc("authority","reliable")
+func etat(liste: Array, total: int, temps: int) -> void:
+	lignes = liste
+	tours = total
+	chrono = temps
+	reception = Time.get_ticks_msec()
+	var actifs := {}
+	var mon_kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
+	var spectateur := true
+	var cible: Kart
+	for ligne: Dictionary in lignes:
+		var kart: Kart = partie.get_node_or_null("Karts/"+str(ligne.id))
+		if not kart:
+			continue
+		if not ligne.temps:
+			actifs[ligne.id] = true
+			if not cible:
+				cible = kart
+		if kart == mon_kart:
+			spectateur = ligne.temps > 0
+			kart.course_bloquee = partie.phase != "en_cours" or spectateur or ligne.gel > 0
+	for kart: Kart in partie.get_node("Karts").get_children():
+		kart.collision_layer = 2 if actifs.has(int(str(kart.name))) else 0
+	if mon_kart:
+		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
+		if camera:
+			camera.cible = cible if spectateur and cible else mon_kart
