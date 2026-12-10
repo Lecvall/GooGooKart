@@ -94,6 +94,8 @@ func activer(arriere: bool) -> void:
 	if not multiplayer.is_server() or get_parent().phase != "en_cours":
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if get_parent().course and not get_parent().course.actif(id):
+		return
 	if not pilotes.has(id) or combat.etats[id].pv <= 0:
 		return
 	if Time.get_ticks_msec() < recharge[id]:
@@ -119,7 +121,7 @@ func activer(arriere: bool) -> void:
 					cible = autre
 			ajouter("missile", id, cible, k.position, dir)
 		"margeniol":
-			var autres := adversaires(id)
+			var autres := cibles_devant(id)
 			if autres.is_empty():
 				return
 			var cible: int = autres.pick_random()
@@ -146,8 +148,12 @@ func objet(id: int, arme: String) -> void:
 		"Bouclier": ajouter("bouclier", id, id, k.position)
 		"Mine glitch": ajouter("mine", id, id, point_depot(k))
 		"Salve de pop-ups":
-			# En Course, filtrer ici les adversaires selon le classement.
-			for autre in adversaires(id):
+			if get_parent().course and get_parent().journal:
+				var ordre := PackedStringArray()
+				for ligne: Dictionary in get_parent().course.lignes:
+					ordre.append(ligne.pseudo)
+				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
+			for autre in cibles_devant(id):
 				if vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
 
@@ -158,6 +164,8 @@ func actif(id: int, type: String) -> bool:
 	return false
 
 func vulnerable(id: int) -> bool:
+	if get_parent().course and not get_parent().course.actif(id):
+		return false
 	if not combat.etats.has(id) or combat.etats[id].pv <= 0 or Time.get_ticks_msec() < combat.etats[id].protection:
 		return false
 	for n: int in effets:
@@ -350,3 +358,9 @@ func salve(n: int, id: int) -> void:
 	effet_declenche.emit("salve", id)
 	if get_parent().journal and kart(id):
 		print("Le drone mitraille ", kart(id).get_node("Pseudo").text)
+
+func cibles_devant(id: int) -> Array[int]:
+	var autres := adversaires(id)
+	if get_parent().course:
+		autres = autres.filter(func(autre): return get_parent().course.devant(id, autre))
+	return autres

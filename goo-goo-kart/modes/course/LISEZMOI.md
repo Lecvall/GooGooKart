@@ -1,0 +1,26 @@
+# Créer une piste
+
+1. Dupliquez `piste_base.tscn`, ou dupliquez `piste_test.tscn` pour partir d’un exemple roulant. Gardez le script de la racine Path3D. Si plusieurs scènes partagent une courbe externe, rendez-la unique avant de la modifier.
+2. Dans la vue 3D, placez le premier point sur la ligne de départ, à la hauteur du sol. Tracez la ligne médiane dans le sens de conduite et fermez la Curve3D. Ajustez les poignées. Prévoyez une vingtaine de mètres derrière la ligne pour la grille.
+3. Réglez **Largeur**, **Espacement** et **Tours** sur la racine. Le tracé se régénère à l’édition. Le bouton **Régénérer les repères** permet de le recalculer. La ligne blanche lance chaque tour, les traits jaunes doivent être franchis dans l’ordre et dans le sens de la course. Les avertissements de la racine signalent les erreurs.
+4. Saisissez les abscisses des **Rangées** en fractions du tour (0,25 = un quart du parcours). Chaque rangée place trois cubes sur la largeur. Instanciez `plaque_turbo.tscn`, `zone_hors_piste.tscn` et `zone_chute.tscn` selon les besoins. Adaptez leurs volumes à la chaussée.
+5. Ajoutez la chaussée et ses collisions sur la couche 1, l’éclairage et les décors. Sur la piste de test, le ruban est visuel et le plateau plat porte les karts. Dans une piste à étages, espacez les branches proches pour que la projection sur la courbe reste sans ambiguïté.
+6. Lancez le serveur ci-dessous. Les clients rejoignent normalement et chargent la scène indiquée par le serveur. Incluez la scène dans le même export côté serveur et clients.
+
+Depuis la racine du dépôt :
+
+```sh
+godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveur --mode course --piste res://modes/course/piste_test.tscn
+godot --path goo-goo-kart -- --rejoindre 127.0.0.1 --pseudo Camille
+```
+
+Deux joueurs déclenchent le compte à rebours de 3 secondes. Les arrivées tardives attendent la manche suivante. Les temps utilisent l’horloge monotone du serveur. Un kart en chute ou éloigné de plus d’une largeur du tracé revient au dernier passage, de même qu’avec la touche de replacement. Après le premier arrivé, les autres disposent de 30 secondes. Un abandon vaut zéro point. Les résultats restent visibles 10 secondes.
+
+| Argument serveur | Valeur par défaut |
+| --- | --- |
+| `--tours N` | Valeur de la piste (3) |
+| `--delai-arrivee N` | 30 secondes |
+| `--arret N` | 2 secondes sur place après destruction |
+| `--points 10,8,6,5,4,3,2,1` | Barème indiqué pour les huit rangs |
+| `--ponderation` | Désactivé. Ajoute 0,5 au poids du turbo et de la salve par adversaire actif devant. |
+| `--statut chemin.json` | Écriture facultative de l’état du serveur |
