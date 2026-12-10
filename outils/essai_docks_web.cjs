@@ -33,16 +33,37 @@ async function essayer() {
       });
     });
     await new Promise(ok => fichiers.listen(0, "127.0.0.1", ok));
-    const moteur = process.env.DOCKS_ANGLE || "swiftshader";
+    const moteur = process.env.DOCKS_ANGLE || "gl";
     navigateur = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-gl=angle",
       "--use-angle=" + moteur, "--ignore-gpu-blocklist"] });
-    const page = await navigateur.newPage({ viewport: { width: 960, height: 540 } });
+    const page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
     await page.addInitScript(() => {
       window.phase = "chargement";
       window.intervalles = { chargement: [], jeu: [] };
       let precedent = performance.now();
+      let appels = 0;
+      let triangles = 0;
+      window.maximum = { appels: 0, triangles: 0 };
+      const prototype = WebGL2RenderingContext.prototype;
+      for (const nom of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+        const original = prototype[nom];
+        prototype[nom] = function (...argumentsGL) {
+          appels++;
+          const compte = argumentsGL[nom.startsWith("drawArrays") ? 2 : 1];
+          const instances = nom.endsWith("Instanced") ? argumentsGL.at(-1) : 1;
+          if (argumentsGL[0] === this.TRIANGLES) triangles += instances * compte / 3;
+          if (argumentsGL[0] === this.TRIANGLE_STRIP || argumentsGL[0] === this.TRIANGLE_FAN)
+            triangles += instances * Math.max(0, compte - 2);
+          return original.apply(this, argumentsGL);
+        };
+      }
       function enregistrer(t) {
         if (t > precedent) window.intervalles[window.phase].push(t - precedent);
+        if (window.phase === "jeu") {
+          window.maximum.appels = Math.max(appels, window.maximum.appels);
+          window.maximum.triangles = Math.max(triangles, window.maximum.triangles);
+        }
+        appels = triangles = 0;
         precedent = t;
         requestAnimationFrame(enregistrer);
       }
@@ -66,7 +87,7 @@ async function essayer() {
     console.log(await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const extension = gl.getExtension("WEBGL_debug_renderer_info");
-      const mesures = { moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
+      const mesures = { maximumJeuToutesPasses: window.maximum, moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
       for (const [phase, valeurs] of Object.entries(window.intervalles)) {
         valeurs.sort((a, b) => a - b);
         mesures[phase] = { images: valeurs.length, max: valeurs.at(-1),
