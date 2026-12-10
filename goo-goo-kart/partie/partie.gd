@@ -9,9 +9,11 @@ const DUREE_SCORES := 10
 const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
+const ARENES := preload("res://arenes/catalogue.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
+var arene_id: String = ARENES.DEFAUT
 var serveur := false
 var solo := false
 var scenario := ""
@@ -42,12 +44,35 @@ func _publier_statut(chemin: String) -> void:
 		push_warning("Statut inaccessible : " + chemin)
 		return
 	var bots_presents := _bots().size()
-	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille",
+	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille", "arene":"" if course else ARENES.nom(arene_id),
 		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
 		push_warning("Échec du remplacement de " + chemin)
+
+## Remplace l'arène d'essai par une arène du catalogue (serveur au lancement,
+## puis chaque client à son inscription).
+@rpc("authority","reliable")
+func charger_arene(id: String) -> void:
+	if course or id == arene_id:
+		return
+	if not ARENES.disponible(id):
+		push_error("Arène indisponible : " + id)
+		if serveur:
+			get_tree().quit(1)
+		else:
+			refus.emit("Arène indisponible")
+		return
+	var ancienne := get_node("Arene")
+	var position_noeud := ancienne.get_index()
+	ancienne.free()
+	var nouvelle := (load(ARENES.scene(id)) as PackedScene).instantiate()
+	nouvelle.name = "Arene"
+	add_child(nouvelle)
+	move_child(nouvelle, position_noeud)
+	arene_id = id
+	$Cubes.charger_points()
 
 @rpc("authority","reliable")
 func charger_course(chemin: String) -> void:
@@ -72,6 +97,9 @@ func _ready() -> void:
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST)
+	var arene := args.find("--arene")
+	if serveur and not course and arene >= 0 and arene + 1 < args.size():
+		charger_arene(args[arene + 1])
 	var option := args.find("--scenario-bonus")
 	if option >= 0 and option + 1 < args.size():
 		scenario = args[option + 1]
@@ -240,6 +268,8 @@ func inscrire(pseudo: String, pilote := -1) -> void:
 		return
 	if course:
 		charger_course.rpc_id(id,course.chemin)
+	elif arene_id != ARENES.DEFAUT:
+		charger_arene.rpc_id(id, arene_id)
 	if places.size() >= COULEURS.size() and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
