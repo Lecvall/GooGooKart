@@ -1,6 +1,8 @@
 extends Node
 
 const PARTIE := preload("res://partie/partie.tscn")
+const GrilleDepart = preload("res://ui/grille_depart.gd")
+var interface: GrilleDepart
 var rendu_prepare := false
 var vue_preparation: SubViewport
 var partie: Node
@@ -18,19 +20,20 @@ func _ready() -> void:
 			printerr("Impossible de démarrer le serveur.")
 			get_tree().quit(1)
 		return
-	if OS.has_feature("web"):
-		%Adresse.text = "wss://%s/ws" % JavaScriptBridge.eval("location.host")
-	%Rejoindre.pressed.connect(_rejoindre)
+	interface = GrilleDepart.new()
+	$Menu.add_child(interface)
+	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	interface.rejoindre.connect(_rejoindre)
 	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
 	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
 	multiplayer.connected_to_server.connect(_connecte)
-	%Rejoindre.grab_focus()
 	if automatique >= 0 and automatique + 1 < args.size():
-		%Adresse.text = args[automatique + 1]
 		var indice := args.find("--pseudo")
+		var pseudo: String = interface.pseudo
 		if indice >= 0 and indice + 1 < args.size():
-			%Pseudo.text = args[indice + 1]
-		_rejoindre()
+			pseudo = args[indice + 1]
+		interface.liste()
+		_rejoindre(args[automatique + 1], pseudo)
 
 func _preparer_partie(serveur := false) -> void:
 	partie = PARTIE.instantiate()
@@ -39,25 +42,26 @@ func _preparer_partie(serveur := false) -> void:
 	partie.refus.connect(_echec)
 	partie.quitter.connect(_echec.bind("Retour au menu."))
 
-func _rejoindre() -> void:
-	if partie or %Rejoindre.disabled:
+func _rejoindre(adresse: String, pseudo: String) -> void:
+	if partie or interface.occupe:
 		return
-	Reseau.pseudo = %Pseudo.text.strip_edges()
-	if Reseau.pseudo.is_empty() or %Adresse.text.strip_edges().is_empty():
-		%Message.text = "Saisissez un pseudo et une adresse."
+	Reseau.pseudo = pseudo.strip_edges()
+	if Reseau.pseudo.is_empty() or adresse.strip_edges().is_empty():
+		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
-	%Rejoindre.disabled = true
+	interface.occupe = true
 	if OS.has_feature("web") and not rendu_prepare:
-		%Message.text = "Préparation du rendu…"
+		interface.message.text = "Préparation du rendu…"
 		await _preparer_rendu()
 		rendu_prepare = true
 	_preparer_partie()
-	%Message.text = "Connexion en cours…"
-	if Reseau.rejoindre(%Adresse.text) != OK:
+	interface.message.text = "Connexion en cours…"
+	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
 	$Menu.hide()
+	interface.retirer_vitrine()
 	partie.inscrire.rpc_id(1, Reseau.pseudo)
 	if is_instance_valid(vue_preparation):
 		# Les matériaux du vrai kart prennent le relais dans le cache du moteur.
@@ -77,11 +81,10 @@ func _retour_menu(message: String) -> void:
 		partie.free()
 		partie = null
 	Input.action_release("p1_accelerer")
-	%Message.text = message
 	print(message)
-	%Rejoindre.disabled = false
+	interface.occupe = false
 	$Menu.show()
-	%Rejoindre.grab_focus()
+	interface.liste(message)
 	fermeture_en_cours = false
 
 ## GL Compatibility compile certaines variantes au premier dessin. Rendre la
@@ -94,6 +97,10 @@ func _preparer_rendu() -> void:
 	add_child(vue)
 	var kart := preload("res://karts/kart.tscn").instantiate() as Kart
 	vue.add_child(kart)
+	# Les émetteurs sont enfants des marqueurs du modèle : masquer seulement les maillages.
+	for forme in kart.get_node("KartRig").find_children("*", "MeshInstance3D", true, false):
+		forme.hide()
+	kart.set_physics_process(false)
 	kart.au_sol = true
 	kart.derape = true
 	kart.turbo_restant = 1.0

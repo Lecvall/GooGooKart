@@ -30,7 +30,27 @@ func _option_entier(nom: String, defaut: int, maximum: int) -> int:
 		return clampi(int(args[indice + 1]), 1, maximum)
 	return defaut
 
+func _publier_statut(chemin: String) -> void:
+	var fichier := FileAccess.open(chemin + ".tmp", FileAccess.WRITE)
+	if fichier == null:
+		push_warning("Statut inaccessible : " + chemin)
+		return
+	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Bataille",
+		"joueurs":places.size(), "max":COULEURS.size(), "etat":phase,
+		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
+	fichier.close()
+	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
+		push_warning("Échec du remplacement de " + chemin)
+
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var indice := args.find("--statut")
+	if serveur and indice >= 0 and indice + 1 < args.size():
+		var horloge := Timer.new()
+		add_child(horloge)
+		horloge.timeout.connect(_publier_statut.bind(args[indice + 1]))
+		horloge.start(2.0)
+		_publier_statut(args[indice + 1])
 	$Apparitions.spawn_function = _creer_kart
 	multiplayer.peer_disconnected.connect(_depart)
 	$Karts.child_entered_tree.connect(_apparition)
