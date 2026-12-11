@@ -15,5 +15,7 @@ shader = SubResource("Shader")
 [sub_resource type="PlaneMesh" id="Sol"]
 size = Vector2(2.3,3.2)
 material = SubResource("Mat")
-[node name="Grille" type="MeshInstance3D"]
+
+[node name="Ombre" type="MeshInstance3D"]
+position = Vector3(0, 0.02, 0)
 mesh = SubResource("Sol")
