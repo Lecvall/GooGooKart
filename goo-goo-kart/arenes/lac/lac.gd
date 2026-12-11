@@ -9,6 +9,7 @@ const VITESSE_RUPTURE := 10.0
 const MARGE_TROU := Vector2(20.0, 15.5)
 
 var blocs_brises := 0
+var surveillance_eau := 0.0
 
 
 func _ready() -> void:
@@ -28,12 +29,29 @@ func _ready() -> void:
 
 
 func _tomber_a_l_eau(corps: Node3D) -> void:
-	if not corps is Kart or not corps.is_multiplayer_authority() or not corps.visible:
+	if not corps is Kart or not corps.visible or (not multiplayer.is_server() and not corps.is_multiplayer_authority()):
 		return
 	if get_parent().has_node("Combat"):
 		get_node("../Combat").tuer_par_decor(corps, "noyé")
 	else:
-		corps.replacer.call_deferred() # Audit de l'arène, hors d'une partie.
+		# Le dernier point posé peut être au fond du bassin. Choisir un départ
+		# sur la rive plutôt que de réutiliser ce point et rester dans l'Area3D.
+		var points := get_tree().get_nodes_in_group("points_reapparition")
+		points.sort_custom(func(a: Node3D, b: Node3D):
+			return a.global_position.distance_squared_to(corps.global_position) < b.global_position.distance_squared_to(corps.global_position))
+		if not points.is_empty():
+			corps.reapparaitre.call_deferred(points[0].global_transform)
+
+func _physics_process(delta: float) -> void:
+	if not multiplayer.is_server():
+		return
+	surveillance_eau -= delta
+	if surveillance_eau <= 0.0:
+		surveillance_eau = 0.2
+		# body_entered n'est pas réémis si une correction ou une réapparition
+		# laisse le corps dans l'eau. Le serveur surveille aussi les clients.
+		for corps in $Eau.get_overlapping_bodies():
+			_tomber_a_l_eau(corps)
 
 
 ## Point à viser pour aller de « depart » à « arrivee » sans passer par le trou (bots).

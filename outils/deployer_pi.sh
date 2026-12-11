@@ -6,6 +6,7 @@ pi=tomda@100.99.220.75
 dossier="$(mktemp -d)"
 trap 'rm -rf -- "$dossier"' EXIT
 
+python3 "$projet/../outils/generer_version.py"
 godot --headless --audio-driver Dummy --path "$projet" --import
 godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Linux" "$dossier/goo.pck"
 mkdir "$dossier/web"

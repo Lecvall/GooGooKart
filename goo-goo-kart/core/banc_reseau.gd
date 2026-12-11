@@ -8,11 +8,30 @@ var prochain := 0
 var dernier_tir := 0
 var dernier_pouvoir := 0
 var synchronisation: MultiplayerSynchronizer
+var vitesse_constante := "--banc-vitesse" in OS.get_cmdline_user_args()
+var temps_vitesse := 0.0
 
 func _physics_process(_delta: float) -> void:
 	if partie.get_node("Karts").get_child_count() != 8 or partie.phase != "en_cours":
 		return
 	var instant := Time.get_ticks_msec()
+	if vitesse_constante:
+		temps_vitesse += _delta
+		var indice := 0
+		for kart: Kart in partie.get_node("Karts").get_children():
+			if int(str(kart.name)) >= 0:
+				continue
+			if partie.serveur:
+				kart.set_physics_process(false)
+				var angle := temps_vitesse * 2.4 + indice * TAU / 7.0
+				kart.position = Vector3(cos(angle) * 20.0, 0.0, sin(angle) * 20.0)
+				kart.velocity = Vector3(-sin(angle), 0.0, cos(angle)) * 48.0
+			if indice == 0:
+				print("MOUVEMENT_BANC %.6f %d %.4f %.4f %.4f" % [Time.get_unix_time_from_system(), Engine.get_physics_frames(), kart.position.x, kart.position.y, kart.position.z])
+			indice += 1
+		combat.set_physics_process(false)
+		pouvoirs.set_physics_process(false)
+		partie.get_node("Cubes").set_physics_process(false)
 	if partie.serveur:
 		if instant >= prochain:
 			prochain = instant + 4500
