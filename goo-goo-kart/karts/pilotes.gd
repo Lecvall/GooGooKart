@@ -18,6 +18,7 @@ const FICHES := [
 		"pouvoir": "Hmigooo", "effet": "Étire ses bras sur les côtés en criant « Hmigooo » et paralyse brièvement les joueurs touchés.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"remy", "nom": "Rémy Gerbe-bille", "casque": "#f3bf7b", "combinaison": "#7b3b32",
+		"modele": preload("res://karts/visual/modele_remy.tscn"),
 		"description": "Une grosse gerbille en tenue de cuisinier.",
 		"pouvoir": "Rémy à tête chercheuse", "effet": "Lance un Rémy vers l’avant ou l’arrière qui s’accroche à sa cible et lui impose ses ordres.",
 		"recharge": RECHARGE_PAR_DEFAUT},
