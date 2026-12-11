@@ -70,12 +70,22 @@ func _ready() -> void:
 	horloge.timeout.connect(actualiser)
 	resized.connect(_adapter)
 	_adapter()
+	var voile := ColorRect.new()
+	voile.color = SOMBRE
+	add_child(voile)
+	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	accueil()
+	await vitrine.prete
+	voile.mouse_filter = MOUSE_FILTER_IGNORE
+	var lever := voile.create_tween()
+	lever.tween_property(voile, "modulate:a", 0.0, 0.25)
+	lever.tween_callback(voile.queue_free)
 	_precharger()
 
 ## Une image par tour : les charger toutes à l’ouverture d’un écran figerait la route.
+## On attend aussi la fin des animations d’arrivée.
 func _precharger() -> void:
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1.5).timeout
 	preload("res://core/banc.gd").marquer("precharge_debut")
 	for i in PILOTES.FICHES.size():
 		images.append(load(PILOTES.portrait(i)))
@@ -213,6 +223,8 @@ func _ouvrir(nom: String) -> void:
 
 ## Les éléments arrivent du bord l’un après l’autre. La barre du bas reste en place entre deux écrans.
 func _entrer(nouvelle: Control, sens: int, premier: bool) -> void:
+	if not vitrine.chaude:
+		await vitrine.prete
 	if nouvelle != page:
 		return
 	if glissade:
@@ -508,7 +520,6 @@ func choix_pilote(adresse := "") -> void:
 	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var description := _texte(presentation, "", 16, 290, 317, 68, 18)
-	description.add_theme_font_override("font", load("res://ui/polices/LiberationSans-Regular.ttf"))
 	description.add_theme_constant_override("line_spacing", 1)
 	description.add_theme_constant_override("paragraph_spacing", 0)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -516,7 +527,6 @@ func choix_pilote(adresse := "") -> void:
 	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
 	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
 	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
-	effet.add_theme_font_override("font", description.get_theme_font("font"))
 	effet.add_theme_constant_override("line_spacing", 1)
 	effet.add_theme_constant_override("paragraph_spacing", 0)
 	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

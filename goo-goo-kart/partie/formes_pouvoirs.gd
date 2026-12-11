@@ -96,9 +96,9 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 			if not direction.is_zero_approx():
 				v.rotation.y = atan2(-direction.x, -direction.z)
 		"drone":
-			v.position.y += 2.0 + .14 * sin(e.age * 6)
+			v.position.y += 2.7 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):
-		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde})
+		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde, "porteur": cible})
 
 func creer_indicateur_brouille() -> CanvasLayer:
 	return BROUILLAGE_ECRAN.instantiate()

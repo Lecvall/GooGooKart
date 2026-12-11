@@ -29,6 +29,7 @@ var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
 var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
+var musique: AudioStreamPlayer
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
@@ -190,6 +191,8 @@ func _commencer() -> void:
 		var couleur: int = places[id]
 		var point: Marker3D = points[couleur]
 		$Combat.teleporter.rpc(id, _transform_depart(point, couleur))
+	if $Arene.has_method("reinitialiser_decor"):
+		$Arene.reinitialiser_decor()
 	_changer_phase("en_cours", duree)
 
 func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
@@ -306,6 +309,8 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 		charger_course.rpc_id(id,course.chemin)
 	elif arene_id != ARENES.DEFAUT:
 		charger_arene.rpc_id(id, arene_id)
+		if $Arene.has_method("synchroniser_decor"):
+			$Arene.synchroniser_decor(id)
 	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
@@ -426,6 +431,45 @@ func _depart(id: int) -> void:
 		if id > 0:
 			remplir_bots.call_deferred(nombre_bots)
 
+func _creer_lecteur_musique() -> void:
+	musique = AudioStreamPlayer.new()
+	musique.volume_db = -9.0
+	add_child(musique)
+
+func preparer_musique(arene_attendue: String) -> void:
+	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
+	# en pause à l'origine pour la reprendre à l'apparition du kart local.
+	_creer_lecteur_musique()
+	var debut_audio := Time.get_ticks_usec()
+	# Sur le web, la musique est servie hors du pack (core/musiques.gd) : elle peut
+	# arriver plus tard, et le lecteur a pu disparaître entre-temps (retour au menu).
+	var lecteur: WeakRef = weakref(musique)
+	Musiques.obtenir(ARENES.musique(arene_attendue), func(flux: AudioStream):
+		var actuel: AudioStreamPlayer = lecteur.get_ref()
+		if actuel and flux and actuel.stream == null:
+			actuel.stream = flux
+			actuel.play()
+			actuel.stream_paused = true)
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Préparation musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
+func _demarrer_musique() -> void:
+	var debut_audio := Time.get_ticks_usec()
+	if musique == null:
+		_creer_lecteur_musique()
+	var lecteur: WeakRef = weakref(musique)
+	Musiques.obtenir(ARENES.musique(arene_id), func(morceau: AudioStream):
+		var actuel: AudioStreamPlayer = lecteur.get_ref()
+		if not actuel or not morceau:
+			return
+		if actuel.stream == morceau and actuel.stream_paused:
+			actuel.stream_paused = false
+		else:
+			actuel.stream = morceau
+			actuel.play())
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Démarrage musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
 		if "--diag-images" in OS.get_cmdline_user_args() or (OS.has_feature("web") and
@@ -435,17 +479,7 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
-		var musique := AudioStreamPlayer.new()
-		musique.volume_db = -9.0
-		add_child(musique)
-		# Sur le web, la musique peut encore être en cours de téléchargement ;
-		# le lecteur a pu disparaître entre-temps (retour au menu).
-		var lecteur: WeakRef = weakref(musique)
-		Musiques.obtenir(ARENES.musique(arene_id), func(flux: AudioStream):
-			var actuel: AudioStreamPlayer = lecteur.get_ref()
-			if actuel and flux:
-				actuel.stream = flux
-				actuel.play())
+		_demarrer_musique()
 		var bruitages := preload("res://partie/bruitages.gd").new()
 		bruitages.partie = self
 		add_child(bruitages)

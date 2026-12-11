@@ -233,7 +233,7 @@ def prouteur():
 
 @son
 def popups():
-    """Quatre secondes d'erreurs en rafale, au rythme des fenêtres."""
+    """Deux secondes et demie d'erreurs en rafale, au rythme des fenêtres."""
     morceaux = []
     for i in range(25):
         genre = i * 7 % 5
@@ -245,7 +245,7 @@ def popups():
             x = canard(58 + i % 6, 0.12) * 0.4
         else:
             x = bulle(400 + 30 * i, 1300 + 40 * i, 0.08) * 0.8
-        morceaux.append((0.16 * i, x * np.linspace(1, 0.6, 25)[i], 1.0))
+        morceaux.append((0.1 * i, x * np.linspace(1, 0.6, 25)[i], 1.0))
     return suite(*morceaux)
 
 

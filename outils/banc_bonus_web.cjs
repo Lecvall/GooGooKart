@@ -63,6 +63,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   let fenetreCourseVisible = false;
   page.on("console", msg => {
     const texte = msg.text();
+    if (course && /^(Préparation|Démarrage) musique/.test(texte)) console.log(texte);
     if (/SCRIPT ERROR|Shader compilation failed|SHADER ERROR|Parse Error/i.test(texte)) erreurs.push(texte);
     if (texte === "Effets préchauffés") prechauffe = true;
     if (texte === "Effet popups sur A") fenetreCourseRecue = true;

@@ -1,5 +1,6 @@
 extends Node
 
+const ARENES := preload("res://arenes/catalogue.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
 const BANC := preload("res://core/banc.gd")
 var interface: Control
@@ -179,7 +180,19 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if not secret.is_empty():
 		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
 		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
-	_preparer_partie(false, str(salon.get("arene_id", "")))
+	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
+	var arene_attendue := str(salon.get("arene_id", ""))
+	if not ARENES.ARENES.has(arene_attendue):
+		var lieu: String = salon.get("arene", "")
+		arene_attendue = ARENES.DEFAUT
+		for id: String in ARENES.ARENES:
+			if lieu == id or lieu == ARENES.nom(id):
+				arene_attendue = id
+				break
+	_preparer_partie(false, arene_attendue)
+	if OS.has_feature("web"):
+		await _etape("Préparation de la musique…", 85)
+		partie.preparer_musique(arene_attendue)
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
@@ -314,10 +327,20 @@ func _preparer_rendu() -> void:
 	kart.derapage_palier.emit(1)
 	for image in 6:
 		await RenderingServer.frame_post_draw
-	# Tous les pilotes partagent le même shader. Seuls ses uniformes et l’échelle changent.
-	var modele := PILOTES.skin(pilote if PILOTES.valide(pilote) else 0).instancier()
-	vue.add_child(modele)
-	await RenderingServer.frame_post_draw
+	# Chaque pilote a son modèle (sculptés, kart à chenilles de Vinaigre) : les dessiner
+	# tous une fois, alignés devant la caméra, pour compiler leurs matériaux ici.
+	var modeles: Array[Node3D] = []
+	for indice in PILOTES.FICHES.size():
+		var modele: Node3D = PILOTES.skin(indice).instancier()
+		modele.position.x = (indice - (PILOTES.FICHES.size() - 1) / 2.0) * 1.6
+		vue.add_child(modele)
+		modeles.append(modele)
+	camera.position = Vector3(0, 3, 9)
+	camera.look_at(Vector3.ZERO)
+	for image in 2:
+		await RenderingServer.frame_post_draw
+	for modele in modeles:
+		modele.queue_free()
 	await _etape("Préparation du décor…", 60)
 	var arbre := Node3D.new()
 	arbre.set_script(load("res://arenes/arbre_meme.gd"))

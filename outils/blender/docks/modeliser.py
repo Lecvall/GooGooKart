@@ -1,9 +1,13 @@
 """Depuis la racine du dépôt : blender -b --python outils/blender/docks/modeliser.py."""
 import math
 import random
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from faces_coplanaires import nettoyer
 
 racine = Path(__file__).resolve().parents[3]
 sortie = racine / "goo-goo-kart/assets/arenes/docks"
@@ -27,15 +31,16 @@ def face(points, couleur):
     teintes.append(couleur)
 
 
-def boite(x, y, z, l, h, p, couleur, pente=0):
+def boite(x, y, z, l, h, p, couleur, pente=0, *, fond=True):
     coins = [(x+i*l/2, y+j*h/2+k*p*pente/2, z+k*p/2)
              for i, j, k in [(-1,-1,-1),(1,-1,-1),(1,-1,1),(-1,-1,1),
                              (-1,1,-1),(1,1,-1),(1,1,1),(-1,1,1)]]
     for indices in [(0,1,2,3),(7,6,5,4),(1,0,4,5),(2,1,5,6),(3,2,6,7),(0,3,7,4)]:
-        face([coins[i] for i in indices], couleur)
+        if fond or indices != (0,1,2,3):
+            face([coins[i] for i in indices], couleur)
 
 
-def tige(a, b, rayon, couleur, n=8, fin=None):
+def tige(a, b, rayon, couleur, n=8, fin=None, *, fond=True, dessus=True):
     a, b = Vector(a), Vector(b)
     axe = (b-a).normalized()
     u = axe.orthogonal().normalized()
@@ -43,8 +48,10 @@ def tige(a, b, rayon, couleur, n=8, fin=None):
     cercle = [u*math.cos(i*math.tau/n)+v*math.sin(i*math.tau/n) for i in range(n)]
     bas = [a+r*rayon for r in cercle]
     haut = [b+r*(rayon if fin is None else fin) for r in cercle]
-    face(bas[::-1], couleur)
-    face(haut, couleur)
+    if fond:
+        face(bas[::-1], couleur)
+    if dessus:
+        face(haut, couleur)
     for i in range(n):
         face([bas[i-1],bas[i],haut[i],haut[i-1]], couleur)
 
@@ -59,6 +66,7 @@ surface.inputs["Roughness"].default_value = 0.9
 
 
 def exporter(nom):
+    nettoyer(sommets, faces, teintes)
     maillage = bpy.data.meshes.new(nom)
     maillage.from_pydata(sommets, [], faces)
     couleurs = maillage.color_attributes.new(name="Palette", type="BYTE_COLOR", domain="CORNER")
@@ -105,8 +113,8 @@ def conteneur(x,y,z,l,p,c):
                 points=[(a,y+.13,b),(d,y+.13,e),(d,y+h-.13,e),(a,y+h-.13,b)]
                 face(points if signe>0 else points[::-1],teinte)
             if signe==1:
-                face([(xx-.06,y+h+.01,z+p/2-.15),(xx+.06,y+h+.01,z+p/2-.15),
-                      (xx+.06,y+h+.01,z-p/2+.15),(xx-.06,y+h+.01,z-p/2+.15)],teinte)
+                face([(xx-.06,y+h+.035,z+p/2-.15),(xx+.06,y+h+.035,z+p/2-.15),
+                      (xx+.06,y+h+.035,z-p/2+.15),(xx-.06,y+h+.035,z-p/2+.15)],teinte)
         for xx in (x-l/2+.13,x+l/2-.13):
             boite(xx,y+h/2,z+signe*p/2,.23,h,.19,c)
             for yy in (y+.15,y+h-.15):
@@ -124,14 +132,14 @@ boite(0,-1.7,0,152,3.34,112,"766f68")
 for ligne in range(8):
     for colonne in range(11):
         x,z = (-40+8*colonne)*19/11,(-28+8*ligne)*1.75
-        boite(x,-.027,z,7.96*19/11,.054,7.96*1.75,random.choice(["adb1a6","b6b9aa","aaac9e","b6b5a5"]))
+        boite(x,-.027,z,7.96*19/11,.054,7.96*1.75,random.choice(["adb1a6","b6b9aa","aaac9e","b6b5a5"]),fond=False)
         for _ in range(4):
             xx,zz=x+random.uniform(-3,3),z+random.uniform(-3,3)
-            face([(xx,.004,zz),(xx+.14,.004,zz+.12),(xx+.42,.004,zz+.035)],"a59487")
+            face([(xx,.035,zz),(xx+.14,.035,zz+.12),(xx+.42,.035,zz+.035)],"a59487")
 for z in (-56,56):
     for x in range(-74,76,4):
         boite(x,-1.1,z,3.93,2.2,.45,"ac9982")
-        boite(x,.014,z*.98,3.35,.025,.31,or_)
+        boite(x,.042,z*.98,3.35,.025,.31,or_)
         if x%16==6:
             for i in range(10):
                 a,b=i*math.tau/10,(i+1)*math.tau/10
@@ -144,7 +152,7 @@ for _ in range(90):
     for j in range(random.randint(2,5)):
         direction+=random.uniform(-.6,.6)
         dx,dz=math.cos(direction)*.72,math.sin(direction)*.72
-        face([(x,.011,z),(x+dx,.011,z+dz),(x+dx+.035,.011,z+dz-.036),(x+.035,.011,z-.036)],"968b83")
+        face([(x,.035,z),(x+dx,.035,z+dz),(x+dx+.035,.035,z+dz-.036),(x+.035,.035,z-.036)],"968b83")
         x,z=x+dx,z+dz
 # Deux rangs de pierres en quinconce, faces maritimes.
 for z in (-56.25,56.25):
@@ -192,11 +200,11 @@ debut_rampe = len(sommets)
 boite(-60,1,-29,9,2,16,bleu)
 boite(-60,.94,-12,9,.12,18,"566371",-1/9)
 for x in (-64.25,-55.75):
-    boite(x,1.02,-12,.3,.06,18,or_,-1/9)
+    boite(x,1.06,-12,.3,.06,18,or_,-1/9)
 for z in (-17,-12,-7):
     for signe in (-1,1):
         pts=[(-60,z-1),(-60+signe*2,z+.5),(-60+signe*2,z+1.4),(-60,z-.1)]
-        coords=[(x,1.02-(zz+12)/9,zz) for x,zz in pts]
+        coords=[(x,1.065-(zz+12)/9,zz) for x,zz in pts]
         face(coords if signe<0 else coords[::-1],soleil)
 reposer(debut_rampe, lambda x: x+22, lambda z: z*SZ)
 # Cuves, bornes d'amarrage et accessoires de manutention.
@@ -212,7 +220,7 @@ for position in range(-68,69,17):
 for rayon in (13.7,14.05,15.2,15.55):
     for i in range(52):
         a,b=-1.85+i*.084,-1.85+(i+1)*.084
-        face([(-2+r*math.cos(t),.009,3+.70*r*math.sin(t))
+        face([(-2+r*math.cos(t),.035,3+.70*r*math.sin(t))
               for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
 # Baraque de manutention derrière le plateau.
 debut_bureau = len(sommets)
@@ -231,17 +239,17 @@ for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
     for i in range(36):
         a=-i*math.tau/36
         r=random.uniform(.89,1.04)
-        bord.append((x+rx*r*math.cos(a),.018,z+rz*r*math.sin(a)))
+        bord.append((x+rx*r*math.cos(a),.035,z+rz*r*math.sin(a)))
     for i in range(36):
-        face([(x,.018,z),bord[i-1],bord[i]],"6199a9")
+        face([(x,.035,z),bord[i-1],bord[i]],"6199a9")
     for _ in range(18):
         xx,zz=x+random.uniform(-.6,.6)*rx,z+random.uniform(-.65,.65)*rz
-        boite(xx,.026,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
+        boite(xx,.071,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
 # Couronne de sécurité, socle et tour de grue.
 debut_grue = len(sommets)
 for i in range(36):
     a,b=i*math.tau/36,(i+.72)*math.tau/36
-    face([(57+r*math.cos(t),.012,-27+r*math.sin(t)) for r,t in
+    face([(57+r*math.cos(t),.035,-27+r*math.sin(t)) for r,t in
           [(7,a),(7,b),(8.2,b),(8.2,a)]],or_)
 for y,h,r,c in [(0,.75,3.8,"566f80"),(.75,.55,3.5,"8296a0"),(1.3,.5,2.8,"445965")]:
     tige((57,y,-27),(57,y+h,-27),r,c,20)
@@ -257,7 +265,7 @@ boite(57,8.85,-27,4.3,.7,4.3,acier)
 for i in range(24):
     a=i*math.tau/24
     for inner,outer,c in [(8.2,9.3,soleil),(9.3,9.6,acier)]:
-        face([(57+r*math.cos(t),.028,-27+r*math.sin(t)) for r,t in
+        face([(57+r*math.cos(t),.07,-27+r*math.sin(t)) for r,t in
               [(inner,a),(inner,a+.20),(outer,a+.25),(outer,a+.05)]],c)
 reposer(debut_grue, lambda x: x-20, lambda z: z+8)
 # Îlot affleurant : la tondeuse et les karts peuvent traverser la pelouse.
@@ -291,7 +299,7 @@ for x,z in [(-8,-60),(-107,-83),(141,48),(-96,94)]:
     for _ in range(48):
         xx,zz=x+random.gauss(0,8),z+random.gauss(0,3)
         tige((xx,-4,zz),(xx,random.uniform(-1,2),zz),random.uniform(2,5),
-             random.choice(["88858c","a79991","747b83"]),7,random.uniform(.5,2))
+             random.choice(["88858c","a79991","747b83"]),7,random.uniform(.5,2),fond=False)
 for y,h,r,fin,c in [(0,3.4,2.4,2.1,craie),(3.4,2.1,2.1,1.9,rouge),(5.5,1.5,1.9,1.7,craie),(7,3,1.7,1.45,rouge),(10,1,1.6,1.55,craie),
                     (11,.4,2,2,acier),(11.4,1.7,1.3,1.3,soleil),(13.1,1.2,1.9,.15,rouge)]:
     tige((-8,y,-60),(-8,y+h,-60),r,c,12,fin)
@@ -352,21 +360,21 @@ exporter("fleche")
 for y,h,ra,rb,c in [(0,.13,.8,.86,acier),(.13,1.66,.84,.84,"dc3628"),
                      (.58,.61,.86,.86,"fff3d4"),(1.77,.12,.87,.82,acier),
                      (1.89,.025,.79,.79,"de4432")]:
-    tige((0,y,0),(0,y+h,0),ra,c,16,rb)
+    tige((0,y,0),(0,y+h,0),ra,c,16,rb,fond=y in (.58,1.77,1.89),dessus=y != .13)
 tige((.38,1.915,.22),(.38,1.95,.22),.12,acier,10)
 exporter("baril")
 # Profil Jersey, base large et face inclinée.
 for y,h,l,p,c in [(0,.22,4.7,.82,"aaa99b"),(.22,.96,4.6,.47,"e7ba40")]:
-    boite(0,y+h/2,0,l,h,p,c)
+    boite(0,y+h/2,0,l,h,p,c,fond=False)
 for signe in (-1,1):
     for i in range(7):
         x=-2.3+i*.65
-        pts=[(x,.24,signe*.412),(x+.34,.24,signe*.412),(x+.60,1.18,signe*.248),(x+.26,1.18,signe*.248)]
+        pts=[(x,.24,signe*.44),(x+.34,.24,signe*.44),(x+.60,1.18,signe*.276),(x+.26,1.18,signe*.276)]
         face(pts if signe>0 else pts[::-1],"222d34")
     pts=[(-2.3,.22,signe*.4),(2.3,.22,signe*.4),(2.3,1.18,signe*.236),(-2.3,1.18,signe*.236)]
     face(pts if signe>0 else pts[::-1],"f7cc37")
 exporter("jersey")
-boite(0,.08,0,.78,.16,.78,"384048")
+boite(0,.08,0,.78,.16,.78,"384048",fond=False)
 for y,h,a,b,c in [(.15,.43,.33,.23,"ff702b"),(.58,.24,.23,.17,"fff1cb"),(.82,.43,.17,.06,"ff702b")]:
-    tige((0,y,0),(0,y+h,0),a,c,10,b)
+    tige((0,y,0),(0,y+h,0),a,c,10,b,fond=False,dessus=y == .82)
 exporter("plot")

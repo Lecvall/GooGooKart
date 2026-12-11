@@ -27,6 +27,10 @@ Musiques="*res://core/musiques.gd"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[gui]
+
+theme/custom="res://ui/theme/polices.tres"
+
 [physics]
 
 common/physics_interpolation=true

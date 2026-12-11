@@ -5,16 +5,16 @@ La [planche avant/après](planche.png) compare les cinq objets et les huit Googo
 | Effet | Avant | Après |
 |---|---|---|
 | Knacki froide | [Projectile](avant/knacki.png), [explosion](avant/explosion.png) | [Projectile](apres/knacki.png), [explosion et onde](apres/explosion.png) |
-| Eau gazeuse à prouts | [Nuage](avant/boost.png) | [Nuages, bulles et lignes de vitesse](apres/boost.png) |
-| Salve de pop-ups | [Rectangles](avant/popups.png) | [Fenêtres colorées](apres/popups.png) |
-| Bouclier | [Bulle](avant/bouclier.png) | [Bulle irisée](apres/bouclier.png) |
-| Mine glitch | [Mine](avant/mine.png), [pixelisation](avant/ecran_pixelise.png) | [Mine animée](apres/mine.png), [écran RVB](apres/ecran_pixelise.png) |
-| GooGoo | [Flaque](avant/flaque.png) | [Flaque à bulles](apres/flaque.png) |
+| Eau gazeuse à prouts | [Nuage](../bonus/boost.png) | [Nuages, bulles et lignes de vitesse](apres/boost.png) |
+| Salve de pop-ups | [Rectangles](../bonus/popups.png) | [Fenêtres colorées](apres/popups.png) |
+| Bouclier | [Bulle](../bonus/bouclier.png) | [Bulle irisée](apres/bouclier.png) |
+| Mine glitch | [Mine](../bonus/mine.png), [pixelisation](../bonus/ecran_pixelise.png) | [Mine animée](apres/mine.png), [écran RVB](apres/ecran_pixelise.png) |
+| GooGoo | [Flaque](../bonus/flaque.png) | [Flaque à bulles](apres/flaque.png) |
 | Aléatoire | [Annonce textuelle](avant/aleatoire.png) | [Icône au-dessus du kart et dans le HUD](apres/aleatoire.png) |
-| Hmigo | [Bras](avant/bras.png) | [Bras, lettrage et paralysie](apres/bras.png) |
+| Hmigo | [Bras](../bonus/bras.png) | [Bras, lettrage et paralysie](apres/bras.png) |
 | Rémy | [Ordre](avant/ordres_remy.png) | [Rongeur à toque](apres/missile.png), [cartouche d’ordre animé](apres/ordres_remy.png) |
-| Margeniol | [Drone](avant/drone.png) | [Drone et hélices](apres/drone.png) |
-| Carbo-man | [Glissade](avant/carbo.png) | [Pilote sur le ventre](apres/carbo.png) |
+| Margeniol | [Drone](../bonus/drone.png) | [Drone et hélices](apres/drone.png) |
+| Carbo-man | [Glissade](../bonus/carbo.png) | [Pilote sur le ventre](apres/carbo.png) |
 | Vinaigre Balzamik | [Sbires provisoires](../bonus/vinaigre.png) | [Tortues en survêtement](apres/vinaigre.png) |
 | DJ Alpinus | [Brouillage provisoire](../bonus/dj_alpinus.png) | [Onde sonore](apres/dj_onde.png), [kart brouillé](apres/dj_alpinus.png) |
 
