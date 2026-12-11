@@ -177,6 +177,8 @@ func _commencer() -> void:
 		var couleur: int = places[id]
 		var point: Marker3D = points[couleur]
 		$Combat.teleporter.rpc(id, _transform_depart(point, couleur))
+	if $Arene.has_method("reinitialiser_decor"):
+		$Arene.reinitialiser_decor()
 	_changer_phase("en_cours", duree)
 
 func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
@@ -293,6 +295,8 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 		charger_course.rpc_id(id,course.chemin)
 	elif arene_id != ARENES.DEFAUT:
 		charger_arene.rpc_id(id, arene_id)
+		if $Arene.has_method("synchroniser_decor"):
+			$Arene.synchroniser_decor(id)
 	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
