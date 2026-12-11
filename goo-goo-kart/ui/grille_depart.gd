@@ -180,8 +180,6 @@ func _ouvrir(nom: String) -> void:
 		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vitrine.accueil(nom == "accueil")
 	vitrine.visible = nom not in ["pilotes", "arenes"]
-	if vitrine.visible:
-		vitrine.montrer_pilote(pilote if nom == "accueil" else -1)
 	page.modulate.a = 0.6
 	create_tween().tween_property(page,"modulate:a",1.0,0.12)
 
