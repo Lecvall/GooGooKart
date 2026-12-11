@@ -4,6 +4,17 @@ extends Control
 var teinte := Color("#af75f8")
 var titre := ""
 var age := 0.0
+# Réduites à 512 px et chargées avec la scène, avant la partie : afficher une fenêtre ne lit aucun fichier.
+const MEMES: Array[Texture2D] = [
+	preload("res://effets/memes/burning_house.webp"),
+	preload("res://effets/memes/lol_troll.webp"),
+	preload("res://effets/memes/nice.webp"),
+	preload("res://effets/memes/troll_face.webp"),
+	preload("res://effets/memes/unnamed.webp"),
+	preload("res://effets/memes/yes_kids.webp"),
+]
+const BANDEAU := 24.0
+var image: Texture2D = MEMES[0]
 const ICONES := preload("res://effets/effet_mvp.gd").ICONES
 
 func _ready() -> void:
@@ -34,15 +45,12 @@ func _draw() -> void:
 	var fond := Rect2(secousse, size)
 	var police := ThemeDB.fallback_font
 	if type == "popup":
-		var hauteur := clampf(size.y * .24, 16, 29)
 		draw_rect(Rect2(secousse + Vector2(4,5), size), Color(0.06,.04,.16,.52))
-		draw_rect(fond, teinte)
+		draw_texture_rect(image, Rect2(secousse + Vector2(0,BANDEAU), size - Vector2(0,BANDEAU)), false)
+		draw_rect(Rect2(secousse, Vector2(size.x, BANDEAU)), teinte.darkened(.64))
 		draw_rect(fond, Color("#211b38"), false, 2)
-		draw_rect(Rect2(secousse, Vector2(size.x, hauteur)), teinte.darkened(.64))
-		draw_string(police, secousse + Vector2(8,hauteur - 5), titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-		draw_string(police, secousse + Vector2(size.x-19,hauteur - 4), "×", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
-		draw_rect(Rect2(secousse + Vector2(size.x*.14,size.y*.61), Vector2(size.x*.5,4)), teinte.lightened(.47))
-		draw_rect(Rect2(secousse + Vector2(size.x*.14,size.y*.75), Vector2(size.x*.32,3)), teinte.darkened(.25))
+		draw_string(police, secousse + Vector2(8,BANDEAU - 7), titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_string(police, secousse + Vector2(size.x-19,BANDEAU - 6), "×", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 		return
 	var bulle := StyleBoxFlat.new()
 	bulle.bg_color = Color("#452b71")
