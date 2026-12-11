@@ -1,7 +1,7 @@
 [gd_resource type="Resource" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://ui/vitrine/parametres.gd" id="1"]
-[ext_resource type="PackedScene" path="res://karts/visual/modele_provisoire.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://karts/visual/modele_skart.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/vitrine/grille.tscn" id="3"]
 
 [resource]

@@ -50,6 +50,20 @@ static func depart(cas: String, place: int) -> Transform3D:
 	var rotation := Basis(Vector3.UP, PI) if cas == "bouclier" and place == 1 else Basis.IDENTITY
 	return Transform3D(rotation, p)
 
+func simuler_googoo_time() -> void:
+	for presse in [true, false]:
+		if scenario == "manette":
+			var bouton := InputEventJoypadButton.new()
+			bouton.device = 2
+			bouton.button_index = JOY_BUTTON_Y
+			bouton.pressed = presse
+			Input.parse_input_event(bouton)
+		else:
+			var touche := InputEventKey.new()
+			touche.physical_keycode = KEY_F
+			touche.pressed = presse
+			Input.parse_input_event(touche)
+
 func _physics_process(delta: float) -> void:
 	if partie.phase != "en_cours":
 		return
@@ -83,9 +97,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			if scenario == "missile_arriere":
 				Input.action_press("p1_freiner")
-			Input.action_press("googoo_time")
-	elif Input.is_action_pressed("googoo_time"):
-		Input.action_release("googoo_time")
+			if "--manette-externe" not in OS.get_cmdline_user_args():
+				simuler_googoo_time()
 	if declenche and not tentative_recharge and ages >= 1.4 and scenario.begins_with("aleatoire"):
 		tentative_recharge = true
 		pouvoirs.activer.rpc_id(1, false)
