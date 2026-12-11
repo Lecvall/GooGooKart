@@ -12,6 +12,10 @@ const MEMES: Array[Texture2D] = [
 	preload("res://effets/memes/troll_face.webp"),
 	preload("res://effets/memes/unnamed.webp"),
 	preload("res://effets/memes/yes_kids.webp"),
+	preload("res://effets/memes/are_U_sure.webp"),
+	preload("res://effets/memes/chill_guy.webp"),
+	preload("res://effets/memes/choc.webp"),
+	preload("res://effets/memes/wait.webp"),
 ]
 const BANDEAU := 24.0
 var image: Texture2D = MEMES[0]
