@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Synthétise les bruitages du jeu dans goo-goo-kart/sons/ (aucun échantillon externe).
 
-    uv run --with numpy --with scipy --with soundfile outils/generer_bruitages.py
+    uv run --with numpy --with scipy --with soundfile outils/generer_bruitages.py [nom…]
 
-Chaque fonction de SONS porte le nom du fichier produit. Tout est mono.
+Sans nom, tous les bruitages sont refaits. Chaque fonction de SONS porte le nom du fichier produit. Tout est mono.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -184,8 +185,12 @@ def recul():
 
 @son
 def ramassage():
-    return suite(*((0.06 * i, bulle(350 + 150 * i, 1000 + 350 * i, 0.08), 0.6) for i in range(3)),
-                 (0.16, marimba(79), 0.4), (0.22, marimba(84), 0.4), (0.28, marimba(91), 0.5), (0.28, cloche()[:SR // 2], 0.2))
+    """Objet en main : un « pop », puis deux notes aiguës qui passent au-dessus de la musique."""
+    def ding(m, duree):
+        t = axe(duree)
+        x = sum(v * np.sin(2 * np.pi * hz(m) * h * t) * np.exp(-t * h / 0.16) for h, v in ((1, 1.0), (2, 0.25), (3, 0.12)))
+        return x * enveloppe(len(t), 0.003, 0.08)
+    return suite((0, bulle(500, 1500, 0.07), 0.5), (0.06, ding(88, 0.2), 0.55), (0.15, ding(93, 0.4), 0.65))
 
 
 @son
@@ -446,4 +451,5 @@ def ecrire(nom, x):
 if __name__ == "__main__":
     DOSSIER.mkdir(exist_ok=True)
     for nom, f in SONS.items():
-        ecrire(nom, f())
+        if not sys.argv[1:] or nom in sys.argv[1:]:
+            ecrire(nom, f())

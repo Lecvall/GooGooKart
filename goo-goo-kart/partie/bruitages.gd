@@ -136,8 +136,9 @@ func _vies() -> void:
 			_sur(kart, "mort_moi" if id == moi else "mort")
 		elif etat.pv < avant.pv:
 			_sur(kart, ["ouille", "aie"].pick_random())
-		if avant.arme.is_empty() and not etat.arme.is_empty():
-			_sur(kart, "ramassage", 0.0 if id == moi else -6.0)
+		# Seulement pour nous : le son veut dire « tu as un objet ».
+		if id == moi and avant.arme.is_empty() and not etat.arme.is_empty():
+			Sons.jouer("ramassage", -3.0)
 
 func _armes() -> void:
 	for n: int in combat.roquettes:
