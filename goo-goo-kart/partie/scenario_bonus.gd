@@ -36,13 +36,12 @@ static func depart(cas: String, place: int) -> Transform3D:
 			p.x = 44.5
 		return Transform3D(Basis.IDENTITY, p)
 	if cas in ["dj_alpinus", "aleatoire_dj"]:
-		p.x += [0.0, 5.0, 17.0][place] if place < 3 else 17.0 + place
+		p.x += [0.0, 15.0, 21.0][place] if place < 3 else 21.0 + place
 		return Transform3D(Basis.IDENTITY, p)
 	if place > 0:
 		match cas:
 			"knacki", "fraises": p.z -= 20
-			# B attend sous la deuxième boule ; la première et la dernière tombent à côté.
-			"caca": p += Vector3(2.5, 0, -16)
+			"caca": p += Vector3(1.2, 0, -12)
 			"fraises_zone":
 				# C est hors de la trajectoire du pot, mais dans l'éclaboussure.
 				p.z -= 20
@@ -113,12 +112,17 @@ func _physics_process(delta: float) -> void:
 	if not declenche and ages >= .7 and k.get_node("Pseudo").text == "A":
 		declenche = true
 		if scenario in OBJETS_A:
-			partie.get_node("Combat").demander_tir(k)
+			if scenario == "caca":
+				Input.action_press("p1_objet")
+			else:
+				partie.get_node("Combat").demander_tir(k)
 		else:
 			if scenario == "missile_arriere":
 				Input.action_press("p1_freiner")
 			if "--manette-externe" not in OS.get_cmdline_user_args():
 				simuler_googoo_time()
+	if scenario == "caca" and pseudo == "A" and ages >= 1.4:
+		Input.action_release("p1_objet")
 	if declenche and not tentative_recharge and ages >= 1.4 and scenario.begins_with("aleatoire"):
 		tentative_recharge = true
 		pouvoirs.activer.rpc_id(1, false)

@@ -24,6 +24,12 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 | DJ Alpinus | `dj_onde`, `dj_brouille` au-dessus du kart et `dj_brouille_ecran` chez la victime |
 | Coup, K.-O. et réapparition | `kart_degats`, `kart_flash`, `kart_explosion`, `kart_reapparition` |
 
+Le Caca boudin se charge en maintenant Objet (clavier, manette ou tactile), puis part au relâchement. `visee_caca.gd` dessine ses trois arcs et leurs cercles uniquement chez le tireur ; le serveur mesure le maintien sur 1,2 s et borne la portée entre 4 et 18 m. La trajectoire affichée et le vol utilisent `Formes.position_caca`.
+
+Les mines et les flaques reçoivent du serveur la normale du sol et le rayon de leur empreinte. `pose_sol.gd` vérifie le passage derrière le kart, le relief et les bords ; une flaque peut rétrécir, une mine impossible à poser reste dans l'inventaire. `zone_sol.gd` projette les cercles des tirs, explosions et ondes sur le terrain, en coupant les parties sans sol.
+
+DJ Alpinus frappe une seule fois à 18 m (20 dégâts et une petite poussée), puis impose 7 s de danse et de son. Toutes les 2 s, le serveur déclenche l'objet éventuellement tenu dans une direction aléatoire ; l'appui manuel reste bloqué pendant la danse.
+
 ## Scènes 3D
 
 - Utilise une racine `Node3D`. Une scène statique fonctionne directement. Pour le kart, l’avant est sur −Z, le haut sur +Y et l’origine sur le sol. La Knacki est l’exception avec sa longueur sur +Y, que le jeu aligne sur le tir.

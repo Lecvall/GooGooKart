@@ -23,6 +23,10 @@ var dernier_coup_local := -1000
 var etats := {}
 var manche := 0
 var roquettes := {}
+var salves := {}
+var charges := {}
+var debut_visee := -1
+var apercu: Node3D
 var numero := 0
 var tir_auto := "--tir-auto" in OS.get_cmdline_user_args()
 var essai_cubes := "--essai-cubes" in OS.get_cmdline_user_args()
@@ -54,6 +58,8 @@ func vider_roquettes() -> void:
 
 func reinitialiser() -> void:
 	manche += 1
+	charges.clear()
+	annuler_visee()
 	vider_roquettes()
 	for id: int in etats:
 		etats[id] = _etat_initial()
@@ -72,7 +78,7 @@ func inscrire(id: int) -> void:
 
 	for n: int in roquettes:
 		var r: Dictionary = roquettes[n]
-		creer_roquette.rpc_id(id, n, r.tireur, r.visuel.position, r.direction)
+		creer_roquette.rpc_id(id, n, r.tireur, r.visuel.position, r.direction, r.salve)
 
 func donner_arme(id: int) -> bool:
 	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
@@ -132,24 +138,79 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 			demander_tir(kart)
 
 func demander_tir(kart: Kart) -> void:
-	if pouvoirs.actif(int(str(kart.name)), "brouille"):
+	var id := int(str(kart.name))
+	if pouvoirs.actif(id, "brouille"):
+		return
+	if etats.get(id, {}).get("arme", "") == "Caca boudin":
+		if id < 0 and multiplayer.is_server():
+			# Le bot vise sa cible avec la même plage de portée que les humains.
+			var trajet: Vector3 = kart.commandes.but - kart.position
+			trajet.y = 0
+			var charge := inverse_lerp(pouvoirs.PORTEE_CACA_MIN, pouvoirs.PORTEE_CACA_MAX, trajet.length())
+			_tirer(id, trajet, clampf(charge, 0, 1))
+			return
+		if debut_visee >= 0:
+			return
+		debut_visee = Time.get_ticks_msec()
+		if multiplayer.is_server():
+			_commencer_charge(id)
+		else:
+			commencer_charge.rpc_id(1)
 		return
 	if multiplayer.is_server():
-		_tirer(int(str(kart.name)), -kart.global_basis.z)
+		_tirer(id, -kart.global_basis.z)
 		return
 	tirer.rpc_id(1, -kart.global_basis.z)
+
+@rpc("any_peer", "reliable")
+func commencer_charge() -> void:
+	_commencer_charge(multiplayer.get_remote_sender_id())
+
+func _commencer_charge(id: int) -> void:
+	if multiplayer.is_server() and get_parent().phase == "en_cours" and etats.get(id, {}).get("arme", "") == "Caca boudin" and etats[id].pv > 0 and not pouvoirs.actif(id, "brouille"):
+		charges[id] = Time.get_ticks_msec()
+
+func annuler_visee() -> void:
+	debut_visee = -1
+	if is_instance_valid(apercu):
+		apercu.queue_free()
+	apercu = null
+
+func actualiser_visee() -> void:
+	if debut_visee < 0:
+		return
+	var id := multiplayer.get_unique_id()
+	var joueur := karts.get_node_or_null(str(id)) as Kart
+	if not joueur or get_parent().phase != "en_cours" or etats.get(id, {}).get("pv", 0) <= 0 or etats[id].arme != "Caca boudin" or pouvoirs.actif(id, "brouille") or joueur.paralyse or joueur.evanoui or joueur.course_bloquee:
+		annuler_visee()
+		return
+	if not Input.is_action_pressed("p1_objet"):
+		annuler_visee()
+		if multiplayer.is_server():
+			_tirer(id, -joueur.global_basis.z)
+		else:
+			tirer.rpc_id(1, -joueur.global_basis.z)
+		return
+	# Cet aperçu reste local : aucun RPC ne le crée chez les autres pilotes.
+	if DisplayServer.get_name() != "headless":
+		if not is_instance_valid(apercu):
+			apercu = preload("res://effets/visee_caca.gd").new()
+			add_child(apercu)
+		var charge := clampf((Time.get_ticks_msec() - debut_visee) / (pouvoirs.CHARGE_CACA * 1000), 0, 1)
+		apercu.actualiser(joueur.position + Vector3.UP * pouvoirs.HAUTEUR_MORTIER,
+			pouvoirs.cibles_mortier(joueur, -joueur.global_basis.z, charge), pouvoirs.RAYON_CACA)
 
 @rpc("any_peer", "reliable")
 func tirer(direction: Vector3) -> void:
 	_tirer(multiplayer.get_remote_sender_id(), direction)
 
-func _tirer(id: int, direction: Vector3) -> void:
+func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
 		return
 	# Le pilote touché par DJ Alpinus danse : il ne peut pas tirer.
-	if pouvoirs.actif(id, "brouille"):
+	if pouvoirs.actif(id, "brouille") and not force_dj:
 		if journal:
 			print("Tir refusé pendant le brouillage")
 		return
@@ -167,22 +228,46 @@ func _tirer(id: int, direction: Vector3) -> void:
 	# exiger une longueur de 1 bloquait l'objet jusqu'à la réapparition.
 	direction = direction.normalized()
 	var arme: String = e.arme
+	if arme != ARMES[0]:
+		# Le serveur mesure lui-même le maintien, le client ne fournit pas de portée.
+		var charge := clampf((Time.get_ticks_msec() - int(charges.get(id, Time.get_ticks_msec()))) / (pouvoirs.CHARGE_CACA * 1000), 0, 1)
+		if (id < 0 or force_dj) and charge_bot >= 0:
+			charge = charge_bot
+		charges.erase(id)
+		if pouvoirs.objet(id, arme, 1.0, direction, charge):
+			e.arme = ""
+			publier(id)
+		return
 	e.arme = ""
 	publier(id)
-	if arme != ARMES[0]:
-		pouvoirs.objet(id, arme, 1.0, direction)
-		return
-	numero += 1
-	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
+	var salve := numero + 1
+	var cote := direction.cross(Vector3.UP).normalized()
+	var centre := kart.position + Vector3.UP * .42
+	for decalage in [-.85, 0.0, .85]:
+		var origine: Vector3 = centre + cote * decalage
+		var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(centre, origine, 1)) if decalage != 0 else {}
+		if not mur.is_empty():
+			origine = mur.position - cote * signf(decalage) * .03
+		numero += 1
+		creer_roquette.rpc(numero, id, origine, direction, salve)
 	print("Roquette créée par ", kart.get_node("Pseudo").text)
 
 @rpc("authority", "call_local", "reliable")
-func creer_roquette(n: int, id: int, origine: Vector3, direction: Vector3) -> void:
+func creer_roquette(n: int, id: int, origine: Vector3, direction: Vector3, salve := 0) -> void:
+	if salve == 0:
+		salve = n
+	if not salves.has(salve):
+		salves[salve] = {}
 	var visuel: Node3D = pouvoirs.formes.lancer(self, "knacki", origine,
 		{"duree": DUREE, "orientation": Basis(Quaternion(Vector3.UP, direction))})
-	roquettes[n] = {"visuel": visuel, "direction": direction, "tireur": id, "age": 0.0}
+	roquettes[n] = {"visuel": visuel, "direction": direction, "tireur": id, "age": 0.0, "salve": salve, "touches": salves[salve]}
 
 func _physics_process(delta: float) -> void:
+	actualiser_visee()
+	if multiplayer.is_server():
+		for id: int in charges.keys():
+			if not etats.has(id) or etats[id].pv <= 0 or etats[id].arme != "Caca boudin" or get_parent().phase != "en_cours" or pouvoirs.actif(id, "brouille") or pouvoirs.actif(id, "paralyse") or pouvoirs.actif(id, "evanoui"):
+				charges.erase(id)
 	for kart: Kart in karts.get_children():
 		var id := int(str(kart.name))
 		if etats.has(id):
@@ -215,7 +300,7 @@ func _physics_process(delta: float) -> void:
 			if not impact.is_empty() or r.age >= DUREE:
 				retirer.rpc(n)
 				if not impact.is_empty():
-					exploser(impact.position, r.tireur)
+					exploser(impact.position, r.tireur, r.touches)
 				continue
 		visuel.position = fin
 		r.age += delta
@@ -223,10 +308,13 @@ func _physics_process(delta: float) -> void:
 @rpc("authority", "call_local", "reliable")
 func retirer(n: int) -> void:
 	if roquettes.has(n):
+		var salve: int = roquettes[n].salve
 		pouvoirs.formes.arreter(roquettes[n].visuel)
 		roquettes.erase(n)
+		if not roquettes.values().any(func(r): return r.salve == salve):
+			salves.erase(salve)
 
-func exploser(centre: Vector3, tireur: int) -> void:
+func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 	print("Explosion de la Knacki")
 	effet.rpc(centre)
 	for kart: Kart in karts.get_children():
@@ -234,8 +322,11 @@ func exploser(centre: Vector3, tireur: int) -> void:
 		if not etats.has(id):
 			continue
 		var perte := degats(centre.distance_to(kart.position + Vector3.UP * 0.42))
-		if perte > 0 and pouvoirs.vulnerable(id):
-			blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
+		if perte > 0 and not touches.has(id):
+			# Le bouclier et la protection absorbent aussi toute la salve.
+			touches[id] = true
+			if pouvoirs.vulnerable(id):
+				blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 
 func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
 	if get_parent().course and not get_parent().course.actif(id):
@@ -245,6 +336,7 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 	e.pv = maxi(0, e.pv - perte)
 	print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 	if e.pv == 0:
+		charges.erase(id)
 		pouvoirs.nettoyer(id, true)
 		e.arme = ""
 		if get_parent().course:
