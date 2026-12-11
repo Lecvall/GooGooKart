@@ -45,8 +45,7 @@ func _rendre() -> void:
 	monde.add_child(corps)
 	await _photo("face", Vector3(.045,.325,0), Vector3(.01,.07,-1), 1.44)
 	await _photo("profil", Vector3(.04,.325,.075), Vector3(-.99,.1,-1), 1.44)
-	tete.rotation.y = PI
-	await _photo("buste", Vector3(.015,.515,0), Vector3(.66,.15,1), 1.07)
+	await _photo("buste", Vector3(.015,.515,0), Vector3(-.45,.12,-1), 1.07)
 	corps.hide()
 	var kart := load("res://karts/visual/modele_remy.tscn").instantiate() as Node3D
 	monde.add_child(kart)

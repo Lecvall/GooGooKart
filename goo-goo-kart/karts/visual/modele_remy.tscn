@@ -25,8 +25,7 @@ position = Vector3(0, 0.39, 0.08)
 [node name="Head" type="Node3D" parent="Body/Driver"]
 position = Vector3(0, 0.42, 0)
 
-[node name="RegardArriere" parent="Body/Driver/Head" instance=ExtResource("3")]
-rotation = Vector3(0, 3.141593, 0)
+[node name="Tete" parent="Body/Driver/Head" instance=ExtResource("3")]
 
 [node name="Medaillon" type="MeshInstance3D" parent="Body"]
 transform = Transform3D(-1, 0, 0, 0, 0.567, 0.824, 0, 0.824, -0.567, 0, 0.499, -0.69)
