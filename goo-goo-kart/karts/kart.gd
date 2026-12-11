@@ -71,6 +71,7 @@ var bloque := false
 # Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
 var _delai_derapage := -1.0
 var _saut_en_cours := false
+var _envol := false
 var _taux_lacet := 0.0
 var _point_retour: Transform3D
 var _minuteur_retour := 0.0
@@ -118,6 +119,12 @@ func pousser(impulsion: Vector3) -> void:
 	velocity += impulsion
 
 
+## Envol depuis un tremplin : la vitesse verticale échappe au collage au sol.
+func propulser(vitesse: Vector3) -> void:
+	velocity = vitesse
+	_envol = true
+
+
 ## Replace le kart au dernier point sûr.
 func replacer() -> void:
 	global_transform = _point_retour
@@ -127,6 +134,7 @@ func replacer() -> void:
 	volant = 0.0
 	_taux_lacet = 0.0
 	_saut_en_cours = false
+	_envol = false
 	au_sol = false
 	_annuler_derapage()
 	turbo_restant = 0.0
@@ -159,6 +167,10 @@ func _physics_process(delta: float) -> void:
 		frein = 0.0
 
 	_sonder_sol()
+	if _envol:
+		_envol = false
+		au_sol = false
+		normale_sol = Vector3.UP
 	# En dérapage, le volant est plus progressif : de petites touches au clavier dosent l'arc.
 	var course := stats.derapage_reactivite_volant if derape else stats.reactivite_volant
 	volant = move_toward(volant, direction, course * delta)

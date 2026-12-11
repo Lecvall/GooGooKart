@@ -120,7 +120,7 @@ func _connecte() -> void:
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
 	await get_tree().process_frame
-	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
+	if OS.has_feature("web") and partie.arene_id in ["docks", "mine", "toits"]:
 		# Termine la transition audio et le retrait du viewport temporaire
 		# derrière le chargement, puis dessine avec la caméra du joueur.
 		if fondu_musique and fondu_musique.is_running():
@@ -130,9 +130,9 @@ func _connecte() -> void:
 		if is_instance_valid(vue_preparation):
 			vue_preparation.queue_free()
 			vue_preparation = null
-		if partie.arene_id == "mine":
+		if partie.arene_id in ["mine", "toits"]:
 			# Le préchauffage initial des effets s'exécute dans l'arène d'essai.
-			# La Mine doit préparer ces matériaux avec son brouillard actif.
+			# La Mine et les Toits préparent ces matériaux avec leur brouillard actif.
 			await partie.get_node("Pouvoirs").prechauffer_visuels()
 		for image in 3:
 			await RenderingServer.frame_post_draw

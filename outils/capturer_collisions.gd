@@ -11,7 +11,7 @@ func capturer() -> void:
 	var dossier := OS.get_environment("CAPTURE_DOSSIER")
 	if dossier.is_empty():
 		dossier = ProjectSettings.globalize_path("res://../captures/arenes/collisions")
-	for id: String in ["essai", "docks", "mine"]:
+	for id: String in ["essai", "docks", "mine", "toits"]:
 		if not cible.is_empty() and id != cible:
 			continue
 		var arene := (load(Catalogue.scene(id)) as PackedScene).instantiate() as Node3D
@@ -40,7 +40,7 @@ func capturer() -> void:
 				dessin.material_override = matiere
 				traits.add_child(dessin)
 				dessin.global_transform = rampe.global_transform
-		var taille: Vector2 = {"essai": Vector2(64, 64), "docks": Vector2(88, 64), "mine": Vector2(82, 61)}[id]
+		var taille: Vector2 = {"essai": Vector2(64, 64), "docks": Vector2(88, 64), "mine": Vector2(82, 61), "toits": Vector2(92, 78)}[id]
 		var contour: PackedVector2Array = arene.get_meta("audit_contour", PackedVector2Array([
 			-taille / 2, Vector2(taille.x, -taille.y) / 2, taille / 2, Vector2(-taille.x, taille.y) / 2]))
 		if phase == "avant" and id == "mine":

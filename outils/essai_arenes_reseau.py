@@ -73,7 +73,7 @@ def essayer(arene):
 
 if __name__ == "__main__":
     analyseur = argparse.ArgumentParser(description=__doc__)
-    analyseur.add_argument("arenes", nargs="*", default=["essai", "docks", "mine"])
+    analyseur.add_argument("arenes", nargs="*", default=["essai", "docks", "mine", "toits"])
     os.environ.setdefault("GOOGOO_PORT", "29482")
     for choix in analyseur.parse_args().arenes:
         essayer(choix)
