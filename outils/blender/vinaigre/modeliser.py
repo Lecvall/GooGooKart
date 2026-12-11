@@ -45,6 +45,14 @@ relief = bpy.data.images.new("Laine", width=side, height=side)
 relief.colorspace_settings.name = "Non-Color"
 relief.pixels.foreach_set(pixels)
 relief.pack()
+# Les fibres claires et sombres cassent aussi les aplats de la fourrure sous lumière diffuse.
+fibres = bpy.data.images.new("Duvet", width=side, height=side)
+fibres.pixels.foreach_set(
+    [v for h in heights for v in (min(1, 0.74 + 0.25 * h),) * 3 + (1,)]
+)
+fibres.filepath_raw = str(OUT / "duvet.png")
+fibres.file_format = "PNG"
+fibres.save()
 texture = fur_nodes.new("ShaderNodeTexImage")
 texture.image = relief
 normal_map = fur_nodes.new("ShaderNodeNormalMap")
@@ -70,7 +78,7 @@ def finish(obj, color, fuzz=0, smooth=True):
     )
     for v in obj.data.vertices:
         shade = 1 + rng.uniform(-fuzz, fuzz)
-        attr.data[v.index].color_srgb = [min(1, x * shade) for x in rgb] + [1]
+        attr.data[v.index].color = [min(1, x * shade) ** 1.45 for x in rgb] + [1]
     obj.data.materials.append(fur_material if fuzz > 0.12 else material)
     for poly in obj.data.polygons:
         poly.use_smooth = smooth
@@ -179,12 +187,43 @@ def solid(name, verts, faces, color):
     return finish(obj, color, smooth=False)
 
 
+def relief_de_contact(mesh):
+    """Cuire l’occlusion de proximité dans la palette, y compris au fond des patins."""
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(
+        [v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons]
+    )
+    colors = mesh.color_attributes["Palette"].data
+    for v in mesh.vertices:
+        normal = v.normal.normalized()
+        if normal.length_squared < 0.5:
+            continue
+        tangent = normal.orthogonal().normalized()
+        bitangent = normal.cross(tangent)
+        amount = 0
+        for i in range(12):
+            z = (i + 0.5) / 12
+            spread = math.sqrt(1 - z * z)
+            angle = i * 2.39996
+            direction = normal * z + spread * (
+                math.cos(angle) * tangent + math.sin(angle) * bitangent
+            )
+            hit = tree.ray_cast(v.co + normal * 0.0015, direction, 0.105)[3]
+            if hit is not None:
+                amount += 1 - hit / 0.105
+        light = 1 - 0.56 * amount / 12
+        c = colors[v.index].color
+        colors[v.index].color = (c[0] * light, c[1] * light, c[2] * light, 1)
+
+
 def export(name):
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
     bpy.ops.object.join()
     obj = bpy.context.object
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    relief_de_contact(obj.data)
     if next_cleat:
         obj.shape_key_add(name="Repos")
         pose = obj.shape_key_add(name="Avance")
@@ -205,16 +244,16 @@ def export(name):
 ball((0, 0.086, -0.035), (0.224, 0.211, 0.201), skin, 22, 12)
 ball((0, 0.065, -0.157), (0.213, 0.126, 0.159), skin, 18, 9)
 for s in (-1, 1):
-    ball((s * 0.092, 0.165, -0.201), (0.091, 0.099, 0.071), "fffbee", 16, 9)
-    ball((s * 0.092, 0.165, -0.267), (0.027, 0.043, 0.017), "242121", 12, 7)
-    ball((s * 0.092 - 0.008, 0.183, -0.279), (0.006, 0.007, 0.004), "f7f0dc", 8, 4)
-ball((0, 0.056, -0.301), (0.162, 0.034, 0.028), "42352c", 20, 7, 0.28, 0.09)
+    ball((s * 0.092, 0.175, -0.223), (0.091, 0.099, 0.071), "fffbee", 16, 9)
+    ball((s * 0.092, 0.175, -0.289), (0.027, 0.043, 0.017), "242121", 12, 7)
+    ball((s * 0.092 - 0.008, 0.193, -0.301), (0.006, 0.007, 0.004), "f7f0dc", 8, 4)
+ball((0, 0.056, -0.301), (0.162, 0.034, 0.028), "42352c", 20, 7, 0.19, 0.09)
 ball((0, 0.264, -0.026), (0.245, 0.148, 0.213), fur, 26, 12, 0.72, 0.16)
 ball((0, 0.295, -0.214), (0.19, 0.084, 0.047), shear, 26, 10, 0.39, 0.18)
 for s in (-1, 1):
     for x, r, c in [
-        (0.214, (0.057, 0.145, 0.14), shear),
-        (0.236, (0.045, 0.133, 0.123), fur),
+        (0.214, (0.059, 0.151, 0.148), shear),
+        (0.236, (0.045, 0.13, 0.12), fur),
     ]:
         flap = ball((s * x, 0.158, -0.016), r, c, 16, 8, 0.50, 0.14)
         flap.rotation_euler.y = -s * 0.18
@@ -227,7 +266,7 @@ for i in range(10):
     star.append((r * math.sin(t), 0.299 + r * math.cos(t), -0.263))
 solid(
     "Étoile émaillée",
-    star + [(0, 0.299, -0.28)],
+    star + [(0, 0.299, -0.272)],
     [(i, (i + 1) % 10, 10) for i in range(10)] + [tuple(reversed(range(10)))],
     "bb3027",
 )
@@ -235,19 +274,43 @@ export("visage")
 
 # Buste assis et écailles horizontales du plastron.
 ball((0, 0.215, 0.005), (0.236, 0.265, 0.194), skin, 18, 10)
-ball((0, 0.205, -0.082), (0.225, 0.247, 0.165), "c9af58", 18, 9)
-for y, rx, ry, z, rz in [
-    (0.10, 0.211, 0.101, -0.103, 0.142),
-    (0.216, 0.223, 0.097, -0.105, 0.157),
-    (0.325, 0.202, 0.089, -0.088, 0.151),
-]:
-    ball((0, y, z), (rx, ry, rz), belly, 18, 8, 0.82)
-ball((0, 0.224, 0.098), (0.27, 0.302, 0.109), cream, 20, 11)
-ball((0, 0.231, 0.144), (0.256, 0.284, 0.166), shell, 20, 11)
-# La calotte centrale et les deux écailles latérales restent lisibles en poursuite.
-ball((0, 0.252, 0.281), (0.125, 0.169, 0.034), "51ac3e", 14, 8, 0.8)
+# Les sillons suivent un même volume ovale, même au raccord entre deux plaques.
+plastron = ball((0, 0.207, -0.082), (0.235, 0.254, 0.185), belly, 26, 26)
+# Caler les deux incisions sur des parallèles effectivement présents dans le maillage.
+parallels = {v.co.z for v in plastron.data.vertices}
+folds = [min(parallels, key=lambda z: abs(z - height)) for height in (-0.078, 0.063)]
+for v in plastron.data.vertices:
+    groove = max(math.exp(-(((v.co.z - h) / 0.009) ** 2)) for h in folds)
+    v.co.x *= 1 - 0.038 * groove
+    v.co.y *= 1 - 0.048 * groove
+    c = plastron.data.color_attributes["Palette"].data[v.index].color
+    plastron.data.color_attributes["Palette"].data[v.index].color = (
+        *[k * (1 - 0.29 * groove) for k in c[:3]],
+        1,
+    )
+ball((0, 0.246, 0.129), (0.287, 0.32, 0.12), cream, 22, 12)
+# Réseau d’écailles hexagonales peint dans le maillage de la calotte.
+dome = ball((0, 0.254, 0.17), (0.277, 0.305, 0.183), shell, 34, 24)
+for v in dome.data.vertices:
+    if v.co.y > 0:
+        continue
+    x = v.co.x / 0.277
+    y = v.co.z / 0.305
+    # Distance au centre de l’écaille la plus proche sur un pavage hexagonal.
+    lattice = [
+        (i * 0.72 + (j % 2) * 0.36, j * 0.624)
+        for i in range(-2, 3)
+        for j in range(-2, 3)
+    ]
+    d = sorted(math.hypot(x - u, y - w) for u, w in lattice)
+    seam = min(1, (d[1] - d[0]) * 6)
+    v.co.y *= 0.984 + 0.016 * seam
+    c = dome.data.color_attributes["Palette"].data[v.index].color
+    dome.data.color_attributes["Palette"].data[v.index].color = (
+        *[k * (0.80 + 0.20 * seam) for k in c[:3]],
+        1,
+    )
 for s in (-1, 1):
-    ball((s * 0.15, 0.22, 0.251), (0.072, 0.129, 0.036), "439e38", 12, 7)
     limb((s * 0.199, 0.30, -0.04), (s * 0.284, 0.21, -0.117), 0.077, skin)
     limb((s * 0.284, 0.21, -0.117), (s * 0.177, 0.225, -0.287), 0.066, skin)
     ball((s * 0.162, 0.234, -0.305), (0.067, 0.058, 0.068), skin, 12, 7)
@@ -260,8 +323,11 @@ for s in (-1, 1):
             4,
         )
     ball((s * 0.175, 0.065, -0.226), (0.09, 0.091, 0.13), skin)
-    ball((s * 0.179, 0.064, -0.352), (0.093, 0.062, 0.105), "f4d875", 14, 6, 0.72)
-    ball((s * 0.179, 0.085, -0.36), (0.092, 0.077, 0.105), ochre, 14, 7, 0.74)
+    boot = ball((s * 0.179, 0.083, -0.36), (0.094, 0.082, 0.112), ochre, 17, 11, 0.70)
+    for vertex in boot.data.vertices:
+        if vertex.co.z < -0.043:
+            color = boot.data.color_attributes["Palette"].data[vertex.index]
+            color.color = (0.91, 0.73, 0.32, 1)
 export("buste")
 
 # Châssis en coin, médaille inclinée et volant à trois branches.
@@ -280,15 +346,15 @@ solid(
 badge = ball((0, 0.38, -0.682), (0.074, 0.013, 0.067), "ffeb78", 16, 6)
 badge.rotation_euler.x = -0.62
 # Position du volant et des mains en coordonnées du châssis.
-hub = (0, 0.582, -0.151)
+hub = (0, 0.603, -0.284)
 link((0, 0.315, -0.325), hub, 0.026, 0.027, leather)
 
 
 def rim(t):
     return (
-        0.171 * math.cos(t),
-        hub[1] + 0.125 * math.sin(t),
-        hub[2] + 0.086 * math.sin(t),
+        0.209 * math.cos(t),
+        hub[1] + 0.117 * math.sin(t),
+        hub[2] - 0.112 * math.sin(t),
     )
 
 
@@ -299,12 +365,16 @@ for i in range(24):
 for t in (0, math.pi, math.pi * 1.5):
     link(hub, rim(t), 0.012, 0.013, "302e2c", 8)
 for s in (-1, 1):
-    a = (s * 0.248, 0.319, 0.43)
-    b = (s * 0.40, 0.706, 0.68)
+    a = (s * 0.305, 0.319, 0.255)
+    b = (s * 0.52, 0.700, 0.13)
     link(a, b, 0.054, 0.084, steel)
-    link((s * 0.383, 0.665, 0.653), b, 0.092, 0.092, "52545a")
-    link(b, (s * 0.4, 0.80, 0.69), 0.011, 0.052, green)
-    ball((s * 0.4, 0.818, 0.69), (0.062, 0.066, 0.059), green, 12, 7)
+    link((s * 0.495, 0.657, 0.143), b, 0.092, 0.092, "52545a")
+    link(b, (s * 0.572, 0.796, 0.105), 0.011, 0.052, green)
+    tip = ball((s * 0.562, 0.765, 0.095), (0.080, 0.07145, 0.075), green, 14, 8)
+    for v in tip.data.vertices:
+        height = v.co.z / 0.07145
+        v.co.x = v.co.x * (1 - 0.45 * height) + s * 0.047 * height
+        v.co.y *= 1 - 0.45 * height
     # Patins autour de deux demi-cercles reliés par deux brins droits.
     x = s * 0.5
     dark = "3e4044"
@@ -326,6 +396,7 @@ for s in (-1, 1):
         path.append((0.198 + radius * math.cos(t), -span + radius * math.sin(t), t))
     for index, current in enumerate(path):
         cleat(x, *current, *path[(index + 1) % len(path)])
+    box((s * 0.639, 0.187, 0), (0.008, 0.053, 0.319), "51555a", 0.025)
     for z, r, c in [
         (-span, 0.133, ochre),
         (span, 0.133, ochre),

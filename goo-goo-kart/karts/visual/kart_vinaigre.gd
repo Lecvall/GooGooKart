@@ -1,7 +1,7 @@
 ## Une pose de maillage fait avancer tous les patins d’un cran.
 extends Node3D
 
-const PAS := 0.066875
+const PAS := 0.080667
 var kart: Kart
 var chenilles: MeshInstance3D
 var avance: int
