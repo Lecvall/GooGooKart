@@ -489,6 +489,7 @@ func _depart(id: int) -> void:
 
 func _creer_lecteur_musique() -> void:
 	musique = AudioStreamPlayer.new()
+	musique.bus = "Musique"
 	musique.volume_db = -9.0
 	add_child(musique)
 

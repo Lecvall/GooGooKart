@@ -372,27 +372,34 @@ func options() -> void:
 	_placer(vue, panneau, 14, 16, 654, 370)
 	vue.follow_focus = true
 	var p := Control.new()
-	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 1))
+	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 3))
 	vue.add_child(p)
-	_texte(p, "Volume", 12, 6, 240, 42, 23, CREME, true)
-	var volume := _texte(p, "", 340, 6, 208, 42, 25, CITRON, true)
-	volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var changer_volume := func(delta: int):
-		var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(0) * 10) + delta, 0, 10)
-		AudioServer.set_bus_volume_linear(0, dixiemes / 10.0)
-		volume.text = "%d %%" % (dixiemes * 10)
-	changer_volume.call(0)
-	var moins := _bouton(p, "‹", 268, 6, 72, 42, changer_volume.bind(-1), 28)
-	var plus := _bouton(p, "›", 548, 6, 72, 42, changer_volume.bind(1), 28)
-	# Sinon, la ligne du dessous, plus proche, prendrait le focus.
-	moins.focus_neighbor_right = moins.get_path_to(plus)
-	plus.focus_neighbor_left = plus.get_path_to(moins)
-	moins.grab_focus()
+	var premier: Button
+	for bus in ["Master", "Sons", "Musique"]:
+		var y_volume: int = {"Master": 6, "Sons": 56, "Musique": 106}[bus]
+		_texte(p, {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 12, y_volume, 240, 42, 23, CREME, true)
+		var volume := _texte(p, "", 340, y_volume, 208, 42, 25, CITRON, true)
+		volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var index := AudioServer.get_bus_index(bus)
+		var changer_volume := func(delta: int):
+			var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(index) * 10) + delta, 0, 10)
+			AudioServer.set_bus_volume_linear(index, dixiemes / 10.0)
+			volume.text = "%d %%" % (dixiemes * 10)
+			if delta != 0:
+				Commandes.sauver_reglages()
+		changer_volume.call(0)
+		var moins := _bouton(p, "‹", 268, y_volume, 72, 42, changer_volume.bind(-1), 28)
+		var plus := _bouton(p, "›", 548, y_volume, 72, 42, changer_volume.bind(1), 28)
+		moins.focus_neighbor_right = moins.get_path_to(plus)
+		plus.focus_neighbor_left = plus.get_path_to(moins)
+		if premier == null:
+			premier = moins
+	premier.grab_focus()
 	boutons_actions.clear()
-	var y := 56
+	var y := 156
 	if tactile:
-		p.custom_minimum_size.y = 140
-		_texte(p, "Commandes tactiles en piste", 12, 72, 612, 50, 23, CITRON, true)
+		p.custom_minimum_size.y = 240
+		_texte(p, "Commandes tactiles en piste", 12, 172, 612, 50, 23, CITRON, true)
 	else:
 		for action: String in ACTIONS:
 			_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)

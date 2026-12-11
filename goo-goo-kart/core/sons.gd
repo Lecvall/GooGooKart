@@ -39,6 +39,7 @@ func _libre(nom: String) -> bool:
 	return true
 
 func _lancer(lecteur: Node, nom: String, volume: float, hauteur: float) -> void:
+	lecteur.bus = "Sons"
 	lecteur.stream = flux(nom)
 	lecteur.volume_db = VOLUME + volume
 	# Une hauteur un peu différente à chaque fois évite l'effet mitraillette.

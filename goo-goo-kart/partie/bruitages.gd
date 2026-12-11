@@ -80,6 +80,7 @@ func _suivre(kart: Kart) -> Dictionary:
 
 func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
 	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.bus = "Sons"
 	lecteur.stream = Sons.flux(nom)
 	lecteur.stream.loop = true
 	lecteur.volume_db = volume if _local(kart) else volume - 4.0

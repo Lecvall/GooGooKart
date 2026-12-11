@@ -37,15 +37,25 @@ var dernier_instantane: Array = []
 var classement_course: Array = []
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var touches: TACTILE
+var pause_menu: Control
+var fermetures: Array[Tween] = []
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_menu = preload("res://ui/hud/menu_pause.gd").new()
+	pause_menu.hud = self
+	$Interface.add_child(pause_menu)
+	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if TACTILE.disponible():
 		touches = TACTILE.new()
 		touches.solo = partie.solo
 		$Interface.add_child(touches)
 		touches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		touches.quitter.connect(func(): quitter.emit())
-		touches.menu_bascule.connect(partie.menu_tactile)
+		touches.menu_bascule.connect(func(ouvert):
+			touches.menu_ouvert = false
+			touches._adapter()
+			pause_menu.basculer(ouvert))
 		var chargement := get_tree().get_first_node_in_group("ecran_chargement")
 		if chargement:
 			touches.hide()
@@ -88,9 +98,13 @@ func _effets(delta: float) -> void:
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
 	if annonce.is_empty() and pouvoirs.actif(id, "elastique"):
 		annonce = "RAMÈNE TA FRAISE !"
-	paupieres.visible = local != null and pouvoirs.actif(id, "evanoui")
-	if paupieres.visible:
+	var endormi: bool = local != null and pouvoirs.actif(id, "evanoui")
+	if endormi:
+		paupieres.show()
+		paupieres.set("termine", false)
 		paupieres.set("reveil", float(local.coups_reveil) / pouvoirs.COUPS_REVEIL)
+	elif paupieres.visible and not paupieres.get("termine"):
+		paupieres.call("terminer", local != null and local.coups_reveil >= pouvoirs.COUPS_REVEIL)
 
 	var taille: Vector2 = $Interface.size
 	tirage_visuel.scale = Vector2.ONE * minf(.8, taille.y / 675.0)
@@ -107,6 +121,11 @@ func _effets(delta: float) -> void:
 
 	if pouvoirs.actif(id, "popups"):
 		if age_popups == 0:
+			for fermeture in fermetures:
+				fermeture.kill()
+			fermetures.clear()
+			for rect in rectangles:
+				rect.hide()
 			cases_popups.shuffle()
 			memes.shuffle()
 		age_popups += delta
@@ -131,8 +150,16 @@ func _effets(delta: float) -> void:
 			rebond.tween_property(rect, "scale", Vector2.ONE, .22)
 	elif age_popups > 0:
 		age_popups = 0
+		var delai_fermeture := 0.0
 		for rect in rectangles:
-			rect.hide()
+			if not rect.visible:
+				continue
+			var fermeture := rect.create_tween()
+			fermetures.append(fermeture)
+			fermeture.tween_interval(delai_fermeture)
+			fermeture.tween_property(rect, "scale", Vector2.ZERO, .18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			fermeture.tween_callback(rect.hide)
+			delai_fermeture += INTERVALLE_POPUP
 
 var partie: Node
 var dernier_classement: Array[Dictionary] = []
@@ -140,11 +167,13 @@ var dernier_titre := ""
 var tableau_final_affiche := false
 
 func _input(evenement: InputEvent) -> void:
-	if evenement.is_action_pressed("p1_quitter"):
+	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():
 		get_viewport().set_input_as_handled()
-		quitter.emit()
+		pause_menu.basculer(not pause_menu.visible)
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	if touches:
 		touches.afficher_fin(partie.phase == "scores")
 	_effets(delta)

@@ -65,6 +65,7 @@ func _ready() -> void:
 			"droite":
 				_axe(nom, JOY_AXIS_LEFT_X, 1.0)
 
+	charger_reglages()
 
 func _axe(nom: String, axe: JoyAxis, sens: float) -> void:
 	var ev := InputEventJoypadMotion.new()
@@ -79,7 +80,7 @@ func nom_action(action: String) -> String:
 
 
 ## Remplace les touches (ou les boutons de manette) de l’action par l’entrée reçue,
-## en la retirant aux autres actions. Dure jusqu’à la fermeture du jeu.
+## en la retirant aux autres actions. Enregistre les commandes dans les préférences.
 func changer(action: String, recu: InputEvent) -> void:
 	var clavier := recu is InputEventKey
 	var ev: InputEvent
@@ -101,6 +102,7 @@ func changer(action: String, recu: InputEvent) -> void:
 			if ancien.is_match(ev) or (autre == action and (ancien is InputEventKey) == clavier):
 				InputMap.action_erase_event(nom_action(autre), ancien)
 	InputMap.action_add_event(nom_action(action), ev)
+	sauver_reglages()
 
 
 ## « Z · Haut · Ⓐ · RT », ou « — » si l’action n’a plus de touche.
@@ -123,9 +125,39 @@ func _nom_touche(ev: InputEventKey) -> String:
 	var touche: Key = ev.key_label
 	if not touche:
 		touche = ev.physical_keycode
-		if not OS.has_feature("web"):
+		if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
 			touche = DisplayServer.keyboard_get_keycode_from_physical(touche)
 		elif OS.get_locale_language() == "fr":
 			# Le navigateur ne donne pas la disposition : en français, on suppose AZERTY.
 			touche = {KEY_W: KEY_Z, KEY_A: KEY_Q}.get(touche, touche)
 	return NOMS_TOUCHES.get(touche, OS.get_keycode_string(touche))
+
+const FICHIER := "user://reglages.cfg"
+
+func charger_reglages() -> void:
+	for bus in ["Sons", "Musique"]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+	var cfg := ConfigFile.new()
+	if cfg.load(FICHIER) != OK:
+		return
+	for bus in ["Master", "Sons", "Musique"]:
+		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
+	for action in CLAVIER:
+		var nom := nom_action(action)
+		if cfg.has_section_key("commandes", nom):
+			InputMap.action_erase_events(nom)
+			for ev in cfg.get_value("commandes", nom):
+				InputMap.action_add_event(nom, ev)
+
+func sauver_reglages() -> void:
+	var cfg := ConfigFile.new()
+	for bus in ["Master", "Sons", "Musique"]:
+		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
+	for action in CLAVIER:
+		var nom := nom_action(action)
+		cfg.set_value("commandes", nom, InputMap.action_get_events(nom))
+	if cfg.save(FICHIER) != OK:
+		push_warning("Impossible de sauvegarder les réglages")
+	# Godot synchronise automatiquement les écritures user:// vers IndexedDB sur le web.

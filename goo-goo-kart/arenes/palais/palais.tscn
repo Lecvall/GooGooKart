@@ -150,6 +150,7 @@ cast_shadow = 0
 metadata/audit_exception = "Signal lumineux du marteau, sans relief physique."
 
 [node name="Bruit" type="AudioStreamPlayer" parent="."]
+bus = &"Sons"
 volume_db = -4.0
 
 [node name="salle" parent="Salle" index="0"]
