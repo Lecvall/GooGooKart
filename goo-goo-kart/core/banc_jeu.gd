@@ -37,6 +37,24 @@ var prochain_eclat := 0
 var variante := ""
 @onready var partie := get_parent()
 
+## Le front d'appui doit être lu dans le même tick que la conduite.
+class ConduiteDerapage extends KartInput:
+	var kart: Kart
+	var debut: int
+
+	func lire(_delta: float) -> void:
+		var cycle := fmod((Time.get_ticks_usec() - debut) / 1000000.0, 5.0)
+		gaz = 1.0
+		direction = 1.0 if cycle < 2.0 else 0.0
+		derapage_appui = false
+		if cycle >= 2.0:
+			derapage = false
+		elif not derapage and cycle > 0.1 and kart.au_sol and not kart.bloque:
+			if kart.vitesse_avant >= kart.stats.derapage_vitesse_min:
+				derapage_appui = true
+				derapage = true
+
+
 func _ready() -> void:
 	partie.get_node("Combat").hasard.seed = 511
 	var args := OS.get_cmdline_user_args()
@@ -98,16 +116,13 @@ func _physics_process(_delta: float) -> void:
 			var kart := partie.get_node_or_null("Karts/1") as Kart
 			if kart and kart.derape and kart.au_sol:
 				ticks_derapage += 1
-		var cycle := (instant - debut) / 1000000.0
-		Input.action_press("p1_accelerer")
-		if fmod(cycle, 5) < 2:
-			Input.action_press("p1_droite")
-			# Saut puis dérapage tenu pendant tout le virage.
-			if derapage and fmod(cycle, 5) > 0.1:
-				Input.action_press("p1_deraper")
 		else:
-			Input.action_release("p1_droite")
-			Input.action_release("p1_deraper")
+			var cycle := (instant - debut) / 1000000.0
+			Input.action_press("p1_accelerer")
+			if fmod(cycle, 5) < 2:
+				Input.action_press("p1_droite")
+			else:
+				Input.action_release("p1_droite")
 		if effets and instant >= prochain_effet:
 			prochain_effet = instant + 4000000
 			salves += 1
@@ -145,6 +160,14 @@ func _process(_delta: float) -> void:
 		debut = instant
 		precedent = instant
 		print("BANC_JEU_DEBUT")
+		if derapage and partie.solo:
+			var kart := partie.get_node_or_null("Karts/1") as Kart
+			if kart:
+				var conduite := ConduiteDerapage.new()
+				conduite.kart = kart
+				conduite.debut = debut
+				kart.add_child(conduite)
+				kart.commandes = conduite
 		_appliquer_variante()
 		return
 	frames.append((instant - precedent) / 1000.0)
