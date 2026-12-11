@@ -2,20 +2,33 @@ extends Node
 
 const ARENES := preload("res://arenes/catalogue.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
+const BANC := preload("res://core/banc.gd")
 var interface: Control
 var salon: Dictionary
 var secret := ""
 var pilote := -1
-var chargement: CanvasLayer
+var chargement: EcranChargement
 var musique: AudioStreamPlayer
 var fondu_musique: Tween
 var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
 var fermeture_en_cours := false
+var rappels_banc: Array[JavaScriptObject] = []
+var entree_vue := false
+## Arène présente quand Pouvoirs a préchauffé ses effets (au premier dessin de la partie).
+var arene_prechauffee := ""
+var menu_revele := false
 
 func _ready() -> void:
+	BANC.marquer("menu_debut")
+	set_process_input(BANC.actif())
 	var args := OS.get_cmdline_user_args()
+	if "--solo" in args or (OS.has_feature("web") and
+			JavaScriptBridge.eval("new URLSearchParams(location.search).get('solo') === '1'")):
+		$Menu.hide()
+		_lancer_solo()
+		return
 	var automatique := args.find("--rejoindre")
 	var serveur := "--serveur" in args or (automatique < 0 and (
 		DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server")))
@@ -29,6 +42,8 @@ func _ready() -> void:
 	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
 		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
 	_ouvrir_menu()
+	if BANC.actif() and OS.has_feature("web"):
+		_installer_banc()
 	if automatique >= 0 and automatique + 1 < args.size():
 		var indice := args.find("--pseudo")
 		var pseudo: String = interface.pseudo
@@ -47,11 +62,64 @@ func _ouvrir_menu() -> void:
 	$Menu.add_child(interface)
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
+	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.stream = load("res://ui/musique/accueil.ogg")
 	musique.volume_db = -6.0
 	add_child(musique)
 	musique.play()
+	_menu_dessine()
+
+## Le banc pilote le menu depuis la page : window.ggkBanc.rejoindre(adresse).
+func _installer_banc() -> void:
+	rappels_banc = [JavaScriptBridge.create_callback(func(a: Array):
+			# Comme une ligne de l'annuaire : adresse et arène du salon.
+			interface.selection = {"adresse": str(a[0]), "arene_id": str(a[1]) if a.size() > 1 else ""}
+			_rejoindre(str(a[0]), "Banc")),
+		JavaScriptBridge.create_callback(func(_a: Array): _echec("Retour au menu."))]
+	var banc: JavaScriptObject = JavaScriptBridge.create_object("Object")
+	banc.rejoindre = rappels_banc[0]
+	banc.quitter = rappels_banc[1]
+	JavaScriptBridge.get_interface("window").ggkBanc = banc
+
+func _menu_dessine() -> void:
+	await RenderingServer.frame_post_draw
+	BANC.marquer("menu_affiche")
+	if OS.has_feature("web") and not menu_revele:
+		# Les premières images du menu font entrer la vitrine et ses effets : WebGL compile
+		# alors une cinquantaine de programmes. La page de démarrage, animée par le navigateur,
+		# reste devant jusqu’à dix images fluides d’affilée (5 s au plus).
+		var debut := Time.get_ticks_msec()
+		var fluides := 0
+		var precedent := Time.get_ticks_usec()
+		while fluides < 10 and Time.get_ticks_msec() - debut < 5000:
+			await RenderingServer.frame_post_draw
+			var instant := Time.get_ticks_usec()
+			fluides = fluides + 1 if instant - precedent < 50000 else 0
+			precedent = instant
+	menu_revele = true
+	BANC.marquer("menu_revele")
+	_signaler_pret()
+	# Les musiques de partie servies hors du pack arrivent pendant que le joueur choisit,
+	# après les premières images du menu qui préparent leurs shaders.
+	await get_tree().create_timer(2.0).timeout
+	Musiques.precharger()
+
+## Retire la page de démarrage (web/coquille.html) quand le premier écran du jeu est dessiné.
+func _signaler_pret() -> void:
+	if OS.has_feature("web"):
+		await RenderingServer.frame_post_draw
+		JavaScriptBridge.eval("window.ggkPret?.()")
+
+func _marquer_apres_dessin(nom: String) -> void:
+	if BANC.actif():
+		await RenderingServer.frame_post_draw
+		BANC.marquer(nom)
+
+func _input(event: InputEvent) -> void:
+	if not entree_vue and event is InputEventKey and event.is_pressed():
+		entree_vue = true
+		BANC.marquer("entree")
 
 func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
@@ -65,21 +133,24 @@ func _mesurer_memoire(etape: String) -> void:
 		"ressources": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)}))
 
 func _etape(libelle: String, progression: int) -> void:
-	chargement.get_node("%Etape").text = libelle
-	chargement.get_node("%Progression").value = progression
+	BANC.marquer("etape_%d" % progression)
+	chargement.avancer(libelle, progression)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-func _preparer_partie(serveur := false) -> void:
+func _preparer_partie(serveur := false, arene := "") -> void:
 	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = serveur
+	partie.choisir_arene_initiale(arene)
 	add_child(partie)
+	arene_prechauffee = partie.arene_id
 	partie.refus.connect(_echec)
 	partie.quitter.connect(_echec.bind("Retour au menu."))
 
 func _rejoindre(adresse: String, pseudo: String) -> void:
 	if partie or interface.occupe:
 		return
+	BANC.marquer("rejoindre")
 	Reseau.pseudo = pseudo.strip_edges()
 	if Reseau.pseudo.is_empty() or adresse.strip_edges().is_empty():
 		interface.message.text = "Saisissez un pseudo et une adresse."
@@ -109,27 +180,64 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if not secret.is_empty():
 		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
 		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
-	_preparer_partie()
-	if OS.has_feature("web"):
-		await _etape("Préparation de la musique…", 85)
+	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
+	var arene_attendue := str(salon.get("arene_id", ""))
+	if not ARENES.ARENES.has(arene_attendue):
 		var lieu: String = salon.get("arene", "")
-		var arene_attendue := ARENES.DEFAUT
+		arene_attendue = ARENES.DEFAUT
 		for id: String in ARENES.ARENES:
 			if lieu == id or lieu == ARENES.nom(id):
 				arene_attendue = id
 				break
+	_preparer_partie(false, arene_attendue)
+	if OS.has_feature("web"):
+		await _etape("Préparation de la musique…", 85)
 		partie.preparer_musique(arene_attendue)
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
+## Partie solo (« -- --solo » ou « ?solo=1 ») : même écran de chargement et même
+## préchauffage que pour rejoindre un salon, puis partie locale avec les bots.
+func _lancer_solo() -> void:
+	chargement = load("res://ui/chargement.tscn").instantiate()
+	add_child(chargement)
+	_signaler_pret()
+	await _etape("Préparation de la grille…", 10)
+	if OS.has_feature("web"):
+		await _preparer_rendu()
+	await _etape("Chargement de l’arène…", 75)
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	partie = load("res://partie/partie.tscn").instantiate()
+	partie.serveur = true
+	partie.solo = true
+	var arene := OS.get_cmdline_user_args().find("--arene")
+	if arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
+		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
+	add_child(partie)
+	arene_prechauffee = partie.arene_id
+	partie.quitter.connect(get_tree().quit)
+	await _etape("Mise en place des pilotes…", 90)
+	var karts := partie.get_node("Karts")
+	while not karts.has_node("1"):
+		await karts.child_entered_tree
+	await get_tree().process_frame
+	BANC.marquer("kart_recu")
+	await _reveler_partie()
+
 func _connecte() -> void:
+	BANC.marquer("connecte")
 	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
 	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
 	await get_tree().process_frame
+	BANC.marquer("kart_recu")
+	await _reveler_partie()
+
+## Retire l’écran de chargement quand la partie peut se dessiner sans compiler de shader.
+func _reveler_partie() -> void:
 	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
 		# Termine la transition audio et le retrait du viewport temporaire
 		# derrière le chargement, puis dessine avec la caméra du joueur.
@@ -140,8 +248,8 @@ func _connecte() -> void:
 		if is_instance_valid(vue_preparation):
 			vue_preparation.queue_free()
 			vue_preparation = null
-		if partie.arene_id == "mine":
-			# Le préchauffage initial des effets s'exécute dans l'arène d'essai.
+		if partie.arene_id == "mine" and arene_prechauffee != "mine":
+			# Le préchauffage initial des effets s'est exécuté dans l'arène d'essai.
 			# La Mine doit préparer ces matériaux avec son brouillard actif.
 			await partie.get_node("Pouvoirs").prechauffer_visuels()
 		for image in 3:
@@ -156,6 +264,7 @@ func _connecte() -> void:
 	if is_instance_valid(chargement):
 		chargement.queue_free()
 		chargement = null
+	_marquer_apres_dessin("jouable")
 	await get_tree().process_frame
 	_mesurer_memoire("partie")
 
@@ -218,10 +327,20 @@ func _preparer_rendu() -> void:
 	kart.derapage_palier.emit(1)
 	for image in 6:
 		await RenderingServer.frame_post_draw
-	# Tous les pilotes partagent le même shader. Seuls ses uniformes et l’échelle changent.
-	var modele := PILOTES.skin(pilote if PILOTES.valide(pilote) else 0).instancier()
-	vue.add_child(modele)
-	await RenderingServer.frame_post_draw
+	# Chaque pilote a son modèle (sculptés, kart à chenilles de Vinaigre) : les dessiner
+	# tous une fois, alignés devant la caméra, pour compiler leurs matériaux ici.
+	var modeles: Array[Node3D] = []
+	for indice in PILOTES.FICHES.size():
+		var modele: Node3D = PILOTES.skin(indice).instancier()
+		modele.position.x = (indice - (PILOTES.FICHES.size() - 1) / 2.0) * 1.6
+		vue.add_child(modele)
+		modeles.append(modele)
+	camera.position = Vector3(0, 3, 9)
+	camera.look_at(Vector3.ZERO)
+	for image in 2:
+		await RenderingServer.frame_post_draw
+	for modele in modeles:
+		modele.queue_free()
 	await _etape("Préparation du décor…", 60)
 	var arbre := Node3D.new()
 	arbre.set_script(load("res://arenes/arbre_meme.gd"))
