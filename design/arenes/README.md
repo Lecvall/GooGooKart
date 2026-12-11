@@ -1,6 +1,6 @@
 # Arènes de bataille de GooGooKart
 
-Quatre concepts pour des parties à huit karts. Les dimensions proposées couvrent l’emprise jouable, à comparer aux quelque 80 × 60 m de l’arène d’essai. Les hauteurs et les largeurs de passage sont des cibles de prototype.
+Cinq concepts pour des parties à huit karts. Les dimensions proposées couvrent l’emprise jouable, à comparer aux quelque 80 × 60 m de l’arène d’essai. Les hauteurs et les largeurs de passage sont des cibles de prototype.
 
 [Ouvrir la galerie](galerie.html)
 
@@ -40,6 +40,14 @@ Concept validé, à construire : [Palais d’injustice](palais-d-injustice/READM
 **80 × 60 m.** Un lac alpin blanc et bleu ciel, avec une ouverture sombre hachurée au milieu. Les quatre blocs de glace destructibles protègent temporairement les deux trajectoires autour du trou. Le bord enneigé offre plus d’adhérence au prix d’un détour. Deux rampes de neige montent sur des bourrelets bas d’environ 1 m.
 
 **Point difficile dans Godot.** Distinguer visuellement la glace roulable, la neige et l’eau ouverte, puis régler les transitions d’adhérence. Les blocs destructibles nécessitent un état de collision cohérent pour tous les joueurs.
+
+## Place de l’Oculus
+
+**130 × 110 m.** Une place au printemps, entre béton blanc, lettres bleues et dalles roses, qui se parcourt comme un circuit de 466 m. On monte à l’ouest sur le toit courbe d’un grand bâtiment, à +6 m, on redescend à l’est dans la cour arrière, puis on revient par le passage de 16 m sous le bâtiment. Un trou de 8 m au milieu du toit sert de raccourci. Le tram tourne sur la boucle ovale et renverse les karts.
+
+**Point difficile dans Godot.** Guider les bots vers le cube du toit. Le tram peut reprendre le code des wagonnets de la Mine, sur une ellipse. L’image de trois quarts est une maquette, dont les karts sont agrandis.
+
+[Fiche complète : plan, circuit, cotes, coordonnées et étapes](place-de-l-oculus/README.md)
 
 ## Première arène à construire
 
