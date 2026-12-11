@@ -1,4 +1,10 @@
 ## Sonde activée exclusivement par --banc-jeu SECONDES.
+## --banc-sans-effets supprime les salves forcées (mine et bouclier toutes les 4 s).
+## --banc-variante NOM retire un poste pour en chiffrer le coût (diagnostic seulement) :
+## sans_ombres, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
+## chronos (temps par famille de nœuds, en réordonnant les rappels : diagnostic seulement),
+## sans_sons, derapage_tous (les huit karts affichent étincelles, poussière, flammes et éclats de palier).
+## --banc-derapage fait déraper le kart humain dans chaque virage (étincelles, paliers, turbo).
 extends Node
 
 var duree := 60
@@ -9,14 +15,74 @@ var frames := PackedFloat64Array()
 var intervalles := PackedFloat64Array()
 var appels := PackedFloat64Array()
 var primitives := PackedFloat64Array()
+var processus := PackedFloat64Array()
+var physique := PackedFloat64Array()
+var moteur := PackedFloat64Array()
+var rendu_cpu := PackedFloat64Array()
+var rendu_gpu := PackedFloat64Array()
+var objets := PackedFloat64Array()
+## Indice de la première image du régime établi (après les compilations du départ).
+var debut_etabli := -1
+## Images de plus de 40 ms, avec les effets vivants à cet instant (compilations au premier usage).
+var accrocs := []
+var types_vus := {}
+var nouveaux_precedents := []
 var prochain_effet := 0
 var salves := 0
+var effets := true
+var derapage := false
+var prochain_eclat := 0
+var variante := ""
 @onready var partie := get_parent()
 
 func _ready() -> void:
 	partie.get_node("Combat").hasard.seed = 511
 	var args := OS.get_cmdline_user_args()
 	duree = maxi(1, args[args.find("--banc-jeu") + 1].to_int())
+	effets = not "--banc-sans-effets" in args
+	derapage = "--banc-derapage" in args
+	var indice := args.find("--banc-variante")
+	if indice >= 0 and indice + 1 < args.size():
+		variante = args[indice + 1]
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	add_child(Borne.new(self, true))
+	add_child(Borne.new(self, false))
+
+
+## Chronomètre les rappels de script : la borne de priorité minimale ouvre chaque passe
+## (_process ou _physics_process), celle de priorité maximale la ferme. L'écart entre
+## la fin d'une passe physique et l'ouverture suivante couvre l'étape du moteur physique.
+class Borne extends Node:
+	var sonde
+	var ouvre := true
+	func _init(banc, ouverture: bool) -> void:
+		sonde = banc
+		ouvre = ouverture
+		process_priority = -100000 if ouverture else 100000
+		process_physics_priority = process_priority
+	func _physics_process(_delta: float) -> void:
+		sonde.borne(ouvre, true)
+	func _process(_delta: float) -> void:
+		sonde.borne(ouvre, false)
+
+var _ouverture := 0
+var _fin_physique := 0
+var _scripts_physique := 0
+var _moteur_physique := 0
+var _scripts_process := 0
+
+func borne(ouverture: bool, en_physique: bool) -> void:
+	var instant := Time.get_ticks_usec()
+	if ouverture:
+		if _fin_physique:
+			_moteur_physique += instant - _fin_physique
+			_fin_physique = 0
+		_ouverture = instant
+	elif en_physique:
+		_scripts_physique += instant - _ouverture
+		_fin_physique = instant
+	else:
+		_scripts_process = instant - _ouverture
 
 func _physics_process(_delta: float) -> void:
 	if debut == 0:
@@ -30,9 +96,13 @@ func _physics_process(_delta: float) -> void:
 		Input.action_press("p1_accelerer")
 		if fmod(cycle, 5) < 2:
 			Input.action_press("p1_droite")
+			# Saut puis dérapage tenu pendant tout le virage.
+			if derapage and fmod(cycle, 5) > 0.1:
+				Input.action_press("p1_deraper")
 		else:
 			Input.action_release("p1_droite")
-		if instant >= prochain_effet:
+			Input.action_release("p1_deraper")
+		if effets and instant >= prochain_effet:
 			prochain_effet = instant + 4000000
 			salves += 1
 			for arme in ["Mine glitch", "Bouclier"]:
@@ -66,18 +136,196 @@ func _process(_delta: float) -> void:
 			return
 		debut = instant
 		precedent = instant
+		print("BANC_JEU_DEBUT")
+		_appliquer_variante()
 		return
 	frames.append((instant - precedent) / 1000.0)
 	precedent = instant
+	var nouveaux := []
+	for e: Dictionary in partie.get_node("Pouvoirs").effets.values():
+		if not types_vus.has(e.type):
+			types_vus[e.type] = true
+			nouveaux.append(e.type)
+	if frames[-1] > 40.0 and accrocs.size() < 40:
+		accrocs.append({"s":snappedf((instant - debut) / 1000000.0, 0.01), "ms":frames[-1],
+			"nouveaux_effets":nouveaux_precedents + nouveaux, "roquettes":partie.get_node("Combat").roquettes.size()})
+	nouveaux_precedents = nouveaux
+	if variante == "derapage_tous":
+		_deraper_partout(instant)
+	if debut_etabli < 0 and instant - debut >= 5000000:
+		debut_etabli = frames.size()
 	appels.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	primitives.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	objets.append(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+	# La passe _process de cette image n'est pas encore close : on relève la précédente.
+	processus.append(_scripts_process / 1000.0)
+	physique.append(_scripts_physique / 1000.0)
+	moteur.append(_moteur_physique / 1000.0)
+	_scripts_physique = 0
+	_moteur_physique = 0
+	var vue := get_viewport().get_viewport_rid()
+	rendu_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(vue)
+		+ RenderingServer.get_frame_setup_time_cpu())
+	rendu_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vue))
 	if instant - debut >= duree * 1000000:
+		var pilotes := []
+		for kart in partie.get_node("Karts").get_children():
+			if kart.skin:
+				pilotes.append(kart.skin.nom)
 		print("BANC_JEU ", JSON.stringify({"arene":partie.arene_id, "salves":salves,
+			"effets":effets, "derapage":derapage, "variante":variante,
+			"qualite":partie.get_node("Qualite").niveau if partie.has_node("Qualite") else -1, "pilotes":pilotes,
+			"taille":get_viewport().get_visible_rect().size,
+			"echelle_3d":get_viewport().scaling_3d_scale,
+			"accrocs":accrocs, "chronos":_bilan_chronos(),
+			"etabli_ms":resume(frames.slice(debut_etabli)),
 			"frames_ms":resume(frames), "ticks_ms":resume(intervalles),
-			"appels":resume(appels), "primitives":resume(primitives)}))
+			"scripts_process_ms":resume(processus), "scripts_physique_ms":resume(physique),
+			"moteur_physique_ms":resume(moteur),
+			"rendu_cpu_ms":resume(rendu_cpu), "rendu_gpu_ms":resume(rendu_gpu),
+			"appels":resume(appels), "primitives":resume(primitives), "objets":resume(objets)}))
 		# Playwright ferme la page après son dernier relevé rAF.
 		if OS.has_feature("web"):
 			set_process(false)
 			set_physics_process(false)
 		else:
 			get_tree().quit()
+
+
+## Retire un poste entier, sans le reconstruire : uniquement pour le diagnostic.
+func _appliquer_variante() -> void:
+	match variante:
+		"sans_ombres":
+			for lumiere in partie.find_children("*", "Light3D", true, false):
+				lumiere.shadow_enabled = false
+		"sans_pilotes":
+			for rig in partie.find_children("KartRig", "", true, false):
+				if rig.modele:
+					rig.modele.visible = false
+		"sans_decor":
+			for maillage in partie.get_node("Arene").find_children("*", "GeometryInstance3D", true, false):
+				maillage.visible = false
+		"sans_hud":
+			if partie.hud:
+				partie.hud.visible = false
+				partie.hud.process_mode = Node.PROCESS_MODE_DISABLED
+		"sans_etiquettes":
+			for etiquette in partie.find_children("Pseudo", "", true, false):
+				etiquette.visible = false
+				etiquette.process_mode = Node.PROCESS_MODE_DISABLED
+		"sans_sons":
+			for lecteur in get_tree().root.find_children("*", "AudioStreamPlayer3D", true, false):
+				lecteur.stop()
+				lecteur.process_mode = Node.PROCESS_MODE_DISABLED
+			for bruitages in partie.find_children("*", "", false, false):
+				if bruitages.get_script() and str(bruitages.get_script().resource_path).ends_with("bruitages.gd"):
+					bruitages.process_mode = Node.PROCESS_MODE_DISABLED
+		"sans_rig":
+			for rig in partie.find_children("KartRig", "", true, false):
+				rig.set_physics_process(false)
+		"sans_combat_visuel":
+			partie.get_node("Combat").set_physics_process(false)
+		"chronos":
+			_installer_chronos()
+		"sans_particules":
+			for p in partie.find_children("*", "GPUParticles3D", true, false):
+				p.visible = false
+		"":
+			pass
+		_:
+			push_error("Variante de banc inconnue : " + variante)
+
+
+## Pire cas visuel du dérapage : chaque kart émet comme s'il dérapait au palier maximal.
+func _deraper_partout(instant: int) -> void:
+	var eclat := instant >= prochain_eclat
+	if eclat:
+		prochain_eclat = instant + 1200000
+	for effets_kart: KartEffets in partie.find_children("KartEffets", "KartEffets", true, false):
+		for liste in [effets_kart._etincelles, effets_kart._poussieres, effets_kart._flammes]:
+			for p: GPUParticles3D in liste:
+				if not p.emitting:
+					p.emitting = true
+		if eclat:
+			for liste in [effets_kart._eclats, effets_kart._bouffees]:
+				for p: GPUParticles3D in liste:
+					p.restart()
+
+
+# --- Chronos : chaque famille reçoit sa priorité, une borne la referme. ---
+const FAMILLES := ["karts", "rigs", "sons", "combat", "pouvoirs", "cubes", "arene", "hud",
+	"bruitages", "etiquettes", "effets_karts", "camera", "popups"]
+var _chronos := {}
+var _derniere_borne := 0
+var _images_chronos := 0
+
+class BorneFamille extends Node:
+	var sonde
+	var famille := ""
+	func _init(banc, nom: String, priorite: int) -> void:
+		sonde = banc
+		famille = nom
+		process_priority = priorite
+		process_physics_priority = priorite
+	func _physics_process(_delta: float) -> void:
+		sonde.franchir(famille, true)
+	func _process(_delta: float) -> void:
+		sonde.franchir(famille, false)
+
+func franchir(famille: String, en_physique: bool) -> void:
+	var instant := Time.get_ticks_usec()
+	var cle := ("phys_" if en_physique else "proc_") + famille
+	if famille != "debut":
+		_chronos[cle] = _chronos.get(cle, 0) + instant - _derniere_borne
+	_derniere_borne = instant
+
+func _famille(noeud: Node) -> String:
+	if noeud is Kart:
+		return "karts"
+	if noeud is KartRig or (noeud.get_script() and str(noeud.get_script().resource_path).ends_with("kart_vinaigre.gd")):
+		return "rigs"
+	if noeud is AudioStreamPlayer3D:
+		return "sons"
+	if noeud is KartEffets:
+		return "effets_karts"
+	if noeud is Camera3D:
+		return "camera"
+	if noeud.name == "Pseudo":
+		return "etiquettes"
+	var script: Script = noeud.get_script()
+	var chemin := str(script.resource_path) if script else ""
+	for fin in ["combat.gd", "pouvoirs.gd", "cubes.gd", "hud.gd", "bruitages.gd", "ecran_mvp.gd"]:
+		if chemin.ends_with(fin):
+			return {"combat.gd":"combat", "pouvoirs.gd":"pouvoirs", "cubes.gd":"cubes",
+				"hud.gd":"hud", "bruitages.gd":"bruitages", "ecran_mvp.gd":"popups"}[fin]
+	if noeud.get_parent() == partie and noeud.name == "Arene":
+		return "arene"
+	return ""
+
+func _installer_chronos() -> void:
+	# Borne d'ouverture juste avant la première famille : tout le reste (priorité 0) la précède.
+	add_child(BorneFamille.new(self, "debut", 5))
+	for i in FAMILLES.size():
+		add_child(BorneFamille.new(self, FAMILLES[i], 10 * (i + 1) + 5))
+	_classer.call_deferred()
+	get_tree().node_added.connect(func(n: Node): _classer_noeud.call_deferred(n))
+
+func _classer() -> void:
+	for noeud in get_tree().root.find_children("*", "", true, false):
+		_classer_noeud(noeud)
+
+func _classer_noeud(noeud: Node) -> void:
+	if not is_instance_valid(noeud):
+		return
+	var famille := _famille(noeud)
+	if famille.is_empty():
+		return
+	var priorite := 10 * (FAMILLES.find(famille) + 1)
+	noeud.process_priority = priorite
+	noeud.process_physics_priority = priorite
+
+func _bilan_chronos() -> Dictionary:
+	var bilan := {}
+	for cle: String in _chronos:
+		bilan[cle] = snappedf(_chronos[cle] / 1000.0 / maxi(frames.size(), 1), 0.001)
+	return bilan
