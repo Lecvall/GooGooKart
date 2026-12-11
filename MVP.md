@@ -147,7 +147,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Objet | Effet en Bataille |
 |---|---|
 | Knacki froide | Roquette rectiligne, jusqu’à 100 PV au centre de l’explosion, rayon de 6 m |
-| Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, collision à 30 PV avec poussée |
+| Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, toucher un kart pendant le turbo l'élimine |
 | Salve de pop-ups | Fenêtres de mèmes sur l’écran de chaque adversaire pendant 2,5 s |
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |

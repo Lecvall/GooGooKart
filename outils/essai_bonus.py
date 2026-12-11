@@ -5,7 +5,7 @@ from essai_reseau import attendre, instances
 
 CAS = {
     "knacki": (0, "Knacki froide", ["Roquette créée", "Explosion de la Knacki"]),
-    "boost": (0, "Eau gazeuse à prouts", ["Effet boost sur A", "PV B 70"]),
+    "boost": (0, "Eau gazeuse à prouts", ["Effet boost sur A", "PV B 0"]),
     "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
     "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),

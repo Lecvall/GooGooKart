@@ -32,9 +32,8 @@ const DEPOT := 2.2
 const LONGUEUR_BRAS := 7.0
 const EXTENSION := 0.5
 const VITESSE_MISSILE := 18.0
-const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12, "sbire":15}
+const DEGATS := {"mine":25, "carbo":35, "drone":12, "sbire":15}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
-const POUSSEE := 9.0
 const HAUTEUR_DEPOT := 12.0
 const IMPULSION_BOISSON := 4.0
 const VITESSE_CARBO := 1.65
@@ -621,7 +620,8 @@ func impact(e: Dictionary, id: int) -> void:
 			ajouter("ecran_pixelise", e.source, id, pos)
 			combat.blesser(id, e.source, DEGATS.mine, "glitché")
 		"boost":
-			combat.blesser(id, e.source, DEGATS.boost, "gazé", (pos - Vector3(e.position)).normalized() * POUSSEE)
+			# Foncer sur un kart pendant le turbo l'élimine d'un coup.
+			combat.blesser(id, e.source, combat.etats[id].pv, "gazé")
 		"carbo", "bras":
 			ajouter("paralyse", e.source, id, pos, Vector3.ZERO, PARALYSIE[e.type])
 			if e.type == "carbo":
