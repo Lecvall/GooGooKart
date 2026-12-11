@@ -69,7 +69,6 @@ const POUSSEE_LAWIN := 2.0
 const BOULES_CACA := [Vector3(10, 0, 1.3), Vector3(16, 2.5, 1.6), Vector3(22, -2.5, 1.9)]
 const HAUTEUR_MORTIER := 1.2
 const RAYON_CACA := 4.0
-const DEGATS_CACA := 30
 const POUSSEE_CACA := 4.0
 const MARRON_CACA := Color("#7a4a1e")
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
@@ -633,7 +632,8 @@ func retomber_caca(n: int, e: Dictionary) -> void:
 			continue
 		ecart.y = 0
 		var dehors := ecart.normalized() if ecart.length() > .1 else Vector3.FORWARD
-		combat.blesser(autre, e.source, DEGATS_CACA, "caca-boudiné", dehors * POUSSEE_CACA + Vector3.UP * 4)
+		# Une boule reçue sur la tête élimine d'un coup.
+		combat.blesser(autre, e.source, combat.etats[autre].pv, "caca-boudiné", dehors * POUSSEE_CACA + Vector3.UP * 4)
 
 @rpc("authority", "call_local", "reliable")
 func impact_caca(centre: Vector3) -> void:

@@ -155,7 +155,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Confiture de pommes | Pot lancé tout droit. Le pilote touché « tombe dans les pommes » : paupières fermées et kart qui file tout droit pendant 5 s, ou jusqu’à 10 appuis sur le saut |
 | Crâne FAAAH | Le kart bondit très haut en criant « FAAAAH », un crâne violet au-dessus de la tête. À l’atterrissage, 40 PV et une poussée pour chaque adversaire à moins de 7 m |
 | Sauce Lawin | Le pilote crache du feu devant lui pendant 5 s, un petit feu grognon au-dessus du kart. Chaque adversaire dans le jet (8 m, qui s’élargit) perd 8 PV toutes les 0,4 s |
-| Caca boudin | Un mortier sur le kart envoie trois boules de caca dans le ciel. Elles retombent l’une après l’autre à 10, 16 et 22 m devant le lanceur (plus loin s’il roule), une cible au sol marquant chaque point de chute. Chaque boule retire 30 PV aux adversaires à moins de 4 m |
+| Caca boudin | Un mortier sur le kart envoie trois boules de caca dans le ciel. Elles retombent l’une après l’autre à 10, 16 et 22 m devant le lanceur (plus loin s’il roule), une cible au sol marquant chaque point de chute. Chaque boule élimine d’un coup les adversaires à moins de 4 m |
 
 Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 

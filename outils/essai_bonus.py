@@ -16,7 +16,7 @@ CAS = {
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
     "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 60"]),
     "lawin": (0, "Sauce Lawin", ["Effet lawin sur A", "PV B 92", "PV B 84", "PV B 76"]),
-    "caca": (0, "Caca boudin", ["Effet mortier sur A", "Effet caca sur terrain", "Caca boudin écrasé", "PV B 70"]),
+    "caca": (0, "Caca boudin", ["Effet mortier sur A", "Effet caca sur terrain", "Caca boudin écrasé", "PV B 0"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
