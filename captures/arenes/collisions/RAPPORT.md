@@ -92,3 +92,12 @@ La passe instrumentée a été réalisée après avoir déplacé la fin du fondu
 Dans la Mine, l’intervalle de 83,3 ms initialement classé en jeu se termine 7,1 ms avant le marqueur de fin de chargement. Deux pointes de 66,7 ms surviennent ensuite vers 1,38 s et 4,41 s. Chacune coïncide avec la liaison d’un programme WebGL et une tâche longue de 81 ms et 68 ms respectivement. Les derniers relevés Godot voisins placent la physique à environ 3 ms, et le kart roule déjà sur la galerie lors de la première pointe. Ce profil oriente le diagnostic vers le rendu, sans identifier le matériau exact. Les corps de la Mine sont présents au chargement.
 
 La version finale prépare de nouveau les matériaux des effets après la réception de la Mine, avec son environnement et son brouillard. Le banc classe aussi les intervalles par horodatage réel de l’image au passage du chargement. L’audit Godot et l’export Web passent avec ces derniers changements. Leur effet sur les deux pointes de la Mine reste à confirmer dans Chromium, puisque l’unique passe autorisée a déjà été utilisée.
+
+### Validation du préchauffage de la Mine
+
+L’unique passe Chromium de confirmation, sur le commit `b9fb350` avec le préchauffage des effets dans le brouillard, a mesuré **557 intervalles en jeu, un maximum de 16,8 ms, un p95 de 16,7 ms et aucun intervalle supérieur à 50 ms**. Les deux pointes précédemment observées ne se sont pas reproduites sur ce parcours. Le pic en jeu toutes passes atteint 256 618 triangles et 379 appels. Au chargement, le maximum est de 1 983,2 ms, avec 10 intervalles supérieurs à 50 ms sur 34.
+
+Le test Chromium précède la fusion de `mvp` à `5043232`. La fusion conserve le préchauffage et intègre notamment le modèle du kart, Hmigo, les bruitages, les musiques, le correctif manette et les effets.
+
+Après la fusion, les sept scripts Godot se terminent avec un code 0. Le test manette valide les quatre boutons sur les appareils 0, 1 et 2, puis le moteur signale 28 instances et 14 ressources encore présentes à la fermeture. Le test réseau mesure 19,27 m de déplacement répliqué et un écart moyen de 0,32 m. Le test de partie valide la victoire, le tableau final et la réinitialisation de la manche suivante.
+Sur les deux minutes du test bots, les sept bots ramassent 60 cubes, tirent 15 roquettes et activent 32 pouvoirs. Le renfort remplace un bot, puis le bot reprend sa place quand le renfort se déconnecte.
