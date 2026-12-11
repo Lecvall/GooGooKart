@@ -6,7 +6,6 @@ from pathlib import Path
 from mathutils import Vector
 
 racine = Path(__file__).resolve().parents[3] / "goo-goo-kart"
-ECHELLE = 1.65
 random.seed(77)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sommets, faces, indices, materiaux = [], [], [], {}
@@ -112,8 +111,7 @@ def garde(x,z,X,Z,y,couleur):
         boite(Xp,y+1.74,Zp,1.28,.32,1.28,"cyan",.16)
 
 def toiture(x,z,l,p,y,arriere):
-    x,z,l,p = [v*ECHELLE for v in (x,z,l,p)]
-    chanfrein = 2 if arriere else 13
+    chanfrein = 2 if arriere else 5
     contour=rect(x,z,l,p,chanfrein)
     solide("Toiture",contour,lambda u,v:y,1.4,"beton")
     solide("Facade",rect(x,z,l-.65,p-.65,chanfrein),lambda u,v:y-1.,42,"acier")
@@ -142,53 +140,46 @@ def toiture(x,z,l,p,y,arriere):
                 face([(u-dx*.72,h,v-dz*.53),(u+dx*.72,h,v+dz*.53),
                       (u+dx*.72,h-2.25,v+dz*.53),(u-dx*.72,h-2.25,v-dz*.53)],
                      random.choice(["cyan","rose","violet","bleu"]))
-    if arriere:
-        signe=1 if x>0 else -1
-        garde(x-l/2+2,z-p/2,x+l/2-2,z-p/2,y,"rose")
-        garde(x+signe*l/2,z-p/2+2,x+signe*l/2,z+p/2-2,y,"rose")
-        for i in [1,3,5,7]:
-            garde(*contour[i],*contour[(i+1)%8],y,"rose")
-        for dz,DZ in [(-p/2+2,-4),(4,p/2-2)]:
-            garde(x-signe*l/2,z+dz,x-signe*l/2,z+DZ,y,"rose")
-        for a,b in [(-l/2+2,-5),(5,l/2-2)]:
-            garde(x+a,z+p/2,x+b,z+p/2,y,"rose")
-    else:
-        for i in range(1,8):
-            garde(*contour[i],*contour[(i+1)%8],y,"rose")
-        for a,b in [(contour[0][0],-16.5*ECHELLE-4.9),(-16.5*ECHELLE+4.9,16.5*ECHELLE-4.9),(16.5*ECHELLE+4.9,contour[1][0])]:
-            garde(a,z-p/2,b,z-p/2,y,"rose")
+    # Laisse uniquement les ouvertures qui débouchent sur un tablier.
+    for i, (a, b) in enumerate(contour):
+        c, d = contour[(i + 1) % len(contour)]
+        if (arriere and i == 4) or (not arriere and i == 0):
+            ouvertures = [(x-5.8, x+5.8)] if arriere else [(-25.8, -14.2), (14.2, 25.8)]
+            gauche, droite = sorted((a, c))
+            for debut, fin in ouvertures:
+                garde(gauche, b, debut, b, y, "rose")
+                gauche = fin
+            garde(gauche, b, droite, b, y, "rose")
+        else:
+            garde(a, b, c, d, y, "rose")
 
-toiture(0,20,76,32,0,False)
+toiture(0,21.5,96,35,0,False)
 for s in [-1,1]:
-    toiture(s*25,-23,34,22,4,True)
-    # Le tablier se raccorde aux deux dalles sans marche.
-    def centre(z): return s*(16.5*ECHELLE+(4*ECHELLE-z)*8.5/16)
-    def pente(x,z): return (4-z/ECHELLE)*.25
-    def bande(u,v,a,b):
-        a,b = a*ECHELLE,b*ECHELLE
-        return [(centre(a)+u,a),(centre(a)+v,a),(centre(b)+v,b),(centre(b)+u,b)]
-    solide("Passerelle",bande(-4.3,4.3,-12,4),pente,.65,"ardoise")
-    for u in [-4.25,4.05]:
-        prisme(bande(u,u+.2,-12,4),lambda x,z:pente(x,z)+.07,.15,"cyan")
-    for z in range(-18,6,3):
+    toiture(s*27,-26.5,42,25,4,True)
+
+    def centre(z):
+        return s*(20+(4-z)*7/18)
+
+    def pente(x,z):
+        return (4-z)*4/18
+
+    def bande(u,v):
+        return [(centre(-14)+u,-14),(centre(-14)+v,-14),
+                (centre(4)+v,4),(centre(4)+u,4)]
+
+    solide("Passerelle",bande(-5.8,5.8),pente,.65,"ardoise")
+    for u,v in [(-5.8,-5.15),(5.15,5.8)]:
+        solide("Garde",bande(u,v),lambda x,z:pente(x,z)+1.55,1.58,"acier")
+        prisme(bande(u,v),lambda x,z:pente(x,z)+1.61,.12,"cyan")
+    for z in range(-12,3,3):
         x=centre(z)
         pts=[(x-2,z+.8),(x,z-.85),(x+2,z+.8),(x+2,z+1.55),(x,z),(x-2,z+1.55)]
         prisme(pts,lambda x,z:pente(x,z)+.035,.035,"cyan")
-    # Les lèvres laissent quatre mètres de vide au milieu du saut.
-    def tremplin(x,z):return 4+(14-abs(x))*.24
-    solide("Tremplin",rect(s*8,-23*ECHELLE,12,7.6),tremplin,.62,"ombre")
-    for i in (3,6,9,12):
-        pts=[(s*(i+1.4),-26.2),(s*(i-.3),-23),(s*(i+1.4),-19.8),(s*i,-19.8),(s*(i-1.6),-23),(s*i,-26.2)]
-        pts=[(x,z-23*(ECHELLE-1)) for x,z in pts]
-        if s<0:pts.reverse()
-        # Double face pour les marquages asymétriques.
-        if sum(a*d-c*b for (a,b),(c,d) in zip(pts,pts[1:]+pts[:1]))<0: pts.reverse()
-        prisme(pts,lambda x,z:tremplin(x,z)+.035,.03,"ambre")
 exporte("Terrasses")
 
 def ventilation(x,y,z,l):
     boite(x+.34,y+.033,z+.27,l+.58,.028,3.98,"acier",.52)
-    solide("Ventilation",rect(x,z,l,3.35,.35),lambda u,v:y+1.85,1.85,"peinture_lilas")
+    solide("Ventilation",rect(x,z,l+.14,3.46,.35),lambda u,v:y+2.13,2.13,"peinture_lilas")
     boite(x,y+1.88,z,l+.14,.22,3.45,"galva",.35)
     boite(x,y+1.76,z,l+.08,.13,3.46,"cyan",.31)
     for dx in [-l/4,l/4]:
@@ -220,7 +211,7 @@ def repeter(nom,positions,modeliser):
     exporte(nom)
 
 def edicule():
-    boite_solide("Edicule",0,2.25,0,7.6,4.5,4.5,"peinture_lilas",.35)
+    boite_solide("Edicule",0,2.37,0,8.0,4.74,4.9,"peinture_lilas",.39)
     boite(0,4.55,0,8.0,.38,4.9,"galva",.39)
     boite(0,4.29,0,7.75,.14,4.62,"cyan",.32)
     boite(-1.35,1.49,2.30,1.98,2.98,.14,"ombre",.06)
@@ -233,14 +224,15 @@ def edicule():
         boite(dx,4.87,0,1.15,.42,2.6,"acier",.12)
 
 def citerne():
-    # Les quatre pieds laissent passer les tirs sous la cuve.
+    # Un socle ferme l’espace entre les quatre pieds.
     for x in [-1.60,1.60]:
         for z in [-1.60,1.60]:
-            boite_solide("PiedCuve",x,.92,z,.70,1.84,.70,"acier",.09)
+            boite(x,.92,z,.70,1.84,.70,"acier",.09)
             boite(x,.14,z,1.05,.26,1.05,"cadre",.12)
+    boite_solide("SocleCuve",0,.85,0,3.96,1.7,3.96,"cadre",.42)
     disque(0,1.85,0,2.63,.40,"ombre",20)
-    contour=[(2.62*math.cos(i*math.tau/20),2.62*math.sin(i*math.tau/20)) for i in range(20)]
-    solide("Reservoir",contour,lambda x,z:6.62,5.15,"cuivre")
+    contour=[(2.69*math.cos(i*math.tau/20),2.69*math.sin(i*math.tau/20)) for i in range(20)]
+    solide("Reservoir",contour,lambda x,z:7.02,5.55,"cuivre")
     for h in [1.95,3.55,5.18,6.51]:
         disque(0,h,0,2.69,.13,"galva",20)
     disque(0,6.70,0,2.64,.18,"cyan",20)
@@ -251,15 +243,15 @@ def citerne():
     for i in range(9):
         boite(0,1.99+i*.52,2.67,.92,.09,.16,"or")
 
-repeter("Climatiseurs",[(-17,0,18),(18,0,46)],lambda:ventilation(0,0,0,8))
-repeter("Escaliers",[(47,0,21),(-46,0,45)],edicule)
-repeter("Citernes",[(-48,0,20),(47,0,46)],citerne)
-for x in [-25,26]:
-    ventilation(x*ECHELLE,4,-18.5*ECHELLE,5)
+repeter("Climatiseurs",[(-16,0,11),(16,0,25)],lambda:ventilation(0,0,0,8))
+repeter("Escaliers",[(34.5,0,11),(-34.5,0,25)],edicule)
+repeter("Citernes",[(-34.5,0,11),(34.5,0,25)],citerne)
+for x in [-43,43]:
+    ventilation(x,4,-23,5)
 
 # Caisses cerclées de métal et évents à lamelles sur le passage est.
-for x,y,z in [(13,0,20),(16.3,0,20),(14.6,2.62,20)]:
-    boite_solide("Caisse",x,y+1.31,z,3.16,2.62,3.1,"cuivre",.17)
+for x,y,z in [(14.35,0,11),(17.65,0,11),(16,2.62,11)]:
+    boite_solide("Caisse",x,y+1.31,z,3.23,2.62,3.20,"cuivre",.10)
     for dx in [-1.12,1.12]:
         boite(x+dx,y+1.33,z,.20,2.69,3.18,"or",.06)
     for h in [.25,2.35]:
@@ -267,8 +259,8 @@ for x,y,z in [(13,0,20),(16.3,0,20),(14.6,2.62,20)]:
     boite(x,y+1.33,z+1.57,.96,.58,.06,"clair")
 
 # Deux gros conduits sur selles constituent un couvert bas près du bord sud.
-for z in [44.8,46.6]:
-    x=-15
+for z in [24.1,25.9]:
+    x=-16
     for i in range(14):
         a,b=i*math.tau/14,(i+1)*math.tau/14
         def rive(X,t):
@@ -289,7 +281,7 @@ for x,_,z in series["Escaliers"]:
             prisme([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.055,.01,"or")
             prisme([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.055,.01,"ombre")
         boite(x+cote*4.85,.049,z,.23,.015,6.28,"or")
-for x,z in [(-32,35),(30,28),(1,52),(-3,13)]:
+for x,z in [(-30,33),(28,29),(1,36),(-3,13)]:
     boite(x,.039,z,3.3,.033,2.2,"cadre",.15)
     for i in range(8):
         boite(x-1.24+i*.355,.064,z,.18,.018,1.64,"ombre")
@@ -297,28 +289,28 @@ for x,z in [(-32,35),(30,28),(1,52),(-3,13)]:
         for dz in [-.88,.88]:
             disque(x+dx,.077,z+dz,.09,.02,"clair",6)
 for s in [-1,1]:
-    for z in [12,16,20]:
-        x=s*(25.9-(z-12)*.30)
+    for z in [6,9,12]:
+        x=s*(20-(z-4)*.26)
         pts=[(x-1.4,z+.55),(x,z-.54),(x+1.4,z+.55),(x+1.4,z+1.03),(x,z-.06),(x-1.4,z+1.03)]
         prisme(pts,lambda u,v:.044,.012,"clair")
 
 # Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
 for s,col in [(-1,"cyan"),(1,"rose")]:
-    x,z=s*27*ECHELLE,-31*ECHELLE
+    x,z=s*27,-36
     for dx in [-4.6,4.6]:
         solide("Pied",rect(x+dx,z,.8,1.35),lambda u,v:10.4,6.4,"acier")
-    solide("Enseigne", rect(x,z,18,1.85,.35),lambda u,v:16.5,8.2,"ombre")
+    solide("Enseigne", rect(x,z+.20,18,2.40,.25),lambda u,v:16.5,8.2,"ombre")
     boite(x,12.4,z+.95,17.55,7.9,.26,col,.25)
     boite(x,12.4,z+1.12,16.95,7.3,.24,"acier",.16)
 
     boite(x,12.4,z+1.29,16.28,6.65,.18,"ecran_"+col,.18)
 
 # Réflecteur parabolique sur le pignon est, incliné vers le ciel.
-origine = Vector((42*ECHELLE,6.8,-19*ECHELLE))
+origine = Vector((47,6.8,-19))
 axe = Vector((-.58,.75,.32)).normalized()
 u = axe.cross(Vector((0,1,0))).normalized()
 v = axe.cross(u)
-solide("Parabole",rect(42*ECHELLE,-19*ECHELLE,.8,.8),lambda x,z:9.2,5.2,"acier")
+solide("Parabole",rect(47,-19,.8,.8),lambda x,z:9.2,5.2,"acier")
 for i in range(24):
     a,b=i*math.tau/24,(i+1)*math.tau/24
     def point(r,t):
@@ -335,8 +327,7 @@ for i in range(-18,19):
     for x in [-4,4]:
         boite(x,-42.69,i*4,.32,.12,1.25,"ambre" if x<0 else "blanc")
 # Tuyauterie apparente en façade, coudes et colliers sous les corniches.
-for X,Z,L,Y in [(0,36,64,0),(-25,-12,28,4),(25,-12,28,4)]:
-    X,Z,L=X*ECHELLE,Z*ECHELLE,L*ECHELLE
+for X,Z,L,Y in [(0,39,76,0),(-27,-14,34,4),(27,-14,34,4)]:
     for s in [-1,1]:
         x=X+s*L*.36
         boite_solide("Conduit",x,Y-2.2,Z+.47,6.6,.64,.76,"cadre",.27)
@@ -359,7 +350,7 @@ def collecteur(trajet,rayon,mat):
                 face([dernier[j],dernier[k],anneau[k],anneau[j]],mat)
         dernier=anneau
 for offset in [-1,1]:
-    base=Vector((-34*ECHELLE+offset,.63,32*ECHELLE+offset))
+    base=Vector((-47+offset,.63,35+offset))
     trajet=[base+Vector(v) for v in [(1,0,-1),(-.7,0,.7),(-1.3,-.24,1.3),(-1.6,-.85,1.6),(-1.6,-6,1.6)]]
     collecteur(trajet,.58,"tube")
     for j,(a,b) in enumerate(zip(trajet,trajet[1:])):
@@ -372,14 +363,14 @@ for offset in [-1,1]:
     for h in [-2.8,-4.8]:
         disque(base.x-1.6,base.y+h,base.z+1.6,.68,.22,"cadre",12)
 # Balises et antennes hors de la surface roulante.
-for x in [-42*ECHELLE,42*ECHELLE]:
-    solide("Mat",rect(x,-30*ECHELLE,1.,1.),lambda u,v:10.85,6.85,"acier")
-    formes.append(("Rateau",[(u,h,v) for h in (7.4,9.85) for u,v in rect(x,-30*ECHELLE,2.4,.52)]))
-    disque(x,4.7,-30*ECHELLE,.62,1.3,"acier")
-    disque(x,10.6,-30*ECHELLE,.15,6,"cadre",10)
+for x in [-47,47]:
+    solide("Mat",rect(x,-33,1.,1.),lambda u,v:10.85,6.85,"acier")
+    formes.append(("Rateau",[(u,h,v) for h in (7.4,9.85) for u,v in rect(x,-33,2.4,.52)]))
+    disque(x,4.7,-33,.62,1.3,"acier")
+    disque(x,10.6,-33,.15,6,"cadre",10)
     for h in [7.6,8.7,9.6]:
-        boite(x,h,-30*ECHELLE,2.3-(h-7)*.4,.09,.13,"clair")
-    disque(x,10.85,-30*ECHELLE,.23,.3,"rose",10)
+        boite(x,h,-33,2.3-(h-7)*.4,.09,.13,"clair")
+    disque(x,10.85,-33,.23,.3,"rose",10)
 exporte("Equipements")
 
 # Une couronne de tours étagées et leurs fenêtres, visible depuis chaque toit.
@@ -450,11 +441,10 @@ for nom,positions in series.items():
 for i,(nom,_) in enumerate(formes):
     scene.append(f'[node name="{nom}{i}" type="CollisionShape3D" parent="Architecture"]\nshape = SubResource("Forme{i}")')
 for groupe,nom,points in [
-    ('points_reapparition','Depart',[(-37,4,-30),(-17,4,-16),(17,4,-30),(37,4,-16),(-32,0,9),(32,0,9),(-28,0,31),(28,0,31)]),
-    ('points_cubes','Cube',[(-25,4,-29),(-30,4,-16),(26,4,-27),(21,2,-4),(5,0,8),(-6,0,25)]),
-    ('emplacements_venerarbre','Arbre',[(-16,4,-29),(36,4,-27),(3,0,31)])]:
+    ('points_reapparition','Depart',[(-36,4,-30),(-18,4,-20),(18,4,-30),(36,4,-20),(-25,0,8),(25,0,8),(-28,0,32),(28,0,32)]),
+    ('points_cubes','Cube',[(-26,4,-29),(-29,4,-18),(26,4,-27),(23.5,2,-5),(5,0,8),(-6,0,25)]),
+    ('emplacements_venerarbre','Arbre',[(-16,4,-29),(36,4,-27),(3,0,30)])]:
     for i,(x,y,z) in enumerate(points):
-        x,z=x*ECHELLE,z*ECHELLE
         h=y+(.62 if nom=='Cube' else .09)
         scene.append(f'[node name="{nom}{i+1}" type="Marker3D" parent="." groups=["{groupe}"]]\nposition = Vector3({x}, {h}, {z})\nrotation = Vector3(0, {math.atan2(x,z):.6f}, 0)')
 (racine/'arenes/toits/toits.tscn').write_text('\n\n'.join(scene)+'\n')
