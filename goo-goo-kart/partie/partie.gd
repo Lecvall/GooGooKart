@@ -131,6 +131,10 @@ func _ready() -> void:
 		horloge.timeout.connect(_publier_statut.bind(args[indice + 1]))
 		horloge.start(2.0)
 		_publier_statut(args[indice + 1])
+	if DisplayServer.get_name() != "headless":
+		var qualite := preload("res://core/qualite_adaptative.gd").new()
+		qualite.name = "Qualite"
+		add_child(qualite)
 	$Apparitions.spawn_function = _creer_kart
 	multiplayer.peer_disconnected.connect(_depart)
 	$Karts.child_entered_tree.connect(_apparition)
