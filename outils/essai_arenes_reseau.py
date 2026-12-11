@@ -27,28 +27,43 @@ def essayer(arene):
             time.sleep(0.25)
 
         traces = journal.read_text()
+        manche = traces.split("Partie en_cours joueurs=6", 1)[1]
+        manche = manche.split("Partie scores joueurs=6", 1)[0]
         positions = defaultdict(list)
-        for pseudo, instant, x, y, z in re.findall(
-                r"^POSITION (Bot .+) ([\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)$",
-                traces, re.MULTILINE):
-            positions[pseudo].append((float(instant), (float(x), float(y), float(z))))
+        morts = set()
+        for ligne in manche.splitlines():
+            etat = re.match(r"État (Bot .+) PV=(\d+)", ligne)
+            if etat:
+                pseudo, pv = etat.groups()
+                if int(pv) == 0:
+                    morts.add(pseudo)
+                else:
+                    morts.discard(pseudo)
+            elif ligne.startswith("POSITION Bot "):
+                prefixe, instant, x, y, z = ligne.rsplit(maxsplit=4)
+                pseudo = prefixe.removeprefix("POSITION ")
+                if pseudo not in morts:
+                    positions[pseudo].append((float(instant), (float(x), float(y), float(z))))
         assert len(positions) == 4, positions.keys()
         for pseudo, points in positions.items():
-            # Écarte les déplacements instantanés (téléportations) du total.
+            # Ignore les téléportations et les intervalles pendant lesquels
+            # le kart est détruit et attend la réapparition.
             distance = sum(d for a, b in zip(points, points[1:])
-                           if (d := math.dist(a[1], b[1])) <= 5.0)
+                           if b[0] - a[0] < 0.5 and (d := math.dist(a[1], b[1])) <= 5.0)
             assert distance > 100, (pseudo, distance)
             depart, repere = points[0]
+            precedent = depart
             max_arret = 0.0
             for instant, position in points:
-                if math.dist(repere, position) > 2.0:
+                if instant - precedent > 0.5 or math.dist(repere, position) > 2.0:
                     depart, repere = instant, position
                 max_arret = max(max_arret, instant - depart)
+                precedent = instant
             assert max_arret < 5.5, (arene, pseudo, max_arret)
             print(f"{arene} / {pseudo} : {distance:.0f} m, arrêt max {max_arret:.1f} s", flush=True)
-        cubes = len(re.findall(r"^Cube\d+ ramassé", traces, re.MULTILINE))
-        roquettes = traces.count("Roquette créée par Bot ")
-        remplacements = len(re.findall(r"^Dégagement -\d+  replacement", traces, re.MULTILINE))
+        cubes = len(re.findall(r"^Cube\d+ ramassé", manche, re.MULTILINE))
+        roquettes = manche.count("Roquette créée par Bot ")
+        remplacements = len(re.findall(r"^Dégagement -\d+ replacement", manche, re.MULTILINE))
         assert cubes > 0 and roquettes > 0, (arene, cubes, roquettes)
         for log in logs:
             assert "ERROR:" not in log.read_text(), log.read_text()[-2000:]
