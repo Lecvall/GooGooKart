@@ -127,6 +127,10 @@ func prechauffer(parent: Node) -> void:
 				flash_salve(forme)
 	for scene in ECRANS:
 		vue.add_child(scene.instantiate())
+	for meme: Texture2D in preload("res://effets/ecran_mvp.gd").MEMES:
+		var apercu := TextureRect.new()
+		apercu.texture = meme
+		vue.add_child(apercu)
 	var brouillage := creer_indicateur_brouille()
 	brouillage.custom_viewport = vue
 	vue.add_child(brouillage)
