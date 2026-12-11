@@ -225,7 +225,9 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	elif hors_piste or zones_lentes > 0:
 		vmax *= stats.hors_piste
 
-	if turbo_actif() and ordre < 0:
+	# En marche arrière, forcer les gaz freinerait le kart au lieu de l'accélérer.
+	var recule := vitesse_avant < 0.0 and frein > 0.05
+	if turbo_actif() and ordre < 0 and not recule:
 		gaz = 1.0
 		frein = 0.0
 

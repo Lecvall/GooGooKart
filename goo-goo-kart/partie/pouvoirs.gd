@@ -245,7 +245,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		kart(cible).turbo(duree)
-		if type == "boost":
+		if type == "boost" and kart(cible).vitesse_avant >= 0.0:
 			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
