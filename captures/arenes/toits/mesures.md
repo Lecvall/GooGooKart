@@ -39,3 +39,34 @@ nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveu
 ```
 
 Le banc se lance avec Playwright dans le chemin de modules Node et le binaire Chromium dans TOITS_CHROMIUM. La commande est `nice -n 10 node outils/blender/toits/banc_web.cjs /chemin/export-web captures/arenes/toits`.
+
+## Correction des surfaces superposées
+
+Les vues [avant](z-fighting-avant.png) et [après](z-fighting-apres.png) sont prises en 1280 × 720 dans Godot natif, avec la caméra de poursuite du kart à (16, 0,1, 17), face à la pile de caisses est. Les plaques et les cerclages montrent le défaut dans la première vue. Les panneaux en arrière-plan deviennent lisibles quand leurs couches décoratives passent devant le boîtier.
+
+Le contrôle compare les triangles en coordonnées monde, y compris les instances MultiMesh, au sein d’un même lot et entre les lots. Il retient les recouvrements surfaciques entre faces quasi parallèles séparées de moins de 2 cm. Le CSV indique les deux surfaces, leurs centres, leur écart, l’aire recouverte et le sens des normales. Il recense aussi les contacts internes et les détails près d’un support.
+
+Depuis la racine du dépôt, après import dans Godot, lancer les commandes successivement.
+
+```sh
+mkdir -p /tmp/maillages-arenes
+nice -n 10 godot --audio-driver Dummy --path goo-goo-kart \
+  -s "$PWD/outils/maillages_arenes.gd" -- /tmp/maillages-arenes
+nice -n 10 uv run --with numpy --with shapely outils/chevauchements_arenes.py \
+  /tmp/maillages-arenes/*.txt > /tmp/chevauchements.csv
+nice -n 10 godot --headless --audio-driver Dummy --path goo-goo-kart \
+  -s "$PWD/outils/maillages_arenes.gd"
+nice -n 10 godot --audio-driver Dummy --path goo-goo-kart --resolution 1280x720 \
+  -s "$PWD/outils/blender/toits/capturer.gd" -- /tmp/toits-poursuite.png
+```
+
+Le lancement headless charge Toits du néon, Lac gelé, Docks et Mine. Les scènes et leurs ressources de collision restent identiques.
+
+| Arène | Aire cumulée avant | Aire cumulée après |
+|---|---:|---:|
+| Toits du néon | 998,82 m² | 2,71 m² |
+| Lac gelé | 0,54 m² | 0,03 m² |
+| Docks | 16 502,26 m² | 1,80 m² |
+| Mine | 89,59 m² | 4,06 m² |
+
+Le tableau cumule les intersections entre triangles de même orientation séparés de moins de 2 mm. C’est une mesure des paires détectées, qui peut compter plusieurs fois la même zone. Le CSV conserve aussi les paires entre 2 mm et 2 cm et les faces d’orientation opposée.

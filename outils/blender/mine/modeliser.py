@@ -1,9 +1,13 @@
 """Depuis la racine du dépôt : /snap/bin/blender -b --python outils/blender/mine/modeliser.py"""
 import math
 import random
+import sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from faces_coplanaires import nettoyer
 
 random.seed(81)
 dossier = Path(__file__).resolve().parents[3] / "goo-goo-kart/assets/arenes/mine"
@@ -25,7 +29,7 @@ def prisme(base, bas, haut, couleur, dessus=None):
 def boite(x,z,h,l,p,t,c):
     prisme([(x-l/2,z-p/2),(x-l/2,z+p/2),(x+l/2,z+p/2),(x+l/2,z-p/2)],h,h+t,c)
 
-def poutre(a,b,largeur,c,ep=None):
+def poutre(a,b,largeur,c,ep=None,*, debut=True, fin=True):
     a,b=Vector(a),Vector(b)
     axe=(b-a).normalized()
     u=axe.cross(Vector((0,0,1)))
@@ -36,8 +40,8 @@ def poutre(a,b,largeur,c,ep=None):
     r=[a-u-v,a+u-v,a+u+v,a-u+v]
     s=[p+b-a for p in r]
     for i in range(4): face([r[i-1],r[i],s[i],s[i-1]],c)
-    face(s,c)
-    face(r,c)
+    if fin: face(s,c)
+    if debut: face(r,c)
 
 def roche(x,z,bas,r,h,c,n=7):
     phase=random.random()
@@ -50,6 +54,8 @@ def roche(x,z,bas,r,h,c,n=7):
 def exporter(nom):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete()
+    if nom == "basaltes":
+        nettoyer(sommets, faces, teintes)
     mesh=bpy.data.meshes.new(nom)
     mesh.from_pydata(sommets,[],faces)
     # Les faces sont dessinées des deux côtés (également les pans ouverts des décors).
@@ -110,7 +116,7 @@ for i in range(220):
     x=random.uniform(-80,80);z=random.uniform(-70,70)
     if (abs(x)<32 and abs(z)<30) or (x/73)**2+(z/57)**2>1: continue
     l=random.uniform(.8,5);w=random.uniform(.15,.55)
-    face([(x-l,z,-2.12),(x,z-w,-2.12),(x+l,z+.25,-2.12),(x,z+w,-2.12)],random.choice(['ffac15','ffe24a','e33512']))
+    face([(x-l,z,-2.105),(x,z-w,-2.105),(x+l,z+.25,-2.105),(x,z+w,-2.105)],random.choice(['ffac15','ffe24a','e33512']))
 for i in range(300):
     a=random.uniform(0,math.tau); rayon=random.uniform(1,1.58)
     x=math.cos(a)*53*rayon;z=math.sin(a)*44*rayon
@@ -134,10 +140,10 @@ for i,(x,z) in enumerate(contour):
         milieu = (j+.5)/n
         if (i == 5 and .34 < milieu < .66) or (i in (3,7) and .42 < milieu < .58):
             continue
-        poutre(point(j/n,-.34),point((j+.98)/n,-.34),1.45,'544f60',1.94)
+        poutre(point(j/n,-.34),point((j+.98)/n,-.34),1.45,'544f60',1.90)
         poutre(point(j/n,.69),point((j+.98)/n,.69),1.58,'78727f',.18)
         if j%8 in [2,3,4,5]:
-            poutre(point(j/n,.80),point((j+.98)/n,.80),1.52,'262634',.04)
+            poutre(point(j/n,.80),point((j+.98)/n,.80),1.52,'262634',.12)
             tx,tz=(u-x)/d,(v-z)/d
             nx,nz=-tz,tx
             for t in [.18,.68]:
@@ -173,8 +179,8 @@ for x in range(-32,33,8):
 for z in [-29,-18.6]:
     boite(0,z,7.95,66,.64,.48,'ac7954')
     boite(0,z,3.34,66,.58,.5,'795044')
-for i in range(83): boite(-32.8+i*.8,-25.5,8.42,.79,9,.14,random.choice(['80627c','725770','96757c']))
-for i in range(82): boite(-32.6+i*.8,-24,3.96,.785,12,.065,random.choice(['a27c6d','956d61','ad8676']))
+for i in range(83): boite(-32.8+i*.8,-25.5,8.44,.79,9,.14,random.choice(['80627c','725770','96757c']))
+for i in range(82): boite(-32.6+i*.8,-24,3.97,.785,12,.065,random.choice(['a27c6d','956d61','ad8676']))
 dilater(debut_galerie, lambda x: x*1.65*GX, galerie)
 for x in [-50*GX,50*GX]:
     debut_rampe = len(sommets)
@@ -182,7 +188,7 @@ for x in [-50*GX,50*GX]:
         z=-34+(i+.5)*24/26
         a,b=z-12/26,z+12/26
         poutre((x,a,(-10-a)/6),(x,b,(-10-b)/6),9,
-               random.choice(['91778a','987d8a','a08791']),.12)
+               random.choice(['91778a','987d8a','a08791']),.12,debut=i == 0,fin=i == 25)
     for signe in [-1,1]:
         xx=x+signe*4.68
         for z in [-32,-25,-18,-11]:
@@ -194,7 +200,7 @@ for x in [-50*GX,50*GX]:
     for z in [-16,-22,-28]:
         h=(-10-z)/6+.10
         for signe in [-1,1]:
-            poutre((x+signe*1.6,z+.85,h-.14),(x,z-.55,h+.09),.52,'ffc447',.035)
+            poutre((x+signe*1.6,z+.85,h-.09),(x,z-.55,h+.14),.52,'ffc447',.035)
     dilater(debut_rampe, lambda x: x, lambda z: z*GZ)
 # Quatre îlots de colonnes prismatiques.
 for x,z in [(-12,-10),(13,-10),(-23,13),(20,15)]:

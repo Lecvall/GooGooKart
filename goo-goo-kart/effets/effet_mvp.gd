@@ -23,6 +23,10 @@ const ICONES := {"googoo":"◉", "hmigo":"✦", "remy":"♨", "margeniol":"⌖",
 	"vinaigre":"◆", "dj_alpinus":"♫"}
 const MENTHE := Color("#6effdd")
 const VIOLET := Color("#c486ff")
+const ROUGE := Color("#ff2d2d")
+const DUREE_LASER := .4
+const BOUCHE_LASER := Vector3(0,-.42,-.3) # Entre les deux canons du drone.
+const IMPACT_LASER := Vector3(0,-2.1,-.45)
 static var maillages := {}
 
 var age := 0.0
@@ -38,6 +42,9 @@ var cible_transfert := Vector3.ZERO
 var origine_transfert := Vector3.ZERO
 var hauteur_onde := 0.0
 var fondu := -1.0
+var laser: Node3D
+var laser_restant := 0.0
+var porteur: Node3D
 
 func _ready() -> void:
 	for objet: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
@@ -90,8 +97,20 @@ func _ready() -> void:
 		"drone":
 			for i in 4:
 				pieces.append(get_node("Rotor%d" % i))
-			traines = nuage("boite", Color("#ff7350"), 3)
-			traines.hide()
+			laser = Node3D.new()
+			add_child(laser)
+			laser.hide()
+			var rayon_laser := Node3D.new()
+			laser.add_child(rayon_laser)
+			rayon_laser.position = (BOUCHE_LASER + IMPACT_LASER) / 2
+			rayon_laser.quaternion = Quaternion(Vector3.UP, (BOUCHE_LASER - IMPACT_LASER).normalized())
+			rayon_laser.scale.y = BOUCHE_LASER.distance_to(IMPACT_LASER)
+			pieces.append(forme("disque", ROUGE, Vector3.ZERO, Vector3.ONE, rayon_laser))
+			pieces.append(forme("disque", Color(ROUGE, .4), Vector3.ZERO, Vector3.ONE, rayon_laser))
+			pieces.append(forme("bulle", LAIT, IMPACT_LASER, Vector3.ONE, laser))
+			pieces.append(forme("bague", ROUGE, IMPACT_LASER, Vector3.ONE, laser))
+			gouttes = nuage("boite", OR, 10)
+			gouttes.reparent(laser)
 		"carbo":
 			fumee(Vector3(0,.18,.55), Vector3(.12,.22,1), SAUCE, 13)
 			traines = nuage("disque", SAUCE, 20)
@@ -160,20 +179,30 @@ func fin() -> void:
 			if enfant != traines:
 				enfant.queue_free()
 		return
+	if laser_restant > 0:
+		# Le tir qui élimine ou clôt l’effet reste visible jusqu’au bout.
+		fondu = laser_restant
+		return
 	queue_free()
 
 func _process(delta: float) -> void:
 	age += delta
+	laser_restant = maxf(0, laser_restant - delta)
 	if fondu >= 0:
 		fondu -= delta
 		if fondu <= 0:
 			queue_free()
+		elif type == "drone":
+			if is_instance_valid(porteur):
+				position = porteur.position + Vector3.UP * 2.7
+			animer({})
 		else:
 			sauce(fondu / .42)
 		return
 	animer({})
 
 func actualiser(parametres: Dictionary) -> void:
+	porteur = parametres.get("porteur")
 	animer(parametres)
 
 func animer(parametres: Dictionary) -> void:
@@ -252,6 +281,9 @@ func animer(parametres: Dictionary) -> void:
 		"drone":
 			for i in 4:
 				pieces[i].rotation.y = age * (33 if i in [0,3] else -33)
+			laser.visible = laser_restant > 0
+			if laser.visible:
+				tirer_laser(1 - laser_restant / DUREE_LASER)
 		"carbo":
 			if parametres.is_empty():
 				return
@@ -296,12 +328,22 @@ func sauce(opacite: float) -> void:
 		instance(traines, i, points[i], Vector3(largeur,.035,largeur * 1.28))
 
 func salve() -> void:
-	traines.show()
-	for i in 3:
-		instance(traines, i, Vector3((i - 1) * .2,-.81,0), Vector3(.088,1.4,.088))
-	var flash := create_tween()
-	flash.tween_interval(.13)
-	flash.tween_callback(traines.hide)
+	laser_restant = DUREE_LASER
+	laser.show()
+	tirer_laser(0)
+
+func tirer_laser(t: float) -> void:
+	var force := (1 - t * t) * (1 + .2 * sin(age * 90))
+	pieces[4].scale = Vector3(.2 * force, 1, .2 * force)
+	pieces[5].scale = Vector3(.5 * force, 1, .5 * force)
+	pieces[6].scale = Vector3.ONE * .6 * force
+	var onde := .4 + 2.8 * ease(t, .4)
+	pieces[7].scale = Vector3(onde, .12 * (1 - t), onde)
+	for i in 10:
+		var angle := i * TAU / 10
+		var portee := t * (1.1 + (i % 3) * .35)
+		instance(gouttes, i, IMPACT_LASER + Vector3(cos(angle) * portee, sin(t * PI) * (.5 + i % 4 * .2), sin(angle) * portee),
+			Vector3.ONE * .18 * (1 - t), angle + age * 7)
 
 func etiquette(contenu: String, teinte: Color, hauteur: float) -> void:
 	texte = Label3D.new()
@@ -357,6 +399,8 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 	else:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = teinte
+		if teinte.a < 1:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if genre in ["bague","anneau_son","disque"] else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 		mesh.material = mat
 	maillages[cle] = mesh

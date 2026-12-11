@@ -156,8 +156,13 @@ func replacer(e: Dictionary) -> void:
 @rpc("authority","reliable")
 func turbo() -> void:
 	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
-	if kart:
+	# À contresens ou en marche arrière, la plaque laisse le kart à sa vitesse normale.
+	if kart and kart.vitesse_avant >= 0.0 and dans_le_sens(kart):
 		kart.turbo(1.0)
+
+func dans_le_sens(kart: Kart) -> bool:
+	var sens: Vector3 = piste.global_basis * -piste.repere(abscisse(kart.global_position)).basis.z
+	return sens.dot(-kart.global_basis.z) > 0.0
 
 @rpc("authority","reliable")
 func point_retour(point: Transform3D) -> void:

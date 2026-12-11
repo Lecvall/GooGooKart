@@ -2,8 +2,12 @@
 import bpy
 import math
 import random
+import sys
 from pathlib import Path
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from faces_coplanaires import nettoyer
 
 racine = Path(__file__).resolve().parents[3] / "goo-goo-kart"
 random.seed(77)
@@ -35,14 +39,19 @@ def face(points, mat):
     faces.append(tuple(range(depart,len(sommets))))
     indices.append(list(palette).index(mat))
 
-def prisme(contour, hauteur, epaisseur, mat):
+def surface(contour, hauteur, mat):
+    face([(x, hauteur(x, z), z) for x, z in reversed(contour)], mat)
+
+def prisme(contour, hauteur, epaisseur, mat, *, dessus=None, fond=True, bouts=True):
     haut = [(x,hauteur(x,z),z) for x,z in contour]
     bas = [(x,y-epaisseur,z) for x,y,z in haut]
-    face(haut[::-1],mat)
-    face(bas,mat)
+    face(haut[::-1],dessus or mat)
+    if fond:
+        face(bas,mat)
     for i in range(len(haut)):
-        j = (i+1)%len(haut)
-        face([haut[i],haut[j],bas[j],bas[i]],mat)
+        if bouts or i not in (0, 2):
+            j = (i+1)%len(haut)
+            face([haut[i],haut[j],bas[j],bas[i]],mat)
 
 def rect(x,z,l,p,biseau=0,angle=0):
     a,b = l/2,p/2
@@ -51,16 +60,17 @@ def rect(x,z,l,p,biseau=0,angle=0):
         (a-biseau,b),(-a+biseau,b),(-a,b-biseau),(-a,-b+biseau)]
     return [(x+u*math.cos(angle)-v*math.sin(angle),z+u*math.sin(angle)+v*math.cos(angle)) for u,v in pts]
 
-def boite(x,y,z,l,h,p,mat,biseau=0,angle=0):
-    prisme(rect(x,z,l,p,biseau,angle),lambda x,z:y+h/2,h,mat)
+def boite(x,y,z,l,h,p,mat,biseau=0,angle=0,*,fond=True):
+    prisme(rect(x,z,l,p,biseau,angle),lambda x,z:y+h/2,h,mat,fond=fond)
 
 def disque(x,y,z,r,h,mat,n=16):
     prisme([(x+r*math.cos(i*math.tau/n),z+r*math.sin(i*math.tau/n)) for i in range(n)],lambda x,z:y,h,mat)
 
 # Les mêmes profils produisent le décor et les collisions convexes.
 formes = []
-def solide(nom,contour,altitude,epaisseur,mat):
-    prisme(contour,altitude,epaisseur,mat)
+def solide(nom,contour,altitude,epaisseur,mat, *, dessus=None, retrait=0, fond=True, bouts=True, contour_visuel=None):
+    prisme(contour_visuel or contour,lambda x,z:altitude(x,z)-retrait,epaisseur-retrait,mat,
+           dessus=dessus,fond=fond,bouts=bouts)
     points = [(x,altitude(x,z)-d,z) for d in (0,epaisseur) for x,z in contour]
     formes.append((nom,points))
 
@@ -75,10 +85,11 @@ def peinture(nom):
     mat.node_tree.links.new(noeud.outputs["Color"],surface.inputs["Base Color"])
     return mat
 finition = [peinture("Peinture"),peinture("Neons"),materiaux["chaussée"]]
-def boite_solide(nom,x,y,z,l,h,p,mat,biseau=0):
-    solide(nom,rect(x,z,l,p,biseau),lambda u,v:y+h/2,h,mat)
+def boite_solide(nom,x,y,z,l,h,p,mat,biseau=0,*,fond=True):
+    solide(nom,rect(x,z,l,p,biseau),lambda u,v:y+h/2,h,mat,fond=fond)
 
 def exporte(nom):
+    nettoyer(sommets, faces, indices)
     mesh = bpy.data.meshes.new(nom)
     mesh.from_pydata(sommets,[],faces)
     for m in finition: mesh.materials.append(m)
@@ -100,22 +111,23 @@ def garde(x,z,X,Z,y,couleur):
     longueur=math.hypot(X-x,Z-z)
     angle=math.atan2(Z-z,X-x)
     if longueur<.3:return
-    solide("Garde",rect((x+X)/2,(z+Z)/2,longueur,1.14,angle=angle),lambda u,v:y+1.52,1.52,"acier")
-    segment(x,z,X,Z,y+.80,1.20,1.08,couleur)
-    segment(x,z,X,Z,y+1.39,1.27,.13,"cadre")
+    solide("Garde",rect((x+X)/2,(z+Z)/2,longueur,1.14,angle=angle),lambda u,v:y+1.52,1.52,"acier",fond=False)
+    # Rentre les bouts des liserés sous les poteaux aux raccords.
+    dx,dz=(X-x)/longueur,(Z-z)/longueur
+    segment(x+dx*.04,z+dz*.04,X-dx*.04,Z-dz*.04,y+.80,1.22,1.08,couleur)
+    segment(x+dx*.04,z+dz*.04,X-dx*.04,Z-dz*.04,y+1.38,1.31,.14,"cadre")
     n=math.ceil(longueur/6)
     for i in range(n+1):
         t=i/n
         Xp,Zp=x+(X-x)*t,z+(Z-z)*t
-        boite(Xp,y+.81,Zp,1.20,1.62,1.20,"cadre",.12)
+        boite(Xp,y+.81,Zp,1.25,1.62,1.25,"cadre",.12,fond=False)
         boite(Xp,y+1.74,Zp,1.28,.32,1.28,"cyan",.16)
 
 def toiture(x,z,l,p,y,arriere):
     chanfrein = 2 if arriere else 5
     contour=rect(x,z,l,p,chanfrein)
-    solide("Toiture",contour,lambda u,v:y,1.4,"beton")
+    solide("Toiture",contour,lambda u,v:y,1.4,"beton",dessus="chaussée")
     solide("Facade",rect(x,z,l-.65,p-.65,chanfrein),lambda u,v:y-1.,42,"acier")
-    prisme(contour, lambda u,v:y+.016,.02,"chaussée")
     # Bandes d'avertissement au pied des garde-corps.
     for i,(a,b) in enumerate(contour):
         c,d=contour[(i+1)%8]
@@ -125,9 +137,9 @@ def toiture(x,z,l,p,y,arriere):
             return a+dx*t-dz*retrait,b+dz*t+dx*retrait
         for t in range(1,int(longueur)-2,3):
             pts=[bord(t,.79),bord(t+1,.79),bord(t+1.58,1.68),bord(t+.58,1.68)]
-            prisme(pts,lambda u,v:y+.039,.012,"or")
+            surface(pts,lambda u,v:y+.035,"or")
             pts=[bord(t+1,.79),bord(t+3,.79),bord(t+3.58,1.68),bord(t+1.58,1.68)]
-            prisme(pts,lambda u,v:y+.039,.012,"ombre")
+            surface(pts,lambda u,v:y+.035,"ombre")
         segment(a,b,c,d,y-.6,.58,.41,"rose")
         segment(a,b,c,d,y-1.22,.48,.18,"cyan")
         for t in range(int(math.hypot(c-a,d-b)/4)):
@@ -167,28 +179,29 @@ for s in [-1,1]:
         return [(centre(-14)+u,-14),(centre(-14)+v,-14),
                 (centre(4)+v,4),(centre(4)+u,4)]
 
-    solide("Passerelle",bande(-5.8,5.8),pente,.65,"ardoise")
+    solide("Passerelle",bande(-5.8,5.8),pente,.65,"ardoise",bouts=False)
     for u,v in [(-5.8,-5.15),(5.15,5.8)]:
-        solide("Garde",bande(u,v),lambda x,z:pente(x,z)+1.55,1.58,"acier")
-        prisme(bande(u,v),lambda x,z:pente(x,z)+1.61,.12,"cyan")
+        solide("Garde",bande(u,v),lambda x,z:pente(x,z)+1.55,1.58,"acier",
+               contour_visuel=bande(u-.035,v+.035),fond=False)
+        surface(bande(u-.035,v+.035),lambda x,z:pente(x,z)+1.585,"cyan")
     for z in range(-12,3,3):
         x=centre(z)
         pts=[(x-2,z+.8),(x,z-.85),(x+2,z+.8),(x+2,z+1.55),(x,z),(x-2,z+1.55)]
-        prisme(pts,lambda x,z:pente(x,z)+.035,.035,"cyan")
+        surface(pts,lambda x,z:pente(x,z)+.035,"cyan")
 exporte("Terrasses")
 
 def ventilation(x,y,z,l):
-    boite(x+.34,y+.033,z+.27,l+.58,.028,3.98,"acier",.52)
-    solide("Ventilation",rect(x,z,l+.14,3.46,.35),lambda u,v:y+2.13,2.13,"peinture_lilas")
-    boite(x,y+1.88,z,l+.14,.22,3.45,"galva",.35)
-    boite(x,y+1.76,z,l+.08,.13,3.46,"cyan",.31)
+    boite(x+.34,y+.056,z+.27,l+.58,.028,3.98,"acier",.52)
+    solide("Ventilation",rect(x,z,l+.14,3.46,.35),lambda u,v:y+2.13,2.13,"peinture_lilas",retrait=.39,fond=False)
+    boite(x,y+1.92,z,l+.22,.22,3.54,"galva",.35)
+    boite(x,y+1.765,z,l+.19,.13,3.52,"cyan",.31)
     for dx in [-l/4,l/4]:
         disque(x+dx,y+2.03,z,1.34,.14,"acier")
-        disque(x+dx,y+2.055,z,1.19,.05,"ombre")
+        disque(x+dx,y+2.205,z,1.19,.05,"ombre")
         for i in range(5):
             a=i*math.tau/5
-            boite(x+dx+.54*math.cos(a),y+2.09,z+.54*math.sin(a),1.08,.045,.34,"clair",.10,a+.35)
-        disque(x+dx,y+2.13,z,.19,.09,"acier",10)
+            boite(x+dx+.54*math.cos(a),y+2.265,z+.54*math.sin(a),1.08,.045,.34,"clair",.10,a+.35)
+        disque(x+dx,y+2.32,z,.19,.09,"acier",10)
     for i in range(6):
         for cote in [-1,1]:
             boite(x,y+.35+i*.21,z+cote*1.69,l-.9,.08,.07,"ombre")
@@ -211,15 +224,15 @@ def repeter(nom,positions,modeliser):
     exporte(nom)
 
 def edicule():
-    boite_solide("Edicule",0,2.37,0,8.0,4.74,4.9,"peinture_lilas",.39)
+    solide("Edicule",rect(0,0,8.0,4.9,.39),lambda x,z:4.74,4.74,"peinture_lilas",retrait=.38,fond=False)
     boite(0,4.55,0,8.0,.38,4.9,"galva",.39)
-    boite(0,4.29,0,7.75,.14,4.62,"cyan",.32)
-    boite(-1.35,1.49,2.30,1.98,2.98,.14,"ombre",.06)
-    boite(-1.35,1.47,2.40,1.62,2.67,.09,"ardoise",.05)
-    boite(-1.35,2.09,2.46,1.16,.63,.07,"cyan")
-    boite(-.78,1.2,2.50,.24,.12,.08,"or")
+    boite(0,4.31,0,8.08,.14,4.98,"cyan",.32)
+    boite(-1.35,1.49,2.30,1.98,2.98,.19,"ombre",.06)
+    boite(-1.35,1.47,2.51,1.62,2.67,.13,"ardoise",.05)
+    boite(-1.35,2.09,2.62,1.16,.63,.07,"cyan")
+    boite(-.78,1.2,2.64,.24,.12,.08,"or")
     for j in range(7):
-        boite(1.59,1.44+j*.19,2.29,2.60,.11,.14,"acier")
+        boite(1.59,1.44+j*.19,2.44,2.60,.11,.14,"acier")
     for dx in [-2.4,2.4]:
         boite(dx,4.87,0,1.15,.42,2.6,"acier",.12)
 
@@ -229,15 +242,15 @@ def citerne():
         for z in [-1.60,1.60]:
             boite(x,.92,z,.70,1.84,.70,"acier",.09)
             boite(x,.14,z,1.05,.26,1.05,"cadre",.12)
-    boite_solide("SocleCuve",0,.85,0,3.96,1.7,3.96,"cadre",.42)
+    boite_solide("SocleCuve",0,.85,0,3.96,1.7,3.96,"cadre",.42,fond=False)
     disque(0,1.85,0,2.63,.40,"ombre",20)
     contour=[(2.69*math.cos(i*math.tau/20),2.69*math.sin(i*math.tau/20)) for i in range(20)]
-    solide("Reservoir",contour,lambda x,z:7.02,5.55,"cuivre")
+    solide("Reservoir",contour,lambda x,z:7.02,5.55,"cuivre",retrait=.08)
     for h in [1.95,3.55,5.18,6.51]:
-        disque(0,h,0,2.69,.13,"galva",20)
-    disque(0,6.70,0,2.64,.18,"cyan",20)
+        disque(0,h,0,2.75,.13,"galva",20)
+    disque(0,6.70,0,2.75,.18,"cyan",20)
     disque(0,6.85,0,2.51,.19,"acier",20)
-    disque(0,7.02,0,.81,.19,"clair",16)
+    disque(0,7.08,0,.81,.19,"clair",16)
     for x in [-.45,.45]:
         boite(x,4.05,2.64,.11,4.76,.14,"clair")
     for i in range(9):
@@ -251,12 +264,12 @@ for x in [-43,43]:
 
 # Caisses cerclées de métal et évents à lamelles sur le passage est.
 for x,y,z in [(14.35,0,11),(17.65,0,11),(16,2.62,11)]:
-    boite_solide("Caisse",x,y+1.31,z,3.23,2.62,3.20,"cuivre",.10)
+    boite_solide("Caisse",x,y+1.31,z,3.23,2.62,3.20,"cuivre",.10,fond=y > 0)
     for dx in [-1.12,1.12]:
-        boite(x+dx,y+1.33,z,.20,2.69,3.18,"or",.06)
+        boite(x+dx,y+1.33,z,.20,2.69,3.30,"or",.06)
     for h in [.25,2.35]:
-        boite(x,y+h,z,3.23,.20,3.20,"acier",.10)
-    boite(x,y+1.33,z+1.57,.96,.58,.06,"clair")
+        boite(x,y+h,z,3.31,.20,3.28,"acier",.10)
+    boite(x,y+1.33,z+1.635,.96,.58,.035,"clair")
 
 # Deux gros conduits sur selles constituent un couvert bas près du bord sud.
 for z in [24.1,25.9]:
@@ -278,21 +291,21 @@ for x,_,z in series["Escaliers"]:
         for i in range(9):
             X=x-4.4+i*1.03
             Z=z+cote*3.1
-            prisme([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.055,.01,"or")
-            prisme([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.055,.01,"ombre")
-        boite(x+cote*4.85,.049,z,.23,.015,6.28,"or")
+            surface([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.035,"or")
+            surface([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.035,"ombre")
+        surface(rect(x+cote*4.85,z,.23,5.48),lambda u,v:.035,"or")
 for x,z in [(-30,33),(28,29),(1,36),(-3,13)]:
     boite(x,.039,z,3.3,.033,2.2,"cadre",.15)
     for i in range(8):
-        boite(x-1.24+i*.355,.064,z,.18,.018,1.64,"ombre")
+        surface(rect(x-1.24+i*.355,z,.18,1.64),lambda u,v:.088,"ombre")
     for dx in [-1.45,1.45]:
         for dz in [-.88,.88]:
-            disque(x+dx,.077,z+dz,.09,.02,"clair",6)
+            disque(x+dx,.101,z+dz,.09,.02,"clair",6)
 for s in [-1,1]:
     for z in [6,9,12]:
         x=s*(20-(z-4)*.26)
         pts=[(x-1.4,z+.55),(x,z-.54),(x+1.4,z+.55),(x+1.4,z+1.03),(x,z-.06),(x-1.4,z+1.03)]
-        prisme(pts,lambda u,v:.044,.012,"clair")
+        surface(pts,lambda u,v:.035,"clair")
 
 # Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
 for s,col in [(-1,"cyan"),(1,"rose")]:
@@ -300,10 +313,11 @@ for s,col in [(-1,"cyan"),(1,"rose")]:
     for dx in [-4.6,4.6]:
         solide("Pied",rect(x+dx,z,.8,1.35),lambda u,v:10.4,6.4,"acier")
     solide("Enseigne", rect(x,z+.20,18,2.40,.25),lambda u,v:16.5,8.2,"ombre")
-    boite(x,12.4,z+.95,17.55,7.9,.26,col,.25)
-    boite(x,12.4,z+1.12,16.95,7.3,.24,"acier",.16)
-
-    boite(x,12.4,z+1.29,16.28,6.65,.18,"ecran_"+col,.18)
+    for profondeur, largeur, hauteur, biseau, mat in [
+        (1.435,17.55,7.9,.25,col), (1.47,16.95,7.3,.16,"acier"),
+        (1.505,16.28,6.65,.18,"ecran_"+col),
+    ]:
+        face([(u,v,z+profondeur) for u,v in rect(x,12.4,largeur,hauteur,biseau)],mat)
 
 # Réflecteur parabolique sur le pignon est, incliné vers le ciel.
 origine = Vector((47,6.8,-19))
@@ -370,7 +384,7 @@ for x in [-47,47]:
     disque(x,10.6,-33,.15,6,"cadre",10)
     for h in [7.6,8.7,9.6]:
         boite(x,h,-33,2.3-(h-7)*.4,.09,.13,"clair")
-    disque(x,10.85,-33,.23,.3,"rose",10)
+    disque(x,10.895,-33,.23,.3,"rose",10)
 exporte("Equipements")
 
 # Une couronne de tours étagées et leurs fenêtres, visible depuis chaque toit.
@@ -380,8 +394,8 @@ for i in range(83):
     x,z=rayon*math.cos(a),rayon*math.sin(a)
     y=random.uniform(-10,32)+(rayon-70)*.13
     l,p=random.uniform(4.5,12),random.uniform(5,11)
-    boite(x,(y-55)/2,z,l,y+55,p,random.choice(["ville","tour","nuit"]),.45)
-    boite(x,y+1,z,l*.74,2,p*.8,"ville",.3)
+    boite(x,(y-55)/2,z,l,y+55,p,random.choice(["ville","tour","nuit"]),.45,fond=False)
+    boite(x,y+.985,z,l*.74,2,p*.8,"ville",.3)
     if i%5==1:
         disque(x,y+3,z,l*.51,3.8,"ville",10)
         disque(x,y+3.22,z,l*.55,.36,"rose",10)
@@ -389,7 +403,7 @@ for i in range(83):
         disque(x,y+5.48,z,l*.39,.3,"cyan",10)
         boite(x,y+7.5,z,.21,4.2,.21,"violet")
     if i%3==0:
-        boite(x,y+2.15,z,l*.77,.32,p*.83,"violet",.25)
+        boite(x,y+2.19,z,l*.77,.32,p*.83,"violet",.25)
         boite(x,y+4.4,z,.15,4.5,.15,"acier")
         boite(x,y+6.6,z,.24,.31,.24,"rose")
     for j in range(-26,int(y)-1,3):
@@ -398,11 +412,11 @@ for i in range(83):
                 if random.random()<.48: continue
                 couleur=random.choice(["rose","bleu","violet","cyan","ambre"])
                 if axe==0:
-                    u,v=x+k*l,z-math.copysign(p/2+.03,z)
+                    u,v=x+k*l,z-math.copysign(p/2+.045,z)
                     points=[(u-l*.065,j,v),(u+l*.065,j,v),(u+l*.065,j+1.2,v),(u-l*.065,j+1.2,v)]
                     if z>0: points.reverse()
                 else:
-                    u,v=x-math.copysign(l/2+.03,x),z+k*p
+                    u,v=x-math.copysign(l/2+.045,x),z+k*p
                     points=[(u,j,v-p*.065),(u,j,v+p*.065),(u,j+1.2,v+p*.065),(u,j+1.2,v-p*.065)]
                     if x<0: points.reverse()
                 face(points,couleur)

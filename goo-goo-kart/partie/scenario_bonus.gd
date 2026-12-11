@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			if e.visuel and not e.visuel.visible:
 				continue
-			var age_photo: float = {"popups":1.3, "missile":.045, "bouclier":.03, "ordres_remy":.14}.get(e.type, .22)
+			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14}.get(e.type, .22)
 			if images.has(e.type) or e.age < age_photo:
 				continue
 			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille"] and e.cible != id:

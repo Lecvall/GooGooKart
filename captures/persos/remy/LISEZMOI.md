@@ -1,6 +1,6 @@
 # Rémy Gerbe-bille
 
-La [planche de comparaison](comparaison.webp) reprend la caméra de poursuite et les trois vues de la [fiche originale](../../../design/persos/remy/fiche.webp). Les vues de face et de trois quarts reprennent les poses frontales de la fiche pour la comparaison. Le portrait du menu cadre le visage par-dessus le dos du personnage. La pose debout montre la veste croisée, les pieds à trois doigts, les tortillons d’odeur et la cuillère. Au volant, les bras se replient autour du volant et la queue contourne le dossier. Le médaillon du capot porte le chiffre 2 et une cuillère dessinés pour ce kart.
+La [planche de comparaison](comparaison.webp) reprend la caméra de poursuite et les trois vues de la [fiche originale](../../../design/persos/remy/fiche.webp). Les vues de face et de trois quarts reprennent les poses frontales de la fiche pour la comparaison. Le portrait du menu cadre le personnage de face. La pose debout montre la veste croisée, les pieds à trois doigts, les tortillons d’odeur et la cuillère. Au volant, les bras se replient autour du volant et la queue contourne le dossier. Le médaillon du capot porte le chiffre 2 et une cuillère dessinés pour ce kart.
 
 ## Modèle et coût
 
@@ -13,7 +13,7 @@ La [planche de comparaison](comparaison.webp) reprend la caméra de poursuite et
 
 Blender assemble les volumes à partir de sections de maillage. Une même matière Godot lit la couleur des sommets de la fourrure, du tissu, du bois, des yeux et des dents. Le médaillon ajoute deux triangles au châssis et une texture de 128 × 128 px. Les portraits de 96 et 442 px reprennent le ciel, les collines et le cadre crème du menu.
 
-Le pilote utilise le châssis commun et le décalage d’assise de GooGoo. La tête regarde en permanence derrière le kart. Une rotation de 180° sur le modèle de tête, sous le pivot animé du cou, conserve cette orientation même lorsque le rig incline le corps et anime le regard en virage. Les deux scènes d’effet partagent une miniature debout dont la tête est également retournée de 180°. Pendant le vol, le corps penche vers la trajectoire. Perché sur le kart adverse, Rémy regarde vers la caméra du conducteur. Le préchauffage existant instancie le kart sélectionné et les scènes de pouvoir.
+Le pilote utilise le châssis commun et le décalage d’assise de GooGoo. La tête regarde devant le kart et suit les virages. Les deux scènes d’effet partagent une miniature debout. Pendant le vol, Rémy penche vers sa trajectoire. Perché sur le kart adverse, il fait face au conducteur. Le préchauffage existant instancie le kart sélectionné et les scènes de pouvoir.
 
 ## Interprétation du dessin
 
@@ -21,7 +21,7 @@ La fiche au crayon laisse les couleurs ouvertes. La fourrure est ocre, les oreil
 
 ## Vérifications
 
-La [poursuite](poursuite.png) utilise le même kart et la même caméra que la partie. Le [sélecteur de pilote](vitrine.png) affiche le portrait retourné. Le scénario réseau à deux clients a produit les captures du [projectile](missile.png) et de [Rémy perché](ordres_remy.png), avec un ordre reçu par la victime.
+La [poursuite](poursuite.png) utilise le même kart et la même caméra que la partie. Le [sélecteur de pilote](vitrine.png) affiche son portrait. Le scénario réseau à deux clients a produit les captures du [projectile](missile.png) et de [Rémy perché](ordres_remy.png), avec un ordre reçu par la victime.
 
 Godot 4.7.2, en OpenGL Compatibility sur Radeon Renoir via Zink, a mesuré un maximum de **8,80 ms** sur 120 images en poursuite à 1 152 × 648 px. Lors de la première passe sur le moteur de rendu logiciel llvmpipe, avant la reprise de la pose, le maximum était de 107,78 ms. Ces mesures dépendent donc du moteur et de la machine.
 

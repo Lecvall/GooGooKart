@@ -5,9 +5,11 @@ signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour cha
 
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
-const DUREES := {"boost":2.0, "popups":4.0, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
+const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0}
+# Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
+const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
 const VITESSE_SBIRE := 14.0
 const HAUTEUR_SBIRE := 0.65
@@ -196,7 +198,8 @@ func objet(id: int, arme: String, cote_mine := 1.0) -> void:
 					ordre.append(ligne.pseudo)
 				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
 			for autre in cibles_devant(id):
-				if vulnerable(autre):
+				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
+				if not actif(autre, "popups") and vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
 
 func actif(id: int, type: String) -> bool:
@@ -242,7 +245,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		kart(cible).turbo(duree)
-		if type == "boost":
+		if type == "boost" and kart(cible).vitesse_avant >= 0.0:
 			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
@@ -302,7 +305,7 @@ func transferer(n: int, cible: int) -> void:
 	var visuel: Node3D = effets[n].visuel
 	if visuel and kart(cible):
 		formes.lancer(self, "transfert", visuel.position,
-			{"temporaire": true, "duree": .38, "rayon": 1.1, "destination": kart(cible).position + Vector3.UP * 2})
+			{"temporaire": true, "duree": .38, "rayon": 1.1, "destination": kart(cible).position + Vector3.UP * 2.7})
 	effets[n].cible = cible
 	if get_parent().journal and kart(cible):
 		print("Drone transféré sur ", kart(cible).get_node("Pseudo").text)
@@ -374,6 +377,12 @@ func _physics_process(delta: float) -> void:
 				simuler(n, e)
 			if effets.has(n):
 				retirer.rpc(n)
+			continue
+		# Si le message de retrait s'est perdu, l'effet ne doit pas durer toute la partie.
+		if not multiplayer.is_server() and e.restant <= -MARGE_RETRAIT:
+			if get_parent().journal:
+				print("Effet expiré sans retrait : ", e.type)
+			retirer(n)
 			continue
 		var cible := kart(e.cible)
 		if e.type == "missile":

@@ -152,9 +152,10 @@ for indice, (x, z) in enumerate([(-23, -10), (23, -11), (-23, 10), (23, 12)], 1)
         ceinture(anneaux[k],anneaux[k+1],bleus if k!=2 else ["b9f4ff","97e7ff"])
     disque(anneaux[-1],"abe6ff")
     for k in range(10):
-        xx=x+uniforme(-3.3,3.3)
-        face([(xx,2.67,z+1.55),(xx+.07,2.67,z+1.55),(xx+.7,2.67,z-.9)],"defbff")
-        zz=z+dz-.055
+        # Répartit les dix veines sans superposer leurs pointes.
+        xx=x-3.3+k*.64+uniforme(0,.1)
+        face([(xx,2.695,z+1.55),(xx+.07,2.695,z+1.55),(xx+.47,2.695,z-.9)],"defbff")
+        zz=z+dz-.02
         face([(xx,2.28,zz),(xx+.14,2.28,zz),(xx-.35,1.05,zz+.05)],"a6edff")
 
     objet(f"Bloc{indice}")
@@ -169,14 +170,18 @@ for signe in [-1, 1]:
     retour = [haut[3], haut[2], (4.65, 0, signe * 38.4), (-4.65, 0, signe * 38.4)]
     for tablier in (haut, retour):
         convexe("Tremplin", tablier + [(x, -.12, z) for x, _, z in tablier])
-        ceinture([(x, -.03, z) for x, _, z in tablier], tablier, ["acc7e7"])
+        for i, a in enumerate(tablier):
+            b = tablier[(i + 1) % len(tablier)]
+            teinte = hasard.choice(["acc7e7"])
+            if abs(a[1]-1.2) > 1e-6 or abs(b[1]-1.2) > 1e-6:
+                face([(a[0], -.03, a[2]), a, b, (b[0], -.03, b[2])], teinte)
         face(tablier, "f3f6ff")
     sondes.extend([(0, .6, signe * 31), (0, .6, signe * 36.45)])
     for x in [-3, -2.8, -1.1, 1.1, 2.8, 3]:
-        face([rampe(x,.05,.02),rampe(x+.09,.08,.02),rampe(x+.09,.96,.02),rampe(x,.97,.02)],"bed9f2")
+        face([rampe(x,.05,.035),rampe(x+.09,.08,.035),rampe(x+.09,.96,.035),rampe(x,.97,.035)],"bed9f2")
     for t in [.36, .55]:
         for cote in [-1, 1]:
-            face([rampe(0,t+.17,.03),rampe(cote*1.45,t,.03),rampe(cote*1.45,t-.06,.03),rampe(0,t+.11,.03)],"89b8db")
+            face([rampe(0,t+.17,.04),rampe(cote*1.45,t,.04),rampe(cote*1.45,t-.06,.04),rampe(0,t+.11,.04)],"89b8db")
     for x in [-4.6, 4.6]:
         x, y, z = rampe(x, 1)
         pied = anneau(x, y - .12, z, .25, .25, 6)
