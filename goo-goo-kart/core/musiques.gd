@@ -13,7 +13,7 @@ var octets := {}
 ## Chemin res:// → rappels en attente du téléchargement.
 var attentes := {}
 var file: Array[String] = []
-var requete := HTTPRequest.new()
+var requete: HTTPRequest
 var en_cours := ""
 
 
@@ -24,6 +24,7 @@ func _ready() -> void:
 		Object.entries(window.GGK_MUSIQUES || {}).map(([c, u]) => [c, new URL(u, location.href).href])))""")))
 	if manifeste is Dictionary:
 		adresses = manifeste
+	requete = HTTPRequest.new()
 	requete.request_completed.connect(_recu)
 	add_child(requete)
 
@@ -52,7 +53,7 @@ func precharger() -> void:
 
 
 func _suivant() -> void:
-	if not en_cours.is_empty() or file.is_empty():
+	if not requete or not en_cours.is_empty() or file.is_empty():
 		return
 	en_cours = file.pop_front()
 	if requete.request(adresses[en_cours]) != OK:

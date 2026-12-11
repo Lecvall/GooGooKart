@@ -56,10 +56,13 @@ func commencer(visuel: Node3D, parametres: Dictionary) -> void:
 	if visuel.has_method("demarrer"):
 		visuel.call("demarrer", parametres)
 	if parametres.get("temporaire", false):
+		# Le minuteur survit à la partie (retour au menu) : référence faible au visuel.
+		var ref: WeakRef = weakref(visuel)
 		visuel.get_tree().create_timer(parametres.duree).timeout.connect(
 			func():
-				if is_instance_valid(visuel):
-					arreter(visuel))
+				var actuel: Node3D = ref.get_ref()
+				if actuel:
+					arreter(actuel))
 
 func arreter(visuel: Node3D) -> void:
 	if visuel.has_method("fin"):
