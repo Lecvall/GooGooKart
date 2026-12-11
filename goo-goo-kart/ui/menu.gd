@@ -15,11 +15,18 @@ var partie: Node
 var fermeture_en_cours := false
 var rappels_banc: Array[JavaScriptObject] = []
 var entree_vue := false
+## Arène présente quand Pouvoirs a préchauffé ses effets (au premier dessin de la partie).
+var arene_prechauffee := ""
 
 func _ready() -> void:
 	BANC.marquer("menu_debut")
 	set_process_input(BANC.actif())
 	var args := OS.get_cmdline_user_args()
+	if "--solo" in args or (OS.has_feature("web") and
+			JavaScriptBridge.eval("new URLSearchParams(location.search).get('solo') === '1'")):
+		$Menu.hide()
+		_lancer_solo()
+		return
 	var automatique := args.find("--rejoindre")
 	var serveur := "--serveur" in args or (automatique < 0 and (
 		DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server")))
@@ -63,18 +70,25 @@ func _ouvrir_menu() -> void:
 
 ## Le banc pilote le menu depuis la page : window.ggkBanc.rejoindre(adresse).
 func _installer_banc() -> void:
-	rappels_banc = [JavaScriptBridge.create_callback(func(a: Array): _rejoindre(str(a[0]), "Banc")),
+	rappels_banc = [JavaScriptBridge.create_callback(func(a: Array):
+			# Comme une ligne de l'annuaire : adresse et arène du salon.
+			interface.selection = {"adresse": str(a[0]), "arene_id": str(a[1]) if a.size() > 1 else ""}
+			_rejoindre(str(a[0]), "Banc")),
 		JavaScriptBridge.create_callback(func(_a: Array): _echec("Retour au menu."))]
 	var banc: JavaScriptObject = JavaScriptBridge.create_object("Object")
 	banc.rejoindre = rappels_banc[0]
 	banc.quitter = rappels_banc[1]
 	JavaScriptBridge.get_interface("window").ggkBanc = banc
 
-## Retire la page de démarrage (web/coquille.html) une fois le menu réellement dessiné.
 func _menu_dessine() -> void:
 	await RenderingServer.frame_post_draw
 	BANC.marquer("menu_affiche")
+	_signaler_pret()
+
+## Retire la page de démarrage (web/coquille.html) quand le premier écran du jeu est dessiné.
+func _signaler_pret() -> void:
 	if OS.has_feature("web"):
+		await RenderingServer.frame_post_draw
 		JavaScriptBridge.eval("window.ggkPret?.()")
 
 func _marquer_apres_dessin(nom: String) -> void:
@@ -104,10 +118,12 @@ func _etape(libelle: String, progression: int) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-func _preparer_partie(serveur := false) -> void:
+func _preparer_partie(serveur := false, arene := "") -> void:
 	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = serveur
+	partie.choisir_arene_initiale(arene)
 	add_child(partie)
+	arene_prechauffee = partie.arene_id
 	partie.refus.connect(_echec)
 	partie.quitter.connect(_echec.bind("Retour au menu."))
 
@@ -144,10 +160,38 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if not secret.is_empty():
 		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
 		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
-	_preparer_partie()
+	_preparer_partie(false, str(salon.get("arene_id", "")))
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
+
+## Partie solo (« -- --solo » ou « ?solo=1 ») : même écran de chargement et même
+## préchauffage que pour rejoindre un salon, puis partie locale avec les bots.
+func _lancer_solo() -> void:
+	chargement = load("res://ui/chargement.tscn").instantiate()
+	add_child(chargement)
+	_signaler_pret()
+	await _etape("Préparation de la grille…", 10)
+	if OS.has_feature("web"):
+		await _preparer_rendu()
+	await _etape("Chargement de l’arène…", 75)
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	partie = load("res://partie/partie.tscn").instantiate()
+	partie.serveur = true
+	partie.solo = true
+	var arene := OS.get_cmdline_user_args().find("--arene")
+	if arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
+		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
+	add_child(partie)
+	arene_prechauffee = partie.arene_id
+	partie.quitter.connect(get_tree().quit)
+	await _etape("Mise en place des pilotes…", 90)
+	var karts := partie.get_node("Karts")
+	while not karts.has_node("1"):
+		await karts.child_entered_tree
+	await get_tree().process_frame
+	BANC.marquer("kart_recu")
+	await _reveler_partie()
 
 func _connecte() -> void:
 	BANC.marquer("connecte")
@@ -158,6 +202,10 @@ func _connecte() -> void:
 		await karts.child_entered_tree
 	await get_tree().process_frame
 	BANC.marquer("kart_recu")
+	await _reveler_partie()
+
+## Retire l’écran de chargement quand la partie peut se dessiner sans compiler de shader.
+func _reveler_partie() -> void:
 	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
 		# Termine la transition audio et le retrait du viewport temporaire
 		# derrière le chargement, puis dessine avec la caméra du joueur.
@@ -168,8 +216,8 @@ func _connecte() -> void:
 		if is_instance_valid(vue_preparation):
 			vue_preparation.queue_free()
 			vue_preparation = null
-		if partie.arene_id == "mine":
-			# Le préchauffage initial des effets s'exécute dans l'arène d'essai.
+		if partie.arene_id == "mine" and arene_prechauffee != "mine":
+			# Le préchauffage initial des effets s'est exécuté dans l'arène d'essai.
 			# La Mine doit préparer ces matériaux avec son brouillard actif.
 			await partie.get_node("Pouvoirs").prechauffer_visuels()
 		for image in 3:

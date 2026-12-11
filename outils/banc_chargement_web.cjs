@@ -43,6 +43,7 @@ const projet = path.resolve(__dirname, "../goo-goo-kart");
 const ARENES = ["essai", "docks", "mine"];
 const portBase = Number(options.port);
 const JEU_MS = 3000;
+const MENU_MS = 5000;
 const capturesFaites = new Set();
 if (options.captures) fs.mkdirSync(options.captures, { recursive: true });
 
@@ -59,7 +60,8 @@ function contenu(fichier) {
     }
     const ext = path.extname(fichier);
     const entree = { brut, etag: '"' + crypto.createHash("sha1").update(brut).digest("hex").slice(0, 16) + '"' };
-    if (fs.existsSync(fichier + ".br")) entree.br = fs.readFileSync(fichier + ".br");
+    // La page est modifiée ci-dessus (arguments du banc) : son .br ne correspond plus.
+    if (fs.existsSync(fichier + ".br") && ext !== ".html") entree.br = fs.readFileSync(fichier + ".br");
     else if (COMPRESSIBLES.has(ext)) entree.zstd = zlib.zstdCompressSync(brut, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 3 } });
     memoire.set(fichier, entree);
   }
@@ -162,7 +164,15 @@ function coutGL(gl, debut, fin) {
   for (const k in r) r[k] = Math.round(r[k]);
   return r;
 }
-const relatives = (liste, debut, fin) => liste.filter(m => m[1] >= debut && m[1] <= fin).map(m => m[0] + "@" + Math.round(m[1] - debut));
+// Repères « nom@ms(+programmes WebGL liés depuis le repère précédent) ».
+const relatives = (liste, debut, fin, gl = []) => {
+  let avant = debut;
+  return liste.filter(m => m[1] >= debut && m[1] <= fin).map(m => {
+    const liens = gl.filter(([t, , f]) => f === "programmes" && t >= avant && t < m[1]).length;
+    avant = m[1];
+    return m[0] + "@" + Math.round(m[1] - debut) + (liens ? `(+${liens}p)` : "");
+  });
+};
 
 function pauses(images, debut, fin) {
   let plus50 = 0, max = 0;
@@ -200,6 +210,8 @@ async function ouvrirPage(contexte) {
     reseau.parFichier[nom] = (reseau.parFichier[nom] || 0) + e.encodedDataLength;
   });
   page.on("pageerror", e => console.error("Erreur page :", e.message));
+  page.on("console", m => { if (m.type() === "error") console.error("Console :", m.text().slice(0, 300)); });
+  page.on("requestfailed", r => console.error("Requête échouée :", r.url(), r.failure()?.errorText));
   await page.addInitScript(scriptPage);
   return { page, reseau };
 }
@@ -223,33 +235,36 @@ async function chargerMenu(page, reseau) {
     capturesFaites.add("menu");
     await page.screenshot({ path: path.join(options.captures, "menu.png") });
   }
-  // L'utilisateur tape dès que le menu apparaît : première touche traitée = menu interactif.
-  while (!(await page.evaluate(() => window.banc.marques.some(m => m[0] === "entree")))) {
-    await page.keyboard.press("KeyJ");
-    await page.waitForTimeout(20);
-    if (Date.now() - t0 > 180000) throw Error("Menu jamais interactif");
-  }
+  // Menu interactif : fin du dernier intervalle d'image > 50 ms dans les 5 s qui suivent
+  // l'affichage. Ensuite, un clic ou une touche est traité en moins de 50 ms.
+  await page.waitForTimeout(MENU_MS);
   const m = await marques(page);
   const ressources = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType("resource")
     .map(r => [r.name.split("/").pop().split("?")[0], Math.round(r.responseEnd)])));
   const banc = await page.evaluate(() => ({ premierDessin: window.banc.premierDessin, images: window.banc.images, gl: window.banc.gl }));
-  const menu = derniere(m, "menu_affiche"), entree = derniere(m, "entree");
+  const menu = derniere(m, "menu_affiche");
+  let entree = menu;
+  for (let i = 1; i < banc.images.length; i++) {
+    const [a, b] = [banc.images[i - 1], banc.images[i]];
+    if (b > menu && a < menu + MENU_MS && b - a > 50) entree = b;
+  }
   return {
     octets: reseau.octets, requetes: reseau.requetes, statuts: { ...reseau.statuts }, parFichier: { ...reseau.parFichier },
     wasmRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".wasm"))],
     pckRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".pck"))],
     moteur: Math.round(derniere(m, "moteur")), premiereImage: Math.round(banc.premierDessin),
     menuAffiche: Math.round(menu), menuInteractif: Math.round(entree),
-    pausesChargement: pauses(banc.images, 0, menu), pausesMenu: pauses(banc.images, menu, entree),
-    glChargement: coutGL(banc.gl, 0, menu), reperes: relatives(m, 0, entree),
+    pausesChargement: pauses(banc.images, 0, menu), pausesMenu: pauses(banc.images, menu, menu + MENU_MS),
+    glChargement: coutGL(banc.gl, 0, menu), glMenu: coutGL(banc.gl, menu, menu + MENU_MS),
+    reperes: relatives(m, 0, menu + MENU_MS, banc.gl),
   };
 }
 
 async function rejoindre(page, arene) {
   await page.waitForTimeout(1000);
   const avant = (await marques(page)).filter(m => m[0] === "jouable").length;
-  const t0 = await page.evaluate(a => { const t = performance.now(); window.ggkBanc.rejoindre(a); return t; },
-    "ws://127.0.0.1:" + (portBase + ARENES.indexOf(arene)));
+  const t0 = await page.evaluate(([a, id]) => { const t = performance.now(); window.ggkBanc.rejoindre(a, id); return t; },
+    ["ws://127.0.0.1:" + (portBase + ARENES.indexOf(arene)), arene]);
   if (options.captures && !capturesFaites.has(arene)) {
     capturesFaites.add(arene);
     const etapes = (await marques(page)).filter(m => m[0] === "etape_40").length;
@@ -262,7 +277,7 @@ async function rejoindre(page, arene) {
   const { images, gl } = await page.evaluate(() => ({ images: window.banc.images, gl: window.banc.gl }));
   return { arene, connexionJouable: Math.round(jouable - t0), pausesConnexion: pauses(images, t0, jouable),
     pausesJeu3s: pauses(images, jouable, jouable + JEU_MS), glConnexion: coutGL(gl, t0, jouable),
-    reperes: relatives(await marques(page), t0, jouable) };
+    reperes: relatives(await marques(page), t0, jouable, gl) };
 }
 
 async function quitter(page) {
@@ -283,9 +298,10 @@ async function principal() {
   }
   await new Promise(ok => fichiers.listen(0, "127.0.0.1", ok));
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
-  const contexte = await chromium.launchPersistentContext(profil, { executablePath: process.env.BANC_CHROMIUM,
+  const parametresNavigateur = { executablePath: process.env.BANC_CHROMIUM,
     viewport: { width: 1280, height: 720 }, args: ["--use-gl=angle", "--use-angle=" + (process.env.BANC_ANGLE || "gl"),
-      "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });
+      "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] };
+  const contexte = await chromium.launchPersistentContext(profil, parametresNavigateur);
   try {
     // 1. Cache vide, puis tout le trajet dans la même page.
     let { page, reseau } = await ouvrirPage(contexte);
@@ -308,6 +324,25 @@ async function principal() {
   } finally {
     await contexte.close();
     fs.rmSync(profil, { recursive: true, force: true });
+  }
+  // 3. Partie solo (?solo=1, arène d'essai et 7 bots) dans un profil neuf : ni cache HTTP
+  // ni cache de programmes WebGL de Chromium.
+  const profilSolo = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
+  const contexteSolo = await chromium.launchPersistentContext(profilSolo, parametresNavigateur);
+  try {
+    const { page } = await ouvrirPage(contexteSolo);
+    await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?solo=1");
+    await attendreMarque(page, "jouable");
+    const jouable = derniere(await marques(page), "jouable");
+    await page.waitForTimeout(JEU_MS);
+    const solo = await page.evaluate(() => ({ images: window.banc.images, gl: window.banc.gl }));
+    resultat.solo = { jouable: Math.round(jouable), pausesChargement: pauses(solo.images, 0, jouable),
+      pausesJeu3s: pauses(solo.images, jouable, jouable + JEU_MS), gl: coutGL(solo.gl, 0, jouable),
+      reperes: relatives(await marques(page), 0, jouable, solo.gl) };
+    await page.close();
+  } finally {
+    await contexteSolo.close();
+    fs.rmSync(profilSolo, { recursive: true, force: true });
     fichiers.close();
     for (const jeu of Object.values(serveurs)) jeu.kill();
   }

@@ -76,12 +76,14 @@ func _ready() -> void:
 ## Une image par tour : les charger toutes à l’ouverture d’un écran figerait la route.
 func _precharger() -> void:
 	await get_tree().create_timer(0.5).timeout
+	preload("res://core/banc.gd").marquer("precharge_debut")
 	for i in PILOTES.FICHES.size():
 		images.append(load(PILOTES.portrait(i)))
 		await get_tree().process_frame
 	for id in ARENES.ARENES:
 		images.append(load("res://ui/vitrine/arenes/%s.webp" % id))
 		await get_tree().process_frame
+	preload("res://core/banc.gd").marquer("precharge_fin")
 
 func _adapter() -> void:
 	var facteur := minf(size.x/1152.0, size.y/648.0)

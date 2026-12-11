@@ -79,6 +79,20 @@ func charger_arene(id: String) -> void:
 	arene_id = id
 	$Cubes.charger_points()
 
+## Variante de charger_arene avant l'entrée dans l'arbre, pour un client qui connaît
+## l'arène du salon : rien n'est dessiné ni préchauffé dans l'arène d'essai remplacée.
+func choisir_arene_initiale(id: String) -> void:
+	if is_inside_tree() or id == arene_id or not ARENES.disponible(id):
+		return
+	var ancienne := get_node("Arene")
+	var position_noeud := ancienne.get_index()
+	ancienne.free()
+	var nouvelle := (load(ARENES.scene(id)) as PackedScene).instantiate()
+	nouvelle.name = "Arene"
+	add_child(nouvelle)
+	move_child(nouvelle, position_noeud)
+	arene_id = id
+
 @rpc("authority","reliable")
 func charger_course(chemin: String) -> void:
 	if course:
