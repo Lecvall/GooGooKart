@@ -27,7 +27,7 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 
-const options = { debit: 0, latence: 0, sortie: "", etiquette: "", "pck-serveur": "", port: "19310" };
+const options = { captures: "", debit: 0, latence: 0, sortie: "", etiquette: "", "pck-serveur": "", port: "19310" };
 const positionnels = [];
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -43,6 +43,8 @@ const projet = path.resolve(__dirname, "../goo-goo-kart");
 const ARENES = ["essai", "docks", "mine"];
 const portBase = Number(options.port);
 const JEU_MS = 3000;
+const capturesFaites = new Set();
+if (options.captures) fs.mkdirSync(options.captures, { recursive: true });
 
 // ---------- Serveur de fichiers ----------
 const TYPES = { ".wasm": "application/wasm", ".js": "application/javascript", ".html": "text/html",
@@ -209,8 +211,18 @@ const derniere = (liste, nom) => liste.filter(m => m[0] === nom).at(-1)[1];
 
 async function chargerMenu(page, reseau) {
   const t0 = Date.now();
-  await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html");
+  const navigation = page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html");
+  if (options.captures && !capturesFaites.has("page")) {
+    capturesFaites.add("page");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(options.captures, "demarrage-page.png") });
+  }
+  await navigation;
   await attendreMarque(page, "menu_affiche");
+  if (options.captures && !capturesFaites.has("menu")) {
+    capturesFaites.add("menu");
+    await page.screenshot({ path: path.join(options.captures, "menu.png") });
+  }
   // L'utilisateur tape dès que le menu apparaît : première touche traitée = menu interactif.
   while (!(await page.evaluate(() => window.banc.marques.some(m => m[0] === "entree")))) {
     await page.keyboard.press("KeyJ");
@@ -238,6 +250,12 @@ async function rejoindre(page, arene) {
   const avant = (await marques(page)).filter(m => m[0] === "jouable").length;
   const t0 = await page.evaluate(a => { const t = performance.now(); window.ggkBanc.rejoindre(a); return t; },
     "ws://127.0.0.1:" + (portBase + ARENES.indexOf(arene)));
+  if (options.captures && !capturesFaites.has(arene)) {
+    capturesFaites.add(arene);
+    const etapes = (await marques(page)).filter(m => m[0] === "etape_40").length;
+    await attendreMarque(page, "etape_40", etapes + 1);
+    await page.screenshot({ path: path.join(options.captures, "chargement-" + arene + ".png") });
+  }
   await attendreMarque(page, "jouable", avant + 1);
   const jouable = derniere(await marques(page), "jouable");
   await page.waitForTimeout(JEU_MS);

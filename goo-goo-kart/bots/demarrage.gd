@@ -18,3 +18,6 @@ func lancer_solo() -> void:
 	get_tree().current_scene = partie
 	partie.quitter.connect(get_tree().quit)
 	queue_free()
+	if OS.has_feature("web"):
+		await RenderingServer.frame_post_draw
+		JavaScriptBridge.eval("window.ggkPret?.()")

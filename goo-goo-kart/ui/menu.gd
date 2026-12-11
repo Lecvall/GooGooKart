@@ -6,7 +6,7 @@ var interface: Control
 var salon: Dictionary
 var secret := ""
 var pilote := -1
-var chargement: CanvasLayer
+var chargement: EcranChargement
 var musique: AudioStreamPlayer
 var fondu_musique: Tween
 var diagnostic := false
@@ -59,7 +59,7 @@ func _ouvrir_menu() -> void:
 	musique.volume_db = -6.0
 	add_child(musique)
 	musique.play()
-	_marquer_apres_dessin("menu_affiche")
+	_menu_dessine()
 
 ## Le banc pilote le menu depuis la page : window.ggkBanc.rejoindre(adresse).
 func _installer_banc() -> void:
@@ -69,6 +69,13 @@ func _installer_banc() -> void:
 	banc.rejoindre = rappels_banc[0]
 	banc.quitter = rappels_banc[1]
 	JavaScriptBridge.get_interface("window").ggkBanc = banc
+
+## Retire la page de démarrage (web/coquille.html) une fois le menu réellement dessiné.
+func _menu_dessine() -> void:
+	await RenderingServer.frame_post_draw
+	BANC.marquer("menu_affiche")
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.ggkPret?.()")
 
 func _marquer_apres_dessin(nom: String) -> void:
 	if BANC.actif():
@@ -93,8 +100,7 @@ func _mesurer_memoire(etape: String) -> void:
 
 func _etape(libelle: String, progression: int) -> void:
 	BANC.marquer("etape_%d" % progression)
-	chargement.get_node("%Etape").text = libelle
-	chargement.get_node("%Progression").value = progression
+	chargement.avancer(libelle, progression)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
