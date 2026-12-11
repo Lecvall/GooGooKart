@@ -43,3 +43,26 @@ utilisées et de leur couverture.
 
 L’accueil sous Linux montre le cadenas monochrome, la croix directionnelle
 et le bouton de manette. [Accueil natif](natif/accueil.webp).
+
+## Comparaison Chromium
+
+Les deux exports Web de Godot 4.7.2 ont été chargés dans Chromium à
+960 × 540. La référence est le commit `90a2ff3`. Les menus de l’accueil,
+des serveurs et de création ont le même rendu dans les deux exports.
+Les pseudonymes de vérification du Tab incluent `★` et `Ⓧ`, qui étaient
+affichés sous forme de carrés.
+
+| Vue | Avant | Après |
+| --- | --- | --- |
+| Accueil | [Avant](avant/accueil.webp) | [Après](apres/accueil.webp) |
+| Serveurs | [Avant](avant/serveurs.webp) | [Après](apres/serveurs.webp) |
+| Création | [Avant](avant/creation.webp) | [Après](apres/creation.webp) |
+| HUD | [Avant](avant/hud.webp) | [Après](apres/hud.webp) |
+| Tab | [Avant](avant/tab.webp) | [Après](apres/tab.webp) |
+| Fin de manche | [Avant](avant/scores.webp) | [Après](apres/scores.webp) |
+| Dégâts, paralysie, brouillage et tirage | [Avant](avant/planche-effets.webp) | [Après](apres/planche-effets.webp) |
+
+La planche utilise les scènes d’effets du jeu à un instant fixe et
+présente les sept résultats du tirage. Le signe moins des dégâts était
+déjà visible. Les étoiles, les notes et les icônes du tirage étaient
+absentes ou rendues sous forme de carrés.
