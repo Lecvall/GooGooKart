@@ -26,5 +26,6 @@ for arene, _rang, etiquette, d in lignes:
     print("| %s | %s | %.1f | %.2f / %.2f / %.2f | %.0f / %.0f | %d / %d | %.2f | %.2f | %.2f / %s | %s | %.0f / %.0f | %.0fk / %.0fk |" % (
         arene, etiquette, 1000 / e["moy"], e["moy"], e["p95"], e["p99"], e["max"], f["max"],
         e["sup33"], e["sup50"], scripts, d["moteur_physique_ms"]["moy"], d["rendu_cpu_ms"]["moy"],
-        "%.2f" % gpu if gpu > 0 else "—", navigateur, d["appels"]["moy"], d["appels"]["max"],
+        "%.2f" % gpu if d["mode"] == "natif" and gpu > 0 else "—",
+        navigateur, d["appels"]["moy"], d["appels"]["max"],
         d["primitives"]["moy"] / 1000, d["primitives"]["max"] / 1000))
