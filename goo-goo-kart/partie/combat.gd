@@ -115,21 +115,21 @@ func demander_tir(kart: Kart) -> void:
 	if pouvoirs.actif(int(str(kart.name)), "brouille"):
 		return
 	if multiplayer.is_server():
-		_tirer(int(str(kart.name)), kart.global_position, -kart.global_basis.z)
+		_tirer(int(str(kart.name)), -kart.global_basis.z)
 		return
-	tirer.rpc_id(1, kart.global_position, -kart.global_basis.z)
+	tirer.rpc_id(1, -kart.global_basis.z)
 
 @rpc("any_peer", "reliable")
-func tirer(position_annoncee: Vector3, direction: Vector3) -> void:
-	_tirer(multiplayer.get_remote_sender_id(), position_annoncee, direction)
+func tirer(direction: Vector3) -> void:
+	_tirer(multiplayer.get_remote_sender_id(), direction)
 
 func tir_brouille(id: int, arriere: bool) -> void:
 	var kart := karts.get_node_or_null(str(id)) as Kart
 	if kart:
 		var direction := kart.global_basis.z if arriere else -kart.global_basis.z
-		_tirer(id, kart.position, direction.normalized(), true)
+		_tirer(id, direction, true)
 
-func _tirer(id: int, position_annoncee: Vector3, direction: Vector3, force := false) -> void:
+func _tirer(id: int, direction: Vector3, force := false) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
@@ -146,10 +146,11 @@ func _tirer(id: int, position_annoncee: Vector3, direction: Vector3, force := fa
 		if journal:
 			print("Tir refusé pour %s (aucune arme)" % kart.get_node("Pseudo").text)
 		return
-	if not position_annoncee.is_finite() or position_annoncee.distance_to(kart.position) > 4:
+	if not direction.is_finite() or direction.is_zero_approx():
 		return
-	if not direction.is_finite() or not is_equal_approx(direction.length(), 1):
-		return
+	# En roulant, les arrondis déforment peu à peu l'orientation du kart :
+	# exiger une longueur de 1 bloquait l'objet jusqu'à la réapparition.
+	direction = direction.normalized()
 	if force and journal:
 		print("Tir brouillé de ", kart.get_node("Pseudo").text)
 	var arme: String = e.arme
