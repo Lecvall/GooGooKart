@@ -4,6 +4,8 @@ Quatre concepts pour des parties à huit karts. Les dimensions proposées couvre
 
 [Ouvrir la galerie](galerie.html)
 
+Concept validé, à construire : [Palais d’injustice](palais-d-injustice/README.md), un tribunal où le Vénérarbre est le juge.
+
 ## Lire les plans
 
 | Repère | Signification |
