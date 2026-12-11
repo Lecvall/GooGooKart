@@ -1,0 +1,99 @@
+## Vérifie la pause, les préférences et les transitions des effets du HUD.
+extends SceneTree
+
+var dossier := "/tmp/claude-1000/s/649980178419/scratchpad/rendus/ui/"
+
+func _initialize() -> void:
+	essayer.call_deferred()
+
+func capture(nom: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(dossier + nom + ".png")
+
+func essayer() -> void:
+	DirAccess.make_dir_recursive_absolute(dossier)
+	root.size = Vector2i(1152, 648)
+	var commandes := root.get_node("Commandes")
+	var sauvegarde := FileAccess.get_file_as_bytes(commandes.FICHIER) if FileAccess.file_exists(commandes.FICHIER) else PackedByteArray()
+	var partie = load("res://partie/partie.tscn").instantiate()
+	partie.solo = true
+	partie.serveur = true
+	root.add_child(partie)
+	for i in 12:
+		await physics_frame
+	var hud = partie.hud
+	assert(hud != null)
+	var menu = hud.pause_menu
+	var echap := InputEventKey.new()
+	echap.physical_keycode = KEY_ESCAPE
+	echap.pressed = true
+	root.push_input(echap, true)
+	assert(menu.visible and paused)
+	await capture("pause")
+	menu.options()
+	await capture("parametres")
+	menu.confirmer()
+	await capture("confirmation")
+	var start := InputEventJoypadButton.new()
+	start.button_index = JOY_BUTTON_START
+	start.pressed = true
+	root.push_input(start, true)
+	assert(not menu.visible and not paused)
+	partie.solo = false
+	menu.basculer(true)
+	assert(not paused)
+	menu.basculer(false)
+	partie.solo = true
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_P
+	commandes.changer("objet", event)
+	AudioServer.set_bus_volume_linear(0, .35)
+	commandes.sauver_reglages()
+	AudioServer.set_bus_volume_linear(0, 1)
+	InputMap.action_erase_events("p1_objet")
+	commandes.charger_reglages()
+	assert(is_equal_approx(AudioServer.get_bus_volume_linear(0), .35))
+	assert(InputMap.action_get_events("p1_objet").any(func(ev): return ev is InputEventKey and ev.physical_keycode == KEY_P))
+	var pouvoirs = partie.get_node("Pouvoirs")
+	pouvoirs.ajouter("popups", 1, 1, Vector3.ZERO)
+	await create_timer(.6).timeout
+	assert(hud.rectangles[0].visible and not hud.rectangles[15].visible)
+	await capture("popups")
+	for n in pouvoirs.effets.keys():
+		if pouvoirs.effets[n].type == "popups":
+			pouvoirs.retirer(n)
+	await create_timer(.12).timeout
+	assert(hud.rectangles[0].visible)
+	await create_timer(.8).timeout
+	assert(not hud.rectangles[0].visible)
+	pouvoirs.ajouter("evanoui", 1, 1, Vector3.ZERO)
+	await create_timer(.5).timeout
+	var kart = pouvoirs.kart(1)
+	kart.coups_reveil = 4
+	await process_frame
+	await capture("pommes")
+	kart.coups_reveil = 10
+	await create_timer(.12).timeout
+	await capture("pommes_reussite")
+	await create_timer(.8).timeout
+	assert(not hud.paupieres.visible)
+	pouvoirs.ajouter("evanoui", 1, 1, Vector3.ZERO, Vector3.ZERO, .6)
+	await create_timer(.72).timeout
+	assert(hud.paupieres.termine and not hud.paupieres.reussi)
+	await capture("pommes_echec")
+	for lecteur in partie.find_children("*", "AudioStreamPlayer", true, false) + partie.find_children("*", "AudioStreamPlayer3D", true, false):
+		lecteur.stop()
+	await create_timer(.15).timeout
+	partie.queue_free()
+	await process_frame
+	if sauvegarde.is_empty():
+		DirAccess.remove_absolute(commandes.FICHIER)
+	else:
+		var fichier := FileAccess.open(commandes.FICHIER, FileAccess.WRITE)
+		fichier.store_buffer(sauvegarde)
+		fichier.close()
+	print("Interface : pause solo/réseau, préférences et effets OK")
+	quit.call_deferred()

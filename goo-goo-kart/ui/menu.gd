@@ -65,6 +65,7 @@ func _ouvrir_menu() -> void:
 	interface.jouer_solo.connect(_lancer_solo)
 	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
+	musique.bus = "Musique"
 	musique.stream = load("res://ui/musique/accueil.ogg")
 	musique.volume_db = -6.0
 	add_child(musique)

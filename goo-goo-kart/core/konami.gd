@@ -45,6 +45,7 @@ func _ready() -> void:
 	visage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_calque.add_child(visage)
 	_lecteur = AudioStreamPlayer.new()
+	_lecteur.bus = "Sons"
 	_lecteur.stream = SON
 	add_child(_lecteur)
 
