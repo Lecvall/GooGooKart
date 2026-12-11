@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://karts/visual/chassis_skart.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://karts/visual/pilote.tscn" id="2"]
+
+[node name="KartVisual" instance=ExtResource("1")]
+
+[node name="Driver" parent="Body" instance=ExtResource("2")]
+position = Vector3(0, 0.39, 0.18)

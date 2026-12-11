@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MODELE := preload("res://karts/visual/modele_provisoire.tscn")
+const MODELE := preload("res://karts/visual/modele_skart.tscn")
 const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
 	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",
@@ -11,7 +11,8 @@ const FICHES := [
 		"description": "Une tête pixelisée façon JPEG mal compressé.",
 		"pouvoir": "Tirage au sort", "effet": "Découvre le googoo time tiré au hasard avant de le lancer.",
 		"recharge": RECHARGE_PAR_DEFAUT},
-	{"id": &"hmigo", "nom": "Hmigo", "casque": "#68cbf5", "combinaison": "#1a557e",
+	{"id": &"hmigo", "nom": "Hmigo", "casque": "#f7c52b", "combinaison": "#5fae2f",
+		"modele": preload("res://karts/visual/modele_hmigo.tscn"),
 		"description": "C’est Hmigo.",
 		"pouvoir": "Hmigooo", "effet": "Étire ses bras sur les côtés en criant « Hmigooo » et paralyse brièvement les joueurs touchés.",
 		"recharge": RECHARGE_PAR_DEFAUT},
@@ -67,7 +68,7 @@ static func skin(indice: int) -> KartSkin:
 	var fiche: Dictionary = FICHES[indice]
 	var apparence := KartSkin.new()
 	apparence.nom = fiche.nom
-	apparence.modele = MODELE
+	apparence.modele = fiche.get("modele", MODELE)
 	apparence.couleurs = {"Helmet": Color(fiche.casque), "Accent": Color(fiche.casque),
 		"Suit": Color(fiche.combinaison)}
 	return apparence

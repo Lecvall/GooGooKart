@@ -32,10 +32,8 @@ func _init() -> void:
 	volant.rotation.x = deg_to_rad(60)
 
 	var pilote := _noeud("Driver", corps, Vector3(0, 0.45, 0.12))
-	_boite(pilote, Vector3(0.38, 0.4, 0.3), Vector3(0, 0.2, 0), mats["Suit"])
 	var tete := _noeud("Head", pilote, Vector3(0, 0.42, 0))
-	_sphere(tete, 0.24, Vector3(0, 0.2, 0), mats["Helmet"])
-	_boite(tete, Vector3(0.3, 0.12, 0.1), Vector3(0, 0.2, -0.2), mats["Skin"])
+	_habiller_pilote(pilote, tete, mats)
 
 	for nom in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
 		var avant: bool = nom[5] == "F"
@@ -55,6 +53,13 @@ func _init() -> void:
 		marqueur.name = donnees[0]
 		marqueur.position = donnees[2]
 		(donnees[1] as Node).add_child(marqueur)
+
+
+## Habille le pilote générique du modèle provisoire.
+func _habiller_pilote(pilote: Node3D, tete: Node3D, mats: Dictionary) -> void:
+	_boite(pilote, Vector3(0.38, 0.4, 0.3), Vector3(0, 0.2, 0), mats["Suit"])
+	_sphere(tete, 0.24, Vector3(0, 0.2, 0), mats["Helmet"])
+	_boite(tete, Vector3(0.3, 0.12, 0.1), Vector3(0, 0.2, -0.2), mats["Skin"])
 
 
 func _noeud(nom: String, parent: Node, pos: Vector3) -> Node3D:

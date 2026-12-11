@@ -65,7 +65,7 @@ func charger_skin(skin: KartSkin) -> void:
 	if skin:
 		modele = skin.instancier()
 	else:
-		modele = preload("res://karts/visual/modele_provisoire.tscn").instantiate()
+		modele = preload("res://karts/visual/modele_skart.tscn").instantiate()
 	add_child(modele)
 	appliquer_couleur()
 	corps = modele.get_node_or_null("Body")

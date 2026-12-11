@@ -1,6 +1,7 @@
 extends Node3D
 
 signal elimination(tireur: int, victime: int, verbe: String)
+signal explosion(centre: Vector3) # Accroche audio.
 
 const RAYON := 6.0
 const CENTRE := 1.5
@@ -262,6 +263,7 @@ func annoncer(tireur: int, victime: int, verbe: String) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func effet(centre: Vector3, arret_course := false) -> void:
+	explosion.emit(centre)
 	if DisplayServer.get_name() == "headless":
 		return
 	if arret_course:
