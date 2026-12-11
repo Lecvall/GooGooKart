@@ -1,4 +1,10 @@
-"""Depuis la racine du dépôt : blender -b --python outils/blender/docks/modeliser.py."""
+"""Depuis la racine du dépôt : blender -b --python outils/blender/docks/modeliser.py
+
+Génère un GLB par pièce dans goo-goo-kart/assets/arenes/docks, chacun avec ses
+volumes de collision. La disposition des pièces vit dans docks.tscn : relancer
+ce script remplace les modèles, jamais leur placement. Pour ne régénérer que
+certaines pièces : ... --python outils/blender/docks/modeliser.py -- baril grue
+"""
 import math
 import random
 import sys
@@ -8,13 +14,17 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from faces_coplanaires import nettoyer
+import pieces
 
 racine = Path(__file__).resolve().parents[3]
 sortie = racine / "goo-goo-kart/assets/arenes/docks"
 random.seed(73)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
-sommets, faces, teintes = [], [], []
+sommets, faces, teintes, etiquettes = [], [], [], []
+# Pièce qui reçoit les faces dessinées, et pièces à régénérer (toutes par défaut).
+piece = "quai"
+choisies = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 or_ = "ffb517"
 soleil = "ffcf52"
 acier = "354853"
@@ -29,6 +39,7 @@ def face(points, couleur):
     sommets.extend((x, -z, y) for x, y, z in points)
     faces.append(tuple(range(debut, debut + len(points))))
     teintes.append(couleur)
+    etiquettes.append(piece)
 
 
 def boite(x, y, z, l, h, p, couleur, pente=0, *, fond=True):
@@ -65,25 +76,37 @@ peinture.node_tree.links.new(palette.outputs["Color"], surface.inputs["Base Colo
 surface.inputs["Roughness"].default_value = 0.9
 
 
-def exporter(nom):
-    nettoyer(sommets, faces, teintes)
+def exporter(nom, origine=(0, 0, 0), collisions=(), etiquette=None):
+    """Exporte les faces de la pièce « etiquette » (toutes si None), ramenées
+    à leur origine dans le repère Godot, avec les collisions en coordonnées locales."""
+    if choisies and nom not in choisies:
+        return
+    ox, oy, oz = origine
+    points, polygones, couleurs_faces = [], [], []
+    for indices, couleur, nom_piece in zip(faces, teintes, etiquettes):
+        if etiquette is None or nom_piece == etiquette:
+            debut = len(points)
+            points.extend([sommets[i][0]-ox, sommets[i][1]+oz, sommets[i][2]-oy] for i in indices)
+            polygones.append(tuple(range(debut, len(points))))
+            couleurs_faces.append(couleur)
+    nettoyer(points, polygones, couleurs_faces)
     maillage = bpy.data.meshes.new(nom)
-    maillage.from_pydata(sommets, [], faces)
+    maillage.from_pydata(points, [], polygones)
     couleurs = maillage.color_attributes.new(name="Palette", type="BYTE_COLOR", domain="CORNER")
-    for polygone, couleur in zip(maillage.polygons, teintes):
+    for polygone, couleur in zip(maillage.polygons, couleurs_faces):
         rgba = tuple(int(couleur[i:i+2],16)/255 for i in (0,2,4))+(1,)
         for i in polygone.loop_indices:
             couleurs.data[i].color_srgb = rgba
     maillage.materials.append(peinture)
     objet = bpy.data.objects.new(nom,maillage)
     bpy.context.collection.objects.link(objet)
-    objet.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(sortie / (nom+".glb")),use_selection=True,
-                              export_vertex_color="ACTIVE",export_materials="EXPORT")
-    objet.select_set(False)
-    sommets.clear()
-    faces.clear()
-    teintes.clear()
+    volumes = [fabrique(nom_volume, *parametres) for fabrique, nom_volume, *parametres in collisions]
+    pieces.exporter(sortie / (nom+".glb"), [objet] + volumes)
+
+
+def vider():
+    for liste in (sommets, faces, teintes, etiquettes):
+        liste.clear()
 
 
 # Emprise du quai et centres des groupes. Les conteneurs et accessoires
@@ -94,13 +117,24 @@ def reposer(debut, fx, fz):
     sommets[debut:] = [(fx(x), -fz(-nord), h) for x, nord, h in sommets[debut:]]
 
 
-def conteneur(x,y,z,l,p,c):
+NOMS_COULEURS = {bleu: "bleu", rouille: "rouille", or_: "or", rouge: "rouge"}
+conteneurs = []
+
+def conteneur(x,y,z,l,p,c,piece_fleche=False):
+    global piece
     centres = {-27: (-30, -27), -12: (-32, -12), -34: (20, -34),
                11: (26, 11), 26: (30, 26), 28: (-60, 28)}
     cx, cz = centres.get(z, (0, 0))
     x += cx * (SX - 1)
     z += cz * (SZ - 1)
     h = 2.85
+    precedente = piece
+    if not piece_fleche:
+        nom = f"conteneur_{NOMS_COULEURS[c]}_{l:g}m"
+        while nom in [n for n, *_ in conteneurs]:
+            nom += "_b"
+        conteneurs.append((nom, (x, y, z), l, p))
+        piece = nom
     boite(x,y+h/2,z,l,h,p,c)
     for signe in (-1,1):
         for i in range(round(l/.64)):
@@ -124,6 +158,7 @@ def conteneur(x,y,z,l,p,c):
         for zz in (-.32,.32):
             boite(x+signe*l/2,y+h/2,z+zz*p,.12,h-.25,.07,"abb1a6")
         boite(x-l*.35,y+2,z+signe*(p/2+.1),.85,.32,.02,craie)
+    piece = precedente
 
 
 # Dalles jointoyées et bord du quai.
@@ -196,6 +231,7 @@ conteneur(-35,2.85,-12,8,4.5,or_)
 conteneur(27,2.85,11,12,5,or_)
 conteneur(30,2.85,26,10,4.5,rouge)
 # Le tablier rejoint le sommet du plateau, sans lèvre.
+piece = "plateau"
 debut_rampe = len(sommets)
 boite(-60,1,-29,9,2,16,bleu)
 boite(-60,.94,-12,9,.12,18,"566371",-1/9)
@@ -207,15 +243,15 @@ for z in (-17,-12,-7):
         coords=[(x,1.065-(zz+12)/9,zz) for x,zz in pts]
         face(coords if signe<0 else coords[::-1],soleil)
 reposer(debut_rampe, lambda x: x+22, lambda z: z*SZ)
-# Cuves, bornes d'amarrage et accessoires de manutention.
-for position in range(-68,69,17):
-    x = position * SX
-    for z in (-53*SZ,53*SZ):
-        tige((x,0,z),(x,.24,z),.95,acier)
-        tige((x,.24,z),(x,.85,z),.48,or_)
-        tige((x,.85,z),(x,1.08,z),.73,soleil,14,.82)
-        tige((x,1.08,z),(x,1.28,z),.82,soleil,14,.64)
-        tige((x,1.28,z),(x,1.38,z),.64,soleil,14,.36)
+# Borne d'amarrage, modelée une fois à l'origine. Ses 18 exemplaires bordent
+# les deux quais (x = -68 à 68 par pas de 17, ramené par SX ; z = ±53 × SZ).
+piece = "borne"
+tige((0,0,0),(0,.24,0),.95,acier)
+tige((0,.24,0),(0,.85,0),.48,or_)
+tige((0,.85,0),(0,1.08,0),.73,soleil,14,.82)
+tige((0,1.08,0),(0,1.28,0),.82,soleil,14,.64)
+tige((0,1.28,0),(0,1.38,0),.64,soleil,14,.36)
+piece = "quai"
 # Défenses mobiles bicolores devant les piles et légère usure circulaire du béton.
 for rayon in (13.7,14.05,15.2,15.55):
     for i in range(52):
@@ -223,6 +259,7 @@ for rayon in (13.7,14.05,15.2,15.55):
         face([(-2+r*math.cos(t),.035,3+.70*r*math.sin(t))
               for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
 # Baraque de manutention derrière le plateau.
+piece = "plateau"
 debut_bureau = len(sommets)
 boite(-60.0,3.55,-35,8.35,3.1,3.7,"247f9e")
 boite(-60.0,5.16,-35,9.15,.42,4.52,"dec68f")
@@ -232,6 +269,7 @@ for xx in (-62.6,-60.7,-57.6):
 tige((-62,5.25,-35),(-62,6.65,-35),.23,rouille)
 tige((-62,6.55,-35),(-62,6.79,-35),.36,or_)
 reposer(debut_bureau, lambda x: x+22, lambda z: z+35*(1-SZ))
+piece = "quai"
 # Flaques aux contours irréguliers et reflets du ciel.
 for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
     x, z = x*SX, z*SZ
@@ -246,6 +284,7 @@ for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
         xx,zz=x+random.uniform(-.6,.6)*rx,z+random.uniform(-.65,.65)*rz
         boite(xx,.071,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
 # Couronne de sécurité, socle et tour de grue.
+piece = "grue"
 debut_grue = len(sommets)
 for i in range(36):
     a,b=i*math.tau/36,(i+.72)*math.tau/36
@@ -268,6 +307,7 @@ for i in range(24):
         face([(57+r*math.cos(t),.07,-27+r*math.sin(t)) for r,t in
               [(inner,a),(inner,a+.20),(outer,a+.25),(outer,a+.05)]],c)
 reposer(debut_grue, lambda x: x-20, lambda z: z+8)
+piece = "pelouse"
 # Îlot affleurant : la tondeuse et les karts peuvent traverser la pelouse.
 for rayon,y,c in [(4.25,.04,"d4ac7d"),(3.92,.055,"698834"),(3.35,.067,"7f9e3f")]:
     tige((-52.7*SX,y-.012,37.4*SZ),(-52.7*SX,y,37.4*SZ),rayon,c,26)
@@ -277,6 +317,7 @@ for _ in range(115):
     x,z=-52.7*SX+r*math.cos(a),37.4*SZ+r*math.sin(a)
     face([(x-.09,.074,z),(x,.16,z+.035),(x+.09,.074,z)],random.choice(["a9b94e","647c31"]))
 # Réseau de tuyaux de la capitainerie, avec coudes et colliers.
+piece = "plateau"
 debut_tuyaux = len(sommets)
 for yy in (3.4,3.85):
     tige((-64.25,yy,-32.98),(-59.2,yy,-32.98),.16,or_)
@@ -286,7 +327,28 @@ for yy in (3.4,3.85):
 reposer(debut_tuyaux, lambda x: x+22, lambda z: z+35*(1-SZ))
 # Un troisième conteneur sur la pile du fond.
 conteneur(-29,5.7,-27,8,4.35,or_)
-exporter("quai")
+# Sol, garde-corps périphériques et marquages ; les pièces portent leurs volumes.
+exporter("quai", collisions=[
+    (pieces.boite, "Sol", (0, -1.7, 0), (96, 3.4, 78)),
+    (pieces.boite, "Ouest", (-48, .625, 0), (.55, 1.25, 78)),
+    (pieces.boite, "Est", (48, .625, 0), (.55, 1.25, 78)),
+    (pieces.boite, "Nord", (0, .625, -39), (96, 1.25, .55)),
+    (pieces.boite, "SudOuest", (-27, .625, 39), (42, 1.25, .55)),
+    (pieces.boite, "SudEst", (31, .625, 39), (34, 1.25, .55))], etiquette="quai")
+for nom, origine, l, p in conteneurs:
+    exporter(nom, origine, [(pieces.boite, "Caisse", (0, 1.425, 0), (l, 2.85, p))], nom)
+PLATEAU = (-38, 0, -29*SZ)
+exporter("plateau", PLATEAU, [
+    (pieces.boite, "Plateau", (0, 1, 0), (9, 2, 16*SZ)),
+    (pieces.volume, "Rampe", [(x, y, z - 12*SZ - PLATEAU[2]) for x in (-4.5, 4.5) for y, z in
+                              [(-.5, 9*SZ), (0, 9*SZ), (-.5, -9*SZ), (2, -9*SZ)]]),
+    (pieces.boite, "Bureau", (0, 3.55, -35*SZ - PLATEAU[2]), (8.35, 3.1, 3.7))], "plateau")
+exporter("grue", (37, 0, -19), [
+    (pieces.cylindre, "Socle", (0, 0, 0), 3.8, 1.8, 20),
+    (pieces.boite, "Tour", (0, 4.5, 0), (5.4, 9, 5.4))], "grue")
+exporter("borne", collisions=[(pieces.cylindre, "Borne", (0, 0, 0), .9, 1.38)], etiquette="borne")
+exporter("pelouse", (-52.7*SX, 0, 37.4*SZ), etiquette="pelouse")
+vider()
 # Mer, crêtes et îlots de l'horizon.
 
 for _ in range(1300):
@@ -322,6 +384,7 @@ for cote in (-1,1):
         face([(x,-3.55,zz),(x+.7,-3.55,zz+.12),(x+1.05,-3.55,zz+.33),(x+.1,-3.55,zz+.18)],"f1eee0")
 sommets[:] = [(x, nord + 7 if nord >= 0 else nord - 7, h) for x, nord, h in sommets]
 exporter("rade")
+vider()
 # Partie tournante en coordonnées locales.
 boite(1.1,1.85,0,4.8,3.3,3.7,"dfcb35")
 for s in (-1,1):
@@ -340,7 +403,7 @@ for s in (-1,1):
     tige((-15,4.6,s*.43),(-15,-2,s*.43),.07,acier)
     for x in (-17.9,-12.1):
         tige((-15,-2,s*.4),(x,-4,s*1.1),.075,acier)
-conteneur(-15,-6.85,0,6.4,2.6,rouge)
+conteneur(-15,-6.85,0,6.4,2.6,rouge,piece_fleche=True)
 boite(3.9,1.45,0,2.1,2.35,3.45,"c6af30")
 for yy in (1,1.6,2.2):
     boite(4.99,yy,0,.1,.095,3.22,acier)
@@ -355,6 +418,7 @@ for a,b in [((-15,-2.14,0),(-15,-2.67,0)),((-15,-2.67,0),(-14.67,-2.85,0)),
             ((-14.67,-2.85,0),(-14.41,-2.53,0))]:
     tige(a,b,.12,acier)
 exporter("fleche")
+vider()
 
 # Un seul maillage par accessoire, réutilisé en MultiMesh dans Godot.
 for y,h,ra,rb,c in [(0,.13,.8,.86,acier),(.13,1.66,.84,.84,"dc3628"),
@@ -362,7 +426,8 @@ for y,h,ra,rb,c in [(0,.13,.8,.86,acier),(.13,1.66,.84,.84,"dc3628"),
                      (1.89,.025,.79,.79,"de4432")]:
     tige((0,y,0),(0,y+h,0),ra,c,16,rb,fond=y in (.58,1.77,1.89),dessus=y != .13)
 tige((.38,1.915,.22),(.38,1.95,.22),.12,acier,10)
-exporter("baril")
+exporter("baril", collisions=[(pieces.cylindre, "Baril", (0, 0, 0), .85, 1.94)])
+vider()
 # Profil Jersey, base large et face inclinée.
 for y,h,l,p,c in [(0,.22,4.7,.82,"aaa99b"),(.22,.96,4.6,.47,"e7ba40")]:
     boite(0,y+h/2,0,l,h,p,c,fond=False)
@@ -373,8 +438,12 @@ for signe in (-1,1):
         face(pts if signe>0 else pts[::-1],"222d34")
     pts=[(-2.3,.22,signe*.4),(2.3,.22,signe*.4),(2.3,1.18,signe*.236),(-2.3,1.18,signe*.236)]
     face(pts if signe>0 else pts[::-1],"f7cc37")
-exporter("jersey")
+exporter("jersey", collisions=[(pieces.volume, "Jersey", [
+    (x*a, y, z*b) for x in (-1, 1) for z in (-1, 1)
+    for a, y, b in [(2.35, 0, .41), (2.35, .22, .41), (2.3, 1.18, .235)]])])
+vider()
 boite(0,.08,0,.78,.16,.78,"384048",fond=False)
 for y,h,a,b,c in [(.15,.43,.33,.23,"ff702b"),(.58,.24,.23,.17,"fff1cb"),(.82,.43,.17,.06,"ff702b")]:
     tige((0,y,0),(0,y+h,0),a,c,10,b,fond=False,dessus=y == .82)
-exporter("plot")
+exporter("plot", collisions=[(pieces.cylindre, "Plot", (0, 0, 0), .39, 1.24, 10)])
+vider()

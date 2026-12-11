@@ -1,13 +1,21 @@
-"""Depuis la racine : /snap/bin/blender -b --python outils/blender/toits/construire.py"""
+"""Depuis la racine : /snap/bin/blender -b --python outils/blender/toits/construire.py
+
+Génère un GLB par pièce dans goo-goo-kart/assets/arenes/toits, chacun avec ses
+volumes de collision : la structure des terrasses, chaque équipement de toit et la
+ville en fond. La disposition des pièces vit dans toits.tscn : relancer ce script
+remplace les modèles, jamais leur placement. Pour ne régénérer que certaines
+pièces : ... --python outils/blender/toits/construire.py -- citerne parabole
+"""
 import bpy
 import math
 import random
 import sys
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from faces_coplanaires import nettoyer
+import pieces
 
 racine = Path(__file__).resolve().parents[3] / "goo-goo-kart"
 random.seed(77)
@@ -103,6 +111,23 @@ def exporte(nom):
     obj=bpy.data.objects.new(nom,mesh)
     bpy.context.collection.objects.link(obj)
     sommets.clear(); faces.clear(); indices.clear()
+
+choisies = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+def exporter_piece(nom, origine=(0, 0, 0)):
+    """Exporte le lot en cours et ses formes comme une pièce centrée sur son
+    origine (repère Godot), puis vide le lot."""
+    exporte(nom)
+    objet = bpy.data.objects[nom]
+    volumes = []
+    if not choisies or nom in choisies:
+        ox, oy, oz = origine
+        objet.data.transform(Matrix.Translation((-ox, oz, -oy)))
+        volumes = [pieces.volume(etiquette, pieces.decaler(points, origine)) for etiquette, points in formes]
+        pieces.exporter(racine / "assets/arenes/toits" / f"{nom}.glb", [objet] + volumes)
+    else:
+        bpy.data.objects.remove(objet)
+    formes.clear()
 
 def segment(x,z,X,Z,y,l,h,mat):
     boite((x+X)/2,y,(z+Z)/2,math.hypot(X-x,Z-z),h,l,mat,angle=math.atan2(Z-z,X-x))
@@ -223,158 +248,7 @@ for s in [-1,1]:
     for x,hauteur,mat in [(s*d,elan,"ambre") for d in (6.9,4.6,2.3,0)]+[(s*d,lambda x,z:4,"clair") for d in (18,15,12)]:
         pts=[(-2,.8),(0,-.85),(2,.8),(2,1.55),(0,0),(-2,1.55)]
         surface([(x+s*v,zc-s*u) for u,v in pts],lambda x,z:hauteur(x,z)+.035,mat)
-exporte("Terrasses")
-
-def ventilation(x,y,z,l):
-    boite(x+.34,y+.056,z+.27,l+.58,.028,3.98,"acier",.52)
-    solide("Ventilation",rect(x,z,l+.14,3.46,.35),lambda u,v:y+2.13,2.13,"peinture_lilas",retrait=.39,fond=False)
-    boite(x,y+1.92,z,l+.22,.22,3.54,"galva",.35)
-    boite(x,y+1.765,z,l+.19,.13,3.52,"cyan",.31)
-    for dx in [-l/4,l/4]:
-        disque(x+dx,y+2.03,z,1.34,.14,"acier")
-        disque(x+dx,y+2.205,z,1.19,.05,"ombre")
-        for i in range(5):
-            a=i*math.tau/5
-            boite(x+dx+.54*math.cos(a),y+2.265,z+.54*math.sin(a),1.08,.045,.34,"clair",.10,a+.35)
-        disque(x+dx,y+2.32,z,.19,.09,"acier",10)
-    for i in range(6):
-        for cote in [-1,1]:
-            boite(x,y+.35+i*.21,z+cote*1.69,l-.9,.08,.07,"ombre")
-            boite(x+cote*(l/2+.02),y+.35+i*.21,z,.07,.08,2.4,"acier")
-    for s in [-1,1]:
-        boite(x+s*(l/2-.28),y+.92,z+1.66,.14,1.18,.15,"cyan")
-
-# Les pièces répétées sont exportées une fois à l'origine. Godot les regroupe
-# par modèle en MultiMesh. Les collisions utilisent exactement les mêmes poses.
-series = {}
-def repeter(nom,positions,modeliser):
-    debut=len(formes)
-    modeliser()
-    modele=formes[debut:]
-    del formes[debut:]
-    for X,Y,Z in positions:
-        for etiquette,points in modele:
-            formes.append((etiquette,[(x+X,y+Y,z+Z) for x,y,z in points]))
-    series[nom]=positions
-    exporte(nom)
-
-def edicule():
-    solide("Edicule",rect(0,0,8.0,4.9,.39),lambda x,z:4.74,4.74,"peinture_lilas",retrait=.38,fond=False)
-    boite(0,4.55,0,8.0,.38,4.9,"galva",.39)
-    boite(0,4.31,0,8.08,.14,4.98,"cyan",.32)
-    boite(-1.35,1.49,2.30,1.98,2.98,.19,"ombre",.06)
-    boite(-1.35,1.47,2.51,1.62,2.67,.13,"ardoise",.05)
-    boite(-1.35,2.09,2.62,1.16,.63,.07,"cyan")
-    boite(-.78,1.2,2.64,.24,.12,.08,"or")
-    for j in range(7):
-        boite(1.59,1.44+j*.19,2.44,2.60,.11,.14,"acier")
-    for dx in [-2.4,2.4]:
-        boite(dx,4.87,0,1.15,.42,2.6,"acier",.12)
-
-def citerne():
-    # Un socle ferme l’espace entre les quatre pieds.
-    for x in [-1.60,1.60]:
-        for z in [-1.60,1.60]:
-            boite(x,.92,z,.70,1.84,.70,"acier",.09)
-            boite(x,.14,z,1.05,.26,1.05,"cadre",.12)
-    boite_solide("SocleCuve",0,.85,0,3.96,1.7,3.96,"cadre",.42,fond=False)
-    disque(0,1.85,0,2.63,.40,"ombre",20)
-    contour=[(2.69*math.cos(i*math.tau/20),2.69*math.sin(i*math.tau/20)) for i in range(20)]
-    solide("Reservoir",contour,lambda x,z:7.02,5.55,"cuivre",retrait=.08)
-    for h in [1.95,3.55,5.18,6.51]:
-        disque(0,h,0,2.75,.13,"galva",20)
-    disque(0,6.70,0,2.75,.18,"cyan",20)
-    disque(0,6.85,0,2.51,.19,"acier",20)
-    disque(0,7.08,0,.81,.19,"clair",16)
-    for x in [-.45,.45]:
-        boite(x,4.05,2.64,.11,4.76,.14,"clair")
-    for i in range(9):
-        boite(0,1.99+i*.52,2.67,.92,.09,.16,"or")
-
-repeter("Climatiseurs",[(-16,0,11),(16,0,25)],lambda:ventilation(0,0,0,8))
-repeter("Escaliers",[(34.5,0,11),(-34.5,0,25)],edicule)
-repeter("Citernes",[(-34.5,0,11),(34.5,0,25)],citerne)
-for x in [-43,43]:
-    ventilation(x,4,-23,5)
-
-# Caisses cerclées de métal et évents à lamelles sur le passage est.
-for x,y,z in [(14.35,0,11),(17.65,0,11),(16,2.62,11)]:
-    boite_solide("Caisse",x,y+1.31,z,3.23,2.62,3.20,"cuivre",.10,fond=y > 0)
-    for dx in [-1.12,1.12]:
-        boite(x+dx,y+1.33,z,.20,2.69,3.30,"or",.06)
-    for h in [.25,2.35]:
-        boite(x,y+h,z,3.31,.20,3.28,"acier",.10)
-    boite(x,y+1.33,z+1.635,.96,.58,.035,"clair")
-
-# Deux gros conduits sur selles constituent un couvert bas près du bord sud.
-for z in [24.1,25.9]:
-    x=-16
-    for i in range(14):
-        a,b=i*math.tau/14,(i+1)*math.tau/14
-        def rive(X,t):
-            return (X,1.13+.84*math.sin(t),z+.84*math.cos(t))
-        face([rive(x-4,a),rive(x-4,b),rive(x+4,b),rive(x+4,a)],"tube")
-    for X in [x-4,x-2,x+2,x+4]:
-        boite(X,1.04,z,.36,1.80,1.78,"cadre",.15)
-    for X in [x-4,x+4]:
-        boite(X,1.13,z,.44,1.46,1.44,"violet",.19)
-    formes.append(("TuyauBas",[(u,h,v) for h in (.18,2.0) for u,v in rect(x,z,8.45,1.78,.18)]))
-
-# Marquage au sol : hachures de service, plaques et regards affleurants.
-for x,_,z in series["Escaliers"]:
-    for cote in [-1,1]:
-        for i in range(9):
-            X=x-4.4+i*1.03
-            Z=z+cote*3.1
-            surface([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.035,"or")
-            surface([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.035,"ombre")
-        surface(rect(x+cote*4.85,z,.23,5.48),lambda u,v:.035,"or")
-for x,z in [(-30,33),(28,29),(1,36),(-3,13)]:
-    boite(x,.039,z,3.3,.033,2.2,"cadre",.15)
-    for i in range(8):
-        surface(rect(x-1.24+i*.355,z,.18,1.64),lambda u,v:.088,"ombre")
-    for dx in [-1.45,1.45]:
-        for dz in [-.88,.88]:
-            disque(x+dx,.101,z+dz,.09,.02,"clair",6)
-for s in [-1,1]:
-    for z in [6,9,12]:
-        x=s*(20-(z-4)*.26)
-        pts=[(x+s*u,z+.245+s*v) for u,v in [(-1.4,.305),(0,-.785),(1.4,.305),(1.4,.785),(0,-.305),(-1.4,.785)]]
-        surface(pts,lambda u,v:.035,"clair")
-
-# Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
-for s,col in [(-1,"cyan"),(1,"rose")]:
-    x,z=s*27,-36
-    for dx in [-4.6,4.6]:
-        solide("Pied",rect(x+dx,z,.8,1.35),lambda u,v:10.4,6.4,"acier")
-    solide("Enseigne", rect(x,z+.20,18,2.40,.25),lambda u,v:16.5,8.2,"ombre")
-    for profondeur, largeur, hauteur, biseau, mat in [
-        (1.435,17.55,7.9,.25,col), (1.47,16.95,7.3,.16,"acier"),
-        (1.505,16.28,6.65,.18,"ecran_"+col),
-    ]:
-        face([(u,v,z+profondeur) for u,v in rect(x,12.4,largeur,hauteur,biseau)],mat)
-
-# Réflecteur parabolique sur le pignon est, incliné vers le ciel.
-origine = Vector((47,6.8,-19))
-axe = Vector((-.58,.75,.32)).normalized()
-u = axe.cross(Vector((0,1,0))).normalized()
-v = axe.cross(u)
-solide("Parabole",rect(47,-19,.8,.8),lambda x,z:9.2,5.2,"acier")
-for i in range(24):
-    a,b=i*math.tau/24,(i+1)*math.tau/24
-    def point(r,t):
-        return origine + r*(u*math.cos(t)+v*math.sin(t))+axe*(r*r*.18)
-    face([origine,point(1,a),point(1,b)],"clair")
-    face([point(1,a),point(2.2,a),point(2.2,b),point(1,b)],"beton")
-    face([point(2.2,a),point(2.25,a),point(2.25,b),point(2.2,b)],"cyan")
-    face([origine+axe*.85,point(2.2,b),point(2.2,a)],"cadre")
-# Enveloppe de la coupole pour les tirs et le rayon de poursuite.
-formes.append(("Coupole",[origine-axe*.25]+[point(2.25,i*math.tau/16) for i in range(16)]))
-# La chaussée et ses files de phares donnent une échelle au vide.
-boite(0,-43,0,180,.5,180,"nuit")
-for i in range(-18,19):
-    for x in [-4,4]:
-        boite(x,-42.69,i*4,.32,.12,1.25,"ambre" if x<0 else "blanc")
+# Façades : conduits et collecteurs restent solidaires de la structure.
 # Tuyauterie apparente en façade, coudes et colliers sous les corniches.
 for X,Z,L,Y in [(0,39,76,0),(-27,-14,34,4),(27,-14,34,4)]:
     for s in [-1,1]:
@@ -411,8 +285,155 @@ for offset in [-1,1]:
         formes.append(("Coude",pts))
     for h in [-2.8,-4.8]:
         disque(base.x-1.6,base.y+h,base.z+1.6,.68,.22,"cadre",12)
+# Marquage au sol : plaques et regards affleurants, flèches vers les passerelles.
+for x,z in [(-30,33),(28,29),(1,36),(-3,13)]:
+    boite(x,.039,z,3.3,.033,2.2,"cadre",.15)
+    for i in range(8):
+        surface(rect(x-1.24+i*.355,z,.18,1.64),lambda u,v:.088,"ombre")
+    for dx in [-1.45,1.45]:
+        for dz in [-.88,.88]:
+            disque(x+dx,.101,z+dz,.09,.02,"clair",6)
+for s in [-1,1]:
+    for z in [6,9,12]:
+        x=s*(20-(z-4)*.26)
+        pts=[(x+s*u,z+.245+s*v) for u,v in [(-1.4,.305),(0,-.785),(1.4,.305),(1.4,.785),(0,-.305),(-1.4,.785)]]
+        surface(pts,lambda u,v:.035,"clair")
+
+exporter_piece("terrasses")
+
+# Équipements de toit, chacun modelé une fois autour de son origine.
+def ventilation(x,y,z,l):
+    boite(x+.34,y+.056,z+.27,l+.58,.028,3.98,"acier",.52)
+    solide("Ventilation",rect(x,z,l+.14,3.46,.35),lambda u,v:y+2.13,2.13,"peinture_lilas",retrait=.39,fond=False)
+    boite(x,y+1.92,z,l+.22,.22,3.54,"galva",.35)
+    boite(x,y+1.765,z,l+.19,.13,3.52,"cyan",.31)
+    for dx in [-l/4,l/4]:
+        disque(x+dx,y+2.03,z,1.34,.14,"acier")
+        disque(x+dx,y+2.205,z,1.19,.05,"ombre")
+        for i in range(5):
+            a=i*math.tau/5
+            boite(x+dx+.54*math.cos(a),y+2.265,z+.54*math.sin(a),1.08,.045,.34,"clair",.10,a+.35)
+        disque(x+dx,y+2.32,z,.19,.09,"acier",10)
+    for i in range(6):
+        for cote in [-1,1]:
+            boite(x,y+.35+i*.21,z+cote*1.69,l-.9,.08,.07,"ombre")
+            boite(x+cote*(l/2+.02),y+.35+i*.21,z,.07,.08,2.4,"acier")
+    for s in [-1,1]:
+        boite(x+s*(l/2-.28),y+.92,z+1.66,.14,1.18,.15,"cyan")
+
+def edicule():
+    solide("Edicule",rect(0,0,8.0,4.9,.39),lambda x,z:4.74,4.74,"peinture_lilas",retrait=.38,fond=False)
+    boite(0,4.55,0,8.0,.38,4.9,"galva",.39)
+    boite(0,4.31,0,8.08,.14,4.98,"cyan",.32)
+    boite(-1.35,1.49,2.30,1.98,2.98,.19,"ombre",.06)
+    boite(-1.35,1.47,2.51,1.62,2.67,.13,"ardoise",.05)
+    boite(-1.35,2.09,2.62,1.16,.63,.07,"cyan")
+    boite(-.78,1.2,2.64,.24,.12,.08,"or")
+    for j in range(7):
+        boite(1.59,1.44+j*.19,2.44,2.60,.11,.14,"acier")
+    for dx in [-2.4,2.4]:
+        boite(dx,4.87,0,1.15,.42,2.6,"acier",.12)
+
+def citerne():
+    # Un socle ferme l’espace entre les quatre pieds.
+    for x in [-1.60,1.60]:
+        for z in [-1.60,1.60]:
+            boite(x,.92,z,.70,1.84,.70,"acier",.09)
+            boite(x,.14,z,1.05,.26,1.05,"cadre",.12)
+    boite_solide("SocleCuve",0,.85,0,3.96,1.7,3.96,"cadre",.42,fond=False)
+    disque(0,1.85,0,2.63,.40,"ombre",20)
+    contour=[(2.69*math.cos(i*math.tau/20),2.69*math.sin(i*math.tau/20)) for i in range(20)]
+    solide("Reservoir",contour,lambda x,z:7.02,5.55,"cuivre",retrait=.08)
+    for h in [1.95,3.55,5.18,6.51]:
+        disque(0,h,0,2.75,.13,"galva",20)
+    disque(0,6.70,0,2.75,.18,"cyan",20)
+    disque(0,6.85,0,2.51,.19,"acier",20)
+    disque(0,7.08,0,.81,.19,"clair",16)
+    for x in [-.45,.45]:
+        boite(x,4.05,2.64,.11,4.76,.14,"clair")
+    for i in range(9):
+        boite(0,1.99+i*.52,2.67,.92,.09,.16,"or")
+
+ventilation(0,0,0,8)
+exporter_piece("climatiseur")
+edicule()
+# Hachures de service de part et d'autre de la porte.
+for x,_,z in [(0,0,0)]:
+    for cote in [-1,1]:
+        for i in range(9):
+            X=x-4.4+i*1.03
+            Z=z+cote*3.1
+            surface([(X,Z-.34),(X+.48,Z-.34),(X+.86,Z+.34),(X+.38,Z+.34)],lambda u,v:.035,"or")
+            surface([(X+.48,Z-.34),(X+1.03,Z-.34),(X+1.41,Z+.34),(X+.86,Z+.34)],lambda u,v:.035,"ombre")
+        surface(rect(x+cote*4.85,z,.23,5.48),lambda u,v:.035,"or")
+exporter_piece("edicule")
+citerne()
+exporter_piece("citerne")
+# Ventilation basse des toits nord (x = ±43, à 4 m, z = -23).
+ventilation(0,0,0,5)
+exporter_piece("ventilation")
+
+# Caisses cerclées de métal et évents à lamelles sur le passage est.
+for x,y,z in [(14.35,0,11),(17.65,0,11),(16,2.62,11)]:
+    boite_solide("Caisse",x,y+1.31,z,3.23,2.62,3.20,"cuivre",.10,fond=y > 0)
+    for dx in [-1.12,1.12]:
+        boite(x+dx,y+1.33,z,.20,2.69,3.30,"or",.06)
+    for h in [.25,2.35]:
+        boite(x,y+h,z,3.31,.20,3.28,"acier",.10)
+    boite(x,y+1.33,z+1.635,.96,.58,.035,"clair")
+
+exporter_piece("caisses", (16, 0, 11))
+
+# Deux gros conduits sur selles constituent un couvert bas près du bord sud.
+for z in [24.1,25.9]:
+    x=-16
+    for i in range(14):
+        a,b=i*math.tau/14,(i+1)*math.tau/14
+        def rive(X,t):
+            return (X,1.13+.84*math.sin(t),z+.84*math.cos(t))
+        face([rive(x-4,a),rive(x-4,b),rive(x+4,b),rive(x+4,a)],"tube")
+    for X in [x-4,x-2,x+2,x+4]:
+        boite(X,1.04,z,.36,1.80,1.78,"cadre",.15)
+    for X in [x-4,x+4]:
+        boite(X,1.13,z,.44,1.46,1.44,"violet",.19)
+    formes.append(("TuyauBas",[(u,h,v) for h in (.18,2.0) for u,v in rect(x,z,8.45,1.78,.18)]))
+
+exporter_piece("tuyaux", (-16, 0, 25))
+
+# Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
+for s,col in [(-1,"cyan"),(1,"rose")]:
+    x,z=s*27,-36
+    for dx in [-4.6,4.6]:
+        solide("Pied",rect(x+dx,z,.8,1.35),lambda u,v:10.4,6.4,"acier")
+    solide("Enseigne", rect(x,z+.20,18,2.40,.25),lambda u,v:16.5,8.2,"ombre")
+    for profondeur, largeur, hauteur, biseau, mat in [
+        (1.435,17.55,7.9,.25,col), (1.47,16.95,7.3,.16,"acier"),
+        (1.505,16.28,6.65,.18,"ecran_"+col),
+    ]:
+        face([(u,v,z+profondeur) for u,v in rect(x,12.4,largeur,hauteur,biseau)],mat)
+    exporter_piece(f"panneau_{col}", (x, 4, z))
+
+# Réflecteur parabolique sur le pignon est, incliné vers le ciel.
+origine = Vector((47,6.8,-19))
+axe = Vector((-.58,.75,.32)).normalized()
+u = axe.cross(Vector((0,1,0))).normalized()
+v = axe.cross(u)
+solide("Parabole",rect(47,-19,.8,.8),lambda x,z:9.2,5.2,"acier")
+for i in range(24):
+    a,b=i*math.tau/24,(i+1)*math.tau/24
+    def point(r,t):
+        return origine + r*(u*math.cos(t)+v*math.sin(t))+axe*(r*r*.18)
+    face([origine,point(1,a),point(1,b)],"clair")
+    face([point(1,a),point(2.2,a),point(2.2,b),point(1,b)],"beton")
+    face([point(2.2,a),point(2.25,a),point(2.25,b),point(2.2,b)],"cyan")
+    face([origine+axe*.85,point(2.2,b),point(2.2,a)],"cadre")
+# Enveloppe de la coupole pour les tirs et le rayon de poursuite.
+formes.append(("Coupole",[origine-axe*.25]+[point(2.25,i*math.tau/16) for i in range(16)]))
+exporter_piece("parabole", (47, 4, -19))
+
 # Balises et antennes hors de la surface roulante.
-for x in [-47,47]:
+# Modèle unique, posé aux deux pignons nord (x = ±47).
+for x in [-47]:
     solide("Mat",rect(x,-33,1.,1.),lambda u,v:10.85,6.85,"acier")
     formes.append(("Rateau",[(u,h,v) for h in (7.4,9.85) for u,v in rect(x,-33,2.4,.52)]))
     disque(x,4.7,-33,.62,1.3,"acier")
@@ -420,8 +441,13 @@ for x in [-47,47]:
     for h in [7.6,8.7,9.6]:
         boite(x,h,-33,2.3-(h-7)*.4,.09,.13,"clair")
     disque(x,10.895,-33,.23,.3,"rose",10)
-exporte("Equipements")
+    exporter_piece("antenne", (x, 4, -33))
 
+# La chaussée et ses files de phares donnent une échelle au vide.
+boite(0,-43,0,180,.5,180,"nuit")
+for i in range(-18,19):
+    for x in [-4,4]:
+        boite(x,-42.69,i*4,.32,.12,1.25,"ambre" if x<0 else "blanc")
 # Une couronne de tours étagées et leurs fenêtres, visible depuis chaque toit.
 for i in range(83):
     a=i*math.tau/83+random.uniform(-.021,.021)
@@ -455,52 +481,4 @@ for i in range(83):
                     points=[(u,j,v-p*.065),(u,j,v+p*.065),(u,j+1.2,v+p*.065),(u,j+1.2,v-p*.065)]
                     if x<0: points.reverse()
                 face(points,couleur)
-exporte("Metropole")
-bpy.ops.export_scene.gltf(filepath=str(racine/"assets/arenes/toits/metropole.glb"),export_format='GLB',export_yup=True,export_normals=True)
-
-scene = ['[gd_scene format=3]',
-    '[ext_resource type="PackedScene" path="res://assets/arenes/toits/metropole.glb" id="1"]',
-    '[ext_resource type="Script" path="res://arenes/toits/toits.gd" id="3"]',
-    '[ext_resource type="Shader" path="res://arenes/toits/nuit.gdshader" id="2"]\n'
-    '[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]',
-    '[sub_resource type="ShaderMaterial" id="Atmosphere"]\nshader = ExtResource("2")',
-    '[sub_resource type="Sky" id="Ciel"]\nradiance_size = 0\nsky_material = SubResource("Atmosphere")',
-    '''[sub_resource type="Environment" id="Nuit"]
-background_mode = 2
-sky = SubResource("Ciel")
-ambient_light_source = 2
-ambient_light_color = Color(0.75, 0.72, 0.97, 1)
-ambient_light_energy = 0.76
-reflected_light_source = 1
-fog_enabled = true
-fog_light_color = Color(0.25, 0.19, 0.52, 1)
-fog_density = 0.0026
-fog_sky_affect = 0.0''']
-for i,(_,pts) in enumerate(formes):
-    valeurs=', '.join(f'{v:.4f}' for pt in pts for v in pt)
-    scene.append(f'[sub_resource type="ConvexPolygonShape3D" id="Forme{i}"]\npoints = PackedVector3Array({valeurs})')
-scene += ['[node name="ToitsDuNeon" type="Node3D"]\nscript = ExtResource("3")',
-    '[node name="Ville" parent="." instance=ExtResource("1")]',
-    '[node name="Ambiance" type="WorldEnvironment" parent="."]\nenvironment = SubResource("Nuit")',
-    '[node name="ClairDeLune" type="DirectionalLight3D" parent="."]\nrotation_degrees = Vector3(-54, -32, 0)\nlight_color = Color(0.76, 0.85, 1, 1)\nlight_energy = 1.05',
-    '[node name="Architecture" type="StaticBody3D" parent="."]']
-racine_scene = next(i for i,ligne in enumerate(scene) if ligne.startswith('[node name="ToitsDuNeon"'))
-for nom,positions in series.items():
-    valeurs=", ".join(str(v) for position in positions for v in position)
-    scene[racine_scene] += f'\nmetadata/{nom} = PackedVector3Array({valeurs})'
-for i,(nom,_) in enumerate(formes):
-    scene.append(f'[node name="{nom}{i}" type="CollisionShape3D" parent="Architecture"]\nshape = SubResource("Forme{i}")')
-for groupe,nom,points in [
-    ('points_reapparition','Depart',[(-36,4,-30),(-18,4,-20),(18,4,-30),(36,4,-20),(-25,0,8),(25,0,8),(-28,0,32),(28,0,32)]),
-    ('points_cubes','Cube',[(-26,4,-29),(-29,4,-18),(26,4,-27),(23.5,2,-5),(5,0,8),(-6,0,25)]),
-    ('emplacements_venerarbre','Arbre',[(-40,4,-35),(36,4,-27),(3,0,30)])]:
-    for i,(x,y,z) in enumerate(points):
-        h=y+(.62 if nom=='Cube' else .09)
-        scene.append(f'[node name="{nom}{i+1}" type="Marker3D" parent="." groups=["{groupe}"]]\nposition = Vector3({x}, {h}, {z})\nrotation = Vector3(0, {math.atan2(x,z):.6f}, 0)')
-scene.append('''[node name="ArbreMeme" type="Node3D" parent="."]
-position = Vector3(9, 23.9, 114)
-rotation = Vector3(0, -3.0628, 0)
-scale = Vector3(2, 2, 2)
-script = ExtResource("arbre")
-metadata/audit_exception = "Vénérarbre de décor sur une tour au sud"''')
-(racine/'arenes/toits/toits.tscn').write_text('\n\n'.join(scene)+'\n')
+exporter_piece("ville")

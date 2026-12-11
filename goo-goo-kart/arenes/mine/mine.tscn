@@ -1,11 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://puourc8m6mra"]
 
-[ext_resource type="Script" path="res://arenes/mine/mine.gd" id="logique"]
-[ext_resource type="PackedScene" path="res://assets/arenes/mine/basaltes.glb" id="basaltes"]
-[ext_resource type="PackedScene" path="res://assets/arenes/mine/wagonnet.glb" id="wagonnet"]
-
-[ext_resource type="PackedScene" path="res://assets/arenes/mine/rhinoceros.glb" id="rhino"]
-[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
+[ext_resource type="Script" uid="uid://dry1rswk8jk5h" path="res://arenes/arbre_meme.gd" id="arbre"]
+[ext_resource type="PackedScene" uid="uid://xvushf8tn7to" path="res://assets/arenes/mine/colonnes_1.glb" id="colonnes_1"]
+[ext_resource type="PackedScene" uid="uid://7fam2hyasfxl" path="res://assets/arenes/mine/colonnes_2.glb" id="colonnes_2"]
+[ext_resource type="PackedScene" uid="uid://k7d86caimunj" path="res://assets/arenes/mine/colonnes_3.glb" id="colonnes_3"]
+[ext_resource type="PackedScene" uid="uid://2b4nsaophaib" path="res://assets/arenes/mine/colonnes_4.glb" id="colonnes_4"]
+[ext_resource type="PackedScene" uid="uid://w2rvmvw8sjs8" path="res://assets/arenes/mine/cuvette.glb" id="cuvette"]
+[ext_resource type="PackedScene" uid="uid://eesmu0nb7kom" path="res://assets/arenes/mine/galerie.glb" id="galerie"]
+[ext_resource type="Script" uid="uid://dq4rjyeelye0p" path="res://arenes/mine/mine.gd" id="logique"]
+[ext_resource type="PackedScene" uid="uid://bwgstmnld34rw" path="res://assets/arenes/mine/rampe_est.glb" id="rampe_est"]
+[ext_resource type="PackedScene" uid="uid://ca3tahstt2dxo" path="res://assets/arenes/mine/rampe_ouest.glb" id="rampe_ouest"]
+[ext_resource type="PackedScene" uid="uid://bkrs8hp0ctk1f" path="res://assets/arenes/mine/rhinoceros.glb" id="rhino"]
+[ext_resource type="PackedScene" uid="uid://d27c8ttclumvj" path="res://assets/arenes/mine/wagonnet.glb" id="wagonnet"]
 
 [sub_resource type="Shader" id="Horizon"]
 code = "shader_type sky;
@@ -33,480 +39,170 @@ ambient_light_color = Color(0.59, 0.66, 0.85, 1)
 ambient_light_energy = 0.52
 reflected_light_source = 1
 fog_enabled = true
-fog_sky_affect = 0.0
-fog_density = 0.0007
 fog_light_color = Color(0.31, 0.32, 0.46, 1)
-
-[sub_resource type="ConvexPolygonShape3D" id="Sol"]
-points = PackedVector3Array(-39.804878, -1.7, -39, -39.804878, 0, -39, 39.804878, -1.7, -39, 39.804878, 0, -39, 48, -1.7, -28.935484, 48, 0, -28.935484, 48, -1.7, 27.677419, 48, 0, 27.677419, 38.634147, -1.7, 37.741935, 38.634147, 0, 37.741935, -38.634147, -1.7, 37.741935, -38.634147, 0, 37.741935, -48, -1.7, 27.677419, -48, 0, 27.677419, -48, -1.7, -28.935484, -48, 0, -28.935484)
-
-[sub_resource type="BoxShape3D" id="Galerie"]
-size = Vector3(68.778947, 0.4, 12.117857)
-
-[sub_resource type="BoxShape3D" id="Pilier"]
-size = Vector3(1.05, 8.35, 1.05)
-
-[sub_resource type="ConvexPolygonShape3D" id="Rampe1"]
-points = PackedVector3Array(-36.138947, -0.25, -23.678571, -36.138947, 4, -23.678571, -36.138947, -0.25, -6.964286, -36.138947, 0, -6.964286, -27.018947, -0.25, -23.678571, -27.018947, 4, -23.678571, -27.018947, -0.25, -6.964286, -27.018947, 0, -6.964286)
-
-[sub_resource type="ConvexPolygonShape3D" id="Rampe2"]
-points = PackedVector3Array(27.018947, -0.25, -23.678571, 27.018947, 4, -23.678571, 27.018947, -0.25, -6.964286, 27.018947, 0, -6.964286, 36.138947, -0.25, -23.678571, 36.138947, 4, -23.678571, 36.138947, -0.25, -6.964286, 36.138947, 0, -6.964286)
-
-[sub_resource type="ConvexPolygonShape3D" id="Couvert1"]
-points = PackedVector3Array(-17.79878, 0, -13.880645, -17.79878, 2.7, -13.880645, -16.84878, 0, -14.930645, -16.84878, 2.7, -14.930645, -11.24878, 0, -14.930645, -11.24878, 2.7, -14.930645, -10.29878, 0, -13.880645, -10.29878, 2.7, -13.880645, -10.29878, 0, -11.280645, -10.29878, 2.7, -11.280645, -11.24878, 0, -10.230645, -11.24878, 2.7, -10.230645, -16.84878, 0, -10.230645, -16.84878, 2.7, -10.230645, -17.79878, 0, -11.280645, -17.79878, 2.7, -11.280645)
-
-[sub_resource type="ConvexPolygonShape3D" id="Couvert2"]
-points = PackedVector3Array(11.469512, 0, -13.880645, 11.469512, 2.7, -13.880645, 12.419512, 0, -14.930645, 12.419512, 2.7, -14.930645, 18.019512, 0, -14.930645, 18.019512, 2.7, -14.930645, 18.969512, 0, -13.880645, 18.969512, 2.7, -13.880645, 18.969512, 0, -11.280645, 18.969512, 2.7, -11.280645, 18.019512, 0, -10.230645, 18.019512, 2.7, -10.230645, 12.419512, 0, -10.230645, 12.419512, 2.7, -10.230645, 11.469512, 0, -11.280645, 11.469512, 2.7, -11.280645)
-
-[sub_resource type="ConvexPolygonShape3D" id="Couvert3"]
-points = PackedVector3Array(-30.676829, 0, 15.054839, -30.676829, 2.7, 15.054839, -29.726829, 0, 14.004839, -29.726829, 2.7, 14.004839, -24.126829, 0, 14.004839, -24.126829, 2.7, 14.004839, -23.176829, 0, 15.054839, -23.176829, 2.7, 15.054839, -23.176829, 0, 17.654839, -23.176829, 2.7, 17.654839, -24.126829, 0, 18.704839, -24.126829, 2.7, 18.704839, -29.726829, 0, 18.704839, -29.726829, 2.7, 18.704839, -30.676829, 0, 17.654839, -30.676829, 2.7, 17.654839)
-
-[sub_resource type="ConvexPolygonShape3D" id="Couvert4"]
-points = PackedVector3Array(19.664634, 0, 17.570968, 19.664634, 2.7, 17.570968, 20.614634, 0, 16.520968, 20.614634, 2.7, 16.520968, 26.214634, 0, 16.520968, 26.214634, 2.7, 16.520968, 27.164634, 0, 17.570968, 27.164634, 2.7, 17.570968, 27.164634, 0, 20.170968, 27.164634, 2.7, 20.170968, 26.214634, 0, 21.220968, 26.214634, 2.7, 21.220968, 20.614634, 0, 21.220968, 20.614634, 2.7, 21.220968, 19.664634, 0, 20.170968, 19.664634, 2.7, 20.170968)
-
-[sub_resource type="BoxShape3D" id="Lisse"]
-size = Vector3(0.55, 1.25, 17.226255)
-
-[sub_resource type="BoxShape3D" id="FondGalerie"]
-size = Vector3(66.694737, 1.48, 0.55)
-
-[sub_resource type="BoxShape3D" id="Chariot"]
-size = Vector3(4.3, 1.65, 2.45)
-
-[sub_resource type="BoxShape3D" id="Bord0_0"]
-size = Vector3(79.669756, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord1_0"]
-size = Vector3(13.039003, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord2_0"]
-size = Vector3(23.837419, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord2_1"]
-size = Vector3(23.837419, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord3_0"]
-size = Vector3(13.808225, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord4_0"]
-size = Vector3(27.103903, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord4_1"]
-size = Vector3(27.103903, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord5_0"]
-size = Vector3(13.808225, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord6_0"]
-size = Vector3(23.837419, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord6_1"]
-size = Vector3(23.837419, 0.86, 1.54)
-
-[sub_resource type="BoxShape3D" id="Bord7_0"]
-size = Vector3(13.039003, 0.86, 1.54)
+fog_density = 0.0007
+fog_sky_affect = 0.0
 
 [sub_resource type="BoxShape3D" id="BenneMobile"]
 size = Vector3(4.22, 3.18, 2.85)
 
-[sub_resource type="BoxShape3D" id="Balise"]
-size = Vector3(0.94, 2.16, 0.94)
-
-[node name="MineDeBraise" type="Node3D" ]
+[node name="MineDeBraise" type="Node3D" unique_id=126924392]
 script = ExtResource("logique")
-metadata/audit_contour = PackedVector2Array(-39.804878, -39, 39.804878, -39, 48, -28.935484, 48, 27.677419, 38.634147, 37.741935, -38.634147, 37.741935, -48, 27.677419, -48, -28.935484)
-metadata/audit_circulation = {"traversee": PackedVector2Array(-42, 27, 42, 27), "couloir": Rect2(-39, 23, 78, 8), "rotation": Vector3(0, 18, 10)}
-metadata/audit_lots = {"Cuvette": {"exceptions": "Rails et traverses affleurants, braises, lave, cascades et falaises hors plateau.", "sondes": PackedVector3Array(-31.578947, 2, -15.321429, 31.578947, 2, -15.321429, -26.898947, 3.13, -15.321429, 26.898947, 3.13, -15.321429, -31.578947, 4, -27.857143, 31.578947, 4, -27.857143, -14.046316, 2.7, -12.5775, 15.221053, 2.7, -12.5775, -26.924211, 2.7, 16.352143, 23.412632, 2.7, 18.873214, -14.589474, 5.685, -25.546741, -4.168421, 5.685, -25.546741, 6.252632, 5.685, -25.546741, 16.673684, 5.685, -25.546741, -33.347368, 8.25, -34.786607, -33.347368, 8.25, -24.183482, -25.010526, 8.25, -34.786607, -25.010526, 8.25, -24.183482, -16.673684, 8.25, -34.786607, -16.673684, 8.25, -24.183482, -8.336842, 8.25, -34.786607, -8.336842, 8.25, -24.183482, 0, 8.25, -34.786607, 0, 8.25, -24.183482, 8.336842, 8.25, -34.786607, 8.336842, 8.25, -24.183482, 16.673684, 8.25, -34.786607, 16.673684, 8.25, -24.183482, 25.010526, 8.25, -34.786607, 25.010526, 8.25, -24.183482, 33.347368, 8.25, -34.786607, 33.347368, 8.25, -24.183482)}}
-metadata/audit_bords_ouverts = {2: [Vector2(0.42, 0.58)], 4: [Vector2(0.35, 0.65)], 6: [Vector2(0.42, 0.58)]}
+metadata/audit_contour = PackedVector2Array(-39.80488, -39, 39.80488, -39, 48, -28.935484, 48, 27.67742, 38.634148, 37.741936, -38.634148, 37.741936, -48, 27.67742, -48, -28.935484)
+metadata/audit_circulation = {
+"couloir": Rect2(-39, 23, 78, 8),
+"rotation": Vector3(0, 18, 10),
+"traversee": PackedVector2Array(-42, 27, 42, 27)
+}
+metadata/audit_lots = {
+"Cuvette": {
+"exceptions": "Rails et traverses affleurants, braises, lave, cascades et falaises hors plateau.",
+"sondes": PackedVector3Array(0, 0, 0, -30, 0, 20, 0, 0.86, -39, 48, 0.86, -17.0468, -48, 0.86, 15.7887, 25.1122, 0.86, 37.7419, 35.3821, 2.95, -39, -48, 2.95, -24.5806)
+}
+}
+metadata/audit_bords_ouverts = {
+2: [Vector2(0.42, 0.58)],
+4: [Vector2(0.35, 0.65)],
+6: [Vector2(0.42, 0.58)]
+}
 metadata/audit_chutes = [PackedVector3Array(0, 0, 33, 0, 0, 43), PackedVector3Array(44, 0, 0, 53, 0, 0), PackedVector3Array(-44, 0, 0, -53, 0, 0)]
 metadata/audit_rampes = [PackedVector3Array(-31.578947, 0, -4, -31.578947, 4, -27), PackedVector3Array(31.578947, 0, -4, 31.578947, 4, -27)]
 
-[node name="Atmosphere" type="WorldEnvironment" parent="."]
+[node name="Atmosphere" type="WorldEnvironment" parent="." unique_id=802646534]
 environment = SubResource("Atmosphere")
 
-[node name="Couchant" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-48, -34, 0)
-light_color = Color(0.92, 0.94, 1.0, 1)
+[node name="Couchant" type="DirectionalLight3D" parent="." unique_id=895586361]
+transform = Transform3D(0.8290376, 0.41556132, -0.37417305, 0, 0.66913056, 0.74314487, 0.5591929, -0.61609507, 0.5547344, 0, 0, 0)
+light_color = Color(0.92, 0.94, 1, 1)
 light_energy = 0.94
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 110
+directional_shadow_max_distance = 110.0
 
-[node name="Cuvette" parent="." instance=ExtResource("basaltes")]
+[node name="Cuvette" parent="." unique_id=371088350 instance=ExtResource("cuvette")]
 
+[node name="Pieces" type="Node3D" parent="." unique_id=1231382222]
 
-[node name="WagonnetA" parent="." instance=ExtResource("wagonnet")]
-position = Vector3(-6, 0, 0)
+[node name="Galerie" parent="Pieces" unique_id=973832999 instance=ExtResource("galerie")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -29.7375)
+metadata/audit_sondes = PackedVector3Array(-31.5789, 4, 1.88036, 31.5789, 4, 1.88036, -14.5895, 5.685, 4.19076, -4.16842, 5.685, 4.19076, 6.25263, 5.685, 4.19076, 16.6737, 5.685, 4.19076, -33.3474, 8.25, -5.04911, -33.3474, 8.25, 5.55402, -25.0105, 8.25, -5.04911, -25.0105, 8.25, 5.55402, -16.6737, 8.25, -5.04911, -16.6737, 8.25, 5.55402, -8.33684, 8.25, -5.04911, -8.33684, 8.25, 5.55402, 0, 8.25, -5.04911, 0, 8.25, 5.55402, 8.33684, 8.25, -5.04911, 8.33684, 8.25, 5.55402, 16.6737, 8.25, -5.04911, 16.6737, 8.25, 5.55402, 25.0105, 8.25, -5.04911, 25.0105, 8.25, 5.55402, 33.3474, 8.25, -5.04911, 33.3474, 8.25, 5.55402)
 
-[node name="WagonnetB" parent="." instance=ExtResource("rhino")]
-position = Vector3(6, 0, 0)
-
-[node name="Massifs" type="StaticBody3D" parent="."]
-
-
-[node name="Sol" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Sol")
-position = Vector3(0, 0, 0)
-
-[node name="Galerie" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Galerie")
-position = Vector3(0, 3.8, -29.7375)
-
-[node name="Pilier0_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-33.347368, 4.075, -34.786607)
-
-[node name="Pilier0_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-33.347368, 4.075, -24.183482)
-
-[node name="Pilier1_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-25.010526, 4.075, -34.786607)
-
-[node name="Pilier1_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-25.010526, 4.075, -24.183482)
-
-[node name="Pilier2_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-16.673684, 4.075, -34.786607)
-
-[node name="Pilier2_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-16.673684, 4.075, -24.183482)
-
-[node name="Pilier3_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-8.336842, 4.075, -34.786607)
-
-[node name="Pilier3_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(-8.336842, 4.075, -24.183482)
-
-[node name="Pilier4_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(0, 4.075, -34.786607)
-
-[node name="Pilier4_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(0, 4.075, -24.183482)
-
-[node name="Pilier5_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(8.336842, 4.075, -34.786607)
-
-[node name="Pilier5_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(8.336842, 4.075, -24.183482)
-
-[node name="Pilier6_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(16.673684, 4.075, -34.786607)
-
-[node name="Pilier6_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(16.673684, 4.075, -24.183482)
-
-[node name="Pilier7_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(25.010526, 4.075, -34.786607)
-
-[node name="Pilier7_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(25.010526, 4.075, -24.183482)
-
-[node name="Pilier8_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(33.347368, 4.075, -34.786607)
-
-[node name="Pilier8_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Pilier")
-position = Vector3(33.347368, 4.075, -24.183482)
-
-[node name="Rampe1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Rampe1")
-position = Vector3(0, 0, 0)
-
-[node name="Rampe2" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Rampe2")
-position = Vector3(0, 0, 0)
-
-[node name="Couvert1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Couvert1")
-position = Vector3(0, 0, 0)
-
-[node name="Couvert2" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Couvert2")
-position = Vector3(0, 0, 0)
-
-[node name="Couvert3" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Couvert3")
-position = Vector3(0, 0, 0)
-
-[node name="Couvert4" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Couvert4")
-position = Vector3(0, 0, 0)
-
-[node name="Depart1" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-30.221053, 4.12, -29.7375)
-rotation = Vector3(0, -2.348130, 0)
-
-[node name="Depart2" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-6.252632, 4.12, -31.757143)
-rotation = Vector3(0, -2.947190, 0)
-
-[node name="Depart3" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(22.926316, 4.12, -29.7375)
-rotation = Vector3(0, 2.484814, 0)
-
-[node name="Depart4" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(42.146341, 0.08, -5.032258)
-rotation = Vector3(0, 1.689633, 0)
-
-[node name="Depart5" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(38.634147, 0.08, 26.419355)
-rotation = Vector3(0, 0.971002, 0)
-
-[node name="Depart6" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(10.536585, 0.08, 31.451613)
-rotation = Vector3(0, 0.323258, 0)
-
-[node name="Depart7" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-19.902439, 0.08, 30.193549)
-rotation = Vector3(0, -0.582789, 0)
-
-[node name="Depart8" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-42.146341, 0.08, 7.548387)
-rotation = Vector3(0, -1.393576, 0)
-
-[node name="Cube1" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(3.126316, 4.64, -29.7375)
-rotation_degrees = Vector3(0, 172.875, 0)
-
-[node name="Cube2" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-28.097561, 0.6, -3.774194)
-rotation_degrees = Vector3(0, -97.125, 0)
-
-[node name="Cube3" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(25.756098, 0.6, -3.774194)
-rotation_degrees = Vector3(0, 97.765, 0)
-
-[node name="Cube4" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-9.365853, 0.6, 8.806451)
-rotation_degrees = Vector3(0, -48.814, 0)
-
-[node name="Cube5" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(5.853659, 0.6, 21.387096)
-rotation_degrees = Vector3(0, 16.39, 0)
-
-[node name="Cube6" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(36.292683, 0.6, 11.322581)
-rotation_degrees = Vector3(0, 73.811, 0)
-
-[node name="Arbre1" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(-20.842105, 4.12, -29.7375)
-rotation_degrees = Vector3(0, -140.194, 0)
-
-[node name="Arbre2" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(-3.512195, 0.08, -13.83871)
-rotation_degrees = Vector3(0, -164.745, 0)
-
-[node name="Arbre3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(33.95122, 0.08, 31.451613)
-rotation_degrees = Vector3(0, 49.236, 0)
-
-[node name="Halo1" type="OmniLight3D" parent="."]
-position = Vector3(-45.307317, 2.8, 30.570968)
+[node name="Halo3" type="OmniLight3D" parent="Pieces/Galerie" unique_id=2102130192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6737, 6.6, 6.05893)
 light_color = Color(1, 0.53, 0.13, 1)
 light_energy = 2.8
 omni_range = 10.0
 
-[node name="Halo2" type="OmniLight3D" parent="."]
-position = Vector3(42.380488, 2.8, 33.716129)
+[node name="Halo4" type="OmniLight3D" parent="Pieces/Galerie" unique_id=1116474521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6737, 6.6, 6.05893)
 light_color = Color(1, 0.53, 0.13, 1)
 light_energy = 2.8
 omni_range = 10.0
 
-[node name="Halo3" type="OmniLight3D" parent="."]
-position = Vector3(-16.673684, 6.6, -23.678571)
-light_color = Color(1, 0.53, 0.13, 1)
-light_energy = 2.8
-omni_range = 10.0
+[node name="RampeOuest" parent="Pieces" unique_id=680859952 instance=ExtResource("rampe_ouest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.037674, 0, -6.96429)
+metadata/audit_sondes = PackedVector3Array(0, 2, -8.35714, 4.68, 3.13, -8.35714)
 
-[node name="Halo4" type="OmniLight3D" parent="."]
-position = Vector3(16.673684, 6.6, -23.678571)
-light_color = Color(1, 0.53, 0.13, 1)
-light_energy = 2.8
-omni_range = 10.0
+[node name="RampeEst" parent="Pieces" unique_id=308814326 instance=ExtResource("rampe_est")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.20826, 0, -6.96429)
+metadata/audit_sondes = PackedVector3Array(0, 2, -8.35714, -4.68, 3.13, -8.35714)
 
-[node name="Lisse1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Lisse")
-position = Vector3(-36.258947, 2.52, -15.321429)
-rotation_degrees = Vector3(13.458685, 0, 0)
+[node name="Colonnes1" parent="Pieces" unique_id=1925752694 instance=ExtResource("colonnes_1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.0488, 0, -12.5806)
 
-[node name="Lisse2" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Lisse")
-position = Vector3(-26.898947, 2.52, -15.321429)
-rotation_degrees = Vector3(13.458685, 0, 0)
+[node name="Colonnes2" parent="Pieces" unique_id=427285435 instance=ExtResource("colonnes_2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.2195, 0, -12.5806)
 
-[node name="Lisse3" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Lisse")
-position = Vector3(26.898947, 2.52, -15.321429)
-rotation_degrees = Vector3(13.458685, 0, 0)
+[node name="Colonnes3" parent="Pieces" unique_id=1092396036 instance=ExtResource("colonnes_3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.9268, 0, 16.3548)
 
-[node name="Lisse4" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Lisse")
-position = Vector3(36.258947, 2.52, -15.321429)
-rotation_degrees = Vector3(13.458685, 0, 0)
+[node name="Colonnes4" parent="Pieces" unique_id=484130643 instance=ExtResource("colonnes_4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.4146, 0, 18.871)
 
-[node name="FondGalerie" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("FondGalerie")
-position = Vector3(0, 4.74, -34.786607)
+[node name="WagonnetA" parent="." unique_id=227037479 instance=ExtResource("wagonnet")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 0)
 
-[node name="Stock1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Chariot")
-position = Vector3(-14.589474, 4.86, -25.546741)
-
-[node name="Stock2" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Chariot")
-position = Vector3(-4.168421, 4.86, -25.546741)
-
-[node name="Stock3" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Chariot")
-position = Vector3(6.252632, 4.86, -25.546741)
-
-[node name="Stock4" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Chariot")
-position = Vector3(16.673684, 4.86, -25.546741)
-
-[node name="Bord0_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord0_0")
-position = Vector3(0, 0.43, -39)
-
-[node name="Bord1_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord1_0")
-position = Vector3(43.902439, 0.43, -33.967742)
-rotation = Vector3(0, -0.887421, 0)
-
-[node name="Bord2_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord2_0")
-position = Vector3(48, 0.43, -17.046774)
-rotation = Vector3(0, -1.570796, 0)
-
-[node name="Bord2_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord2_1")
-position = Vector3(48, 0.43, 15.788709)
-rotation = Vector3(0, -1.570796, 0)
-
-[node name="Bord3_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord3_0")
-position = Vector3(43.317073, 0.43, 32.709677)
-rotation = Vector3(0, -2.320253, 0)
-
-[node name="Bord4_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord4_0")
-position = Vector3(25.112195, 0.43, 37.741935)
-rotation = Vector3(0, 3.141593, 0)
-
-[node name="Bord4_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord4_1")
-position = Vector3(-25.112195, 0.43, 37.741935)
-rotation = Vector3(0, 3.141593, 0)
-
-[node name="Bord5_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord5_0")
-position = Vector3(-43.317073, 0.43, 32.709677)
-rotation = Vector3(0, 2.320253, 0)
-
-[node name="Bord6_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord6_0")
-position = Vector3(-48, 0.43, 15.788709)
-rotation = Vector3(0, 1.570796, 0)
-
-[node name="Bord6_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord6_1")
-position = Vector3(-48, 0.43, -17.046774)
-rotation = Vector3(0, 1.570796, 0)
-
-[node name="Bord7_0" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Bord7_0")
-position = Vector3(-43.902439, 0.43, -33.967742)
-rotation = Vector3(0, 0.887421, 0)
-
-[node name="Corps" type="AnimatableBody3D" parent="WagonnetA"]
+[node name="Corps" type="AnimatableBody3D" parent="WagonnetA" unique_id=579413084]
 sync_to_physics = false
 
-[node name="Collision" type="CollisionShape3D" parent="WagonnetA/Corps"]
+[node name="Collision" type="CollisionShape3D" parent="WagonnetA/Corps" unique_id=938675877]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76, 0)
 shape = SubResource("BenneMobile")
-position = Vector3(0, 1.76, 0)
 
-[node name="Corps" type="AnimatableBody3D" parent="WagonnetB"]
+[node name="WagonnetB" parent="." unique_id=403106215 instance=ExtResource("rhino")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
+
+[node name="Corps" type="AnimatableBody3D" parent="WagonnetB" unique_id=1637512150]
 sync_to_physics = false
 
-[node name="Collision" type="CollisionShape3D" parent="WagonnetB/Corps"]
+[node name="Collision" type="CollisionShape3D" parent="WagonnetB/Corps" unique_id=1643524737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.76, 0)
 shape = SubResource("BenneMobile")
-position = Vector3(0, 1.76, 0)
 
-[node name="Balise0_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-42.536585, 1.87, -35.645161)
+[node name="Depart1" type="Marker3D" parent="." unique_id=1788105688 groups=["points_reapparition"]]
+transform = Transform3D(-0.7013814, 0, -0.7127862, 0, 1, 0, 0.7127862, 0, -0.7013814, -30.221052, 4.12, -29.7375)
 
-[node name="Balise1_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(35.382114, 1.87, -39)
+[node name="Depart2" type="Marker3D" parent="." unique_id=1755704279 groups=["points_reapparition"]]
+transform = Transform3D(-0.98116326, 0, -0.19318043, 0, 1, 0, 0.19318043, 0, -0.98116326, -6.252632, 4.12, -31.757143)
 
-[node name="Balise1_6" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(13.268293, 1.87, -39)
+[node name="Depart3" type="Marker3D" parent="." unique_id=2099932469 groups=["points_reapparition"]]
+transform = Transform3D(-0.79196316, 0, 0.6105689, 0, 1, 0, -0.6105689, 0, -0.79196316, 22.926315, 4.12, -29.7375)
 
-[node name="Balise1_11" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-8.845528, 1.87, -39)
+[node name="Depart4" type="Marker3D" parent="." unique_id=362296738 groups=["points_reapparition"]]
+transform = Transform3D(-0.11855718, 0, 0.9929472, 0, 1, 0, -0.9929472, 0, -0.11855718, 42.14634, 0.08, -5.032258)
 
-[node name="Balise1_16" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-30.959349, 1.87, -39)
+[node name="Depart5" type="Marker3D" parent="." unique_id=1875247165 groups=["points_reapparition"]]
+transform = Transform3D(0.56447273, 0, 0.82545173, 0, 1, 0, -0.82545173, 0, 0.56447273, 38.634148, 0.08, 26.419355)
 
-[node name="Balise2_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(45.268293, 1.87, -32.290323)
+[node name="Depart6" type="Marker3D" parent="." unique_id=1758767014 groups=["points_reapparition"]]
+transform = Transform3D(0.94820553, 0, 0.3176575, 0, 1, 0, -0.3176575, 0, 0.94820553, 10.536585, 0.08, 31.451612)
 
-[node name="Balise3_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(48, 1.87, 23.32258)
+[node name="Depart7" type="Marker3D" parent="." unique_id=86411217 groups=["points_reapparition"]]
+transform = Transform3D(0.83493096, 0, -0.5503547, 0, 1, 0, 0.5503547, 0, 0.83493096, -19.90244, 0.08, 30.193548)
 
-[node name="Balise3_11" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(48, 1.87, -20.225806)
+[node name="Depart8" type="Marker3D" parent="." unique_id=528663482 groups=["points_reapparition"]]
+transform = Transform3D(0.1762941, 0, -0.98433757, 0, 1, 0, 0.98433757, 0, 0.1762941, -42.14634, 0.08, 7.548387)
 
-[node name="Balise4_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(40.97561, 1.87, 35.225806)
+[node name="Cube1" type="Marker3D" parent="." unique_id=1521385899 groups=["points_cubes"]]
+transform = Transform3D(-0.9922779, 0, 0.124034494, 0, 1, 0, -0.124034494, 0, -0.9922779, 3.126316, 4.64, -29.7375)
 
-[node name="Balise5_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-34.341464, 1.87, 37.741935)
+[node name="Cube2" type="Marker3D" parent="." unique_id=485210496 groups=["points_cubes"]]
+transform = Transform3D(-0.12403439, 0, -0.9922779, 0, 1, 0, 0.9922779, 0, -0.12403439, -28.09756, 0.6, -3.774194)
 
-[node name="Balise5_16" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(30.048781, 1.87, 37.741935)
+[node name="Cube3" type="Marker3D" parent="." unique_id=1066155678 groups=["points_cubes"]]
+transform = Transform3D(-0.13511032, 0, 0.99083054, 0, 1, 0, -0.99083054, 0, -0.13511032, 25.756098, 0.6, -3.774194)
 
-[node name="Balise6_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-45.658537, 1.87, 30.193548)
+[node name="Cube4" type="Marker3D" parent="." unique_id=1020544148 groups=["points_cubes"]]
+transform = Transform3D(0.6585056, 0, -0.7525758, 0, 1, 0, 0.7525758, 0, 0.6585056, -9.365853, 0.6, 8.806451)
 
-[node name="Balise7_1" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-48, 1.87, -24.580645)
+[node name="Cube5" type="Marker3D" parent="." unique_id=579062543 groups=["points_cubes"]]
+transform = Transform3D(0.9593632, 0, 0.282174, 0, 1, 0, -0.282174, 0, 0.9593632, 5.853659, 0.6, 21.387096)
 
-[node name="Balise7_11" type="CollisionShape3D" parent="Massifs"]
-shape = SubResource("Balise")
-position = Vector3(-48, 1.87, 18.967742)
+[node name="Cube6" type="Marker3D" parent="." unique_id=252722824 groups=["points_cubes"]]
+transform = Transform3D(0.27880675, 0, 0.96034724, 0, 1, 0, -0.96034724, 0, 0.27880675, 36.292683, 0.6, 11.322581)
 
-[node name="ArbreMeme" type="Node3D" parent="."]
-position = Vector3(48, 12.2, 67)
-rotation = Vector3(0, -2.5199, 0)
-scale = Vector3(1.6, 1.6, 1.6)
+[node name="Arbre1" type="Marker3D" parent="." unique_id=998331178 groups=["emplacements_venerarbre"]]
+transform = Transform3D(-0.76821655, 0, -0.6401901, 0, 1, 0, 0.6401901, 0, -0.76821655, -20.842106, 4.12, -29.7375)
+
+[node name="Arbre2" type="Marker3D" parent="." unique_id=1040453352 groups=["emplacements_venerarbre"]]
+transform = Transform3D(-0.96476436, 0, -0.26311547, 0, 1, 0, 0.26311547, 0, -0.96476436, -3.512195, 0.08, -13.83871)
+
+[node name="Arbre3" type="Marker3D" parent="." unique_id=860601548 groups=["emplacements_venerarbre"]]
+transform = Transform3D(0.65294486, 0, 0.75740546, 0, 1, 0, -0.75740546, 0, 0.65294486, 33.95122, 0.08, 31.451612)
+
+[node name="Halo1" type="OmniLight3D" parent="." unique_id=1137045620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.307316, 2.8, 30.570969)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="Halo2" type="OmniLight3D" parent="." unique_id=1997099420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.38049, 2.8, 33.71613)
+light_color = Color(1, 0.53, 0.13, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="ArbreMeme" type="Node3D" parent="." unique_id=97360147]
+transform = Transform3D(-1.3006302, 0, -0.931859, 0, 1.6, 0, 0.931859, 0, -1.3006302, 48, 12.2, 67)
 script = ExtResource("arbre")
 metadata/audit_exception = "Vénérarbre de décor sur la falaise du sud-est"
