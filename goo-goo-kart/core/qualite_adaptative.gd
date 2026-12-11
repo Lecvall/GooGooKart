@@ -28,11 +28,16 @@ var _precedent := 0
 var _fluide_depuis := 0
 var _attente_remontee_us := 20000000
 var _remontee_a := 0
+var _mode_3d_initial: Viewport.Scaling3DMode
+var _echelle_3d_initiale: float
 ## Réglages d'origine des lumières, par instance.
 var _lumieres := {}
 
 
 func _ready() -> void:
+	var vue := get_viewport()
+	_mode_3d_initial = vue.scaling_3d_mode
+	_echelle_3d_initiale = vue.scaling_3d_scale
 	var args := OS.get_cmdline_user_args()
 	var indice := args.find("--qualite")
 	if indice >= 0 and indice + 1 < args.size():
@@ -53,6 +58,13 @@ func _ready() -> void:
 	appliquer()
 
 
+func _exit_tree() -> void:
+	if niveau >= 3:
+		var vue := get_viewport()
+		vue.scaling_3d_mode = _mode_3d_initial
+		vue.scaling_3d_scale = _echelle_3d_initiale
+
+
 func _process(_delta: float) -> void:
 	if not automatique:
 		return
@@ -61,6 +73,10 @@ func _process(_delta: float) -> void:
 	if partie.get("phase") != "en_cours":
 		_debut_fenetre = 0
 		_precedent = 0
+		_cumul_ms = 0.0
+		_images = 0
+		_lentes_consecutives = 0
+		_remontee_a = 0
 		return
 	if _precedent == 0 or _debut_fenetre == 0:
 		_precedent = instant
@@ -123,5 +139,5 @@ func appliquer() -> void:
 						soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 					soleil.directional_shadow_max_distance = minf(origine[2], 60.0)
 	var vue := get_viewport()
-	vue.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	vue.scaling_3d_scale = 0.75 if niveau >= 3 else 1.0
+	vue.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if niveau >= 3 else _mode_3d_initial
+	vue.scaling_3d_scale = minf(_echelle_3d_initiale, 0.75) if niveau >= 3 else _echelle_3d_initiale

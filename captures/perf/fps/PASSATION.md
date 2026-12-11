@@ -94,3 +94,21 @@ Le PC était partagé avec d'autres workers pendant les mesures : bruit possible
    optimisations, pistes restantes et coûts) avec `outils/tableau_fps.py`.
 7. Tests : `goo-goo-kart/tests/*.gd`, `outils/essai_reseau.py`, `outils/essai_partie.py`, un à la fois.
 8. `git merge mvp` si mvp a bougé, commits en français, worker_done (pas de push ni de déploiement).
+
+## Validation de la reprise
+
+- L'export intermédiaire de `mvp` avec la même sonde existe encore dans
+  `/tmp/claude-1000/s/532019581829/scratchpad/web-mvp`. L'export initial de la branche,
+  avant la suite des optimisations de scripts, a été refait dans
+  `~/.cache/googookart/audit-fps/web-branche`.
+- `diagnostic/auto-lent.json` relève le niveau 3 et l'échelle 0,75 sur Essai et Docks
+  après 24 s à CPU ralenti ×4 (15,0 et 19,4 FPS en régime établi). Ce relevé confirme
+  l'activation des paliers sur Chromium. Une comparaison à qualité haute sur le même
+  export et la même durée est nécessaire pour chiffrer le gain.
+- Un essai Godot headless avec des temps d'image simulés couvre les trois baisses, la
+  remontée, la remise à zéro de la fenêtre entre deux manches et le rétablissement de
+  l'échelle 3D d'origine au retour au menu.
+- Le banc de dérapage forcé sélectionne les nœuds `KartEffets` par leur nom dans les karts
+  et compte les karts concernés. Le scénario de dérapage normal compte les ticks où
+  le pilote local dérape au sol. La variante sans particules masque les émetteurs CPU
+  et GPU, y compris ceux créés après le début du banc.

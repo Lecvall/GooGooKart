@@ -31,6 +31,8 @@ var prochain_effet := 0
 var salves := 0
 var effets := true
 var derapage := false
+var ticks_derapage := 0
+var effets_derapage: Array[KartEffets] = []
 var prochain_eclat := 0
 var variante := ""
 @onready var partie := get_parent()
@@ -92,6 +94,10 @@ func _physics_process(_delta: float) -> void:
 		intervalles.append((instant - tick) / 1000.0)
 	tick = instant
 	if partie.solo:
+		if derapage:
+			var kart := partie.get_node_or_null("Karts/1") as Kart
+			if kart and kart.derape and kart.au_sol:
+				ticks_derapage += 1
 		var cycle := (instant - debut) / 1000000.0
 		Input.action_press("p1_accelerer")
 		if fmod(cycle, 5) < 2:
@@ -109,6 +115,8 @@ func _physics_process(_delta: float) -> void:
 				partie.get_node("Pouvoirs").objet(1, arme)
 
 func resume(v: PackedFloat64Array) -> Dictionary:
+	if v.is_empty():
+		return {"n":0, "moy":0.0, "p50":0.0, "p95":0.0, "p99":0.0, "max":0.0, "sup33":0, "sup50":0}
 	v.sort()
 	return {"n":v.size(), "moy":moyenne(v),
 		"p50":v[ceili(.50*v.size())-1], "p95":v[ceili(.95*v.size())-1],
@@ -174,11 +182,12 @@ func _process(_delta: float) -> void:
 				pilotes.append(kart.skin.nom)
 		print("BANC_JEU ", JSON.stringify({"arene":partie.arene_id, "salves":salves,
 			"effets":effets, "derapage":derapage, "variante":variante,
+			"ticks_derapage":ticks_derapage, "karts_derapage_force":effets_derapage.size(),
 			"qualite":partie.get_node("Qualite").niveau if partie.has_node("Qualite") else -1, "pilotes":pilotes,
 			"taille":get_viewport().get_visible_rect().size,
 			"echelle_3d":get_viewport().scaling_3d_scale,
 			"accrocs":accrocs, "chronos":_bilan_chronos(),
-			"etabli_ms":resume(frames.slice(debut_etabli)),
+			"etabli_ms":resume(frames.slice(debut_etabli) if debut_etabli >= 0 and debut_etabli < frames.size() else frames),
 			"frames_ms":resume(frames), "ticks_ms":resume(intervalles),
 			"scripts_process_ms":resume(processus), "scripts_physique_ms":resume(physique),
 			"moteur_physique_ms":resume(moteur),
@@ -228,12 +237,24 @@ func _appliquer_variante() -> void:
 		"chronos":
 			_installer_chronos()
 		"sans_particules":
-			for p in partie.find_children("*", "GPUParticles3D", true, false):
-				p.visible = false
+			for type in ["GPUParticles3D", "CPUParticles3D"]:
+				for particules in partie.find_children("*", type, true, false):
+					_masquer_particules(particules)
+			get_tree().node_added.connect(_masquer_particules)
+		"derapage_tous":
+			for kart in partie.get_node("Karts").get_children():
+				var effets_kart := kart.get_node_or_null("KartEffets") as KartEffets
+				if effets_kart:
+					effets_derapage.append(effets_kart)
 		"":
 			pass
 		_:
 			push_error("Variante de banc inconnue : " + variante)
+
+
+func _masquer_particules(noeud: Node) -> void:
+	if noeud is GPUParticles3D or noeud is CPUParticles3D:
+		noeud.hide()
 
 
 ## Pire cas visuel du dérapage : chaque kart émet comme s'il dérapait au palier maximal.
@@ -241,11 +262,14 @@ func _deraper_partout(instant: int) -> void:
 	var eclat := instant >= prochain_eclat
 	if eclat:
 		prochain_eclat = instant + 1200000
-	for effets_kart: KartEffets in partie.find_children("KartEffets", "KartEffets", true, false):
+	for effets_kart in effets_derapage:
 		for liste in [effets_kart._etincelles, effets_kart._poussieres, effets_kart._flammes]:
 			for p: GPUParticles3D in liste:
 				if not p.emitting:
 					p.emitting = true
+		for p in effets_kart._etincelles:
+			if p.amount_ratio != 1.0:
+				p.amount_ratio = 1.0
 		if eclat:
 			for liste in [effets_kart._eclats, effets_kart._bouffees]:
 				for p: GPUParticles3D in liste:
