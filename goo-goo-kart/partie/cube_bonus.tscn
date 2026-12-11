@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://effets/cube_bonus.gdshader" id="verre"]
+[ext_resource type="FontVariation" path="res://ui/polices/texte.tres" id="texte"]
 
 [sub_resource type="ShaderMaterial" id="materiau"]
 shader = ExtResource("verre")
@@ -17,6 +18,7 @@ mesh = SubResource("cube")
 position = Vector3(0, 0, 0)
 billboard = 1
 text = "?"
+font = ExtResource("texte")
 no_depth_test = false
 render_priority = 1
 pixel_size = 0.008

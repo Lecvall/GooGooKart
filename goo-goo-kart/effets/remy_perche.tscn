@@ -1,7 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/remy/miniature.glb" id="1"]
 
 [node name="remy_perche" type="Node3D"]
-script = ExtResource("1")
-type = "ordres_remy"
+
+[node name="Cuisinier" parent="." instance=ExtResource("1")]
+position = Vector3(0.32, 1.13, 0.28)
+rotation = Vector3(0, -0.22, 0)
+scale = Vector3(0.84, 0.84, 0.84)

@@ -47,7 +47,7 @@ func _draw() -> void:
 	var impact := 1.0 - clampf(age * 5,0,1)
 	var secousse := Vector2(sin(age * 75) * impact * 6, cos(age * 57) * impact * 4)
 	var fond := Rect2(secousse, size)
-	var police := ThemeDB.fallback_font
+	var police := get_theme_font("font", "Label")
 	if type == "popup":
 		draw_rect(Rect2(secousse + Vector2(4,5), size), Color(0.06,.04,.16,.52))
 		draw_texture_rect(image, Rect2(secousse + Vector2(0,BANDEAU), size - Vector2(0,BANDEAU)), false)
