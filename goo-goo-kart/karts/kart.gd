@@ -64,6 +64,11 @@ var palier := 0
 var facteur_glisse := 1.0
 var paralyse := false
 var inverse := false
+## Pilote endormi : le kart file tout droit, les appuis sur le saut comptent pour le réveil.
+var evanoui := false
+var coups_reveil := 0
+## Vitesse horizontale imposée de l'extérieur (élastique de confiture), nulle le reste du temps.
+var traction := Vector3.ZERO
 var ordre := -1
 var dernier_ordre := -1
 var turbo_restant := 0.0
@@ -110,13 +115,25 @@ func turbo_actif() -> bool:
 	return turbo_restant > 0.0
 
 
+## Sens où pousse le turbo : 1 en avant, -1 en marche arrière, 0 si le kart recule sans commande.
+func sens_turbo() -> int:
+	if commandes == null or vitesse_avant > 0.5:
+		return 1
+	if commandes.frein > 0.05 and commandes.frein >= commandes.gaz:
+		return -1
+	return 0 if vitesse_avant < -0.5 and commandes.gaz <= 0.05 else 1
+
+
 ## Donne un turbo (dérapage, champignon, plaque d'accélération...).
 func turbo(duree: float) -> void:
 	if turbo_restant <= 0.0:
 		turbo_debut.emit(duree)
 	turbo_restant = maxf(turbo_restant, duree)
 	var plafond := stats.vitesse_max * stats.turbo_multiplicateur
-	vitesse_avant = maxf(vitesse_avant, minf(vitesse_avant + stats.turbo_impulsion, plafond))
+	var sens := sens_turbo()
+	if sens != 0:
+		var v := vitesse_avant * sens
+		vitesse_avant = maxf(v, minf(v + stats.turbo_impulsion, plafond)) * sens
 
 
 ## Poussée extérieure (choc d'un autre kart, explosion...).
@@ -145,8 +162,13 @@ func _physics_process(delta: float) -> void:
 	if commandes == null or course_bloquee:
 		return
 	commandes.lire(delta)
+	if evanoui and commandes.derapage_appui:
+		coups_reveil += 1
 	if paralyse:
 		commandes.remettre_a_zero()
+	elif evanoui:
+		commandes.remettre_a_zero()
+		commandes.gaz = 1.0
 	elif ordre >= 0:
 		commandes.remettre_a_zero()
 		commandes.direction = -1.0 if ordre == 0 else 0.0
@@ -203,6 +225,8 @@ func _physics_process(delta: float) -> void:
 		vertical += Vector3.DOWN * stats.gravite * delta
 	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
 
+	if traction != Vector3.ZERO:
+		velocity = Vector3(traction.x, velocity.y, traction.z)
 	var vitesse_avant_choc := velocity
 	move_and_slide()
 	# Dans un creux on accompagne le sol. En sortant d'une rampe en montée,
@@ -215,7 +239,8 @@ func _physics_process(delta: float) -> void:
 	elif not au_sol and is_on_floor():
 		_sonder_sol()
 		_atterrir(maxf(-vitesse_avant_choc.dot(get_floor_normal()), 0.0), direction)
-	_traiter_chocs(vitesse_avant_choc)
+	if traction == Vector3.ZERO:
+		_traiter_chocs(vitesse_avant_choc)
 	_surveiller_retour(delta)
 
 
@@ -231,16 +256,16 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	elif hors_piste or zones_lentes > 0:
 		vmax *= stats.hors_piste
 
-	# En marche arrière, forcer les gaz freinerait le kart au lieu de l'accélérer.
-	var recule := vitesse_avant < 0.0 and frein > 0.05
-	if turbo_actif() and ordre < 0 and not recule:
-		gaz = 1.0
-		frein = 0.0
+	# Le turbo force les commandes dans le sens de conduite, sans jamais freiner le kart.
+	var sens := sens_turbo() if turbo_actif() and ordre < 0 else 0
+	if sens != 0:
+		gaz = 1.0 if sens > 0 else 0.0
+		frein = 1.0 if sens < 0 else 0.0
 
 	if gaz > 0.05 and frein < 0.5:
 		var cible := vmax * gaz
 		if vitesse_avant < 0.0:
-			vitesse_avant += stats.freinage * delta
+			vitesse_avant += (stats.freinage + (stats.turbo_acceleration if sens > 0 else 0.0)) * delta
 		elif vitesse_avant < cible:
 			var r := clampf(vitesse_avant / vmax, 0.0, 1.0)
 			var poussee := maxf(1.0 - pow(r, stats.nervosite), stats.reprise_min)
@@ -255,6 +280,9 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	elif frein > 0.05:
 		if vitesse_avant > 0.5:
 			vitesse_avant = move_toward(vitesse_avant, 0.0, stats.freinage * frein * delta)
+		elif sens < 0:
+			vitesse_avant = move_toward(vitesse_avant, -vmax,
+					(stats.acceleration + stats.turbo_acceleration) * delta)
 		else:
 			vitesse_avant = move_toward(vitesse_avant, -stats.vitesse_arriere * frein,
 					stats.acceleration * 0.7 * delta)

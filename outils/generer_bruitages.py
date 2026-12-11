@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Synthétise les bruitages du jeu dans goo-goo-kart/sons/ (aucun échantillon externe).
 
-    uv run --with numpy --with scipy --with soundfile outils/generer_bruitages.py
+    uv run --with numpy --with scipy --with soundfile outils/generer_bruitages.py [nom…]
 
-Chaque fonction de SONS porte le nom du fichier produit. Tout est mono.
+Sans nom, tous les bruitages sont refaits. Chaque fonction de SONS porte le nom du fichier produit. Tout est mono.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -184,8 +185,12 @@ def recul():
 
 @son
 def ramassage():
-    return suite(*((0.06 * i, bulle(350 + 150 * i, 1000 + 350 * i, 0.08), 0.6) for i in range(3)),
-                 (0.16, marimba(79), 0.4), (0.22, marimba(84), 0.4), (0.28, marimba(91), 0.5), (0.28, cloche()[:SR // 2], 0.2))
+    """Objet en main : un « pop », puis deux notes aiguës qui passent au-dessus de la musique."""
+    def ding(m, duree):
+        t = axe(duree)
+        x = sum(v * np.sin(2 * np.pi * hz(m) * h * t) * np.exp(-t * h / 0.16) for h, v in ((1, 1.0), (2, 0.25), (3, 0.12)))
+        return x * enveloppe(len(t), 0.003, 0.08)
+    return suite((0, bulle(500, 1500, 0.07), 0.5), (0.06, ding(88, 0.2), 0.55), (0.15, ding(93, 0.4), 0.65))
 
 
 @son
@@ -264,6 +269,36 @@ def bouclier_casse():
 @son
 def mine():
     return suite((0, floc(0.2), 0.7), (0.22, bloc(1300), 0.4), (0.42, bloc(1000), 0.4), (0.60, saut(84, 0.1), 0.4))
+
+
+@son
+def pot():
+    """Pot de confiture lancé : le couvercle saute, puis ça siffle."""
+    return suite((0, bulle(1100, 240, 0.09), 1.1), (0.06, flute_a_coulisse(78, 90, 0.35), 0.3))
+
+
+@son
+def splatch():
+    """Pot qui éclate : verre, puis confiture."""
+    verre = sum(np.sin(2 * np.pi * f * axe(0.25)) * np.exp(-axe(0.25) / 0.04) for f in (2100, 3170, 4420))
+    return suite((0, verre, 0.25), (0.02, floc(0.4), 1.2), (0.16, bulle(260, 700, 0.1), 0.5), (0.28, bulle(220, 600, 0.12), 0.4))
+
+
+@son
+def elastique():
+    """SPROUITCH : la confiture colle, s'étire, puis ramène le kart."""
+    return suite((0, floc(0.3), 0.9), (0.08, glisse(46, 72, 0.35, 1.4, 8, 0.7), 0.5), (0.43, glisse(76, 48, 0.3, 0.7, 6, 1.0), 0.5),
+                 (0.70, ressort(58, 0.6, 6, 12), 0.9))
+
+
+@son
+def ronfle():
+    """Le pilote tombe dans les pommes : un choc, puis deux ronflements sifflés."""
+    t = axe(0.85)
+    ronflement = filtre(bruit(0.85), [130, 900], "bandpass", 1) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t)))
+    ronflement *= enveloppe(len(t), 0.35, 0.12)
+    sifflet = glisse(79, 91, 0.65, 1.0, 1, 0.4)
+    return suite((0, bonk(), 0.7), *((d, ronflement, 1.6) for d in (0.5, 2.2)), *((d, sifflet, 0.22) for d in (1.4, 3.1)))
 
 
 @son
@@ -446,4 +481,5 @@ def ecrire(nom, x):
 if __name__ == "__main__":
     DOSSIER.mkdir(exist_ok=True)
     for nom, f in SONS.items():
-        ecrire(nom, f())
+        if not sys.argv[1:] or nom in sys.argv[1:]:
+            ecrire(nom, f())

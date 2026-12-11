@@ -14,7 +14,7 @@ const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
 const CREME := Color("#fff4d7")
 ## Place des écrans dans la navigation : on avance vers la droite, on revient vers la gauche.
-const PROFONDEUR := {"accueil": 0, "liste": 1, "creation": 2, "pilotes": 2, "arenes": 3}
+const PROFONDEUR := {"accueil": 0, "liste": 1, "options": 1, "creation": 2, "pilotes": 2, "arenes": 3}
 const HAUT_BARRE := 580.0
 var cadre := Control.new()
 var vitrine: SubViewportContainer
@@ -47,6 +47,12 @@ var bouton_niveau: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
 var dernier_geste := 0
+const ACTIONS := {"accelerer": "Accélérer", "freiner": "Freiner", "gauche": "Gauche", "droite": "Droite",
+	"deraper": "Déraper", "objet": "Objet", "googoo_time": "GooGoo Time", "retour": "Replacer le kart",
+	"tableau_scores": "Scores"}
+var boutons_actions := {}
+## Action dont on attend la nouvelle touche ; vide le reste du temps.
+var capture := ""
 
 func _ready() -> void:
 	theme = load("res://ui/theme/grille_depart.tres")
@@ -216,6 +222,7 @@ func _ouvrir(nom: String) -> void:
 		page = Control.new()
 		cadre.add_child(page)
 	ecran = nom
+	capture = ""
 	horloge.stop()
 	vitrine.montrer(nom == "accueil", nom not in ["pilotes", "arenes"])
 	# L’écran ajoute encore ses éléments : les faire glisser une fois tous en place.
@@ -278,6 +285,7 @@ func accueil() -> void:
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
 	_bouton(page,"Solo          🔒 Bientôt",85,350,386,64,Callable(),29)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
+	_bouton(page,"Options",85,512,386,54,options,24)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
 	if not OS.has_feature("web"):
@@ -298,7 +306,7 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
-	if ecran != "arenes":
+	if ecran not in ["arenes", "options"]:
 		_cartouche(ARENES.nom(arene_id))
 	return _panneau(page,396,137,682,402,SOMBRE)
 
@@ -334,6 +342,57 @@ func liste(avis := "") -> void:
 	lignes.get_child(0).grab_focus()
 	actualiser()
 	horloge.start(5)
+
+func options() -> void:
+	_ouvrir("options")
+	var panneau := _entete("Options")
+	var vue := ScrollContainer.new()
+	_placer(vue, panneau, 14, 16, 654, 370)
+	vue.follow_focus = true
+	var p := Control.new()
+	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 1))
+	vue.add_child(p)
+	_texte(p, "Volume", 12, 6, 240, 42, 23, CREME, true)
+	var volume := _texte(p, "", 340, 6, 208, 42, 25, CITRON, true)
+	volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var changer_volume := func(delta: int):
+		var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(0) * 10) + delta, 0, 10)
+		AudioServer.set_bus_volume_linear(0, dixiemes / 10.0)
+		volume.text = "%d %%" % (dixiemes * 10)
+	changer_volume.call(0)
+	var moins := _bouton(p, "‹", 268, 6, 72, 42, changer_volume.bind(-1), 28)
+	var plus := _bouton(p, "›", 548, 6, 72, 42, changer_volume.bind(1), 28)
+	# Sinon, la ligne du dessous, plus proche, prendrait le focus.
+	moins.focus_neighbor_right = moins.get_path_to(plus)
+	plus.focus_neighbor_left = plus.get_path_to(moins)
+	moins.grab_focus()
+	boutons_actions.clear()
+	var y := 56
+	for action: String in ACTIONS:
+		_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)
+		boutons_actions[action] = _bouton(p, "", 268, y, 352, 42, _capturer.bind(action), 20)
+		y += 50
+	_afficher_touches()
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
+	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
+	_texte(page,"✚   Parcourir       Ⓐ   Modifier",585,592,400,44,22,CREME,true)
+
+func _capturer(action: String) -> void:
+	capture = action
+	_afficher_touches()
+
+func _afficher_touches() -> void:
+	for action: String in boutons_actions:
+		boutons_actions[action].text = "Appuyez sur une touche…" if action == capture else Commandes.texte(action)
+
+## Échap et Start restent réservés pour quitter : ici, ils annulent, comme un clic.
+func _recevoir_touche(event: InputEvent) -> void:
+	if event is not InputEventMouseButton:
+		get_viewport().set_input_as_handled()
+		if not event.is_action("p1_quitter"):
+			Commandes.changer(capture, event)
+	capture = ""
+	_afficher_touches()
 
 func _memoriser(valeur: String) -> void:
 	pseudo = valeur
@@ -666,6 +725,9 @@ func _input(event: InputEvent) -> void:
 	var touche := event as InputEventKey
 	if not event.is_pressed() or event.is_echo():
 		return
+	if not capture.is_empty():
+		_recevoir_touche(event)
+		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if pad and pad.button_index == JOY_BUTTON_A and focus is Button:
 		get_viewport().set_input_as_handled()
@@ -697,7 +759,7 @@ func _input(event: InputEvent) -> void:
 			creation(true)
 		elif ecran == "creation":
 			liste()
-		elif ecran == "liste":
+		elif ecran in ["liste", "options"]:
 			accueil()
 		else:
 			return

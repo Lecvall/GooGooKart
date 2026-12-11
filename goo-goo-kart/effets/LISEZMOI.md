@@ -9,6 +9,8 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 | Salve de pop-ups | `popup`, une scène par fenêtre répétée |
 | Bouclier | `bouclier`, `bouclier_eclatement` |
 | Mine glitch | `mine_glitch`, `mine_ecran` |
+| Confiture de fraises | `confiture_fraises` pour le pot, `fraises_elastique` sur le kart ramené. `actualiser` y reçoit le kart `lanceur`. |
+| Confiture de pommes | `confiture_pommes` pour le pot, `pommes_evanoui` au-dessus du kart et `pommes_ecran` chez la victime |
 | GooGoo | `googoo_flaque`, `googoo_spirale` |
 | Aléatoire | `aleatoire_tirage`, `aleatoire_hud` |
 | Hmigo | `hmigo_bras`, `paralysie` |

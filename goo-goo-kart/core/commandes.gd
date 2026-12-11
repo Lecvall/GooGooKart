@@ -27,10 +27,22 @@ const BOUTONS := {
 	"quitter": [JOY_BUTTON_START],
 }
 
+const NOMS_TOUCHES := {
+	KEY_SPACE: "Espace", KEY_ENTER: "Entrée", KEY_SHIFT: "Maj", KEY_BACKSPACE: "Retour",
+	KEY_UP: "Haut", KEY_DOWN: "Bas", KEY_LEFT: "Gauche", KEY_RIGHT: "Droite",
+}
+const NOMS_BOUTONS := {
+	JOY_BUTTON_A: "Ⓐ", JOY_BUTTON_B: "Ⓑ", JOY_BUTTON_X: "Ⓧ", JOY_BUTTON_Y: "Ⓨ",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_BACK: "Back",
+	JOY_BUTTON_DPAD_UP: "✚ haut", JOY_BUTTON_DPAD_DOWN: "✚ bas",
+	JOY_BUTTON_DPAD_LEFT: "✚ gauche", JOY_BUTTON_DPAD_RIGHT: "✚ droite",
+}
+
 
 func _ready() -> void:
 	for action in CLAVIER:
-		var nom := String(action) if action == "googoo_time" else "p1_" + String(action)
+		var nom := nom_action(action)
 		if InputMap.has_action(nom):
 			continue
 		InputMap.add_action(nom, 0.2)
@@ -60,3 +72,60 @@ func _axe(nom: String, axe: JoyAxis, sens: float) -> void:
 	ev.axis_value = sens
 	ev.device = -1
 	InputMap.action_add_event(nom, ev)
+
+
+func nom_action(action: String) -> String:
+	return action if action == "googoo_time" else "p1_" + action
+
+
+## Remplace les touches (ou les boutons de manette) de l’action par l’entrée reçue,
+## en la retirant aux autres actions. Dure jusqu’à la fermeture du jeu.
+func changer(action: String, recu: InputEvent) -> void:
+	var clavier := recu is InputEventKey
+	var ev: InputEvent
+	if clavier:
+		ev = InputEventKey.new()
+		ev.physical_keycode = recu.physical_keycode
+		# Sert seulement à l’affichage : la touche physique suffit à reconnaître l’appui.
+		ev.key_label = recu.key_label if recu.key_label else recu.keycode
+	elif recu is InputEventJoypadButton:
+		ev = InputEventJoypadButton.new()
+		ev.button_index = recu.button_index
+	else:
+		ev = InputEventJoypadMotion.new()
+		ev.axis = recu.axis
+		ev.axis_value = signf(recu.axis_value)
+	ev.device = -1
+	for autre: String in CLAVIER:
+		for ancien in InputMap.action_get_events(nom_action(autre)):
+			if ancien.is_match(ev) or (autre == action and (ancien is InputEventKey) == clavier):
+				InputMap.action_erase_event(nom_action(autre), ancien)
+	InputMap.action_add_event(nom_action(action), ev)
+
+
+## « Z · Haut · Ⓐ · RT », ou « — » si l’action n’a plus de touche.
+func texte(action: String) -> String:
+	var noms: Array[String] = []
+	for ev in InputMap.action_get_events(nom_action(action)):
+		if ev is InputEventKey:
+			noms.append(_nom_touche(ev))
+		elif ev is InputEventJoypadButton:
+			noms.append(NOMS_BOUTONS.get(ev.button_index, "Bouton %d" % ev.button_index))
+		elif ev.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+			noms.append("LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT")
+		else:
+			var sens := ["gauche", "droite"] if ev.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X] else ["haut", "bas"]
+			noms.append("Stick " + sens[int(ev.axis_value > 0)])
+	return "   ·   ".join(noms) if noms else "—"
+
+
+func _nom_touche(ev: InputEventKey) -> String:
+	var touche: Key = ev.key_label
+	if not touche:
+		touche = ev.physical_keycode
+		if not OS.has_feature("web"):
+			touche = DisplayServer.keyboard_get_keycode_from_physical(touche)
+		elif OS.get_locale_language() == "fr":
+			# Le navigateur ne donne pas la disposition : en français, on suppose AZERTY.
+			touche = {KEY_W: KEY_Z, KEY_A: KEY_Q}.get(touche, touche)
+	return NOMS_TOUCHES.get(touche, OS.get_keycode_string(touche))

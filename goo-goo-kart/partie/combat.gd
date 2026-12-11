@@ -9,8 +9,9 @@ const VITESSE := 40.0
 const DUREE := 3.0
 const PROTECTION_MS := 2000
 const MORTS_DECOR := ["noyé", "jeté dans le vide"]
-const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch"]
-const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0]
+const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch",
+	"Confiture de fraises", "Confiture de pommes"]
+const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 var hasard := RandomNumberGenerator.new()
 @onready var pouvoirs := $"../Pouvoirs"
 var dernier_coup_local := -1000
@@ -158,7 +159,7 @@ func _tirer(id: int, direction: Vector3, force := false) -> void:
 	e.arme = ""
 	publier(id)
 	if arme != ARMES[0]:
-		pouvoirs.objet(id, arme, -1.0 if force and direction.dot(kart.global_basis.z) < 0 else 1.0)
+		pouvoirs.objet(id, arme, -1.0 if force and direction.dot(kart.global_basis.z) < 0 else 1.0, direction)
 		return
 	numero += 1
 	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)

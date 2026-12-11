@@ -2,12 +2,14 @@ extends Node3D
 
 signal effet_declenche(type: String, joueur: int) # Accroche audio. « brouille » est émis chez la victime pour le son à l’écran.
 signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour chaque rebond ou contact.
+signal pot_casse(position_impact: Vector3) # Accroche audio spatiale.
 
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
 const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
-	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0}
+	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
+	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
@@ -38,6 +40,15 @@ const POUSSEE := 9.0
 const HAUTEUR_DEPOT := 12.0
 const IMPULSION_BOISSON := 4.0
 const VITESSE_CARBO := 1.65
+# Chaque pot de confiture, et l'effet subi par le kart qui le reçoit.
+const POTS := {"pot_fraises":"elastique", "pot_pommes":"evanoui"}
+const COULEURS_POTS := {"pot_fraises":Color("#c4122f"), "pot_pommes":Color("#b9d63c")}
+const VITESSE_POT := 32.0
+const HAUTEUR_POT := 0.7
+const RAYON_POT := 1.7
+const VITESSE_ELASTIQUE := 24.0
+const ARRET_ELASTIQUE := 3.5
+const COUPS_REVEIL := 10
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
 
 @onready var combat := $"../Combat"
@@ -185,12 +196,14 @@ func point_depot(k: Kart, cote := 1.0) -> Vector3:
 	var impact := get_world_3d().direct_space_state.intersect_ray(sol)
 	return impact.get("position", k.position)
 
-func objet(id: int, arme: String, cote_mine := 1.0) -> void:
+func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD) -> void:
 	var k := kart(id)
 	match arme:
 		"Eau gazeuse à prouts": ajouter("boost", id, id, k.position)
 		"Bouclier": ajouter("bouclier", id, id, k.position)
 		"Mine glitch": ajouter("mine", id, id, point_depot(k, cote_mine))
+		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
+		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -223,7 +236,7 @@ func vulnerable(id: int) -> bool:
 	return true
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
-	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde"]:
+	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
 				retirer.rpc(n)
@@ -244,9 +257,13 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
 		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
+		# Le sens se lit avant le turbo, qui modifie la vitesse.
+		var sens := kart(cible).sens_turbo()
 		kart(cible).turbo(duree)
-		if type == "boost" and kart(cible).vitesse_avant >= 0.0:
-			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
+		if type == "boost":
+			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON * sens)
+	if type == "evanoui" and kart(cible):
+		kart(cible).coups_reveil = 0
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
 	if type != "brouille" or cible == multiplayer.get_unique_id():
@@ -278,6 +295,10 @@ func retirer(n: int) -> void:
 				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65})
 		formes.arreter(e.visuel)
 	effets.erase(n)
+	if POTS.has(e.type):
+		formes.lancer(self, "eclatement", e.position,
+			{"temporaire": true, "duree": .48, "rayon": 1.9, "couleur": COULEURS_POTS[e.type]})
+		pot_casse.emit(e.position)
 	if e.type == "brouille":
 		if e.cible == multiplayer.get_unique_id() and indicateur_brouille and not actif(e.cible, "brouille"):
 			indicateur_brouille.hide()
@@ -287,6 +308,18 @@ func retirer(n: int) -> void:
 		print("Fin du sbire ", n)
 	if e.type in ["boost","carbo"] and kart(e.cible) and kart(e.cible).is_multiplayer_authority() and not actif(e.cible, "boost") and not actif(e.cible, "carbo"):
 		kart(e.cible).turbo_restant = 0
+
+@rpc("any_peer", "reliable")
+func reveiller() -> void:
+	if multiplayer.is_server():
+		reveiller_pour(multiplayer.get_remote_sender_id())
+
+func reveiller_pour(id: int) -> void:
+	for n: int in effets.keys():
+		if effets[n].type == "evanoui" and effets[n].cible == id:
+			retirer.rpc(n)
+			if get_parent().journal:
+				print("Réveil de ", kart(id).get_node("Pseudo").text)
 
 @rpc("authority", "call_local", "reliable")
 func ordonner(n: int, ordre: int) -> void:
@@ -353,6 +386,8 @@ func _physics_process(delta: float) -> void:
 		var ralenti := false
 		pilote.paralyse = false
 		pilote.inverse = false
+		pilote.evanoui = false
+		pilote.traction = Vector3.ZERO
 		for n: int in effets:
 			var effet: Dictionary = effets[n]
 			if effet.cible != id:
@@ -362,6 +397,15 @@ func _physics_process(delta: float) -> void:
 				"ralenti_sbire": ralenti = true
 				"paralyse": pilote.paralyse = true
 				"commandes_folles": pilote.inverse = true
+				"evanoui": pilote.evanoui = true
+				"elastique": pilote.traction = traction_elastique(pilote, kart(effet.source))
+		if pilote.evanoui and pilote.coups_reveil == COUPS_REVEIL:
+			# Une seule demande par évanouissement.
+			pilote.coups_reveil += 1
+			if multiplayer.is_server():
+				reveiller_pour(id)
+			else:
+				reveiller.rpc_id(1)
 		pilote.facteur_glisse = (VITESSE_CARBO if carbo else 1.0) * (VITESSE_RALENTIE if ralenti else 1.0)
 		pilote.ordre = -1
 	for n: int in effets.keys():
@@ -389,6 +433,13 @@ func _physics_process(delta: float) -> void:
 			if cible:
 				e.direction = e.position.direction_to(cible.position)
 			e.position += e.direction * VITESSE_MISSILE * delta
+		elif POTS.has(e.type):
+			if multiplayer.is_server():
+				deplacer_pot(n, e, delta)
+				if not effets.has(n):
+					continue
+			else:
+				e.position += e.direction * VITESSE_POT * delta
 		elif cible and e.type not in ["flaque","mine"]:
 			e.position = cible.position
 		if e.type == "sbire":
@@ -401,7 +452,7 @@ func _physics_process(delta: float) -> void:
 		if cible and cible.is_multiplayer_authority() and e.type == "ordres_remy":
 			cible.ordre = e.ordre
 		if e.visuel:
-			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE, rayon_onde(e.age) if e.type == "onde" else 0.0)
+			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE, rayon_onde(e.age) if e.type == "onde" else 0.0, kart(e.source))
 		if multiplayer.is_server():
 			simuler(n, e)
 
@@ -409,6 +460,13 @@ func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
 		"onde": propager_onde(e)
 		"brouille": simuler_brouillage(e)
+		"elastique":
+			var lanceur := kart(e.source)
+			var victime := kart(e.cible)
+			if not lanceur or not victime or lanceur.position.distance_to(victime.position) <= ARRET_ELASTIQUE:
+				retirer.rpc(n)
+				if lanceur and victime and get_parent().journal:
+					print(victime.get_node("Pseudo").text, " ramené près de ", lanceur.get_node("Pseudo").text)
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE
@@ -520,6 +578,34 @@ func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 			ajouter("ralenti_sbire", e.source, autre, point)
 		else:
 			combat.blesser(autre, e.source, DEGATS.sbire, "heurté", e.direction * POUSSEE_SBIRE)
+
+func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
+	var depart: Vector3 = e.position
+	var fin: Vector3 = depart + e.direction * VITESSE_POT * delta
+	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(depart, fin, 1))
+	if not mur.is_empty():
+		fin = mur.position
+	e.position = fin
+	for autre in adversaires(e.source):
+		var point := kart(autre).position + Vector3.UP * HAUTEUR_POT
+		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_POT:
+			continue
+		if vulnerable(autre):
+			ajouter(POTS[e.type], e.source, autre, point)
+		retirer.rpc(n)
+		return
+	if not mur.is_empty():
+		retirer.rpc(n)
+
+## Vitesse imposée au kart tiré vers son lanceur : elle faiblit à l'arrivée pour éviter le choc.
+func traction_elastique(victime: Kart, lanceur: Kart) -> Vector3:
+	if not lanceur:
+		return Vector3.ZERO
+	var ecart := lanceur.position - victime.position
+	if ecart.length() <= ARRET_ELASTIQUE:
+		return Vector3.ZERO
+	ecart.y = 0
+	return ecart.normalized() * minf(VITESSE_ELASTIQUE, ecart.length() * 4.0)
 
 @rpc("authority", "unreliable_ordered")
 func position_sbire(n: int, pos: Vector3, direction: Vector3) -> void:

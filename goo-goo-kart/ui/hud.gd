@@ -17,6 +17,7 @@ const FENETRE := preload("res://effets/ecran_mvp.gd")
 const PIXEL := preload("res://effets/mine_ecran.tscn")
 const TIRAGE := preload("res://effets/aleatoire_hud.tscn")
 const FLASH := preload("res://effets/kart_flash.tscn")
+const PAUPIERES := preload("res://effets/pommes_ecran.tscn")
 var rectangles: Array[Control] = []
 var cases_popups: Array = range(NB_POPUPS)
 var memes := FENETRE.MEMES.duplicate()
@@ -24,6 +25,7 @@ var age_popups := 0.0
 var pixel: Control
 var tirage_visuel: Control
 var flash: ColorRect
+var paupieres: Control
 var zone_popups := Control.new()
 var dernier_tirage := 0
 var annonce := ""
@@ -38,8 +40,9 @@ func _ready() -> void:
 	pixel = PIXEL.instantiate()
 	flash = FLASH.instantiate()
 	tirage_visuel = TIRAGE.instantiate()
+	paupieres = PAUPIERES.instantiate()
 	zone_popups.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for effet: Control in [pixel, flash, zone_popups, tirage_visuel]:
+	for effet: Control in [pixel, flash, zone_popups, paupieres, tirage_visuel]:
 		$Interface.add_child(effet)
 		$Interface.move_child(effet, $Interface/Grille.get_index())
 		effet.hide()
@@ -57,6 +60,11 @@ func _effets(delta: float) -> void:
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
+	if annonce.is_empty() and pouvoirs.actif(id, "elastique"):
+		annonce = "RAMÈNE TA FRAISE !"
+	paupieres.visible = local != null and pouvoirs.actif(id, "evanoui")
+	if paupieres.visible:
+		paupieres.set("reveil", float(local.coups_reveil) / pouvoirs.COUPS_REVEIL)
 
 	var taille: Vector2 = $Interface.size
 	tirage_visuel.scale = Vector2.ONE * minf(.8, taille.y / 675.0)

@@ -9,7 +9,8 @@ const CRISSEMENT_DB := -15.0
 const EFFETS := {"boost": "prouteur", "popups": "popups", "bouclier": "bouclier", "mine": "mine",
 	"ecran_pixelise": "glitch", "flaque": "flaque", "commandes_folles": "fou", "bras": "bras",
 	"paralyse": "paralyse", "missile": "missile", "drone": "drone", "salve": "salve",
-	"carbo": "carbo", "sbire": "sbire", "onde": "onde", "brouille": "brouille", "ralenti_sbire": "couic"}
+	"carbo": "carbo", "sbire": "sbire", "onde": "onde", "brouille": "brouille", "ralenti_sbire": "couic",
+	"pot_fraises": "pot", "pot_pommes": "pot", "elastique": "elastique", "evanoui": "ronfle"}
 
 var partie: Node
 var karts := {}  # kart -> état à l'image précédente
@@ -33,6 +34,7 @@ func _ready() -> void:
 	concurrents.child_exiting_tree.connect(func(kart: Node): karts.erase(kart))
 	pouvoirs.effet_declenche.connect(_effet)
 	pouvoirs.impact_sbire.connect(func(point: Vector3): Sons.jouer_en("rebond", point))
+	pouvoirs.pot_casse.connect(func(point: Vector3): Sons.jouer_en("splatch", point))
 	combat.explosion.connect(func(centre: Vector3): Sons.jouer_en("explosion", centre, 4.0))
 	combat.elimination.connect(_elimination)
 
@@ -147,8 +149,9 @@ func _vies() -> void:
 			_sur(kart, "mort_moi" if id == moi else "mort")
 		elif etat.pv < avant.pv:
 			_sur(kart, ["ouille", "aie"].pick_random())
-		if avant.arme.is_empty() and not etat.arme.is_empty():
-			_sur(kart, "ramassage", 0.0 if id == moi else -6.0)
+		# Seulement pour nous : le son veut dire « tu as un objet ».
+		if id == moi and avant.arme.is_empty() and not etat.arme.is_empty():
+			Sons.jouer("ramassage", -3.0)
 
 func _armes() -> void:
 	for n: int in combat.roquettes:

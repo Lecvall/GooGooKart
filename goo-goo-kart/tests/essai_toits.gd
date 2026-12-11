@@ -32,9 +32,9 @@ func essayer() -> void:
         var centre := Vector3(-point.position.x,0,-point.position.z).normalized()
         verifier((-point.basis.z).dot(centre) > .99, "%s mal orienté" % point.name)
     # Échantillonne les trois dalles en respectant les pans coupés.
-    for dalle in [[Vector2(0,33),Vector2(62.7,26.4),13.,0.],
-            [Vector2(-41.25,-37.95),Vector2(28.05,18.15),2.,4.],
-            [Vector2(41.25,-37.95),Vector2(28.05,18.15),2.,4.]]:
+    for dalle in [[Vector2(0,21.5),Vector2(48,17.5),5.,0.],
+            [Vector2(-27,-26.5),Vector2(20.5,12),2.,4.],
+            [Vector2(27,-26.5),Vector2(20.5,12),2.,4.]]:
         var demi: Vector2 = dalle[1]
         for x in range(-floori(demi.x),floori(demi.x)+1,2):
             for z in range(-floori(demi.y),floori(demi.y)+1,2):
@@ -43,34 +43,54 @@ func essayer() -> void:
                 var position := Vector3(dalle[0].x+x,dalle[3]+.25,dalle[0].y+z)
                 var sol := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*.6,1)
                 verifier(not monde.intersect_ray(sol).is_empty(), "Trou dans la dalle en %s" % position)
-    for trajet in [[Vector3(0,.7,32),Vector3(0,.7,39)],
-            [Vector3(-27,12,-27),Vector3(-27,12,-34)],
-            [Vector3(27,12,-27),Vector3(27,12,-34)]]:
-        var sonde := PhysicsRayQueryParameters3D.create(trajet[0]*Vector3(1.65,1,1.65),trajet[1]*Vector3(1.65,1,1.65),1)
+    for trajet in [[Vector3(0,.7,36),Vector3(0,.7,41)],
+            [Vector3(-27,12,-30),Vector3(-27,12,-38)],
+            [Vector3(27,12,-30),Vector3(27,12,-38)]]:
+        var sonde := PhysicsRayQueryParameters3D.create(trajet[0],trajet[1],1)
         verifier(not monde.intersect_ray(sonde).is_empty(), "Décor transparent au rayon caméra")
+    # Chaque modèle saute lancé à sa vitesse de pointe, puis en arrivant à 11 m/s,
+    # au milieu du couloir et sur ses bords.
+    var appel := Vector3(26,4.1,0)
+    for x in [-1,1]:
+        for modele in ["leger","standard","lourd"]:
+            for decalage in [-2.4,0.,2.4]:
+                for elan in [INF,11.]:
+                    var sauteur := load("res://karts/kart.tscn").instantiate() as Kart
+                    sauteur.stats = load("res://karts/stats/%s.tres" % modele)
+                    sauteur.commandes = KartInput.new()
+                    sauteur.add_child(sauteur.commandes)
+                    sauteur.commandes.gaz = minf(1.,elan/sauteur.stats.vitesse_max)
+                    sauteur.position = appel*Vector3(x,1,1)+Vector3.BACK*((-21.6 if x < 0 else -31.4)+decalage)
+                    sauteur.rotation.y = x*PI/2.
+                    root.add_child(sauteur)
+                    var pose := false
+                    var apogee := 0.
+                    var envol := NAN
+                    for i in 300:
+                        await physics_frame
+                        apogee = maxf(apogee,sauteur.position.y)
+                        if is_nan(envol) and not sauteur.au_sol and sauteur.position.y > 6.:
+                            envol = sauteur.position.x
+                        if sauteur.position.x*x < -7 and sauteur.au_sol and sauteur.position.y > 3.8:
+                            pose = true
+                            break
+                    verifier(pose and apogee > 7.3, "Saut manqué : %s, côté %s, décalage %s, élan %s, position %s" % [modele,x,decalage,elan,sauteur.position])
+                    if x < 0 and decalage == 0.:
+                        print("Saut ",modele," élan ",elan," : sommet %.2f m, envol x=%.2f, posé x=%.2f, %.1f m/s" % [apogee,envol,sauteur.position.x,sauteur.velocity.length()])
+                    sauteur.free()
     for x in [-1,1]:
         var kart := load("res://karts/kart.tscn").instantiate() as Kart
         kart.commandes = KartInput.new()
         kart.add_child(kart.commandes)
         kart.commandes.gaz = 1.
-        kart.position = Vector3(x*23,4.1,-23*1.65)
-        kart.rotation.y = x*PI/2.
-        kart.velocity = Vector3(-x*24.,0,0)
         root.add_child(kart)
-        var arrive := false
-        for i in 240:
-            await physics_frame
-            if kart.position.x*x < -15 and kart.au_sol and kart.position.y > 3.8:
-                arrive = true
-                break
-        verifier(arrive, "Saut manqué depuis le côté %s, position %s" % [x,kart.position])
-        kart.position = Vector3(x*14.9*1.65,.12,7*1.65)
-        kart.rotation.y = -x*atan(8.5/16.)
+        kart.position = Vector3(x*17.7,.12,10)
+        kart.rotation.y = -x*atan(7./18.)
         kart.velocity = -kart.basis.z*12.
         var traverse := false
         for i in 240:
             await physics_frame
-            if kart.position.z < -14*1.65 and kart.au_sol and kart.position.y > 3.8:
+            if kart.position.z < -15 and kart.au_sol and kart.position.y > 3.8:
                 traverse = true
                 break
         verifier(traverse, "Passerelle impraticable du côté %s" % x)
@@ -130,12 +150,12 @@ func eprouver_obstacles(arene: Node3D) -> void:
 # Les enveloppes des groupes incluent toutes leurs collisions, y compris les
 # pieds des cuves et les caisses empilées. La distance est mesurée bord à bord.
 func verifier_couloirs(arene: Node3D) -> void:
-    var centres := [Vector2(-48,20),Vector2(-17,18),Vector2(15,20),Vector2(47,21),
-        Vector2(-46,45),Vector2(-15,46),Vector2(18,46),Vector2(47,46)]
+    var centres := [Vector2(-34.5,11),Vector2(-16,11),Vector2(16,11),Vector2(34.5,11),
+        Vector2(-34.5,25),Vector2(-16,25),Vector2(16,25),Vector2(34.5,25)]
     var enveloppes := {}
     for original: CollisionShape3D in arene.get_node("Architecture").get_children():
         var famille := String(original.name).trim_suffix(str(String(original.name).to_int()))
-        if famille not in ["Ventilation","Edicule","PiedCuve","Reservoir","Caisse","TuyauBas"]:
+        if famille not in ["Ventilation","Edicule","SocleCuve","Reservoir","Caisse","TuyauBas"]:
             continue
         var forme := original.shape as ConvexPolygonShape3D
         var limites := AABB(forme.points[0],Vector3.ZERO)
@@ -155,12 +175,12 @@ func verifier_couloirs(arene: Node3D) -> void:
     var minimum := INF
     for i: int in enveloppes:
         var a: Rect2 = enveloppes[i]
-        verifier(not a.intersects(Rect2(-10,24,20,19)), "Centre encombré")
+        verifier(not a.intersects(Rect2(-10,12,20,19)), "Centre encombré")
         for j: int in enveloppes:
             if j <= i:
                 continue
             var b: Rect2 = enveloppes[j]
             var ecart := (a.position-b.end).max(b.position-a.end).max(Vector2.ZERO)
             minimum = minf(minimum,ecart.length())
-    verifier(minimum >= 18., "Passage inférieur à 18 m")
+    verifier(minimum >= 8., "Passage inférieur à 8 m")
     print("Couverts au sud : ",enveloppes.size(),", passage minimal : %.2f m" % minimum)

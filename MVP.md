@@ -138,7 +138,7 @@ du Pi avec deux places libres, utiliser `python3 outils/essai_reseau.py --adress
 
 ### 4.4 Cubes bonus
 - Apparaissent sur les 6 points fixes ; reviennent **10 s** après avoir été ramassés.
-- Donnent un des cinq objets du §4.5 avec des poids égaux. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
+- Donnent un des sept objets du §4.5 avec des poids égaux. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
 
 ### 4.5 Objets et Googoo time
 
@@ -151,6 +151,8 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Salve de pop-ups | Fenêtres de mèmes sur l’écran de chaque adversaire pendant 2,5 s |
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
+| Confiture de fraises | Pot lancé tout droit. « Ramène ta fraise » : un élastique de confiture tire le kart touché jusqu’au lanceur, pendant 2 s au plus, sans dégâts |
+| Confiture de pommes | Pot lancé tout droit. Le pilote touché « tombe dans les pommes » : paupières fermées et kart qui file tout droit pendant 5 s, ou jusqu’à 10 appuis sur le saut |
 
 Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 
