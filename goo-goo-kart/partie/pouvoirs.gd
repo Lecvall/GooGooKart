@@ -244,9 +244,11 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
 		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
+		# Le sens se lit avant le turbo, qui modifie la vitesse.
+		var sens := kart(cible).sens_turbo()
 		kart(cible).turbo(duree)
-		if type == "boost" and kart(cible).vitesse_avant >= 0.0:
-			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON)
+		if type == "boost":
+			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON * sens)
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
 	if type != "brouille" or cible == multiplayer.get_unique_id():
