@@ -28,6 +28,7 @@ const FICHES := [
 		"pouvoir": "Drone de combat", "effet": "Un drone s’accroche à un joueur au hasard, tire des salves et change de porteur lors d’un contact entre karts.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
+		"modele": preload("res://karts/visual/modele_vinaigre.tscn"),
 		"description": "Une tortue tsar de Russie à l’air très influent.",
 		"pouvoir": "Les sbires", "effet": "Envoie quatre tortues qui rebondissent et heurtent les karts adverses.",
 		"recharge": RECHARGE_PAR_DEFAUT},
