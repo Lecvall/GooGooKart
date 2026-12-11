@@ -117,11 +117,7 @@ func _kart(kart: Kart, delta: float, intervalle: float) -> void:
 func _choc(kart: Kart, force: float) -> void:
 	if force < 3.0:
 		return
-	var nom := "bonk"
-	for autre: Kart in partie.get_node("Karts").get_children():
-		if autre != kart and autre.global_position.distance_to(kart.global_position) < 2.2:
-			nom = "couic"
-	_sur(kart, nom, clampf(force - 10.0, -8.0, 0.0))
+	_sur(kart, "bonk", clampf(force - 10.0, -8.0, 0.0))
 
 func _mon_kart(delta: float) -> void:
 	var kart := pouvoirs.kart(moi) as Kart

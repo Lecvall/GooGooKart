@@ -155,9 +155,23 @@ def turbo():
                  (0, prout(44, 0.22), 1.0))
 
 
+def toc():
+    """Coup sur la tête des pilotes assommés."""
+    return suite((0, coquille(430), 0.9), (0.035, coquille(610), 0.6), (0, caisse_grave(), 0.8), (0.03, ressort(54, 0.4, 4, 15), 0.5))
+
+
 @son
 def bonk():
-    return suite((0, coquille(430), 0.9), (0.035, coquille(610), 0.6), (0, caisse_grave(), 0.8), (0.03, ressort(54, 0.4, 4, 15), 0.5))
+    """Choc contre un mur ou un kart : bois creux qui résonne, une seule note sans battement
+    (un second partiel proche faisait « ressort »)."""
+    duree = 0.32
+    t = axe(duree)
+    baisse = 1 - 0.015 * (1 - np.exp(-t / 0.1))
+    corps = (np.sin(phase(220 * baisse)) + 0.08 * np.sin(phase(660 * baisse))
+             + 0.15 * np.sin(phase(1420 * baisse)) * np.exp(-t / 0.015))
+    corps *= np.exp(-t / 0.09) * enveloppe(len(t), 0.002, 0.07)
+    tape = filtre(bruit(0.012), [400, 2000], "bandpass", 1) * np.exp(-axe(0.012) / 0.003)
+    return suite((0, corps, 1.0), (0, tape, 0.35))
 
 
 @son
@@ -298,7 +312,7 @@ def ronfle():
     ronflement = filtre(bruit(0.85), [130, 900], "bandpass", 1) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t)))
     ronflement *= enveloppe(len(t), 0.35, 0.12)
     sifflet = glisse(79, 91, 0.65, 1.0, 1, 0.4)
-    return suite((0, bonk(), 0.7), *((d, ronflement, 1.6) for d in (0.5, 2.2)), *((d, sifflet, 0.22) for d in (1.4, 3.1)))
+    return suite((0, toc(), 0.7), *((d, ronflement, 1.6) for d in (0.5, 2.2)), *((d, sifflet, 0.22) for d in (1.4, 3.1)))
 
 
 @son
@@ -361,7 +375,7 @@ def bras():
 @son
 def paralyse():
     """Trente-six chandelles et petits oiseaux."""
-    return suite((0, bonk(), 1.0), *((0.35 + 0.16 * i + (0.05 if i % 2 else 0), oiseau(), 0.35) for i in range(8)))
+    return suite((0, toc(), 1.0), *((0.35 + 0.16 * i + (0.05 if i % 2 else 0), oiseau(), 0.35) for i in range(8)))
 
 
 @son
