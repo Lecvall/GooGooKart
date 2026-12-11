@@ -50,7 +50,9 @@ func lire(delta: float) -> void:
 	direction = esquive if esquive != 0 else clampf(angle * 2, -1, 1)
 	gaz = 0.38 if absf(angle) > 0.65 or esquive != 0 else 0.85
 	observation += delta
-	if observation >= 1.5:
+	# Les tentatives successives doivent libérer le kart en moins de cinq
+	# secondes, marche arrière comprise.
+	if observation >= 1.1:
 		if kart.position.distance_to(point_temoin) < 2:
 			tentatives += 1
 			if tentatives >= 3:
@@ -61,7 +63,7 @@ func lire(delta: float) -> void:
 				tentatives = 0
 			else:
 				etat = Etat.RECUL
-				recul = 0.95
+				recul = 0.75
 			if partie.journal:
 				print("Dégagement ", kart.name, " ", "replacement" if tentatives == 0 else "recul")
 		else:

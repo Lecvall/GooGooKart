@@ -30,7 +30,7 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 
 ## Scènes d’écran
 
-`popup` et `aleatoire_hud` ont une racine `Control` et exposent `jouer(contenu: String, couleur: Color)`. Affiche la scène dans cette méthode et relance l’animation. Le HUD la place, la masque et la réutilise. Les pop-ups ont une zone de découpe qui les tient à distance des cartes. `mine_ecran` et `kart_flash` couvrent la vue via leurs ancres, sous la Grille de départ. Garde le filtre de souris sur Ignorer et la scène `kart_flash` sur une racine `ColorRect`.
+`popup` et `aleatoire_hud` ont une racine `Control` et exposent `jouer(contenu: String, couleur: Color)`. Affiche la scène dans cette méthode et relance l’animation. Le HUD la place, la masque et la réutilise. Le HUD répartit les pop-ups sur tout l’écran, derrière les cartes. `mine_ecran` et `kart_flash` couvrent la vue via leurs ancres, sous la Grille de départ. Garde le filtre de souris sur Ignorer et la scène `kart_flash` sur une racine `ColorRect`.
 
 `dj_brouille_ecran` a une racine `CanvasLayer`. La partie l’affiche et la masque chez le joueur brouillé.
 

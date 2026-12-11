@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(vue)
 	vue.add_child(reglages.decor.instantiate())
 
-	montrer_pilote(-1)
+	_montrer_googoo()
 	var jour := Environment.new()
 	jour.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	jour.ambient_light_color = Color.WHITE
@@ -33,17 +33,13 @@ func _ready() -> void:
 	set_process(reglages.rotation_lente)
 	accueil(true)
 
-func montrer_pilote(indice: int) -> void:
-	if kart:
-		vue.remove_child(kart)
-		kart.queue_free()
-	var apparence := PILOTES.skin(indice) if PILOTES.valide(indice) else KartSkin.new()
+## La mascotte tient la vedette de tous les menus, quel que soit le pilote choisi.
+func _montrer_googoo() -> void:
+	var apparence := PILOTES.skin(0)
 	apparence.modele = reglages.modele
 	apparence.couleurs["Paint"] = reglages.peinture
 	kart = apparence.instancier()
 	vue.add_child(kart)
-	if not reglages.rotation_lente:
-		vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 var principal := true
 func accueil(actif: bool) -> void:
