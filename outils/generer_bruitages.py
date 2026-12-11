@@ -303,17 +303,26 @@ def ronfle():
 
 @son
 def faaah():
-    """Crâne FAAAH : un « F » soufflé, puis un « AAAAH » crié qui monte, tremble et s'effondre."""
-    f = souffle(0.17, 7000, 2600) * enveloppe(int(0.17 * SR), 0.04, 0.03)
-    duree = 1.45
+    """Crâne FAAAH : un « f » à peine soufflé, puis un « AAAH » crié dans l'aigu, rauque,
+    au vibrato lent et large, qui s'éteint longuement."""
+    f = souffle(0.22, 6500, 3000) * np.linspace(0, 1, int(0.22 * SR)) ** 2
+    duree = 1.7
     t = axe(duree)
     u = t / duree
-    hauteur = (55 + 9 * np.minimum(1, u / 0.1) ** 0.7 - 11 * np.clip((u - 0.5) / 0.5, 0, 1) ** 1.6
-               + 0.6 * np.sin(2 * np.pi * 6 * t) * np.minimum(1, u * 4))
-    ah = formants(hz(hauteur), [(820, 110, 1.0), (1280, 160, 0.75), (2750, 320, 0.3)], 30)
-    rauque = filtre(bruit(duree), [700, 3200], "bandpass", 1) * (0.08 + 0.3 * u ** 2)
-    cri = (ah / np.abs(ah).max() + rauque) * enveloppe(len(t), 0.03, 0.4)
-    return suite((0, f, 0.45), (0.12, cri, 1.0))
+    hauteur = (66 + 5 * (1 - np.exp(-t / 0.035)) - 2 * u ** 2
+               + 1.0 * np.sin(2 * np.pi * 2.9 * t - 1.2) * np.minimum(1, t / 0.15)
+               + 0.15 * np.sin(2 * np.pi * 7.5 * t)
+               + filtre(alea.normal(0, 1.2, len(t)), 30, "lowpass", 1))
+    resonances = [(880, 220, 0.6), (1420, 200, 1.0), (2800, 450, 0.25)]
+    # La voix casse : une sous-harmonique à l'octave grave donne le grain du cri.
+    ah = formants(hz(hauteur), resonances, 14) + 0.35 * formants(hz(hauteur - 12), resonances, 28)
+    rauque = filtre(bruit(duree), [700, 3600], "bandpass", 1)
+    cri = ah / np.abs(ah).max() + 0.45 * rauque / np.abs(rauque).max()
+    cri *= (0.08 + 0.92 * np.exp(-t / 0.35)) * enveloppe(len(t), 0.012, 0.2)
+    # Un peu d'écho de pièce prolonge la fin, comme sur l'enregistrement.
+    queue = bruit(0.35) * np.exp(-axe(0.35) / 0.08)
+    cri = cri + 0.012 * np.convolve(cri, queue)[:len(cri)]
+    return suite((0, f, 0.08), (0.22, cri, 1.0))
 
 
 @son
