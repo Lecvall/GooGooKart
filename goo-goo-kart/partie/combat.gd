@@ -327,7 +327,7 @@ func secouer_camera(kart: Kart, force: float) -> void:
 		camera.secouer(force)
 
 func reapparition(id: int, manche_mort: int) -> void:
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	while manche_mort == manche and etats.has(id):
 		var points := get_tree().get_nodes_in_group("points_reapparition")
 		points.shuffle()
@@ -340,7 +340,7 @@ func reapparition(id: int, manche_mort: int) -> void:
 			publier(id)
 			print("Réapparition %s PV 100" % karts.get_node(str(id)).get_node("Pseudo").text)
 			return
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 
 @rpc("authority", "call_local", "reliable")
 func teleporter(id: int, point: Transform3D) -> void:

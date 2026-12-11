@@ -16,7 +16,7 @@ corner_radius_top_right = 5
 corner_radius_bottom_left = 5
 corner_radius_bottom_right = 5
 
-[node name="Chargement" type="CanvasLayer"]
+[node name="Chargement" type="CanvasLayer" groups=["ecran_chargement"]]
 layer = 10
 script = ExtResource("script")
 

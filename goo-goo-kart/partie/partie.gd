@@ -17,6 +17,8 @@ var arenes_disponibles := {}
 var arene_id: String = ARENES.DEFAUT
 var serveur := false
 var solo := false
+var pilote_solo := 0
+var debut_pause := 0
 var scenario := ""
 var places := {}
 var nombre_bots := 0
@@ -157,9 +159,38 @@ func _ready() -> void:
 	set_process(journal)
 	$Combat.elimination.connect(_annoncer_elimination)
 	if solo:
-		_inscrire_kart(1, Reseau.pseudo, 0)
+		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
 	if serveur:
 		remplir_bots.call_deferred(_option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0))
+
+## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
+## physique et décale les échéances calculées avec l'horloge réelle du moteur.
+func menu_tactile(ouvert: bool) -> void:
+	if not solo:
+		return
+	if ouvert:
+		debut_pause = Time.get_ticks_msec()
+	elif debut_pause:
+		var duree_pause := Time.get_ticks_msec() - debut_pause
+		fin_ms += duree_pause
+		for id: int in $Pouvoirs.recharge:
+			if $Pouvoirs.recharge[id] > debut_pause:
+				$Pouvoirs.recharge[id] += duree_pause
+		for etat: Dictionary in $Combat.etats.values():
+			if etat.protection > debut_pause:
+				etat.protection += duree_pause
+		for cube: StringName in $Cubes.retours:
+			$Cubes.retours[cube] += duree_pause
+		if course:
+			course.debut += duree_pause
+			course.reception += duree_pause
+			if course.limite:
+				course.limite += duree_pause
+			for info: Dictionary in course.pilotes.values():
+				if info.gel > debut_pause:
+					info.gel += duree_pause
+		debut_pause = 0
+	get_tree().paused = ouvert
 
 func _physics_process(_delta: float) -> void:
 	if not serveur:

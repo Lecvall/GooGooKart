@@ -1,6 +1,12 @@
 extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
+signal jouer_solo(arene: String, indice: int, nom: String)
+const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
+var tactile := TACTILE.disponible()
+var choix_solo := false
+var pilote_apercu := 0
+var confirmer_pilote: Button
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
@@ -111,9 +117,10 @@ func _precharger() -> void:
 	preload("res://core/banc.gd").marquer("precharge_fin")
 
 func _adapter() -> void:
-	var facteur := minf(size.x/1152.0, size.y/648.0)
+	var rect := TACTILE.zone_sure(size) if tactile else Rect2(Vector2.ZERO, size)
+	var facteur := minf(rect.size.x/1152.0, rect.size.y/648.0)
 	cadre.scale = Vector2.ONE * facteur
-	cadre.position = (size - cadre.size * facteur) / 2
+	cadre.position = rect.position + (rect.size - cadre.size * facteur) / 2
 
 func _placer(n: Control, parent: Control, x: int, y: int, l: int, h: int) -> void:
 	parent.add_child(n)
@@ -147,7 +154,7 @@ func _panneau(parent: Control, x: int, y: int, l: int, h: int, couleur: Color) -
 
 func _texte(parent: Control, valeur: String, x: int, y: int, l: int, h: int, taille := 22, couleur := Color.WHITE, gras := false) -> Label:
 	var n := Label.new()
-	n.text = valeur
+	n.text = "" if tactile and valeur.begins_with("✚") else valeur
 	n.add_theme_font_override("font", police_titre if gras else police_texte)
 	n.add_theme_font_size_override("font_size",taille)
 	n.add_theme_color_override("font_color",couleur)
@@ -165,7 +172,7 @@ func _ajuster(n: Label, largeur: float) -> void:
 
 func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, action: Callable, taille := 22) -> Button:
 	var n := Button.new()
-	n.text = valeur
+	n.text = valeur.substr(1).strip_edges() if tactile and valeur.left(1) in ["Ⓐ", "Ⓑ", "Ⓧ", "Ⓨ"] else valeur
 	n.add_theme_font_override("font",police_titre)
 	n.add_theme_font_size_override("font_size",taille)
 	n.add_theme_color_override("font_disabled_color",Color("#cfdbce"))
@@ -181,6 +188,9 @@ func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, ac
 	else:
 		n.disabled = true
 		n.focus_mode = Control.FOCUS_NONE
+	if tactile and h == 44 and (y == 592 or (y == 12 and parent.position.y == HAUT_BARRE)):
+		y -= 9
+		h += 18
 	_placer(n,parent,x,y,l,h)
 	# Une liste défilante couperait les bords agrandis de ses lignes.
 	if parent is not Container:
@@ -271,6 +281,7 @@ func _sortir(ancienne: Control, sens: int) -> void:
 	depart.tween_callback(ancienne.queue_free)
 
 func accueil() -> void:
+	choix_solo = false
 	_ouvrir("accueil")
 	var enseigne := Control.new()
 	_placer(enseigne, page, 42, 48, 480, 194)
@@ -292,7 +303,9 @@ func accueil() -> void:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	_bouton(page,"Solo          🔒 Bientôt",85,350,386,64,Callable(),29)
+	_bouton(page,"Solo avec bots",85,350,386,64,func():
+		choix_solo = true
+		choix_arene(),29)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
 	_bouton(page,"Options",85,512,386,54,options,24)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
@@ -377,10 +390,14 @@ func options() -> void:
 	moins.grab_focus()
 	boutons_actions.clear()
 	var y := 56
-	for action: String in ACTIONS:
-		_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)
-		boutons_actions[action] = _bouton(p, "", 268, y, 352, 42, _capturer.bind(action), 20)
-		y += 50
+	if tactile:
+		p.custom_minimum_size.y = 140
+		_texte(p, "Commandes tactiles en piste", 12, 72, 612, 50, 23, CITRON, true)
+	else:
+		for action: String in ACTIONS:
+			_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)
+			boutons_actions[action] = _bouton(p, "", 268, y, 352, 42, _capturer.bind(action), 20)
+			y += 50
 	_afficher_touches()
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
@@ -544,7 +561,7 @@ func choix_arene() -> void:
 	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
 	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
 	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind("arene"))
+	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, _retour_arene)
 
 	var bouton_initial: Button
 	var ids := ARENES.ARENES.keys()
@@ -572,16 +589,26 @@ func choix_arene() -> void:
 			mention.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
 			nom.add_theme_color_override("font_color", SOMBRE)
-			aide.text = "✚   Parcourir       Ⓐ   Choisir" if disponible else "Cette arène est à venir.")
+			aide.text = ("" if tactile else "✚   Parcourir       Ⓐ   Choisir") if disponible else "Cette arène est à venir.")
 		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
 		if id == arene_id:
 			bouton_initial = bouton
 	bouton_initial.grab_focus()
 
+func _retour_arene() -> void:
+	if choix_solo:
+		accueil()
+	else:
+		creation("arene")
+
 func _valider_arene(id: String) -> void:
 	if ARENES.disponible(id):
 		arene_id = id
-		creation("arene")
+		if choix_solo:
+			selection = {}
+			choix_pilote()
+		else:
+			creation("arene")
 
 func choix_pilote(adresse := "") -> void:
 	adresse_en_attente = adresse
@@ -617,7 +644,8 @@ func choix_pilote(adresse := "") -> void:
 		var x := 18 + (i % 4) * 164
 		@warning_ignore("integer_division")
 		var y := 18 + (i / 4) * 184
-		var bouton := _bouton(panneau, "", x, y, 154, 174, _valider_pilote.bind(i))
+		var choisir := _consulter_pilote.bind(i) if tactile else _valider_pilote.bind(i)
+		var bouton := _bouton(panneau, "", x, y, 154, 174, choisir)
 		var portrait := TextureRect.new()
 		portrait.texture = load(PILOTES.portrait(i))
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -634,6 +662,9 @@ func choix_pilote(adresse := "") -> void:
 		_texte(badge, "Pris", 0, 0, 76, 25, 16, CREME, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badges_pris.append(badge)
 		bouton.focus_entered.connect(func():
+			pilote_apercu = i
+			if tactile and is_instance_valid(confirmer_pilote):
+				confirmer_pilote.disabled = _pilote_pris(i)
 			grand.texture = portrait.texture
 			grand.scale = Vector2.ONE * 0.88
 			grand.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
@@ -651,12 +682,19 @@ func choix_pilote(adresse := "") -> void:
 			bouton_initial = bouton
 	_panneau(page, 0, 580, 1152, 68, SOMBRE)
 	_bouton(page, "Ⓑ   Retour", 28, 592, 170, 44, _retour_pilotes)
-	_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
+	if tactile:
+		confirmer_pilote = _bouton(page, "Prendre le départ", 785, 592, 334, 44,
+			func(): _valider_pilote(pilote_apercu))
+	else:
+		_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
 	bouton_initial.grab_focus()
 	_marquer_pilotes()
 	if selection.get("pilotes_uniques", false):
 		actualiser()
 		horloge.start(5)
+
+func _consulter_pilote(indice: int) -> void:
+	badges_pris[indice].get_parent().grab_focus()
 
 func _pilote_pris(indice: int) -> bool:
 	return selection.get("pilotes_uniques", false) and String(PILOTES.id(indice)) in selection.get("pilotes_pris", [])
@@ -669,6 +707,8 @@ func _marquer_pilotes() -> void:
 		badges_pris[i].visible = _pilote_pris(i)
 		var carte: Button = badges_pris[i].get_parent()
 		carte.theme_type_variation = &"CarteBloquee" if _pilote_pris(i) else &"Carte"
+	if tactile and is_instance_valid(confirmer_pilote):
+		confirmer_pilote.disabled = _pilote_pris(pilote_apercu)
 
 func _valider_pilote(indice: int) -> void:
 	if _pilote_pris(indice):
@@ -677,7 +717,10 @@ func _valider_pilote(indice: int) -> void:
 	prefs.set_value("profil", "pilote", pilote)
 	prefs.save("user://pilote.cfg")
 	var adresse := adresse_en_attente
-	if adresse.is_empty():
+	if choix_solo:
+		occupe = true
+		jouer_solo.emit(arene_id, pilote, pseudo)
+	elif adresse.is_empty():
 		accueil()
 	else:
 		if pseudo.strip_edges().is_empty():
@@ -686,7 +729,9 @@ func _valider_pilote(indice: int) -> void:
 		rejoindre.emit(adresse, pseudo)
 
 func _retour_pilotes() -> void:
-	if adresse_en_attente.is_empty():
+	if choix_solo:
+		choix_arene()
+	elif adresse_en_attente.is_empty():
 		accueil()
 	else:
 		liste()
@@ -872,7 +917,7 @@ func _input(event: InputEvent) -> void:
 		elif ecran == "pilotes":
 			_retour_pilotes()
 		elif ecran == "arenes":
-			creation("arene")
+			_retour_arene()
 		elif ecran == "regles":
 			creation("regles")
 		elif ecran == "creation":

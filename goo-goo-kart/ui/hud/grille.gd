@@ -19,6 +19,7 @@ const RUBRIQUES := {
 var rubrique := ""
 var panneaux := {}
 var preparation := false
+var tactile := false
 const GRAS := preload("res://ui/polices/gras.tres")
 static var images := {}
 static var styles := {}
@@ -44,6 +45,7 @@ func afficher(etat: Dictionary) -> void:
 		for nom: String in RUBRIQUES:
 			var panneau: Control = get_script().new()
 			panneau.rubrique = nom
+			panneau.tactile = tactile
 			panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(panneau)
 			panneau.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -136,6 +138,8 @@ func _draw() -> void:
 		return
 	if rubrique.is_empty() or donnees.is_empty(): return
 	var facteur := minf(size.x/1920,size.y/1080)
+	if tactile:
+		facteur = minf(size.x/1660, size.y/900)
 	if facteur <= 0: return
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*facteur)
 	largeur = size.x/facteur
@@ -206,7 +210,7 @@ func objet() -> void:
 
 func pouvoir() -> void:
 	var x := largeur-111
-	var y := hauteur-105
+	var y := 222.0 if tactile else hauteur-105
 	var nom: String = donnees.pouvoir
 	var w := maxf(220,TITRE.get_string_size(nom,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+51)
 	carte(x-56-w,y-57,w,114)
@@ -214,7 +218,7 @@ func pouvoir() -> void:
 	texte(nom,x-44-w,y+4,24,Color.WHITE,true,w-41,HORIZONTAL_ALIGNMENT_RIGHT)
 	var pct: int = donnees.pct
 	var pret := pct == 100
-	var statut := "Prêt · F / Y" if pret else ("%d %% · %d s" % [pct,donnees.sec] if pct>=0 else "—")
+	var statut := ("Prêt" if tactile else "Prêt · F / Y") if pret else ("%d %% · %d s" % [pct,donnees.sec] if pct>=0 else "—")
 	if pret:
 		var largeur_pastille := GRAS.get_string_size(statut,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x+41
 		var gauche := x-87-largeur_pastille
@@ -235,7 +239,10 @@ func pouvoir() -> void:
 
 func compteurs() -> void:
 	var course: bool = donnees.course
-	var y := hauteur-38
+	var y := hauteur - 38.0
+	if tactile:
+		var taille_commandes := minf(size.x/760, size.y/390)
+		y = hauteur - 134 * taille_commandes * largeur/size.x
 	if course:
 		carte(40,y-106,170,106)
 		texte("PLACEMENT",57,y-77,19,PALE)
@@ -280,7 +287,7 @@ func horloge() -> void:
 		texte(donnees.temps,x+232,77,35,Color.WHITE,true,168,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func fil_eliminations() -> void:
-	var y := 164
+	var y := 316 if tactile else 164
 	for message: String in donnees.fil:
 		var ligne := TextLine.new()
 		ligne.add_string(message,GRAS,21)

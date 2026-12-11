@@ -62,6 +62,7 @@ func _ouvrir_menu() -> void:
 	$Menu.add_child(interface)
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
+	interface.jouer_solo.connect(_lancer_solo)
 	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.stream = load("res://ui/musique/accueil.ogg")
@@ -162,11 +163,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
-	interface.queue_free()
-	interface = null
-	fondu_musique = create_tween()
-	fondu_musique.tween_property(musique, "volume_db", -60.0, 1.0)
-	fondu_musique.tween_callback(musique.queue_free)
+	_fermer_accueil()
 	await _etape("Préparation de la grille…", 10)
 	if OS.has_feature("web"):
 		await _preparer_rendu()
@@ -197,9 +194,18 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
-## Partie solo (« -- --solo » ou « ?solo=1 ») : même écran de chargement et même
-## préchauffage que pour rejoindre un salon, puis partie locale avec les bots.
-func _lancer_solo() -> void:
+func _fermer_accueil() -> void:
+	interface.queue_free()
+	interface = null
+	fondu_musique = create_tween()
+	fondu_musique.tween_property(musique, "volume_db", -60.0, 1.0)
+	fondu_musique.tween_callback(musique.queue_free)
+
+## Le bouton Solo et les démarrages directs passent par le même chargement.
+func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void:
+	if interface:
+		_fermer_accueil()
+		Reseau.pseudo = pseudo if not pseudo.strip_edges().is_empty() else "Pilote"
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
 	_signaler_pret()
@@ -211,12 +217,17 @@ func _lancer_solo() -> void:
 	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = true
 	partie.solo = true
+	partie.pilote_solo = pilote_choisi
+	partie.choisir_arene_initiale(arene_choisie)
 	var arene := OS.get_cmdline_user_args().find("--arene")
 	if arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
 		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
 	add_child(partie)
 	arene_prechauffee = partie.arene_id
-	partie.quitter.connect(get_tree().quit)
+	if "--solo" in OS.get_cmdline_user_args() and not OS.has_feature("web"):
+		partie.quitter.connect(get_tree().quit)
+	else:
+		partie.quitter.connect(_echec.bind("Retour au menu."))
 	await _etape("Mise en place des pilotes…", 90)
 	var karts := partie.get_node("Karts")
 	while not karts.has_node("1"):
@@ -275,6 +286,7 @@ func _echec(message: String) -> void:
 	_retour_menu.call_deferred(message)
 
 func _retour_menu(message: String) -> void:
+	var depuis_solo: bool = partie != null and partie.solo
 	Reseau.fermer()
 	if partie:
 		partie.free()
@@ -287,8 +299,10 @@ func _retour_menu(message: String) -> void:
 	if is_instance_valid(chargement):
 		chargement.free()
 		chargement = null
+	$Menu.show()
 	_ouvrir_menu()
-	interface.liste(message)
+	if not depuis_solo:
+		interface.liste(message)
 	if message == "Mot de passe incorrect." and salon.has("adresse"):
 		interface.demander_secret(salon, message)
 	fermeture_en_cours = false

@@ -35,8 +35,24 @@ var prochain_affichage := 0
 var passages := {}
 var dernier_instantane: Array = []
 var classement_course: Array = []
+const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
+var touches: TACTILE
 
 func _ready() -> void:
+	if TACTILE.disponible():
+		touches = TACTILE.new()
+		touches.solo = partie.solo
+		$Interface.add_child(touches)
+		touches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		touches.quitter.connect(func(): quitter.emit())
+		touches.menu_bascule.connect(partie.menu_tactile)
+		var chargement := get_tree().get_first_node_in_group("ecran_chargement")
+		if chargement:
+			touches.hide()
+			chargement.tree_exited.connect(touches.show)
+		$Interface/Grille.tactile = true
+		get_viewport().size_changed.connect(_cadrer)
+		_cadrer()
 	pixel = PIXEL.instantiate()
 	flash = FLASH.instantiate()
 	tirage_visuel = TIRAGE.instantiate()
@@ -55,6 +71,14 @@ func _ready() -> void:
 		zone_popups.add_child(rect)
 		rect.hide()
 		rectangles.append(rect)
+
+func _cadrer() -> void:
+	var taille := get_viewport().get_visible_rect().size
+	var rect := TACTILE.zone_sure(taille)
+	$Interface.offset_left = rect.position.x
+	$Interface.offset_top = rect.position.y
+	$Interface.offset_right = rect.end.x - taille.x
+	$Interface.offset_bottom = rect.end.y - taille.y
 
 func _effets(delta: float) -> void:
 	var pouvoirs := partie.get_node("Pouvoirs")
@@ -121,6 +145,8 @@ func _input(evenement: InputEvent) -> void:
 		quitter.emit()
 
 func _process(delta: float) -> void:
+	if touches:
+		touches.afficher_fin(partie.phase == "scores")
 	_effets(delta)
 	var maintenant := Time.get_ticks_msec()
 	if maintenant < prochain_affichage: return
