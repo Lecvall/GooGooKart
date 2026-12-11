@@ -10,22 +10,22 @@ CAS = {
     "boost": (0, "Eau gazeuse à prouts", ["Effet boost sur A", "PV B 0"]),
     "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
-    "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),
+    "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 65"]),
     "fraises": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B"]),
     "fraises_zone": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B", "Effet elastique sur C"]),
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
-    "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 60"]),
-    "lawin": (0, "Sauce Lawin", ["Effet lawin sur A", "PV B 92", "Effet brulure sur B"]),
+    "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 50"]),
+    "lawin": (0, "Sauce Lawin", ["Effet lawin sur A", "PV B 88", "Effet brulure sur B"]),
     "caca": (0, "Caca boudin", ["Effet mortier sur A", "Effet caca sur terrain", "Caca boudin écrasé", "PV B 0"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
-    "bras": (2, "", ["Effet bras sur A", "Effet paralyse sur B"]),
+    "bras": (2, "", ["Effet bras sur A", "Effet paralyse sur B", "PV B 65"]),
     "missile": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "missile_arriere": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "drone": (4, "", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
-    "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 65"]),
-    "vinaigre": (5, "Bouclier", ["Effet sbire", "PV B 85", "Fin du sbire"]),
+    "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 55"]),
+    "vinaigre": (5, "Bouclier", ["Effet sbire", "PV B 78", "Fin du sbire"]),
     "dj_alpinus": (7, "", ["Effet onde", "Effet brouille sur B", "Fin du brouillage sur B"]),
     "aleatoire_vinaigre": (1, "Bouclier", ["Pouvoir activé vinaigre", "Effet sbire"]),
     "aleatoire_dj": (1, "", ["Pouvoir activé dj_alpinus", "Effet brouille sur B", "Fin du brouillage sur B"]),
@@ -78,7 +78,7 @@ def essai(cas, captures, distance_photo):
                 attendre(paires[2][0], message, paires[2][1])
         if cas == "fraises":
             attendre(paires[0][0], "B ramené près de A", paires[0][1])
-            attendre(paires[0][0], "PV B 0", paires[0][1])
+            attendre(paires[0][0], "PV B 45", paires[0][1])
         if cas == "pommes":
             attendre(paires[0][0], "Réveil de B", paires[0][1])
         if cas == "crane":
@@ -92,7 +92,7 @@ def essai(cas, captures, distance_photo):
             lignes = paires[0][0].read_text().splitlines()
             assert not any(t.startswith("PV A ") for t in lignes), lignes
             brulures = [i for i, t in enumerate(lignes) if t == "Brûlure sur B"]
-            assert len(brulures) >= 3, lignes
+            assert len(brulures) == 3, lignes
             assert all(lignes[i + 1].startswith("PV B ") for i in brulures), lignes
             print(f"B a brûlé {len(brulures)} fois après sa sortie du jet", flush=True)
         if cas == "caca":
@@ -120,7 +120,7 @@ def essai(cas, captures, distance_photo):
             attendre(paires[0][0], "Rebond du sbire", paires[0][1])
             attendre(paires[0][0], "Coup annulé par le bouclier", paires[0][1])
             fins = [t for t in paires[0][0].read_text().splitlines() if t.startswith("Fin du sbire ")]
-            assert len(fins) == 4, fins
+            assert len(fins) == 6, fins
             for journal, proc in paires:
                 for trace in fins:
                     attendre(journal, trace, proc)
