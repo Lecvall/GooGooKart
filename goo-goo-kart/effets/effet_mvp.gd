@@ -78,7 +78,10 @@ func _ready() -> void:
 				add_child(etoile)
 				pieces.append(etoile)
 		"missile", "ordres_remy":
-			pieces.append($Modele)
+			var remy := Node3D.new()
+			add_child(remy)
+			pieces.append(remy)
+			rongeur(remy)
 			if type == "missile":
 				fumee(Vector3(0,.55,.55), Vector3.BACK, Color("#f6c093"), 12)
 		"drone":
@@ -118,6 +121,18 @@ func _ready() -> void:
 				note.pixel_size = .014
 				add_child(note)
 				pieces.append(note)
+
+func rongeur(parent: Node3D) -> void:
+	forme("bulle", Color("#bd8157"), Vector3(0,-.05,.14), Vector3(.64,.53,.85), parent)
+	forme("bulle", Color("#eab47a"), Vector3(0,.09,-.21), Vector3(.66,.53,.64), parent)
+	forme("bulle", ROSE, Vector3(0,-.01,-.52), Vector3(.21,.14,.17), parent)
+	forme("capsule", ROSE, Vector3(0,-.07,.62), Vector3(.115,.62,.115), parent).rotation.x = PI / 2
+	for signe in [-1, 1]:
+		forme("bulle", ROSE, Vector3(signe * .29,.28,-.14), Vector3(.26,.26,.18), parent)
+		forme("bulle", SOMBRE, Vector3(signe * .17,.14,-.47), Vector3.ONE * .106, parent)
+	forme("disque", LAIT, Vector3(0,.4,-.17), Vector3(.4,.26,.39), parent)
+	for i in 3:
+		forme("bulle", LAIT, Vector3((i - 1) * .15,.56,-.17), Vector3(.27,.29,.32), parent)
 
 func demarrer(parametres: Dictionary) -> void:
 	duree = parametres.get("duree", duree)
@@ -305,6 +320,12 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			var prisme := PrismMesh.new()
 			prisme.size = Vector3(1.3,1.6,.24)
 			mesh = prisme
+		"capsule":
+			var capsule := CapsuleMesh.new()
+			capsule.radial_segments = 12
+			capsule.rings = 4
+			capsule.height = 1
+			mesh = capsule
 		"bague", "anneau_son":
 			var anneau := TorusMesh.new()
 			anneau.inner_radius = .47 if genre == "anneau_son" else .40

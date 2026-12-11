@@ -44,7 +44,7 @@ Le préchauffage instancie les scènes dans une petite vue isolée et les rend a
 
 ## Modèles peints
 
-Les scènes Knacki, Mine, Margeniol, Vinaigre, Rémy, Hmigo, Eau gazeuse, Carbo et Flaque instancient leurs modèles depuis `assets/effets/`. Chaque GLB contient une surface peinte par couleurs de sommets. La scène du drone instancie quatre fois la même hélice, celle de Hmigo réutilise la même manche et le même gant des deux côtés. Le gant garde son volume à pleine extension. Le projectile et le passager Rémy partagent le même maillage.
+Les scènes Knacki, Mine, Margeniol, Vinaigre, Hmigo, Eau gazeuse, Carbo et Flaque instancient leurs modèles depuis `assets/effets/`. Chaque GLB contient une surface peinte par couleurs de sommets. La scène du drone instancie quatre fois la même hélice, celle de Hmigo réutilise la même manche et le même gant des deux côtés. Le gant garde son volume à pleine extension.
 
 Pour modifier un modèle, édite son profil ou ses détails dans `outils/blender/effets/modeliser.py`, puis régénère les GLB depuis la racine du dépôt.
 

@@ -167,33 +167,6 @@ def tortue(m):
              motif=lambda i,j: OR if j==3 else ENCRE)
 
 
-def remy(m):
-    m.boule((0,-.13,0),(.34,.38,.38),"b77643")
-    m.boule((0,.10,-.025),(.30,.22,.33),"39a69a")
-    m.boule((0,.17,.28),(.39,.30,.31),"d99859")
-    for s in (-1,1):
-        m.boule((s*.34,.11,.48),(.16,.095,.19),"ad653e",8)
-        m.boule((s*.36,.18,.50),(.106,.04,.12),ROSE,8)
-        m.boule((s*.145,.417,.33),(.055,.042,.068),ENCRE,8)
-        m.boule((s*.16,.447,.36),(.017,.014,.018),CREME,6)
-        m.boule((s*.105,.425,.21),(.13,.12,.10),"ffdaaa",8)
-        m.boule((s*.28,.14,-.12),(.09,.14,.10),"f4ad80",8)
-    for side in (-1,1):
-        for h in (0,.055):
-            m.tube([(side*.16,.47,.21),(side*.31,.47,.23+h),(side*.43,.44,.21+h)],
-                   [.012,.009,.004],CREME,5)
-    for x in (-.044,.044):
-        m.boule((x,.49,.136),(.042,.032,.055),CREME,6)
-    for x in (-.12,.12):
-        m.boule((x,.296,-.105),(.028,.016,.028),OR,6)
-    m.boule((0,.53,.27),(.085,.062,.059),"ab515d",8)
-    m.profil((0,.16),[(.48,.24),(.64,.26),(.67,.23)],CREME)
-    for x,y in [(-.16,.16),(0,.27),(.16,.16),(0,.04)]:
-        m.boule((x,y,.70),(.19,.18,.14),"fff7dd",8)
-    m.tube([(0,-.4,-.14),(.05,-.65,-.08),(.20,-.77,.03),(.28,-.73,.14)],[.07,.060,.045,.02],ROSE)
-    m.tube([(-.20,.26,.04),(.18,.26,.04)],[.047,.047],ROUGE)
-
-
 def bouteille(m):
     m.profil((0,0),[(0,.16),(.055,.21),(.14,.20),(.18,.18),(.26,.20),(.51,.20),(.57,.19),(.70,.098),(.77,.093),(.78,.11),(.86,.11)],"44c4ae",14,
              motif=lambda i,j: (OR if j==9 else CREME if j in (3,5) else "25818b" if j==4 else "58dfbf"))
@@ -269,7 +242,7 @@ material.node_tree.links.new(paint.outputs["Color"],shader.inputs["Base Color"])
 shader.inputs["Roughness"].default_value = .46
 
 for name,build in [("knacki",knacki),("mine",mine),("drone",drone),("helice",helice),("sbire",tortue),
-                   ("remy",remy),("bouteille",bouteille),("manche",manche),("gant",gant),("carbo",carbo),("flaque",flaque)]:
+                   ("bouteille",bouteille),("manche",manche),("gant",gant),("carbo",carbo),("flaque",flaque)]:
     skin = Peau()
     build(skin)
     obj = skin.objet(name)
