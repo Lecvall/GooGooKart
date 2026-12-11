@@ -1,7 +1,7 @@
 extends RefCounted
 
 const COULEURS := {"boost":Color.GREEN_YELLOW, "carbo":Color.CORAL, "flaque":Color.YELLOW_GREEN,
-	"missile":Color.PINK, "bras":Color.BISQUE, "bouclier":Color.SKY_BLUE, "drone":Color.DARK_ORANGE,
+	"missile":Color.PINK, "bras":Color("5fae2f"), "rayure":Color("f3e58a"), "gant":Color.WHITE, "bouclier":Color.SKY_BLUE, "drone":Color.DARK_ORANGE,
 	"mine":Color.MAGENTA, "paralyse":Color.GOLD, "sbire":Color.FOREST_GREEN, "bande_sbire":Color.WHITE,
 	"onde":Color.CYAN, "brouille":Color.TURQUOISE}
 const TAILLES := {"boost":Vector3(.8,.6,.8), "carbo":Vector3(.95,.48,2.4), "flaque":Vector3(5,.12,5),
@@ -18,7 +18,7 @@ func preparer() -> void:
 		var mesh: PrimitiveMesh
 		match type:
 			"flaque": mesh = CylinderMesh.new()
-			"boost","carbo","missile","bouclier","sbire": mesh = SphereMesh.new()
+			"boost","carbo","missile","bouclier","sbire","gant": mesh = SphereMesh.new()
 			"paralyse","brouille": mesh = TorusMesh.new()
 			"onde":
 				var anneau := TorusMesh.new()
@@ -78,6 +78,12 @@ func creer(type: String) -> Node3D:
 		texte.position.y = 2.2
 		texte.scale = Vector3(1.5,1,1)
 		racine.add_child(texte)
+		# Manches rayées et gants de Hmigo, enfants 3 à 6.
+		for piece: String in ["rayure", "rayure", "gant", "gant"]:
+			var m := MeshInstance3D.new()
+			m.mesh = maillages[piece]
+			m.scale = Vector3(.5,.4,.45) if piece == "rayure" else Vector3(.8,.75,.8)
+			racine.add_child(m)
 	return racine
 
 func flash_salve(drone: Node3D) -> void:
@@ -112,7 +118,10 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 			for i in 2:
 				var bras: Node3D = v.get_child(i)
 				bras.scale = Vector3(maxf(.01,longueur),.35,.4)
-				bras.position = Vector3((longueur / 2) * (-1 if i == 0 else 1),.85,0)
+				var cote := -1 if i == 0 else 1
+				bras.position = Vector3(longueur / 2 * cote,.85,0)
+				v.get_child(3 + i).position = Vector3(longueur * .6 * cote,.85,0)
+				v.get_child(5 + i).position = Vector3(maxf(0, longueur - .4) * cote,.85,0)
 		"boost":
 			for i in 3:
 				var t := fmod(float(e.age) * 2 + i / 3.0, 1)
