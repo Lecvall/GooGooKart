@@ -8,6 +8,7 @@ const CENTRE := 1.5
 const VITESSE := 40.0
 const DUREE := 3.0
 const PROTECTION_MS := 2000
+const MORTS_DECOR := ["noyé", "jeté dans le vide"]
 const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch"]
 const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0]
 var hasard := RandomNumberGenerator.new()
@@ -252,6 +253,22 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		else:
 			pousser.rpc_id(id, poussee)
 	publier(id)
+
+## Noyade ou chute, à appeler là où le kart est piloté : sa position y est exacte.
+func tuer_par_decor(kart: Kart, verbe: String) -> void:
+	if multiplayer.is_server():
+		_tuer_par_decor.call_deferred(int(str(kart.name)), verbe)
+	else:
+		signaler_mort_decor.rpc_id(1, verbe)
+
+@rpc("any_peer", "reliable")
+func signaler_mort_decor(verbe: String) -> void:
+	if multiplayer.is_server() and verbe in MORTS_DECOR:
+		_tuer_par_decor(multiplayer.get_remote_sender_id(), verbe)
+
+func _tuer_par_decor(id: int, verbe: String) -> void:
+	if etats.has(id) and etats[id].pv > 0:
+		blesser(id, id, etats[id].pv, verbe)
 
 @rpc("authority", "reliable")
 func pousser(impulsion: Vector3) -> void:
