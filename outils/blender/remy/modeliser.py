@@ -218,5 +218,7 @@ body(True)
 export("debout")
 low=True
 body(True)
+debut_tete = len(verts)
 head()
+verts[debut_tete:] = [(-x,-y,z) for x,y,z in verts[debut_tete:]]
 export("miniature")
