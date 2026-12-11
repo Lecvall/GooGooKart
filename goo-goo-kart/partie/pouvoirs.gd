@@ -8,6 +8,8 @@ const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "
 const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0}
+# Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
+const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
 const VITESSE_SBIRE := 14.0
 const HAUTEUR_SBIRE := 0.65
@@ -196,7 +198,8 @@ func objet(id: int, arme: String, cote_mine := 1.0) -> void:
 					ordre.append(ligne.pseudo)
 				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
 			for autre in cibles_devant(id):
-				if vulnerable(autre):
+				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
+				if not actif(autre, "popups") and vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
 
 func actif(id: int, type: String) -> bool:
@@ -374,6 +377,12 @@ func _physics_process(delta: float) -> void:
 				simuler(n, e)
 			if effets.has(n):
 				retirer.rpc(n)
+			continue
+		# Si le message de retrait s'est perdu, l'effet ne doit pas durer toute la partie.
+		if not multiplayer.is_server() and e.restant <= -MARGE_RETRAIT:
+			if get_parent().journal:
+				print("Effet expiré sans retrait : ", e.type)
+			retirer(n)
 			continue
 		var cible := kart(e.cible)
 		if e.type == "missile":
