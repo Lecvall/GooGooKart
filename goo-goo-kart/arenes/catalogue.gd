@@ -13,7 +13,8 @@ const ARENES := {
 		"musique": "res://ui/musique/mine.ogg"},
 	"toits": {"nom": "Toits du néon", "scene": "res://arenes/toits/toits.tscn",
 		"musique": "res://ui/musique/toits.ogg"},
-	"lac": {"nom": "Lac gelé", "scene": "res://arenes/lac/lac.tscn"},
+	"lac": {"nom": "Lac gelé", "scene": "res://arenes/lac/lac.tscn",
+		"musique": "res://ui/musique/lac.ogg"},
 }
 
 
