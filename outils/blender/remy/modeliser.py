@@ -104,13 +104,21 @@ def head():
         (.863,.158,.085),(.903,.176,.085),(.948,.165,.08),(.974,.133,.05),
         (.981,.079,.03)]],15 if low else 48,6)
     lathe(FOLD,[(0,-.049,z,r,r*.83,0) for z,r in [(.674,.105),(.684,.106),(.689,.104)]],12 if low else 24)
+    if not low:
+        for a in (.6,1.3,1.95,2.55,4.0,5.25):
+            tube("dddcd4",[(rx*math.cos(a),-.049+rx*.83*math.sin(a),z,r)
+                 for z,rx,r in [(.707,.103,.001),(.758,.105,.003),
+                                (.821,.118,.004),(.855,.147,.001)]],3)
     # Souris grise qui soulève le côté du bandeau.
+    debut_rat = len(verts)
     oval("888594",(.078,.013,.708),(.035,.035,.031),fine=True)
     oval("aaa2ac",(.085,.04,.704),(.026,.031,.018),fine=True)
     for s in (-1,1):
         oval("b9a2ad",(.077+s*.023,.016,.735),(.014,.009,.019),s*.3,True)
         oval(INK,(.079+s*.015,.042,.717),(.005,.005,.006),fine=True)
     oval(PINK,(.087,.069,.704),(.008,.006,.006),fine=True)
+    # Le nez passe devant le bandeau, au-dessus du globe de l'œil.
+    verts[debut_rat:] = [(x+.008,y+.042,z+.041) for x,y,z in verts[debut_rat:]]
 
 
 def body(standing):
@@ -152,9 +160,11 @@ def body(standing):
           (.207,-.39,.217,.022),(.239,-.424,.384,.023),(.264,-.46,.518,.026),
           (.291,-.496,.595,.028),(.326,-.527,.621,.034),(.358,-.55,.604,.038),
           (.38,-.568,.552,.031),(.386,-.58,.489,.019),(.377,-.585,.435,.002)]
-    tube(FUR,path[:8])
-    tube("9e653c",path[7:])
-    # La couleur change à la naissance de la mèche.
+    debut_queue = len(verts)
+    tube(FUR,path)
+    # Une seule peau pour maintenir la continuité à la naissance de la mèche.
+    jonction = debut_queue + 7 * (3 if low else 7)
+    colors[jonction:] = ["9e653c"] * (len(colors) - jonction)
     if not low:
         for i in range(4):
             x=.344+.009*i
