@@ -86,13 +86,20 @@ func verifier() -> void:
 	sol(Vector3(40, -.5, 0), Vector3(6, 1, 25))
 	sol(Vector3(60, -.5, -10), Vector3(20, 1, 55))
 	sol(Vector3(60, 1, 2.5), Vector3(8, 3, .5))
+	sol(Vector3(120, -.5, 0), Vector3(20, 1, 25))
 	var rampe := sol(Vector3(90, -.5, 0), Vector3(12, 1, 18))
 	rampe.rotation.x = -.5
 	await physics_frame
 	await physics_frame
+	k.position = Vector3(120, .1, 0)
+	exiger(pouvoirs.deposer("flaque", 1), "La flaque doit se poser sur un sol large.")
+	e = pouvoirs.effets.values()[0]
+	exiger(is_equal_approx(e.pose_sol.rayon, 3.0), "Le rayon nominal de la flaque doit rester de 3 m.")
+	vider()
 	k.position = Vector3(42, .1, 0)
 	exiger(pouvoirs.deposer("flaque", 1), "La flaque doit pouvoir rétrécir au bord.")
 	e = pouvoirs.effets.values()[0]
+	exiger(is_equal_approx(e.pose_sol.rayon, .75), "La réduction depuis 3 m doit permettre une pose à 0,75 m.")
 	exiger(e.pose_sol.rayon < pouvoirs.RAYON_FLAQUE, "La flaque ne doit pas dépasser dans le vide.")
 	var cible := pilote(2, e.position + Vector3.RIGHT * 1.2)
 	exiger(not pouvoirs.touche(e, cible), "Le rayon serveur doit correspondre à la flaque réduite.")
@@ -121,6 +128,10 @@ func verifier() -> void:
 	exiger(e.visuel.basis.is_equal_approx(Basis.IDENTITY) and e.visuel.position == pose_mine,
 		"La mine posée ne doit plus tourner avec son propriétaire.")
 	vider()
+	var carbo := preload("res://effets/carbo_glissade.tscn").instantiate()
+	partie.add_child(carbo)
+	exiger(carbo.gouttes.multimesh.instance_count == 40, "La garniture Carbo doit conserver ses 40 lardons après export.")
+	carbo.free()
 	verifier_knackis(k, cible)
 	verifier_dj(k, cible)
 	await verifier_mortier(k)

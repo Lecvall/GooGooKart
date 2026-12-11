@@ -133,6 +133,8 @@ func _ready() -> void:
 			traines.global_transform = Transform3D.IDENTITY
 			traines.multimesh.visible_instance_count = 0
 			gouttes = $Lardons
+			# Allouer à l'exécution : l'export headless ne sérialise pas de tampon GPU vide.
+			gouttes.multimesh.instance_count = 40
 			gouttes.reparent(traines, false)
 		"explosion", "elimination", "eclatement", "transfert", "reapparition":
 			var teinte: Color = {"explosion":SAUCE, "elimination":ROSE, "eclatement":BLEU,

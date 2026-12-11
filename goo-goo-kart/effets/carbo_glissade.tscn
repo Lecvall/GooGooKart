@@ -15,7 +15,6 @@ material = SubResource("Guanciale")
 [sub_resource type="MultiMesh" id="Garniture"]
 resource_local_to_scene = true
 transform_format = 1
-instance_count = 40
 visible_instance_count = 0
 mesh = SubResource("De")
 

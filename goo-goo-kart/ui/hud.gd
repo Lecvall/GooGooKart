@@ -52,10 +52,7 @@ func _ready() -> void:
 		$Interface.add_child(touches)
 		touches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		touches.quitter.connect(func(): quitter.emit())
-		touches.menu_bascule.connect(func(ouvert):
-			touches.menu_ouvert = false
-			touches._adapter()
-			pause_menu.basculer(ouvert))
+		touches.menu_bascule.connect(basculer_menu_tactile)
 		var chargement := get_tree().get_first_node_in_group("ecran_chargement")
 		if chargement:
 			touches.hide()
@@ -165,6 +162,11 @@ var partie: Node
 var dernier_classement: Array[Dictionary] = []
 var dernier_titre := ""
 var tableau_final_affiche := false
+
+func basculer_menu_tactile(ouvert: bool) -> void:
+	touches.menu_ouvert = false
+	touches._adapter()
+	pause_menu.basculer(ouvert)
 
 func _input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():

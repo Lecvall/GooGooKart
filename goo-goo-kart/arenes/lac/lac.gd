@@ -31,6 +31,12 @@ func _ready() -> void:
 func _tomber_a_l_eau(corps: Node3D) -> void:
 	if not corps is Kart or not corps.visible or (not multiplayer.is_server() and not corps.is_multiplayer_authority()):
 		return
+	# La liste de l'Area3D peut encore contenir le kart pendant le pas de sa
+	# téléportation. Écarter ces contacts anciens avec sa position actuelle.
+	var surface := $Eau/Surface as CollisionShape3D
+	var boite := surface.shape as BoxShape3D
+	if not AABB(-boite.size / 2, boite.size).grow(1.0).has_point(surface.to_local(corps.global_position)):
+		return
 	if get_parent().has_node("Combat"):
 		get_node("../Combat").tuer_par_decor(corps, "noyé")
 	else:

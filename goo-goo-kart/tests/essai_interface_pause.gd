@@ -21,6 +21,7 @@ func essayer() -> void:
 	var partie = load("res://partie/partie.tscn").instantiate()
 	partie.solo = true
 	partie.serveur = true
+	partie.maximum = 1 # Les effets du HUD sont exercés sans les attaques aléatoires des bots.
 	root.add_child(partie)
 	for i in 12:
 		await physics_frame
@@ -42,6 +43,25 @@ func essayer() -> void:
 	start.pressed = true
 	root.push_input(start, true)
 	assert(not menu.visible and not paused)
+	# Même chemin de signal que sur mobile, y compris le relâchement du joystick.
+	if not hud.touches:
+		hud.touches = preload("res://ui/hud/commandes_tactiles.gd").new()
+		hud.get_node("Interface").add_child(hud.touches)
+		hud.touches.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hud.touches.menu_bascule.connect(hud.basculer_menu_tactile)
+	var touches = hud.touches
+	touches.doigt_joystick = 8
+	touches._orienter(Vector2.UP)
+	for appui in [true, false]:
+		var tactile := InputEventScreenTouch.new()
+		tactile.index = 9
+		tactile.position = touches.get_global_transform_with_canvas() * (touches.zones.menu.get_center() * touches.echelle)
+		tactile.pressed = appui
+		root.push_input(tactile, true)
+	assert(menu.visible and paused and not touches.visible)
+	assert(not Input.is_action_pressed("p1_accelerer") and not touches.menu_ouvert)
+	menu.basculer(false)
+	assert(touches.visible and not paused and touches.zones.has("p1_objet"))
 	partie.solo = false
 	menu.basculer(true)
 	assert(not paused)
@@ -84,8 +104,10 @@ func essayer() -> void:
 	await create_timer(.72).timeout
 	assert(hud.paupieres.termine and not hud.paupieres.reussi)
 	await capture("pommes_echec")
-	for lecteur in partie.find_children("*", "AudioStreamPlayer", true, false) + partie.find_children("*", "AudioStreamPlayer3D", true, false):
+	partie.process_mode = Node.PROCESS_MODE_DISABLED
+	for lecteur in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
 		lecteur.stop()
+		lecteur.stream = null
 	await create_timer(.15).timeout
 	partie.queue_free()
 	await process_frame

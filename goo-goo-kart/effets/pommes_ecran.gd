@@ -66,7 +66,7 @@ func _draw() -> void:
 	if termine:
 		titre = "BIEN JOUÉ !" if reussi else "TEMPS ÉCOULÉ"
 	ligne(TITRE, titre, cadre.position.y + 42 * echelle, roundi(30 * echelle), style.border_color)
-	var touche := "DÉRAPER" if preload("res://ui/hud/commandes_tactiles.gd").disponible() else Commandes.texte("deraper")
+	var touche: String = "DÉRAPER" if preload("res://ui/hud/commandes_tactiles.gd").disponible() else get_node("/root/Commandes").texte("deraper")
 	ligne(GRAS, touche, cadre.position.y + 87 * echelle, roundi(30 * echelle), Color.WHITE)
 	ligne(GRAS, "Appuie plusieurs fois pour te réveiller", cadre.position.y + 119 * echelle, roundi(21 * echelle), Color("#fff4d7"))
 	var jauge := Rect2(cadre.position + Vector2(26, 142) * echelle, Vector2(largeur - 52 * echelle, 18 * echelle))

@@ -30,7 +30,7 @@ static func plaque(espace: PhysicsDirectSpaceState3D, point: Vector3, rayon: flo
 	var contact := sonder(espace, point, 2, 2)
 	if contact.is_empty():
 		return {}
-	for facteur in ([1.0, .75, .5, .3] if reduire else [1.0]):
+	for facteur in ([1.0, .75, .5, .25] if reduire else [1.0]):
 		var taille: float = rayon * facteur
 		if not empreinte(espace, contact, taille * marge_modele):
 			continue
