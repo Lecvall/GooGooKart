@@ -54,7 +54,10 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		indicateur_brouille = formes.creer_indicateur_brouille()
 		add_child(indicateur_brouille)
-		formes.prechauffer(self)
+		prechauffer_visuels()
+
+func prechauffer_visuels() -> void:
+	await formes.prechauffer(self)
 
 func kart(id: int) -> Kart:
 	return karts.get_node_or_null(str(id)) as Kart

@@ -7,6 +7,7 @@ var secret := ""
 var pilote := -1
 var chargement: CanvasLayer
 var musique: AudioStreamPlayer
+var fondu_musique: Tween
 var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
@@ -91,9 +92,9 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	add_child(chargement)
 	interface.queue_free()
 	interface = null
-	var fondu := create_tween()
-	fondu.tween_property(musique, "volume_db", -60.0, 1.0)
-	fondu.tween_callback(musique.queue_free)
+	fondu_musique = create_tween()
+	fondu_musique.tween_property(musique, "volume_db", -60.0, 1.0)
+	fondu_musique.tween_callback(musique.queue_free)
 	await _etape("Préparation de la grille…", 10)
 	if OS.has_feature("web"):
 		await _preparer_rendu()
@@ -119,7 +120,25 @@ func _connecte() -> void:
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
 	await get_tree().process_frame
-	if is_instance_valid(vue_preparation):
+	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
+		# Termine la transition audio et le retrait du viewport temporaire
+		# derrière le chargement, puis dessine avec la caméra du joueur.
+		if fondu_musique and fondu_musique.is_running():
+			await fondu_musique.finished
+		if not is_instance_valid(partie) or fermeture_en_cours:
+			return
+		if is_instance_valid(vue_preparation):
+			vue_preparation.queue_free()
+			vue_preparation = null
+		if partie.arene_id == "mine":
+			# Le préchauffage initial des effets s'exécute dans l'arène d'essai.
+			# La Mine doit préparer ces matériaux avec son brouillard actif.
+			await partie.get_node("Pouvoirs").prechauffer_visuels()
+		for image in 3:
+			await RenderingServer.frame_post_draw
+		if not is_instance_valid(partie) or fermeture_en_cours:
+			return
+	elif is_instance_valid(vue_preparation):
 		await RenderingServer.frame_post_draw
 		if is_instance_valid(vue_preparation):
 			vue_preparation.queue_free()

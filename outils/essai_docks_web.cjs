@@ -27,6 +27,7 @@ async function essayer(navigateur, arene) {
     path.resolve(__dirname, "../goo-goo-kart"), "--", "--serveur", "--arene", arene,
     "--bots", "4", "--port", port, "--journal"], { env: { ...process.env, GOOGOO_PORT: port }, stdio: ["ignore", "pipe", "inherit"] });
   let page;
+  const diagnostics = [];
   try {
     await new Promise((ok, erreur) => {
       const delai = setTimeout(() => erreur(Error("Démarrage du serveur expiré")), 20000);
@@ -36,19 +37,46 @@ async function essayer(navigateur, arene) {
       });
     });
     page = await navigateur.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on("console", message => {
+      const texte = message.text();
+      if (/^(DIAG |SCRIPT ERROR|SHADER ERROR)/.test(texte)) diagnostics.push(texte);
+    });
     await page.addInitScript(() => {
-      window.phase = "chargement";
       window.intervalles = { chargement: [], jeu: [] };
+      window.chronologie = { pauses: [], taches: [], evenements: [] };
+      const noter = (type, details = {}) =>
+        window.chronologie.evenements.push({ type, t: performance.now(), ...details });
+      for (const nom of ["keydown", "keyup"]) {
+        window.addEventListener(nom, evenement => noter(nom, { touche: evenement.key }), true);
+      }
+      new PerformanceObserver(liste => {
+        for (const entree of liste.getEntries())
+          window.chronologie.taches.push({ t: entree.startTime, ms: entree.duration });
+      }).observe({ type: "longtask", buffered: true });
+      const resume = AudioContext.prototype.resume;
+      AudioContext.prototype.resume = function () {
+        if (this.state !== "running") noter("reprise audio", { etat: this.state });
+        return resume.call(this);
+      };
       let precedent = performance.now();
+      let programmes = 0;
+      let premierDessinJeu;
+      let finChargement = Infinity;
       let appels = 0;
       let triangles = 0;
       window.maximum = { appels: 0, triangles: 0 };
       window.commencerJeu = () => {
-        precedent = performance.now();
+        finChargement = performance.now();
+        noter("fin du chargement");
+        premierDessinJeu = undefined;
         appels = triangles = 0;
-        window.phase = "jeu";
       };
       const prototype = WebGL2RenderingContext.prototype;
+      const lier = prototype.linkProgram;
+      prototype.linkProgram = function (programme) {
+        programmes++;
+        return lier.call(this, programme);
+      };
       for (const nom of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
         const original = prototype[nom];
         prototype[nom] = function (...argumentsGL) {
@@ -62,12 +90,20 @@ async function essayer(navigateur, arene) {
         };
       }
       function enregistrer(t) {
-        if (t > precedent) window.intervalles[window.phase].push(t - precedent);
-        if (window.phase === "jeu") {
+        // Le timestamp rAF peut précéder le traitement du marqueur de chargement.
+        const phase = t >= finChargement ? "jeu" : "chargement";
+        if (t > precedent) {
+          const ms = t - precedent;
+          window.intervalles[phase].push(ms);
+          if (ms > 50) window.chronologie.pauses.push({ phase,
+            t, ms, appels, programmes, ageJeu: premierDessinJeu === undefined ? null : t - premierDessinJeu });
+        }
+        if (phase === "jeu") {
+          premierDessinJeu ??= t;
           window.maximum.appels = Math.max(appels, window.maximum.appels);
           window.maximum.triangles = Math.max(triangles, window.maximum.triangles);
         }
-        appels = triangles = 0;
+        appels = triangles = programmes = 0;
         precedent = t;
         requestAnimationFrame(enregistrer);
       }
@@ -95,7 +131,7 @@ async function essayer(navigateur, arene) {
     await page.waitForTimeout(1400);
     await page.keyboard.up("ArrowUp");
     await page.waitForTimeout(6000);
-    console.log(arene, await page.evaluate(() => {
+    const mesures = await page.evaluate(() => {
       const gl = document.querySelector("canvas").getContext("webgl2");
       const extension = gl.getExtension("WEBGL_debug_renderer_info");
       const mesures = { maximumJeuToutesPasses: window.maximum, moteur: extension && gl.getParameter(extension.UNMASKED_RENDERER_WEBGL) };
@@ -104,8 +140,19 @@ async function essayer(navigateur, arene) {
         mesures[phase] = { images: valeurs.length, max: valeurs.at(-1),
           p95: valeurs[Math.floor(.95 * valeurs.length)], plus50: valeurs.filter(t => t > 50).length };
       }
+      const { pauses, taches, evenements } = window.chronologie;
+      const origine = evenements.find(e => e.type === "fin du chargement").t;
+      mesures.pauses = pauses.filter(pause => pause.phase === "jeu").map(pause => ({
+        ...pause, taches: taches.filter(tache => tache.t <= pause.t && tache.t + tache.ms >= pause.t - pause.ms),
+        evenements: evenements.filter(e => Math.abs(e.t - pause.t) < 150)
+      }));
+      mesures.evenements = evenements.map(e => ({ ...e, apresChargementMs: Math.round(e.t - origine) }));
       return mesures;
-    }));
+    });
+    console.log(arene, JSON.stringify(mesures));
+    console.log(arene, diagnostics.join("\n"));
+    if (!mesures.jeu.images || mesures.jeu.plus50 ||
+        diagnostics.some(texte => /^(SCRIPT ERROR|SHADER ERROR)/.test(texte))) process.exitCode = 1;
     if (captures) {
       await page.screenshot({path: path.join(captures, arene === "docks" ? "poursuite-quai.png" : arene + "-poursuite.png")});
       await page.keyboard.down("ArrowUp");

@@ -84,3 +84,11 @@ Le banc prend un export Web release et un environnement Node où Playwright est 
 ```sh
 nice -n 10 node outils/essai_docks_web.cjs /chemin/export - docks mine
 ```
+
+### Suivi des pointes Web
+
+La passe instrumentée a été réalisée après avoir déplacé la fin du fondu musical, la suppression du viewport de préchauffage et trois images de la caméra locale derrière l’écran de connexion. Sur 556 intervalles en jeu, les Docks plafonnent à 33,4 ms, avec un p95 de 16,7 ms. La reprise de l’audio après la première touche a été observée sur les deux cartes, environ une seconde après la fin du chargement.
+
+Dans la Mine, l’intervalle de 83,3 ms initialement classé en jeu se termine 7,1 ms avant le marqueur de fin de chargement. Deux pointes de 66,7 ms surviennent ensuite vers 1,38 s et 4,41 s. Chacune coïncide avec la liaison d’un programme WebGL et une tâche longue de 81 ms et 68 ms respectivement. Les derniers relevés Godot voisins placent la physique à environ 3 ms, et le kart roule déjà sur la galerie lors de la première pointe. Ce profil oriente le diagnostic vers le rendu, sans identifier le matériau exact. Les corps de la Mine sont présents au chargement.
+
+La version finale prépare de nouveau les matériaux des effets après la réception de la Mine, avec son environnement et son brouillard. Le banc classe aussi les intervalles par horodatage réel de l’image au passage du chargement. L’audit Godot et l’export Web passent avec ces derniers changements. Leur effet sur les deux pointes de la Mine reste à confirmer dans Chromium, puisque l’unique passe autorisée a déjà été utilisée.
