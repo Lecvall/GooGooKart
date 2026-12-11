@@ -3,11 +3,14 @@ extends Control
 signal rejoindre(adresse: String, pseudo: String)
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const COMBAT := preload("res://partie/combat.gd")
 const NIVEAUX := ["facile", "normal", "difficile"]
 var arene_id: String = ARENES.DEFAUT
 var bots := 0
 var niveau := 1
 var pilotes_uniques := false
+## Objets que les cubes pourront donner dans le salon créé.
+var objets: Array[String] = []
 var police_titre := load("res://ui/polices/titre.tres")
 var police_texte := load("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
@@ -15,7 +18,7 @@ const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
 const CREME := Color("#fff4d7")
 ## Place des écrans dans la navigation : on avance vers la droite, on revient vers la gauche.
-const PROFONDEUR := {"accueil": 0, "liste": 1, "options": 1, "creation": 2, "pilotes": 2, "arenes": 3}
+const PROFONDEUR := {"accueil": 0, "liste": 1, "options": 1, "creation": 2, "pilotes": 2, "arenes": 3, "regles": 3}
 const HAUT_BARRE := 580.0
 var cadre := Control.new()
 var vitrine: SubViewportContainer
@@ -46,6 +49,7 @@ var mot_de_passe := ""
 var boutons_places: Label
 var bouton_niveau: Button
 var bouton_uniques: Button
+var aide_regles: Label
 var aide_places: Label
 var prefs := ConfigFile.new()
 var dernier_geste := 0
@@ -59,6 +63,7 @@ var badges_pris: Array[Panel] = []
 var capture := ""
 
 func _ready() -> void:
+	objets.assign(COMBAT.IDS)
 	theme = load("res://ui/theme/grille_depart.tres")
 	serveur = JSON.parse_string(FileAccess.get_file_as_string("res://reseau/serveurs.json"))[0]
 	if prefs.load("user://pilote.cfg") == OK:
@@ -465,7 +470,7 @@ func _creer() -> void:
 	add_child(envoi)
 	envoi.timeout = 10
 	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,
-		"pilotes_uniques":pilotes_uniques,"mot_de_passe":mot_de_passe}
+		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
 	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
 	if erreur == OK:
 		var reponse: Array = await envoi.request_completed
@@ -482,7 +487,8 @@ func _creer() -> void:
 	occupe = false
 	envoi.queue_free()
 
-func creation(revenir_arene := false) -> void:
+## retour : bouton qui reprend le focus en revenant d’un sous-écran (« arene » ou « regles »).
+func creation(retour := "") -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
 	_texte(p,"Nom du serveur",22,10,258,42,23,CREME,true)
@@ -513,15 +519,18 @@ func creation(revenir_arene := false) -> void:
 	_bouton(p,"›",586,235,72,42,changer_bots.bind(1),28)
 	_texte(p,"Niveau des bots",22,280,250,42,23,CREME,true)
 	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,280,380,42,_changer_niveau,22)
-	_texte(p,"Pilotes uniques",22,325,250,42,23,CREME,true)
-	bouton_uniques = _bouton(p,"",278,325,380,42,_changer_uniques,22)
+	_texte(p,"Options",22,325,250,42,23,CREME,true)
+	var regles := _bouton(p,_resume_regles() + "   ›",278,325,380,42,choix_regles,22)
+	var taille := 22
+	while taille > 14 and police_titre.get_string_size(regles.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > 340:
+		taille -= 1
+	regles.add_theme_font_size_override("font_size", taille)
 	aide_places = _texte(p,"",24,365,635,28,18)
 	_places(0)
-	_afficher_uniques()
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer",810,592,300,44,_creer)
-	(arene if revenir_arene else nom).grab_focus()
+	{"arene":arene, "regles":regles}.get(retour, nom).grab_focus()
 
 func choix_arene() -> void:
 	_ouvrir("arenes")
@@ -535,7 +544,7 @@ func choix_arene() -> void:
 	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
 	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
 	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind(true))
+	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, creation.bind("arene"))
 
 	var bouton_initial: Button
 	var ids := ARENES.ARENES.keys()
@@ -572,7 +581,7 @@ func choix_arene() -> void:
 func _valider_arene(id: String) -> void:
 	if ARENES.disponible(id):
 		arene_id = id
-		creation(true)
+		creation("arene")
 
 func choix_pilote(adresse := "") -> void:
 	adresse_en_attente = adresse
@@ -686,13 +695,77 @@ func _changer_niveau() -> void:
 	niveau = (niveau + 1) % NIVEAUX.size()
 	bouton_niveau.text = NIVEAUX[niveau].capitalize() + "   ›"
 
+func _resume_regles() -> String:
+	var texte := "Tous les objets" if objets.size() == COMBAT.IDS.size() else "%d objet%s sur %d" % [
+		objets.size(), "s" if objets.size() > 1 else "", COMBAT.IDS.size()]
+	return texte + ("  ·  Pilotes uniques" if pilotes_uniques else "")
+
+## Options de partie : objets que donnent les cubes, pilotes réservés à un seul joueur.
+func choix_regles() -> void:
+	_ouvrir("regles")
+	var p := _entete("Options de partie")
+	_texte(p, "Objets dans les cubes", 22, 6, 400, 36, 23, CREME, true)
+	var premier: Button
+	for i in COMBAT.IDS.size():
+		var id: String = COMBAT.IDS[i]
+		@warning_ignore("integer_division")
+		var carte := _bouton(p, "", 18 + (i % 4) * 164, 46 + (i / 4) * 134, 154, 124, _basculer_objet.bind(id))
+		_animer_carte(carte)
+		var icone := TextureRect.new()
+		icone.texture = load("res://ui/hud/%s.webp" % id)
+		icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placer(icone, carte, 41, 8, 72, 66)
+		var nom := _texte(carte, COMBAT.ARMES[i], 6, 74, 142, 44, 16, CREME, true)
+		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nom.add_theme_constant_override("line_spacing", -3)
+		nom.size = Vector2(142, 44)
+		var badge := _panneau(carte, 58, 8, 88, 25, SOMBRE)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_texte(badge, "Retiré", 0, 0, 88, 25, 16, CREME, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		carte.set_meta("objet", id)
+		carte.focus_entered.connect(func(): nom.add_theme_color_override("font_color", SOMBRE))
+		carte.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
+		if not premier:
+			premier = carte
+	_texte(p, "Pilotes uniques", 22, 318, 250, 42, 23, CREME, true)
+	bouton_uniques = _bouton(p, "", 278, 318, 380, 42, _changer_uniques, 22)
+	aide_regles = _texte(p, "", 24, 364, 635, 30, 18)
+	_panneau(page, 0, 580, 1152, 68, SOMBRE).theme_type_variation = &"BarreNue"
+	_bouton(page, "Ⓑ   Retour", 35, 592, 186, 44, creation.bind("regles"))
+	_texte(page, "✚   Parcourir       Ⓐ   Activer / retirer", 585, 592, 480, 44, 22, CREME, true)
+	_afficher_regles()
+	aide_regles.text = "Choisissez les objets que les cubes peuvent donner."
+	premier.grab_focus()
+
+func _basculer_objet(id: String) -> void:
+	if id in objets:
+		if objets.size() == 1:
+			aide_regles.text = "Gardez au moins un objet."
+			return
+		objets.erase(id)
+	else:
+		# Garder l’ordre du catalogue, quel que soit l’ordre des clics.
+		objets.assign(COMBAT.IDS.filter(func(autre): return autre == id or autre in objets))
+	aide_regles.text = _resume_regles().get_slice("  ·  ", 0) + " dans les cubes."
+	_afficher_regles()
+
 func _changer_uniques() -> void:
 	pilotes_uniques = not pilotes_uniques
-	_afficher_uniques()
-	aide_places.text = "Un pilote ne peut être choisi que par un seul joueur." if pilotes_uniques else "Plusieurs joueurs peuvent choisir le même pilote."
+	_afficher_regles()
+	aide_regles.text = "Un pilote ne peut être choisi que par un seul joueur." if pilotes_uniques else "Plusieurs joueurs peuvent choisir le même pilote."
 
-func _afficher_uniques() -> void:
+func _afficher_regles() -> void:
 	bouton_uniques.text = ("Oui" if pilotes_uniques else "Non") + "   ›"
+	for carte: Button in bouton_uniques.get_parent().get_children().filter(func(n): return n.has_meta("objet")):
+		var actif: bool = carte.get_meta("objet") in objets
+		carte.theme_type_variation = &"Carte" if actif else &"CarteBloquee"
+		carte.get_child(0).modulate.a = 1.0 if actif else 0.35
+		carte.get_child(2).visible = not actif
+		if carte.has_focus():
+			carte.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", carte.theme_type_variation))
 
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
@@ -798,7 +871,9 @@ func _input(event: InputEvent) -> void:
 		elif ecran == "pilotes":
 			_retour_pilotes()
 		elif ecran == "arenes":
-			creation(true)
+			creation("arene")
+		elif ecran == "regles":
+			creation("regles")
 		elif ecran == "creation":
 			liste()
 		elif ecran in ["liste", "options"]:

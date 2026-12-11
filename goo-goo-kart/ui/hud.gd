@@ -47,6 +47,8 @@ func _ready() -> void:
 		$Interface.move_child(effet, $Interface/Grille.get_index())
 		effet.hide()
 	zone_popups.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Fenêtres à 75 % d'opacité : la piste reste visible derrière.
+	zone_popups.modulate.a = .75
 	zone_popups.show()
 	for i in NB_POPUPS:
 		var rect: Control = POPUP.instantiate()

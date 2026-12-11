@@ -10,6 +10,7 @@ CAS = {
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
     "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),
     "fraises": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B"]),
+    "fraises_zone": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B", "Effet elastique sur C"]),
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
@@ -33,7 +34,7 @@ IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
 
 def essai(cas, captures, distance_photo):
     pilote, arme, traces = CAS[cas]
-    nombre = 3 if cas in ("drone", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
+    nombre = 3 if cas in ("fraises_zone", "drone", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
     with instances() as lancer:
         commun = ["--scenario-bonus", cas]
         paires = [lancer("serveur", "--serveur", "--joueurs-min", str(nombre),
@@ -71,6 +72,7 @@ def essai(cas, captures, distance_photo):
                 attendre(paires[2][0], message, paires[2][1])
         if cas == "fraises":
             attendre(paires[0][0], "B ramené près de A", paires[0][1])
+            attendre(paires[0][0], "PV B 0", paires[0][1])
         if cas == "pommes":
             attendre(paires[0][0], "Réveil de B", paires[0][1])
         if cas == "bouclier":

@@ -12,6 +12,10 @@ const MORTS_DECOR := ["noyé", "jeté dans le vide"]
 const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch",
 	"Confiture de fraises", "Confiture de pommes"]
 const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+## Identifiants courts des ARMES, dans le même ordre : options du serveur et icônes du HUD.
+const IDS := ["knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes"]
+## Objets que les cubes peuvent donner, choisis à la création du serveur (tous par défaut).
+var objets := _objets_autorises()
 var hasard := RandomNumberGenerator.new()
 @onready var pouvoirs := $"../Pouvoirs"
 var dernier_coup_local := -1000
@@ -25,6 +29,18 @@ var essai_cubes := "--essai-cubes" in OS.get_cmdline_user_args()
 var essai_sans_arme := essai_cubes
 var journal := "--journal" in OS.get_cmdline_user_args()
 @onready var karts := $"../Karts"
+
+static func _objets_autorises() -> Array[String]:
+	var args := OS.get_cmdline_user_args()
+	var option := args.find("--objets")
+	var choisis: Array[String] = []
+	if option >= 0 and option + 1 < args.size():
+		for id in args[option + 1].split(","):
+			if id in IDS and id not in choisis:
+				choisis.append(id)
+	if choisis.is_empty():
+		choisis.assign(IDS)
+	return choisis
 
 static func degats(distance: float) -> int:
 	return roundi(100 * clampf((RAYON - distance) / (RAYON - CENTRE), 0, 1))
@@ -72,6 +88,9 @@ func donner_arme(id: int) -> bool:
 			if get_parent().course.devant(id, autre):
 				poids[1] += 0.5
 				poids[2] += 0.5
+	for i in IDS.size():
+		if IDS[i] not in objets:
+			poids[i] = 0.0
 	var indice := hasard.rand_weighted(poids)
 	var args := OS.get_cmdline_user_args()
 	var option := args.find("--arme")

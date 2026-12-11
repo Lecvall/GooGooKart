@@ -46,6 +46,8 @@ const COULEURS_POTS := {"pot_fraises":Color("#c4122f"), "pot_pommes":Color("#b9d
 const VITESSE_POT := 32.0
 const HAUTEUR_POT := 0.7
 const RAYON_POT := 1.7
+# En se brisant, le pot éclabousse tous les adversaires proches.
+const RAYON_ECLABOUSSURE := 3.5
 const VITESSE_ELASTIQUE := 24.0
 const ARRET_ELASTIQUE := 3.5
 const COUPS_REVEIL := 10
@@ -297,7 +299,7 @@ func retirer(n: int) -> void:
 	effets.erase(n)
 	if POTS.has(e.type):
 		formes.lancer(self, "eclatement", e.position,
-			{"temporaire": true, "duree": .48, "rayon": 1.9, "couleur": COULEURS_POTS[e.type]})
+			{"temporaire": true, "duree": .48, "rayon": RAYON_ECLABOUSSURE, "couleur": COULEURS_POTS[e.type]})
 		pot_casse.emit(e.position)
 	if e.type == "brouille":
 		if e.cible == multiplayer.get_unique_id() and indicateur_brouille and not actif(e.cible, "brouille"):
@@ -467,6 +469,9 @@ func simuler(n: int, e: Dictionary) -> void:
 				retirer.rpc(n)
 				if lanceur and victime and get_parent().journal:
 					print(victime.get_node("Pseudo").text, " ramené près de ", lanceur.get_node("Pseudo").text)
+				# Ramené au contact du lanceur : la confiture de fraise est mortelle.
+				if lanceur and victime and vulnerable(e.cible):
+					combat.blesser(e.cible, e.source, combat.etats[e.cible].pv, "confituré")
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE
@@ -590,12 +595,18 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 		var point := kart(autre).position + Vector3.UP * HAUTEUR_POT
 		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_POT:
 			continue
-		if vulnerable(autre):
-			ajouter(POTS[e.type], e.source, autre, point)
-		retirer.rpc(n)
+		e.position = point
+		eclabousser(n, e)
 		return
 	if not mur.is_empty():
-		retirer.rpc(n)
+		eclabousser(n, e)
+
+func eclabousser(n: int, e: Dictionary) -> void:
+	for autre in adversaires(e.source):
+		var point := kart(autre).position + Vector3.UP * HAUTEUR_POT
+		if point.distance_to(e.position) <= RAYON_ECLABOUSSURE and vulnerable(autre):
+			ajouter(POTS[e.type], e.source, autre, point)
+	retirer.rpc(n)
 
 ## Vitesse imposée au kart tiré vers son lanceur : elle faiblit à l'arrivée pour éviter le choc.
 func traction_elastique(victime: Kart, lanceur: Kart) -> Vector3:
