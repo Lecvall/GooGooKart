@@ -98,6 +98,12 @@ func charger_course(chemin: String) -> void:
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if args.find("--banc-jeu") >= 0 and args.find("--banc-jeu") + 1 < args.size():
+		seed(511)
+		add_child(load("res://core/banc_jeu.gd").new())
+	if "--banc-reseau" in args:
+		seed(511)
+		add_child(load("res://core/banc_reseau.gd").new())
 	var mode := args.find("--mode")
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
