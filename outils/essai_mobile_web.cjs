@@ -74,17 +74,16 @@ async function essayer(page, adresse, dossier) {
   assert(arrivants.length >= 2, "Un bot au moins doit rejoindre le joueur.");
   const depart = positions.at(-1);
   const session = await page.context().newCDPSession(page);
-  const doigts = [{ id: 1, x: 792, y: 349 }];
+  const doigts = [{ id: 1, x: 70, y: 287 }];
   const envoyer = type => session.send("Input.dispatchTouchEvent", { type, touchPoints: doigts });
   await envoyer("touchStart");
   await attendre(() => Math.hypot(positions.at(-1)[0]-depart[0], positions.at(-1)[1]-depart[1]) > 4,
     "Le kart ne répond pas à l'accélération.", 12);
-  doigts.push({ id: 2, x: 70, y: 322 });
-  await envoyer("touchStart");
-  doigts[1].x += 28;
+  doigts[0].x += 24;
+  doigts[0].y += 8;
   await envoyer("touchMove");
   await page.waitForTimeout(150);
-  doigts.push({ id: 3, x: 796, y: 286 });
+  doigts.push({ id: 3, x: 780, y: 221 });
   await envoyer("touchStart");
   await page.waitForTimeout(750);
   await capture("conduite-844x390");
@@ -98,7 +97,7 @@ async function essayer(page, adresse, dossier) {
   await page.setViewportSize({width: 1024, height: 768});
   await page.waitForTimeout(500);
   await capture("conduite-1024x768");
-  await page.touchscreen.tap(748, 713);
+  await page.touchscreen.tap(679, 32);
   await page.waitForTimeout(450);
   await capture("pause-1024x768");
   const nombre = positions.length;
@@ -108,7 +107,7 @@ async function essayer(page, adresse, dossier) {
   await attendre(() => positions.length > nombre, "La partie ne reprend pas.");
   await attendre(() => scores, "Les résultats ne sont pas affichés.", 45);
   await capture("resultats-1024x768");
-  await page.touchscreen.tap(748, 713);
+  await page.touchscreen.tap(679, 32);
   await page.waitForTimeout(250);
   await page.touchscreen.tap(512, 435);
   await attendre(() => accueils >= 2, "Le bouton Quitter doit ramener à l’accueil.");
