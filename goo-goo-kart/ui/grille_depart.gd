@@ -506,7 +506,6 @@ func choix_pilote(adresse := "") -> void:
 	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var description := _texte(presentation, "", 16, 290, 317, 68, 18)
-	description.add_theme_font_override("font", load("res://ui/polices/LiberationSans-Regular.ttf"))
 	description.add_theme_constant_override("line_spacing", 1)
 	description.add_theme_constant_override("paragraph_spacing", 0)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -514,7 +513,6 @@ func choix_pilote(adresse := "") -> void:
 	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
 	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
 	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
-	effet.add_theme_font_override("font", description.get_theme_font("font"))
 	effet.add_theme_constant_override("line_spacing", 1)
 	effet.add_theme_constant_override("paragraph_spacing", 0)
 	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

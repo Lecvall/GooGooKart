@@ -6,6 +6,8 @@ extends Node3D
 @export var rayon := 1.0
 @export var duree := 0.6
 
+const POLICE := preload("res://ui/polices/texte.tres")
+
 const BLEU := Color("#63cafc")
 const ROSE := Color("#ff7799")
 const VERT := Color("#a5ec46")
@@ -70,6 +72,7 @@ func _ready() -> void:
 			forme("bague", OR, Vector3(0,.14,0), Vector3(2.25,.08,2.55))
 			for i in 3:
 				var etoile := Label3D.new()
+				etoile.font = POLICE
 				etoile.text = "★"
 				etoile.modulate = OR
 				etoile.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -113,6 +116,7 @@ func _ready() -> void:
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
 			for i in (6 if type == "onde" else 3):
 				var note := Label3D.new()
+				note.font = POLICE
 				note.text = "♪" if i % 2 == 0 else "♫"
 				note.modulate = MENTHE if i % 2 == 0 else VIOLET
 				note.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -301,6 +305,7 @@ func salve() -> void:
 
 func etiquette(contenu: String, teinte: Color, hauteur: float) -> void:
 	texte = Label3D.new()
+	texte.font = POLICE
 	texte.text = contenu
 	texte.font_size = 56
 	texte.outline_size = 14

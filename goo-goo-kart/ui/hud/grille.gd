@@ -6,7 +6,7 @@ const CITRON := Color("#d6ff4b")
 const PALE := Color("#c8e7dd")
 const BORD := Color("#639584")
 const ROUGE := Color("#ff5969")
-const TITRE := preload("res://ui/polices/LiberationSans-BoldItalic.ttf")
+const TITRE := preload("res://ui/polices/gras_italique.tres")
 const OBJETS := {"Knacki froide":"knacki", "Eau gazeuse à prouts":"eau", "Salve de pop-ups":"popups", "Bouclier":"bouclier", "Mine glitch":"mine"}
 const RUBRIQUES := {
 	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
@@ -17,7 +17,7 @@ const RUBRIQUES := {
 var rubrique := ""
 var panneaux := {}
 var preparation := false
-const GRAS := preload("res://ui/hud/LiberationSans-Bold.ttf")
+const GRAS := preload("res://ui/polices/gras.tres")
 static var images := {}
 static var styles := {}
 var donnees := {}

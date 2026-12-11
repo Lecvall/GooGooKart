@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 
 [ext_resource type="Script" path="res://ui/hud/grille.gd" id="2"]
-[ext_resource type="FontFile" path="res://ui/polices/LiberationSans-BoldItalic.ttf" id="3"]
+[ext_resource type="FontVariation" path="res://ui/polices/gras_italique.tres" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="fond"]
 content_margin_left = 18.0
