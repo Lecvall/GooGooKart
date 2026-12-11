@@ -13,6 +13,9 @@ func lire(_delta: float) -> void:
 	derapage_appui = Input.is_action_just_pressed("p1_deraper")
 	objet_appui = Input.is_action_just_pressed("p1_objet")
 	retour_appui = Input.is_action_just_pressed("p1_retour")
-	if en_reseau and Input.is_joy_button_pressed(0, JOY_BUTTON_BACK):
+	if en_reseau and retour_appui:
 		# En ligne, Back/Select est réservé au tableau des scores.
-		retour_appui = false
+		for appareil in Input.get_connected_joypads():
+			if Input.is_joy_button_pressed(appareil, JOY_BUTTON_BACK):
+				retour_appui = false
+				break

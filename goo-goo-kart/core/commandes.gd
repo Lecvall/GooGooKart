@@ -39,7 +39,7 @@ func _ready() -> void:
 		for bouton in BOUTONS.get(action, []):
 			var evb := InputEventJoypadButton.new()
 			evb.button_index = bouton
-			evb.device = 0
+			evb.device = -1
 			InputMap.action_add_event(nom, evb)
 		match action:
 			"accelerer":
@@ -56,5 +56,5 @@ func _axe(nom: String, axe: JoyAxis, sens: float) -> void:
 	var ev := InputEventJoypadMotion.new()
 	ev.axis = axe
 	ev.axis_value = sens
-	ev.device = 0
+	ev.device = -1
 	InputMap.action_add_event(nom, ev)

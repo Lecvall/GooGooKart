@@ -9,6 +9,7 @@ CAS = {
     "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
     "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),
+    "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
     "bras": (2, "", ["Effet bras sur A", "Effet paralyse sur B"]),

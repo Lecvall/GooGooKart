@@ -29,6 +29,7 @@ const cas = [
   ["popups", 0, "Salve de pop-ups", "Effet popups", true],
   ["mine", 0, "Mine glitch", "Effet ecran_pixelise", true],
   ["bouclier", 0, "Bouclier", "Coup annulé"],
+  ["manette", 0, "", "Effet flaque sur A"],
   ["flaque", 0, "", "Effet commandes_folles"],
   ["aleatoire", 1, "", "Pouvoir activé"],
   ["bras", 2, "", "Effet paralyse"],
@@ -51,6 +52,7 @@ async function attendreTrace(pair, trace) {
 }
 async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   const course = nom === "course";
+  const manette = nom === "manette";
   const processus = [];
   const scenario = course ? ["--pilote-course","--mode","course","--tours","2"] : ["--scenario-bonus",nom];
   const page = await navigateur.newPage({viewport:{width:900,height:540}});
@@ -90,7 +92,15 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     const pseudo = victime ? "B" : "A";
     const args = ["--","--rejoindre",adresse,"--pseudo",pseudo,"--pilote",String(victime ? 5 : pilote),
       ...scenario,"--journal","--mesure-effets"];
-    await page.addInitScript(courseLocale => {
+    if (manette) args.push("--manette-externe");
+    await page.addInitScript(({courseLocale, manette}) => {
+      if (manette) {
+        const boutons = Array.from({length: 17}, () => ({value: 0, pressed: false, touched: false}));
+        const pad = {index: 2, id: "Manette virtuelle standard", connected: true,
+          mapping: "standard", buttons: boutons, axes: [0, 0, 0, 0]};
+        Object.defineProperty(navigator, "getGamepads", {value: () => [null, null, pad, null]});
+        window.appuyerY = presse => { boutons[3] = {value: Number(presse), pressed: presse, touched: presse}; };
+      }
       if (courseLocale) {
         const Socket = window.WebSocket;
         window.WebSocket = class extends Socket {
@@ -112,7 +122,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
         requestAnimationFrame(image);
       }
       requestAnimationFrame(image);
-    }, course);
+    }, {courseLocale: course, manette});
     const jeu = page.waitForEvent("console",{predicate:m=>m.text().includes(course ? "Partie reçue depart" : "Partie reçue en_cours"),timeout:60000});
     jeu.catch(()=>{});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?args=" + encodeURIComponent(JSON.stringify(args)));
@@ -121,7 +131,18 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     if (nombre === 3) joueur("C",5);
     await jeu;
     await page.evaluate(()=>window.mesure=true);
+    if (manette) {
+      await page.waitForTimeout(1000);
+      if (serveur.log.includes(trace)) throw Error("Pouvoir déclenché avant l’appui sur Y");
+      await page.evaluate(() => window.appuyerY(true));
+    }
     await attendreTrace(serveur,trace);
+    if (manette) {
+      await page.evaluate(() => window.appuyerY(false));
+      if (erreurs.length) throw Error(erreurs.join("\n"));
+      console.log("Manette standard, index 2 : Y a déclenché la flaque sur le serveur");
+      return;
+    }
     await page.keyboard.down("ArrowUp");
     await page.waitForTimeout(1700);
     await page.keyboard.up("ArrowUp");
@@ -157,7 +178,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     await new Promise(resolve=>fichiers.listen(0,"127.0.0.1",resolve));
     console.log("Scénario images maximum_ms intervalles_supérieurs_à_50_ms");
     if (selection.some(nom=>!cas.some(ligne=>ligne[0]===nom))) throw Error("Scénario inconnu");
-    for (const ligne of cas.filter(ligne=>!selection.length || selection.includes(ligne[0]))) {
+    for (const ligne of cas.filter(ligne=>selection.length ? selection.includes(ligne[0]) : ligne[0] !== "manette")) {
       try { await mesurer(navigateur,ligne); }
       catch(e) { console.error(ligne[0], e.message); process.exitCode = 1; }
     }
