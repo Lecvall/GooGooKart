@@ -340,6 +340,23 @@ def faaah():
 
 
 @son
+def mortier():
+    """Caca boudin : un gros « POUMF » de tube, puis trois boules qui sifflent en montant."""
+    t = axe(0.45)
+    poumf = np.sin(phase(45 + 120 * np.exp(-t / 0.03))) * np.exp(-t / 0.12)
+    souffle_tube = filtre(bruit(0.45), [150, 1200], "bandpass", 1) * np.exp(-t / 0.07)
+    return suite((0, poumf, 1.3), (0, souffle_tube, 0.8), (0, caisse_grave(), 0.6),
+                 *((0.08 + 0.09 * i, flute_a_coulisse(70 + 3 * i, 86 + 3 * i, 0.4), 0.22) for i in range(3)))
+
+
+@son
+def splotch():
+    """Boule de caca qui s'écrase : un « SPLOTCH » mou, et un petit prout qui retombe."""
+    return suite((0, caisse_grave(), 1.0), (0, floc(0.35), 1.3), (0.05, prout(34, 0.28), 1.1),
+                 (0.12, bulle(240, 520, 0.12), 0.5), (0.22, bulle(180, 420, 0.14), 0.4))
+
+
+@son
 def glitch():
     pas = 0.045
     morceaux = []

@@ -119,6 +119,7 @@ func decider() -> void:
 			"Eau gazeuse à prouts": objet_appui = derriere or relatif.z < -2
 			"Salve de pop-ups": objet_appui = true
 			"Crâne FAAAH": objet_appui = proche < pouvoirs.RAYON_FAAAH * 0.8
+			"Caca boudin": objet_appui = relatif.z < -6 and relatif.z > -26 and absf(relatif.x) < 6
 		var type: String = pouvoirs.prochain.get(id, "")
 		var portee_ok := true
 		match type:

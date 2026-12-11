@@ -138,7 +138,7 @@ du Pi avec deux places libres, utiliser `python3 outils/essai_reseau.py --adress
 
 ### 4.4 Cubes bonus
 - Apparaissent sur les 6 points fixes ; reviennent **10 s** après avoir été ramassés.
-- Donnent un des huit objets du §4.5 avec des poids égaux. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
+- Donnent un des neuf objets du §4.5 avec des poids égaux. **Une seule arme portée à la fois** (on ne ramasse pas si on en a déjà une).
 
 ### 4.5 Objets et Googoo time
 
@@ -154,6 +154,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Confiture de fraises | Pot lancé tout droit. « Ramène ta fraise » : un élastique de confiture tire le kart touché jusqu’au lanceur, pendant 2 s au plus, sans dégâts |
 | Confiture de pommes | Pot lancé tout droit. Le pilote touché « tombe dans les pommes » : paupières fermées et kart qui file tout droit pendant 5 s, ou jusqu’à 10 appuis sur le saut |
 | Crâne FAAAH | Le kart bondit très haut en criant « FAAAAH », un crâne violet au-dessus de la tête. À l’atterrissage, 40 PV et une poussée pour chaque adversaire à moins de 7 m |
+| Caca boudin | Un mortier sur le kart envoie trois boules de caca dans le ciel. Elles retombent l’une après l’autre à 10, 16 et 22 m devant le lanceur (plus loin s’il roule), une cible au sol marquant chaque point de chute. Chaque boule retire 30 PV aux adversaires à moins de 4 m |
 
 Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 
@@ -271,7 +272,7 @@ désactivée par défaut, qui réserve chaque pilote à un seul joueur. Un bot c
 le sien à l’humain qui le choisit.
 L’API accepte `arene` (identifiant), `bots`, `bots_niveau`, `pilotes_uniques`
 et `objets` (liste parmi `knacki`, `eau`, `popups`, `bouclier`, `mine`,
-`fraises`, `pommes`, `crane`, passée au serveur par `--objets`), puis publie le nom de
+`fraises`, `pommes`, `crane`, `caca`, passée au serveur par `--objets`), puis publie le nom de
 l’arène, `arene_id`, le nombre de bots demandé, `bots_presents`, `pilotes_pris`
 et `objets`.
 Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.

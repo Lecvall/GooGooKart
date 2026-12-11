@@ -4,6 +4,7 @@ signal effet_declenche(type: String, joueur: int) # Accroche audio. « brouille 
 signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour chaque rebond ou contact.
 signal pot_casse(position_impact: Vector3) # Accroche audio spatiale.
 signal atterrissage_faaah(position_impact: Vector3) # Accroche audio spatiale.
+signal caca_ecrase(position_impact: Vector3) # Accroche audio spatiale.
 
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
@@ -11,7 +12,7 @@ const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
-	"faaah":3.0}
+	"faaah":3.0, "mortier":0.9, "caca":1.6}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
@@ -56,6 +57,14 @@ const RAYON_FAAAH := 7.0
 const DEGATS_FAAAH := 40
 const POUSSEE_FAAAH := 6.0
 const VIOLET_FAAAH := Color("#9b3dff")
+# Caca boudin : un mortier envoie trois boules dans le ciel, qui retombent devant le lanceur.
+# Une boule par ligne : distance devant le kart, décalage sur le côté, durée du vol.
+const BOULES_CACA := [Vector3(10, 0, 1.3), Vector3(16, 2.5, 1.6), Vector3(22, -2.5, 1.9)]
+const HAUTEUR_MORTIER := 1.2
+const RAYON_CACA := 4.0
+const DEGATS_CACA := 30
+const POUSSEE_CACA := 4.0
+const MARRON_CACA := Color("#7a4a1e")
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
 
 @onready var combat := $"../Combat"
@@ -212,6 +221,7 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Crâne FAAAH": ajouter("faaah", id, id, k.position)
+		"Caca boudin": tirer_mortier(id, direction)
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -244,7 +254,7 @@ func vulnerable(id: int) -> bool:
 	return true
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
-	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde"] and not POTS.has(type):
+	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
 				retirer.rpc(n)
@@ -257,7 +267,8 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3) -> void:
 	if effets.has(n):
 		return
-	var visuel := formes.lancer(self, type, pos, {"duree": duree, "rayon": RAYON_FLAQUE if type == "flaque" else 1.0})
+	var visuel := formes.lancer(self, type, pos, {"duree": duree, "destination": pos + direction,
+		"rayon": {"flaque": RAYON_FLAQUE, "caca": RAYON_CACA}.get(type, 1.0)})
 	if visuel and type == "mine":
 		visuel.hide()
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
@@ -362,7 +373,7 @@ func oublier(id: int) -> void:
 func nettoyer(id: int, mort := false) -> void:
 	for n: int in effets.keys():
 		var e: Dictionary = effets[n]
-		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire"]
+		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire", "caca"]
 		if e.cible == id or (e.source == id and not persiste):
 			retirer.rpc(n)
 
@@ -431,6 +442,9 @@ func _physics_process(delta: float) -> void:
 			if e.type == "faaah":
 				# Envol empêché ou atterrissage manqué : le crâne frappe quand même.
 				ecraser(n, e)
+				continue
+			if e.type == "caca":
+				retomber_caca(n, e)
 				continue
 			if e.type == "drone" and e.age >= e.salve:
 				simuler(n, e)
@@ -558,6 +572,49 @@ func impact_faaah(centre: Vector3) -> void:
 	var lanceur := kart(multiplayer.get_unique_id())
 	if lanceur and lanceur.position.distance_to(centre) <= RAYON_FAAAH:
 		combat.secouer_camera(lanceur, .22)
+
+## Caca boudin : trois tirs en cloche, qui tombent devant le kart l'un après l'autre.
+## La position d'un tir est son départ ; sa direction mène au point de chute, au sol.
+func tirer_mortier(id: int, direction: Vector3) -> void:
+	var k := kart(id)
+	var avant := Vector3(direction.x, 0, direction.z).normalized()
+	if avant.is_zero_approx():
+		avant = -k.global_basis.z
+	var cote := avant.cross(Vector3.UP)
+	# Lancées en roulant, les boules tombent toujours devant le kart, pas sur lui.
+	var elan := maxf(0, k.velocity.dot(avant))
+	var depart := k.position + Vector3.UP * HAUTEUR_MORTIER
+	ajouter("mortier", id, id, k.position)
+	for boule: Vector3 in BOULES_CACA:
+		var chute := k.position + avant * (boule.x + elan * boule.z) + cote * boule.y
+		var sol := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(chute + Vector3.UP * 8, chute + Vector3.DOWN * 30, 1))
+		if not sol.is_empty():
+			chute = sol.position
+		ajouter("caca", id, 0, depart, chute - depart, boule.z)
+
+func retomber_caca(n: int, e: Dictionary) -> void:
+	var centre: Vector3 = e.position + e.direction
+	retirer.rpc(n)
+	impact_caca.rpc(centre)
+	for autre in adversaires(e.source):
+		var ecart := kart(autre).position - centre
+		if ecart.length() > RAYON_CACA or not vulnerable(autre):
+			continue
+		ecart.y = 0
+		var dehors := ecart.normalized() if ecart.length() > .1 else Vector3.FORWARD
+		combat.blesser(autre, e.source, DEGATS_CACA, "caca-boudiné", dehors * POUSSEE_CACA + Vector3.UP * 4)
+
+@rpc("authority", "call_local", "reliable")
+func impact_caca(centre: Vector3) -> void:
+	caca_ecrase.emit(centre)
+	if get_parent().journal:
+		print("Caca boudin écrasé")
+	formes.lancer(self, "explosion", centre,
+		{"temporaire": true, "duree": .6, "rayon": RAYON_CACA, "couleur": MARRON_CACA})
+	var local := kart(multiplayer.get_unique_id())
+	if local and local.position.distance_to(centre) <= RAYON_CACA:
+		combat.secouer_camera(local, .15)
 
 func rayon_onde(age: float) -> float:
 	return RAYON_ONDE * clampf(age / DUREES.onde, 0.0, 1.0)

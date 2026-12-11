@@ -709,20 +709,20 @@ func choix_regles() -> void:
 	for i in COMBAT.IDS.size():
 		var id: String = COMBAT.IDS[i]
 		@warning_ignore("integer_division")
-		var carte := _bouton(p, "", 18 + (i % 4) * 164, 46 + (i / 4) * 134, 154, 124, _basculer_objet.bind(id))
+		var carte := _bouton(p, "", 14 + (i % 5) * 132, 46 + (i / 5) * 134, 126, 124, _basculer_objet.bind(id))
 		_animer_carte(carte)
 		var icone := TextureRect.new()
 		icone.texture = load("res://ui/hud/%s.webp" % id)
 		icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(icone, carte, 41, 8, 72, 66)
-		var nom := _texte(carte, COMBAT.ARMES[i], 6, 74, 142, 44, 16, CREME, true)
+		_placer(icone, carte, 27, 8, 72, 66)
+		var nom := _texte(carte, COMBAT.ARMES[i], 4, 74, 118, 44, 16, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nom.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nom.add_theme_constant_override("line_spacing", -3)
-		nom.size = Vector2(142, 44)
-		var badge := _panneau(carte, 58, 8, 88, 25, SOMBRE)
+		nom.size = Vector2(118, 44)
+		var badge := _panneau(carte, 34, 8, 88, 25, SOMBRE)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_texte(badge, "Retiré", 0, 0, 88, 25, 16, CREME, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		carte.set_meta("objet", id)
