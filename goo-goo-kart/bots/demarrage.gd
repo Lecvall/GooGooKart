@@ -1,6 +1,7 @@
 extends Node
 
 func _ready() -> void:
+	preload("res://core/banc.gd").marquer("moteur")
 	var solo_web := OS.has_feature("web") and bool(JavaScriptBridge.eval(
 		"new URLSearchParams(location.search).get('solo') === '1'"))
 	if solo_web or "--solo" in OS.get_cmdline_user_args():

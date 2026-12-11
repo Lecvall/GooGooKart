@@ -1,6 +1,7 @@
 extends Node
 
 const PILOTES := preload("res://karts/pilotes.gd")
+const BANC := preload("res://core/banc.gd")
 var interface: Control
 var salon: Dictionary
 var secret := ""
@@ -12,8 +13,12 @@ var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
 var fermeture_en_cours := false
+var rappels_banc: Array[JavaScriptObject] = []
+var entree_vue := false
 
 func _ready() -> void:
+	BANC.marquer("menu_debut")
+	set_process_input(BANC.actif())
 	var args := OS.get_cmdline_user_args()
 	var automatique := args.find("--rejoindre")
 	var serveur := "--serveur" in args or (automatique < 0 and (
@@ -28,6 +33,8 @@ func _ready() -> void:
 	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
 		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
 	_ouvrir_menu()
+	if BANC.actif() and OS.has_feature("web"):
+		_installer_banc()
 	if automatique >= 0 and automatique + 1 < args.size():
 		var indice := args.find("--pseudo")
 		var pseudo: String = interface.pseudo
@@ -46,11 +53,32 @@ func _ouvrir_menu() -> void:
 	$Menu.add_child(interface)
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
+	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.stream = load("res://ui/musique/accueil.ogg")
 	musique.volume_db = -6.0
 	add_child(musique)
 	musique.play()
+	_marquer_apres_dessin("menu_affiche")
+
+## Le banc pilote le menu depuis la page : window.ggkBanc.rejoindre(adresse).
+func _installer_banc() -> void:
+	rappels_banc = [JavaScriptBridge.create_callback(func(a: Array): _rejoindre(str(a[0]), "Banc")),
+		JavaScriptBridge.create_callback(func(_a: Array): _echec("Retour au menu."))]
+	var banc: JavaScriptObject = JavaScriptBridge.create_object("Object")
+	banc.rejoindre = rappels_banc[0]
+	banc.quitter = rappels_banc[1]
+	JavaScriptBridge.get_interface("window").ggkBanc = banc
+
+func _marquer_apres_dessin(nom: String) -> void:
+	if BANC.actif():
+		await RenderingServer.frame_post_draw
+		BANC.marquer(nom)
+
+func _input(event: InputEvent) -> void:
+	if not entree_vue and event is InputEventKey and event.is_pressed():
+		entree_vue = true
+		BANC.marquer("entree")
 
 func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
@@ -64,6 +92,7 @@ func _mesurer_memoire(etape: String) -> void:
 		"ressources": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)}))
 
 func _etape(libelle: String, progression: int) -> void:
+	BANC.marquer("etape_%d" % progression)
 	chargement.get_node("%Etape").text = libelle
 	chargement.get_node("%Progression").value = progression
 	await get_tree().process_frame
@@ -79,6 +108,7 @@ func _preparer_partie(serveur := false) -> void:
 func _rejoindre(adresse: String, pseudo: String) -> void:
 	if partie or interface.occupe:
 		return
+	BANC.marquer("rejoindre")
 	Reseau.pseudo = pseudo.strip_edges()
 	if Reseau.pseudo.is_empty() or adresse.strip_edges().is_empty():
 		interface.message.text = "Saisissez un pseudo et une adresse."
@@ -114,12 +144,14 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
+	BANC.marquer("connecte")
 	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
 	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
 	await get_tree().process_frame
+	BANC.marquer("kart_recu")
 	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
 		# Termine la transition audio et le retrait du viewport temporaire
 		# derrière le chargement, puis dessine avec la caméra du joueur.
@@ -146,6 +178,7 @@ func _connecte() -> void:
 	if is_instance_valid(chargement):
 		chargement.queue_free()
 		chargement = null
+	_marquer_apres_dessin("jouable")
 	await get_tree().process_frame
 	_mesurer_memoire("partie")
 
