@@ -302,7 +302,7 @@ func transferer(n: int, cible: int) -> void:
 	var visuel: Node3D = effets[n].visuel
 	if visuel and kart(cible):
 		formes.lancer(self, "transfert", visuel.position,
-			{"temporaire": true, "duree": .38, "rayon": 1.1, "destination": kart(cible).position + Vector3.UP * 2})
+			{"temporaire": true, "duree": .38, "rayon": 1.1, "destination": kart(cible).position + Vector3.UP * 2.7})
 	effets[n].cible = cible
 	if get_parent().journal and kart(cible):
 		print("Drone transféré sur ", kart(cible).get_node("Pseudo").text)
