@@ -660,6 +660,11 @@ func _input(event: InputEvent) -> void:
 		if not focus.disabled:
 			focus.pressed.emit()
 		return
+	if pad and pad.button_index == JOY_BUTTON_A and focus is LineEdit:
+		# Comme Entrée au clavier.
+		get_viewport().set_input_as_handled()
+		focus.text_submitted.emit(focus.text)
+		return
 	if pad and focus:
 		var directions := {JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM, JOY_BUTTON_DPAD_UP:SIDE_TOP,
 			JOY_BUTTON_DPAD_LEFT:SIDE_LEFT, JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}

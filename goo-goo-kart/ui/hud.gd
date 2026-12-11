@@ -106,7 +106,7 @@ var dernier_titre := ""
 var tableau_final_affiche := false
 
 func _input(evenement: InputEvent) -> void:
-	if evenement is InputEventKey and evenement.pressed and not evenement.echo and evenement.keycode == KEY_ESCAPE:
+	if evenement.is_action_pressed("p1_quitter"):
 		get_viewport().set_input_as_handled()
 		quitter.emit()
 
