@@ -120,18 +120,9 @@ def brouiller(image, intensite):
 
 
 def portraits():
-    source = Image.open(DOSSIER / "reference.webp").convert("RGBA")
-    visages = [(23, 0, 361, 338), (804, 0, 1142, 338),
-               (380, 506, 718, 844), (1161, 506, 1499, 844)]
-    vignette = Image.new("RGB", (96, 96), "#646464")
-    for i, cadre in enumerate(visages):
-        tete = source.crop(cadre).resize((47, 47), Image.Resampling.BOX)
-        vignette.paste(tete, ((i % 2) * 49, (i // 2) * 49), tete)
-    insigne = Image.new("RGBA", (11, 10))
-    interrogation(ImageDraw.Draw(insigne), 0, 0)
-    insigne = insigne.resize((22, 20), Image.Resampling.NEAREST)
-    vignette.paste(insigne, (37, 38), insigne)
-    vignette = monochrome(vignette).convert("RGB")
+    # Même tête que la première case de la roulette du menu, sans le torse.
+    source = Image.open(JEU / "assets/pilotes/aleatoire/pilote.png").convert("RGBA")
+    vignette = source.crop((20, 0, 76, 40))
     for dossier, taille in [("vitrine/pilotes", (441, 442)), ("hud", (96, 96))]:
         portrait = vignette.resize(taille, Image.Resampling.NEAREST)
         portrait.save(JEU / "ui" / dossier / "aleatoire.webp", lossless=True)
