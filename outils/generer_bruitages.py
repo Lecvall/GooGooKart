@@ -499,6 +499,33 @@ def defaite():
     return suite(*((0.34 * i, wah(m, 0.32), 0.8) for i, m in enumerate((62, 61, 60))), (1.02, wah(59, 1.1, 4), 1.0), (2.2, prout(38, 0.3), 1.2))
 
 
+# ---------------------------------------------------------- easter egg
+
+@son
+def surprise():
+    """5 s pour l'apparition du Vénérarbre (Konami code) : un coup sourd qui tombe dans les graves,
+    puis un « BRAAAM » de cuivres sombres et dissonants qui gronde et s'éteint."""
+    t = axe(5.0)
+    n = len(t)
+    # Le coup : une sinusoïde qui plonge de 150 à 45 Hz, et un claquement de bruit étouffé.
+    coup = np.sin(phase(45 + 105 * np.exp(-t / 0.08))) * np.exp(-t / 0.9)
+    claque = filtre(bruit(5.0), 400, "lowpass", 2) * np.exp(-t / 0.12)
+    # Le BRAAAM : dents de scie désaccordées sur sol, sol, la bémol (seconde mineure) et ré.
+    cuivres = np.zeros(n)
+    for m, v in ((31, 1.0), (43, 0.8), (44, 0.55), (50, 0.4)):
+        for ecart in (-0.12, 0.0, 0.11):
+            f = hz(m + ecart) * (1 + 0.004 * np.sin(2 * np.pi * 5.5 * t + m))
+            cuivres += v * (2 * ((phase(f) / (2 * np.pi)) % 1) - 1)
+    # Le filtre s'ouvre au moment du coup puis se referme : le son « mord » puis gronde.
+    ouvert = filtre(cuivres, 1400, "lowpass", 2)
+    ferme = filtre(cuivres, 380, "lowpass", 2)
+    mord = np.exp(-t / 0.6)
+    cuivres = np.tanh(1.6 * (ouvert * mord + ferme * (1 - mord)) / 3)
+    grondement = filtre(bruit(5.0), 120, "lowpass", 3) * 0.6
+    x = 1.2 * coup + 0.5 * claque + cuivres + grondement * (0.4 + 0.6 * mord)
+    return x * enveloppe(n, 0.004, 1.6)
+
+
 def ecrire(nom, x):
     """Égalise le volume ressenti (passage de 50 ms le plus fort) et adoucit les crêtes."""
     import soundfile as sf

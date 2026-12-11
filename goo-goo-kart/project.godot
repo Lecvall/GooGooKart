@@ -21,6 +21,7 @@ Commandes="*res://core/commandes.gd"
 Reseau="*res://core/reseau.gd"
 Sons="*res://core/sons.gd"
 Musiques="*res://core/musiques.gd"
+Konami="*res://core/konami.gd"
 
 [display]
 
