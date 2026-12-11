@@ -13,9 +13,15 @@ const CITRON := Color("#d6ff4b")
 const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
 const CREME := Color("#fff4d7")
+## Place des écrans dans la navigation : on avance vers la droite, on revient vers la gauche.
+const PROFONDEUR := {"accueil": 0, "liste": 1, "creation": 2, "pilotes": 2, "arenes": 3}
+const HAUT_BARRE := 580.0
 var cadre := Control.new()
 var vitrine: SubViewportContainer
 var page := Control.new()
+var glissade: Tween
+## Garde en mémoire les images des écrans suivants, le temps du menu.
+var images: Array[Texture2D] = []
 var ecran := ""
 var pseudo := "Pilote"
 var pilote := 0
@@ -51,13 +57,9 @@ func _ready() -> void:
 		if PILOTES.valide(enregistre):
 			pilote = enregistre
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var bitume := TextureRect.new()
-	bitume.texture = load("res://ui/theme/bitume.webp")
-	bitume.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bitume.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bitume.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bitume)
-	bitume.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vitrine = load("res://ui/vitrine/vitrine.gd").new()
+	add_child(vitrine)
+	vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cadre)
 	cadre.size = Vector2(1152,648)
 	cadre.add_child(page)
@@ -69,6 +71,17 @@ func _ready() -> void:
 	resized.connect(_adapter)
 	_adapter()
 	accueil()
+	_precharger()
+
+## Une image par tour : les charger toutes à l’ouverture d’un écran figerait la route.
+func _precharger() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for i in PILOTES.FICHES.size():
+		images.append(load(PILOTES.portrait(i)))
+		await get_tree().process_frame
+	for id in ARENES.ARENES:
+		images.append(load("res://ui/vitrine/arenes/%s.webp" % id))
+		await get_tree().process_frame
 
 func _adapter() -> void:
 	var facteur := minf(size.x/1152.0, size.y/648.0)
@@ -142,7 +155,23 @@ func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, ac
 		n.disabled = true
 		n.focus_mode = Control.FOCUS_NONE
 	_placer(n,parent,x,y,l,h)
+	# Une liste défilante couperait les bords agrandis de ses lignes.
+	if parent is not Container:
+		_grossir(n)
 	return n
+
+func _grossir(bouton: Button) -> void:
+	bouton.pivot_offset = bouton.size / 2
+	var animation := [null]
+	var agrandir := func(actif: bool):
+		if animation[0]:
+			animation[0].kill()
+		animation[0] = bouton.create_tween()
+		bouton.z_index = 1 if actif else 0
+		animation[0].set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
+			bouton, "scale", Vector2.ONE * (1.035 if actif else 1.0), 0.16)
+	bouton.focus_entered.connect(agrandir.bind(true))
+	bouton.focus_exited.connect(agrandir.bind(false))
 
 ## Seul un geste du joueur fait du bruit : une page qui s’ouvre donne aussi le focus.
 func _son_survol() -> void:
@@ -168,29 +197,67 @@ func _champ(parent: Control, valeur: String, indice: String, x: int, y: int, l: 
 func _ouvrir(nom: String) -> void:
 	if modal:
 		_fermer_modal()
-	for enfant in page.get_children():
-		page.remove_child(enfant)
-		enfant.queue_free()
+	var premier := ecran.is_empty()
+	var sens: int = signi(PROFONDEUR[nom] - PROFONDEUR.get(ecran, -1))
+	if not premier:
+		_sortir(page, sens)
+		page = Control.new()
+		cadre.add_child(page)
 	ecran = nom
 	horloge.stop()
-	if not vitrine:
-		vitrine = load("res://ui/vitrine/vitrine.gd").new()
-		add_child(vitrine)
-		move_child(vitrine,1)
-		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vitrine.accueil(nom == "accueil")
-	vitrine.visible = nom not in ["pilotes", "arenes"]
-	page.modulate.a = 0.6
-	create_tween().tween_property(page,"modulate:a",1.0,0.12)
+	vitrine.montrer(nom == "accueil", nom not in ["pilotes", "arenes"])
+	# L’écran ajoute encore ses éléments : les faire glisser une fois tous en place.
+	_entrer.call_deferred(page, sens, premier)
+
+## Les éléments arrivent du bord l’un après l’autre. La barre du bas reste en place entre deux écrans.
+func _entrer(nouvelle: Control, sens: int, premier: bool) -> void:
+	if nouvelle != page:
+		return
+	if glissade:
+		glissade.kill()
+	# Une carte qui passe sous la souris immobile prendrait le focus.
+	page.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	glissade = page.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	var retard := 0.06
+	for element: Control in page.get_children():
+		var barre := element.position.y >= HAUT_BARRE
+		if barre and not premier:
+			continue
+		var arrivee := element.position
+		element.position += Vector2(0, 80) if barre else Vector2(sens * size.x / cadre.scale.x, 0)
+		glissade.tween_property(element, "position", arrivee, 0.45).set_delay(retard)
+		if not barre:
+			retard = minf(retard + 0.03, 0.24)
+	glissade.chain().tween_callback(func(): page.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED)
+
+func _sortir(ancienne: Control, sens: int) -> void:
+	ancienne.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	ancienne.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	for element: Control in ancienne.get_children():
+		if element.position.y >= HAUT_BARRE:
+			element.hide()
+	var depart := ancienne.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	depart.tween_property(ancienne, "position:x", -sens * size.x / cadre.scale.x, 0.28)
+	depart.tween_callback(ancienne.queue_free)
 
 func accueil() -> void:
 	_ouvrir("accueil")
+	var enseigne := Control.new()
+	_placer(enseigne, page, 42, 48, 480, 194)
+	enseigne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enseigne.pivot_offset = enseigne.size / 2
+	enseigne.rotation = -0.012
+	var balance := enseigne.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	balance.tween_property(enseigne, "rotation", 0.012, 1.3)
+	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE * 1.025, 1.3)
+	balance.tween_property(enseigne, "rotation", -0.012, 1.3)
+	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE, 1.3)
 	var pavillon := TextureRect.new()
 	pavillon.texture = load("res://ui/theme/logo.svg")
 	pavillon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_placer(pavillon, page, 42, 48, 480, 194)
-	var logo := _texte(page,"GooGoo",128,60,350,104,75,CREME,true)
-	var kart := _texte(page,"Kart",214,124,240,104,77,CITRON,true)
+	_placer(pavillon, enseigne, 0, 0, 480, 194)
+	var logo := _texte(enseigne,"GooGoo",86,12,350,104,75,CREME,true)
+	var kart := _texte(enseigne,"Kart",172,76,240,104,77,CITRON,true)
 	for mot in [logo,kart]:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
@@ -210,24 +277,10 @@ func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, haut
 	_ajuster(texte, largeur - 241)
 	texte.add_theme_constant_override("outline_size", 4)
 	texte.add_theme_color_override("font_outline_color", SOMBRE)
-	bande.position.x += 8
-	bande.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(
-		bande, "position:x", float(x), 0.22)
 
 func _animer_carte(bouton: Button, disponible := true) -> void:
 	bouton.theme_type_variation = &"Carte" if disponible else &"CarteBloquee"
-	bouton.pivot_offset = bouton.size / 2
 	bouton.mouse_entered.connect(bouton.grab_focus)
-	var animation := [null]
-	var agrandir := func(actif: bool):
-		if animation[0]:
-			animation[0].kill()
-		animation[0] = bouton.create_tween()
-		bouton.z_index = 1 if actif else 0
-		animation[0].set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
-			bouton, "scale", Vector2.ONE * (1.035 if actif else 1.0), 0.16)
-	bouton.focus_entered.connect(agrandir.bind(true))
-	bouton.focus_exited.connect(agrandir.bind(false))
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
@@ -447,6 +500,7 @@ func choix_pilote(adresse := "") -> void:
 	grand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	grand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_placer(grand, presentation, 12, 12, 325, 231)
+	grand.pivot_offset = grand.size / 2
 	var ruban := _panneau(presentation, 9, 245, 331, 42, SOMBRE)
 	ruban.add_theme_stylebox_override("panel", _style(Color("#006758"), 12))
 	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
@@ -485,6 +539,9 @@ func choix_pilote(adresse := "") -> void:
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
 			grand.texture = portrait.texture
+			grand.scale = Vector2.ONE * 0.88
+			grand.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
+				grand, "scale", Vector2.ONE, 0.22)
 			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
 			nom.text = fiche.nom
 			description.text = fiche.description
@@ -552,6 +609,12 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
+	p.pivot_offset = p.size / 2
+	p.scale = Vector2.ONE * 0.8
+	modal.modulate.a = 0.0
+	var apparition := modal.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	apparition.tween_property(p, "scale", Vector2.ONE, 0.22)
+	apparition.tween_property(modal, "modulate:a", 1.0, 0.1).set_trans(Tween.TRANS_LINEAR)
 	var salon := _texte(p,selection.nom,27,17,500,34,19,CITRON,true)
 	salon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	salon.size.x = 500

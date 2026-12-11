@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kmcf6fi2j254"
-path="res://.godot/imported/bitume.webp-a3e7574b1f4ade8649752aa233a77ca0.ctex"
+uid="uid://uja3erh64u6t"
+path="res://.godot/imported/herbe.webp-d5d2007ceb3e79da7f79cce8915c8dab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/theme/bitume.webp"
-dest_files=["res://.godot/imported/bitume.webp-a3e7574b1f4ade8649752aa233a77ca0.ctex"]
+source_file="res://ui/vitrine/herbe.webp"
+dest_files=["res://.godot/imported/herbe.webp-d5d2007ceb3e79da7f79cce8915c8dab.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

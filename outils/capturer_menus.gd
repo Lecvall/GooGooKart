@@ -89,7 +89,7 @@ func _parcourir() -> void:
 	assert(scene.pilote == 1 and not is_instance_valid(interface) and scene.chargement == null)
 	for i in PILOTES.FICHES.size():
 		assert(not ResourceLoader.has_cached(PILOTES.portrait(i)))
-	for chemin in ["res://ui/theme/grille_depart.tres", "res://ui/theme/bitume.webp",
+	for chemin in ["res://ui/theme/grille_depart.tres", "res://ui/vitrine/route.webp",
 			"res://ui/vitrine/arenes/essai.webp"]:
 		assert(not ResourceLoader.has_cached(chemin))
 	var karts := scene.get_node("Partie/Karts")

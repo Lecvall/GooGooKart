@@ -57,7 +57,7 @@ func _mesurer_memoire(etape: String) -> void:
 		return
 	var cache := {}
 	for chemin in ["ui/vitrine/pilotes/googoo.webp", "ui/vitrine/arenes/essai.webp",
-			"ui/theme/grille_depart.tres", "ui/theme/bitume.webp"]:
+			"ui/theme/grille_depart.tres", "ui/vitrine/route.webp"]:
 		cache[chemin] = ResourceLoader.has_cached("res://" + chemin)
 	print("MEMOIRE ", JSON.stringify({"etape": etape, "cache": cache,
 		"textures_octets": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),
