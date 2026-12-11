@@ -78,7 +78,20 @@ def exporter(nom):
     teintes.clear()
 
 
+# Emprise du quai et centres des groupes. Les conteneurs et accessoires
+# gardent leurs propres dimensions.
+SX, SZ = 48 / 76, 39 / 56
+
+def reposer(debut, fx, fz):
+    sommets[debut:] = [(fx(x), -fz(-nord), h) for x, nord, h in sommets[debut:]]
+
+
 def conteneur(x,y,z,l,p,c):
+    centres = {-27: (-30, -27), -12: (-32, -12), -34: (20, -34),
+               11: (26, 11), 26: (30, 26), 28: (-60, 28)}
+    cx, cz = centres.get(z, (0, 0))
+    x += cx * (SX - 1)
+    z += cz * (SZ - 1)
     h = 2.85
     boite(x,y+h/2,z,l,h,p,c)
     for signe in (-1,1):
@@ -106,29 +119,27 @@ def conteneur(x,y,z,l,p,c):
 
 
 # Dalles jointoyées et bord du quai.
-boite(0,-1.7,0,88,3.34,64,"766f68")
+debut_quai = len(sommets)
+boite(0,-1.7,0,152,3.34,112,"766f68")
 for ligne in range(8):
     for colonne in range(11):
-        x,z = -40+8*colonne,-28+8*ligne
-        boite(x,-.027,z,7.96,.054,7.96,random.choice(["adb1a6","b6b9aa","aaac9e","b6b5a5"]))
+        x,z = (-40+8*colonne)*19/11,(-28+8*ligne)*1.75
+        boite(x,-.027,z,7.96*19/11,.054,7.96*1.75,random.choice(["adb1a6","b6b9aa","aaac9e","b6b5a5"]))
         for _ in range(4):
             xx,zz=x+random.uniform(-3,3),z+random.uniform(-3,3)
             face([(xx,.004,zz),(xx+.14,.004,zz+.12),(xx+.42,.004,zz+.035)],"a59487")
-for z in (-32,32):
-    for x in range(-42,44,4):
+for z in (-56,56):
+    for x in range(-74,76,4):
         boite(x,-1.1,z,3.93,2.2,.45,"ac9982")
         boite(x,.014,z*.98,3.35,.025,.31,or_)
-        tige((x,.03,z),(x,1.15,z),.14,soleil)
-        # Main courante périphérique ; le côté sud reste franchissable en jeu.
-        tige((x-2,.94,z),(x+2,.94,z),.11,soleil,8)
-        if x%8==2:
-            for i in range(12):
-                a,b=i*math.tau/12,(i+1)*math.tau/12
+        if x%16==6:
+            for i in range(10):
+                a,b=i*math.tau/10,(i+1)*math.tau/10
                 tige((x+1.04*math.cos(a),-1+1.04*math.sin(a),z*1.012),
-                     (x+1.04*math.cos(b),-1+1.04*math.sin(b),z*1.012),.38,"292c3a")
+                     (x+1.04*math.cos(b),-1+1.04*math.sin(b),z*1.012),.38,"292c3a",6)
 # Fissures fines et reprises de béton entre les dalles.
 for _ in range(90):
-    x,z=random.uniform(-42,42),random.uniform(-30,30)
+    x,z=random.uniform(-74,74),random.uniform(-54,54)
     direction=random.uniform(0,math.tau)
     for j in range(random.randint(2,5)):
         direction+=random.uniform(-.6,.6)
@@ -136,49 +147,62 @@ for _ in range(90):
         face([(x,.011,z),(x+dx,.011,z+dz),(x+dx+.035,.011,z+dz-.036),(x+.035,.011,z-.036)],"968b83")
         x,z=x+dx,z+dz
 # Deux rangs de pierres en quinconce, faces maritimes.
-for z in (-32.25,32.25):
+for z in (-56.25,56.25):
     for rang in range(2):
         for i in range(25):
-            x=-43+i*3.58+rang*.75
+            x=-74+i*6.13+rang*.75
             # Face maritime taillée, lit de joint sombre entre les pierres.
             signe = 1 if z>0 else -1
             y=-.86-rang*1.52
             teinte=random.choice(["989fa0","a8aba5","92999e","b1b2a9"])
-            boite(x,y,z,3.54,1.48,.65,"575e63")
+            boite(x,y,z,6.09,1.48,.65,"575e63")
             contour=[(-1.73,-.47),(-1.53,-.71),(1.54,-.71),(1.73,-.48),
                      (1.73,.46),(1.52,.70),(-1.50,.70),(-1.73,.49)]
-            bord=[(x+u,y+v,z+signe*.34) for u,v in contour]
-            avant=[(x+.94*u,y+.89*v,z+signe*random.uniform(.43,.48)) for u,v in contour]
+            bord=[(x+u*1.71,y+v,z+signe*.34) for u,v in contour]
+            avant=[(x+1.61*u,y+.89*v,z+signe*random.uniform(.43,.48)) for u,v in contour]
             def parement(points,c):
                 face(points if signe>0 else points[::-1],c)
             parement(avant,teinte)
             for k in range(8):
                 parement([bord[k-1],bord[k],avant[k],avant[k-1]],
                          "c2c3b9" if k in (6,7) else "777f82")
-for x in (-44,44):
-    for z in range(-32,32,4):
-        tige((x,0,z),(x,1.1,z),.15,or_)
-        tige((x,.94,z),(x,.94,z+4),.11,soleil)
-for x,z,l,p,c in [(-17,-14,18,5,bleu),(-18,-8,15,4.6,rouille),(11,-18,14,5,or_),
-                    (15,8,16,5.6,bleu),(17,14,13,4.8,bleu),(-36,14,7,4,rouille)]:
+reposer(debut_quai, lambda x: x*SX, lambda z: z*SZ)
+for z, segments in [(-39,[(-48,48)]),(39,[(-48,-6),(14,48)])]:
+    for debut, fin in segments:
+        nombre = math.ceil((fin-debut)/4)
+        for i in range(nombre):
+            x = debut+(fin-debut)*i/nombre
+            suivant = debut+(fin-debut)*(i+1)/nombre
+            tige((x,.03,z),(x,1.15,z),.14,soleil,6)
+            tige((x,.94,z),(suivant,.94,z),.11,soleil,6)
+for x in (-48,48):
+    for i in range(12):
+        z=-39+6.5*i
+        tige((x,0,z),(x,1.1,z),.15,or_,6)
+        tige((x,.94,z),(x,.94,z+6.5),.11,soleil,6)
+for x,z,l,p,c in [(-30,-27,18,5,bleu),(-32,-12,15,4.6,rouille),(20,-34,14,5,or_),
+                    (26,11,16,5.6,bleu),(30,26,13,4.8,bleu),(-60,28,7,4,rouille)]:
     conteneur(x,0,z,l,p,c)
-conteneur(-16,2.85,-14,14,4.8,rouge)
-conteneur(-21,2.85,-8,8,4.5,or_)
-conteneur(16,2.85,8,12,5,or_)
-conteneur(17,2.85,14,10,4.5,rouge)
-# Plateau ouest et chevrons peints sur le tablier incliné.
-boite(-35,1,-14,9,2,16,bleu)
-boite(-35,.94,-1,9,.12,10,"566371",-.2)
-for x in (-39.25,-30.75):
-    boite(x,1.02,-1,.3,.06,10,or_,-.2)
-for z in (-4,-1,2):
-    for s in (-1,1):
-        pts=[(-35, z-1),(-35+s*2,z+.5),(-35+s*2,z+1.4),(-35,z-.1)]
-        coords=[(x,1.02-(zz+1)*.2,zz) for x,zz in pts]
-        face(coords if s<0 else coords[::-1],soleil)
+conteneur(-29,2.85,-27,14,4.8,rouge)
+conteneur(-35,2.85,-12,8,4.5,or_)
+conteneur(27,2.85,11,12,5,or_)
+conteneur(30,2.85,26,10,4.5,rouge)
+# Le tablier rejoint le sommet du plateau, sans lèvre.
+debut_rampe = len(sommets)
+boite(-60,1,-29,9,2,16,bleu)
+boite(-60,.94,-12,9,.12,18,"566371",-1/9)
+for x in (-64.25,-55.75):
+    boite(x,1.02,-12,.3,.06,18,or_,-1/9)
+for z in (-17,-12,-7):
+    for signe in (-1,1):
+        pts=[(-60,z-1),(-60+signe*2,z+.5),(-60+signe*2,z+1.4),(-60,z-.1)]
+        coords=[(x,1.02-(zz+12)/9,zz) for x,zz in pts]
+        face(coords if signe<0 else coords[::-1],soleil)
+reposer(debut_rampe, lambda x: x+22, lambda z: z*SZ)
 # Cuves, bornes d'amarrage et accessoires de manutention.
-for x in range(-40,44,10):
-    for z in (-30,30):
+for position in range(-68,69,17):
+    x = position * SX
+    for z in (-53*SZ,53*SZ):
         tige((x,0,z),(x,.24,z),.95,acier)
         tige((x,.24,z),(x,.85,z),.48,or_)
         tige((x,.85,z),(x,1.08,z),.73,soleil,14,.82)
@@ -191,15 +215,18 @@ for rayon in (13.7,14.05,15.2,15.55):
         face([(-2+r*math.cos(t),.009,3+.70*r*math.sin(t))
               for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
 # Baraque de manutention derrière le plateau.
-boite(-35,3.55,-20,8.35,3.1,3.7,"247f9e")
-boite(-35,5.16,-20,9.15,.42,4.52,"dec68f")
-for xx in (-37.6,-35.7,-32.6):
-    for zz,rayon,c in [(-18.10,.60,acier),(-17.96,.49,"c0ad7d"),(-17.86,.39,"75c1cc")]:
+debut_bureau = len(sommets)
+boite(-60.0,3.55,-35,8.35,3.1,3.7,"247f9e")
+boite(-60.0,5.16,-35,9.15,.42,4.52,"dec68f")
+for xx in (-62.6,-60.7,-57.6):
+    for zz,rayon,c in [(-33.1,.60,acier),(-32.96,.49,"c0ad7d"),(-32.86,.39,"75c1cc")]:
         tige((xx,4.11,zz-.13),(xx,4.11,zz),rayon,c,16)
-tige((-37,5.25,-20),(-37,6.65,-20),.23,rouille)
-tige((-37,6.55,-20),(-37,6.79,-20),.36,or_)
+tige((-62,5.25,-35),(-62,6.65,-35),.23,rouille)
+tige((-62,6.55,-35),(-62,6.79,-35),.36,or_)
+reposer(debut_bureau, lambda x: x+22, lambda z: z+35*(1-SZ))
 # Flaques aux contours irréguliers et reflets du ciel.
-for x,z,rx,rz in [(-23,17,6,3.4),(4,21,5.1,2.7)]:
+for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
+    x, z = x*SX, z*SZ
     bord=[]
     for i in range(36):
         a=-i*math.tau/36
@@ -211,42 +238,46 @@ for x,z,rx,rz in [(-23,17,6,3.4),(4,21,5.1,2.7)]:
         xx,zz=x+random.uniform(-.6,.6)*rx,z+random.uniform(-.65,.65)*rz
         boite(xx,.026,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
 # Couronne de sécurité, socle et tour de grue.
+debut_grue = len(sommets)
 for i in range(36):
     a,b=i*math.tau/36,(i+.72)*math.tau/36
-    face([(33+r*math.cos(t),.012,-15+r*math.sin(t)) for r,t in
+    face([(57+r*math.cos(t),.012,-27+r*math.sin(t)) for r,t in
           [(7,a),(7,b),(8.2,b),(8.2,a)]],or_)
 for y,h,r,c in [(0,.75,3.8,"566f80"),(.75,.55,3.5,"8296a0"),(1.3,.5,2.8,"445965")]:
-    tige((33,y,-15),(33,y+h,-15),r,c,20)
+    tige((57,y,-27),(57,y+h,-27),r,c,20)
 for s in (-1,1):
     for t in (-1,1):
-        tige((33+s*1.9,1.7,-15+t*1.9),(33+s*1.05,9,-15+t*1.05),.37,"dfcb35")
+        tige((57+s*1.9,1.7,-27+t*1.9),(57+s*1.05,9,-27+t*1.05),.37,"dfcb35")
     for y in (2,5):
         e=1.6-(y-2)*.1
-        tige((33-e,y,-15+s*e),(33+e-.3,y+3,-15+s*(e-.3)),.19,"e6d54d")
-        tige((33+s*e,y,-15-e),(33+s*(e-.3),y+3,-15+e-.3),.19,"dfcb35")
-boite(33,8.85,-15,4.3,.7,4.3,acier)
+        tige((57-e,y,-27+s*e),(57+e-.3,y+3,-27+s*(e-.3)),.19,"e6d54d")
+        tige((57+s*e,y,-27-e),(57+s*(e-.3),y+3,-27+e-.3),.19,"dfcb35")
+boite(57,8.85,-27,4.3,.7,4.3,acier)
 # Contrepoids de quai, glissières rayées et peinture au sol.
 for i in range(24):
     a=i*math.tau/24
     for inner,outer,c in [(8.2,9.3,soleil),(9.3,9.6,acier)]:
-        face([(33+r*math.cos(t),.028,-15+r*math.sin(t)) for r,t in
+        face([(57+r*math.cos(t),.028,-27+r*math.sin(t)) for r,t in
               [(inner,a),(inner,a+.20),(outer,a+.25),(outer,a+.05)]],c)
+reposer(debut_grue, lambda x: x-20, lambda z: z+8)
 # Îlot affleurant : la tondeuse et les karts peuvent traverser la pelouse.
 for rayon,y,c in [(4.25,.04,"d4ac7d"),(3.92,.055,"698834"),(3.35,.067,"7f9e3f")]:
-    tige((-31,y-.012,22),(-31,y,22),rayon,c,26)
+    tige((-52.7*SX,y-.012,37.4*SZ),(-52.7*SX,y,37.4*SZ),rayon,c,26)
 for _ in range(115):
     a=random.random()*math.tau
     r=3.8*math.sqrt(random.random())
-    x,z=-31+r*math.cos(a),22+r*math.sin(a)
+    x,z=-52.7*SX+r*math.cos(a),37.4*SZ+r*math.sin(a)
     face([(x-.09,.074,z),(x,.16,z+.035),(x+.09,.074,z)],random.choice(["a9b94e","647c31"]))
 # Réseau de tuyaux de la capitainerie, avec coudes et colliers.
+debut_tuyaux = len(sommets)
 for yy in (3.4,3.85):
-    tige((-39.25,yy,-17.98),(-34.2,yy,-17.98),.16,or_)
-    tige((-34.2,yy,-17.98),(-34.2,yy+1.25,-17.98),.16,or_)
-    for xx in (-38.7,-36.5,-34.5):
-        tige((xx,yy,-17.98),(xx+.12,yy,-17.98),.21,acier)
+    tige((-64.25,yy,-32.98),(-59.2,yy,-32.98),.16,or_)
+    tige((-59.2,yy,-32.98),(-59.2,yy+1.25,-32.98),.16,or_)
+    for xx in (-63.7,-61.5,-59.5):
+        tige((xx,yy,-32.98),(xx+.12,yy,-32.98),.21,acier)
+reposer(debut_tuyaux, lambda x: x+22, lambda z: z+35*(1-SZ))
 # Un troisième conteneur sur la pile du fond.
-conteneur(-16,5.7,-14,8,4.35,or_)
+conteneur(-29,5.7,-27,8,4.35,or_)
 exporter("quai")
 # Mer, crêtes et îlots de l'horizon.
 
@@ -281,6 +312,7 @@ for cote in (-1,1):
         x=-45+i*.5
         zz=cote*(33.2+.49*math.sin(x*.72)+.26*math.sin(x*1.71))
         face([(x,-3.55,zz),(x+.7,-3.55,zz+.12),(x+1.05,-3.55,zz+.33),(x+.1,-3.55,zz+.18)],"f1eee0")
+sommets[:] = [(x, nord + 7 if nord >= 0 else nord - 7, h) for x, nord, h in sommets]
 exporter("rade")
 # Partie tournante en coordonnées locales.
 boite(1.1,1.85,0,4.8,3.3,3.7,"dfcb35")

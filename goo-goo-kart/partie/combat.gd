@@ -177,9 +177,10 @@ func _physics_process(delta: float) -> void:
 	if tir_auto and karts.get_child_count() == 2:
 		var id := multiplayer.get_unique_id()
 		var kart := karts.get_node_or_null(str(id)) as Kart
-		# L'essai des cubes traverse aussi Cube2, à z = -13, avant de tirer.
 		var arme: String = etats.get(id, {}).get("arme", "")
-		if kart and not arme.is_empty() and (not essai_cubes or kart.position.z < -18):
+		# L'essai traverse Cube2 avec une arme déjà chargée avant de la tirer.
+		var cube2 := get_node("../Cubes").cubes.get(&"Cube2") as Node3D if essai_cubes else null
+		if kart and not arme.is_empty() and (cube2 == null or kart.position.z < cube2.position.z - 5.0):
 			tir_auto = false
 			demander_tir(kart)
 	for n: int in roquettes.keys():

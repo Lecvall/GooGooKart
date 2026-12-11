@@ -25,11 +25,13 @@ var equipe := false
 static func depart(cas: String, place: int) -> Transform3D:
 	var p := Vector3(0,.08,12)
 	if cas in ["vinaigre", "aleatoire_vinaigre"]:
-		p = Vector3(0, .08, 24)
+		# C est proche du mur : le retour du sbire touche pendant
+		# le délai de protection entre deux contacts.
+		p = Vector3(0, .08, 29)
 		if place == 1:
 			p.z -= 4
 		elif place == 2:
-			p.x = 28
+			p.x = 44.5
 		return Transform3D(Basis.IDENTITY, p)
 	if cas in ["dj_alpinus", "aleatoire_dj"]:
 		p.x += [0.0, 5.0, 17.0][place] if place < 3 else 17.0 + place
@@ -68,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	if partie.phase != "en_cours":
 		return
 	if partie.serveur:
-		equiper_victime()
+		equiper_kart()
 		return
 	var id := multiplayer.get_unique_id()
 	var k: Kart = pouvoirs.kart(id)
@@ -154,13 +156,15 @@ func _physics_process(delta: float) -> void:
 			photographier(e)
 			return
 
-func equiper_victime() -> void:
+func equiper_kart() -> void:
 	if equipe:
 		return
 	for k: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(k.name))
 		var pseudo: String = k.get_node("Pseudo").text
-		if pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
+		if pseudo == "A" and scenario in ["knacki", "boost", "mine", "bouclier", "popups"]:
+			equipe = combat.donner_arme(id)
+		elif pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
 			equipe = combat.donner_arme(id)
 		elif pseudo == "B" and (scenario == "dj_alpinus" or (scenario == "aleatoire_dj" and pouvoirs.actif(id, "brouille"))):
 			equipe = combat.donner_arme(id)
