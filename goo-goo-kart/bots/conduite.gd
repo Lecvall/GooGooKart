@@ -75,10 +75,12 @@ func lire(delta: float) -> void:
 		observation = 0
 		point_temoin = kart.position
 
-func obstacle(vers: Vector3) -> bool:
+func obstacle(vers: Vector3, roulable := false) -> bool:
 	rayon_obstacle.from = kart.global_position + Vector3.UP * 0.6
 	rayon_obstacle.to = vers + Vector3.UP * 0.6
-	return not kart.get_world_3d().direct_space_state.intersect_ray(rayon_obstacle).is_empty()
+	var touche := kart.get_world_3d().direct_space_state.intersect_ray(rayon_obstacle)
+	# Une rampe se monte, elle ne s'esquive pas.
+	return not touche.is_empty() and (not roulable or touche.normal.y < 0.7)
 
 func decider() -> void:
 	var cible: Kart
@@ -137,8 +139,8 @@ func decider() -> void:
 		but = arene.contourner(kart.position, but)
 	esquive = 0
 	var longueur := clampf(absf(kart.vitesse_avant) * 0.35, 2.4, 6)
-	if obstacle(kart.to_global(Vector3.FORWARD * longueur)):
-		esquive = -1 if obstacle(kart.to_global(Vector3(2, 0, -longueur))) else 1
+	if obstacle(kart.to_global(Vector3.FORWARD * longueur), true):
+		esquive = -1 if obstacle(kart.to_global(Vector3(2, 0, -longueur)), true) else 1
 	for effet: Dictionary in pouvoirs.effets.values():
 		if effet.type in ["mine", "flaque"] and effet.source != id:
 			var danger := kart.to_local(effet.position)
