@@ -58,13 +58,16 @@ async function mesure() {
           window.horodatagesBanc = [];
           window.traitementsBanc = new Map();
           window.programmesBanc = [];
+          let imageCourante = null;
           const rafNatif = window.requestAnimationFrame.bind(window);
           window.requestAnimationFrame = callback => rafNatif(t => {
             const debut = performance.now();
+            imageCourante = t;
             try { callback(t); }
             finally {
               const duree = performance.now() - debut;
               window.traitementsBanc.set(t, (window.traitementsBanc.get(t) || 0) + duree);
+              imageCourante = null;
             }
           });
           for (const nom of ["linkProgram","getProgramParameter","getShaderParameter"]) {
@@ -73,7 +76,7 @@ async function mesure() {
               const debut = performance.now();
               const retour = originale.apply(this, args);
               const duree = performance.now() - debut;
-              if (duree > 5) window.programmesBanc.push({t:debut, nom, duree});
+              if (duree > 5) window.programmesBanc.push({t:debut, image:imageCourante, nom, duree});
               return retour;
             };
           }
@@ -117,12 +120,22 @@ async function mesure() {
           const t = window.horodatagesBanc.filter(x => x >= limite);
           const actifs = t.map(x=>window.traitementsBanc.get(x) || 0).sort((a,b)=>a-b);
           const blocages = window.programmesBanc.filter(x=>x.t>=limite);
-          const dt = t.slice(1).map((x,i) => x-t[i]).sort((a,b)=>a-b);
+          const programmesParImage = new Map();
+          for (const appel of blocages) {
+            programmesParImage.set(appel.image, (programmesParImage.get(appel.image) || 0) + appel.duree);
+          }
+          const intervalles = t.slice(0, -1).map((image, i) => ({
+            s:(image-limite)/1000, ms:t[i+1]-image,
+            actif:window.traitementsBanc.get(image) || 0,
+            programmes:programmesParImage.get(image) || 0,
+          })).sort((a,b)=>b.ms-a.ms);
+          const accrocs = intervalles.filter(x=>x.ms>50).slice(0, 20);
+          const dt = intervalles.map(x=>x.ms).reverse();
           return {renderer, traitement_moy:actifs.reduce((a,b)=>a+b,0)/actifs.length,
             traitement_p50:actifs[Math.ceil(.5*actifs.length)-1],
             traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
             traitement_p99:actifs[Math.ceil(.99*actifs.length)-1],
-            traitement_max:actifs.at(-1), blocages_programmes:blocages, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
+            traitement_max:actifs.at(-1), blocages_programmes:blocages, accrocs, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
             p99:dt[Math.ceil(.99*dt.length)-1], max:dt.at(-1),
             sup33:dt.filter(x=>x>33).length, sup50:dt.filter(x=>x>50).length};
         }, Number(secondes));
