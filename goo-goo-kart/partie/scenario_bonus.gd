@@ -10,6 +10,12 @@ var conduite_verifiee := false
 var images := {}
 var mine_lointaine := false
 var mine_proche := false
+var photo_en_cours := false
+var objets_conduite: Array[Node3D] = []
+var pic_dessin := 0
+var camera_photo: Camera3D
+var cible_photo: Node3D
+var recul_photo := Vector3.ZERO
 var tentative_objet := false
 var equipe := false
 @onready var partie := get_parent()
@@ -19,20 +25,25 @@ var equipe := false
 static func depart(cas: String, place: int) -> Transform3D:
 	var p := Vector3(0,.08,12)
 	if cas in ["vinaigre", "aleatoire_vinaigre"]:
-		p = Vector3(0, .08, 24)
+		# C est proche du mur : le retour du sbire touche pendant
+		# le délai de protection entre deux contacts.
+		p = Vector3(0, .08, 29)
 		if place == 1:
 			p.z -= 4
 		elif place == 2:
-			p.x = 28
+			p.x = 44.5
 		return Transform3D(Basis.IDENTITY, p)
 	if cas in ["dj_alpinus", "aleatoire_dj"]:
 		p.x += [0.0, 5.0, 17.0][place] if place < 3 else 17.0 + place
 		return Transform3D(Basis.IDENTITY, p)
 	if place > 0:
 		match cas:
+			"knacki": p.z -= 20
 			"flaque": p.z += 3
+			"missile": p.z -= 12
 			"missile_arriere": p.z += 5
 			"mine": p.z += 13
+			"popups": p += Vector3(3.2, 0, -4)
 			"bras": p.x += 5
 			"drone":
 				p.x += 6
@@ -41,11 +52,25 @@ static func depart(cas: String, place: int) -> Transform3D:
 	var rotation := Basis(Vector3.UP, PI) if cas == "bouclier" and place == 1 else Basis.IDENTITY
 	return Transform3D(rotation, p)
 
+func simuler_googoo_time() -> void:
+	for presse in [true, false]:
+		if scenario == "manette":
+			var bouton := InputEventJoypadButton.new()
+			bouton.device = 2
+			bouton.button_index = JOY_BUTTON_Y
+			bouton.pressed = presse
+			Input.parse_input_event(bouton)
+		else:
+			var touche := InputEventKey.new()
+			touche.physical_keycode = KEY_F
+			touche.pressed = presse
+			Input.parse_input_event(touche)
+
 func _physics_process(delta: float) -> void:
 	if partie.phase != "en_cours":
 		return
 	if partie.serveur:
-		equiper_victime()
+		equiper_kart()
 		return
 	var id := multiplayer.get_unique_id()
 	var k: Kart = pouvoirs.kart(id)
@@ -69,18 +94,17 @@ func _physics_process(delta: float) -> void:
 		verifier_conduite(k)
 	if not declenche and ages >= .7 and k.get_node("Pseudo").text == "A":
 		declenche = true
-		if scenario in ["knacki","boost","mine","bouclier","popups"]:
+		if scenario in ["knacki","boost","mine","bouclier","popups","conduite"]:
 			partie.get_node("Combat").demander_tir(k)
 		else:
 			if scenario == "missile_arriere":
 				Input.action_press("p1_freiner")
-			Input.action_press("googoo_time")
-	elif Input.is_action_pressed("googoo_time"):
-		Input.action_release("googoo_time")
+			if "--manette-externe" not in OS.get_cmdline_user_args():
+				simuler_googoo_time()
 	if declenche and not tentative_recharge and ages >= 1.4 and scenario.begins_with("aleatoire"):
 		tentative_recharge = true
 		pouvoirs.activer.rpc_id(1, false)
-	if k.get_node("Pseudo").text == "B" and scenario == "bouclier" and ages >= 1.9 and not declenche:
+	if k.get_node("Pseudo").text == "B" and scenario == "bouclier" and ages >= 2.6 and not declenche:
 		declenche = true
 		pouvoirs.activer.rpc_id(1, false)
 	if k.get_node("Pseudo").text == "B" and scenario == "mine" and ages >= 2.4:
@@ -95,62 +119,120 @@ func _physics_process(delta: float) -> void:
 			if e.visuel.visible and not mine_proche:
 				mine_proche = true
 				print("Mine visible de près")
-	if not capture.is_empty():
+	if scenario == "conduite" and "--mesure-effets" in OS.get_cmdline_user_args():
+		mesurer_conduite(k)
+	if not capture.is_empty() and not photo_en_cours:
+		var combat := partie.get_node("Combat")
+		if scenario == "knacki":
+			for roquette: Dictionary in combat.roquettes.values():
+				if not images.has("knacki") and roquette.age >= .07:
+					images.knacki = true
+					photographier({"type":"knacki", "visuel":roquette.visuel})
+					return
+			for visuel: Node in combat.get_children():
+				# L'ancienne explosion était une sphère directement sous Combat.
+				var ancienne := visuel is MeshInstance3D and (visuel as MeshInstance3D).mesh is SphereMesh
+				if not images.has("explosion") and (visuel.get_meta("effet_visuel", "") == "explosion" or ancienne):
+					images.explosion = true
+					photographier({"type":"explosion", "visuel":visuel})
+					return
+		if scenario == "aleatoire" and tentative_recharge and not images.has("aleatoire"):
+			images.aleatoire = true
+			photographier({"type":"aleatoire", "visuel":null})
+			return
 		for e: Dictionary in pouvoirs.effets.values():
 			if scenario == "vinaigre" and e.type != "sbire":
 				continue
-			if scenario == "dj_alpinus" and e.type != "brouille":
+			if scenario == "dj_alpinus" and e.type not in ["onde", "brouille"]:
 				continue
-			if e.type == "commandes_folles" or (e.visuel and not e.visuel.visible):
+			if e.visuel and not e.visuel.visible:
 				continue
-			if images.has(e.type) or e.age < (.9 if e.type == "popups" else .22):
+			var age_photo: float = {"popups":1.3, "missile":.045, "bouclier":.03, "ordres_remy":.14}.get(e.type, .22)
+			if images.has(e.type) or e.age < age_photo:
 				continue
 			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille"] and e.cible != id:
 				continue
 			images[e.type] = true
 			photographier(e)
+			return
 
-func equiper_victime() -> void:
+func equiper_kart() -> void:
 	if equipe:
 		return
 	for k: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(k.name))
 		var pseudo: String = k.get_node("Pseudo").text
-		if pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
+		if pseudo == "A" and scenario in ["knacki", "boost", "mine", "bouclier", "popups", "conduite"]:
+			equipe = combat.donner_arme(id)
+		elif pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
 			equipe = combat.donner_arme(id)
 		elif pseudo == "B" and (scenario == "dj_alpinus" or (scenario == "aleatoire_dj" and pouvoirs.actif(id, "brouille"))):
 			equipe = combat.donner_arme(id)
 
 
 func photographier(e: Dictionary) -> void:
+	photo_en_cours = true
 	var type: String = e.type
 	if type == "sbire":
 		type = "vinaigre"
 	elif type == "brouille":
 		type = "dj_alpinus"
+	elif type == "onde":
+		type = "dj_onde"
 	var camera: Camera3D
-	if e.visuel and type in ["mine","flaque","drone","bras","boost","carbo","bouclier","vinaigre","dj_alpinus"]:
-		var centre: Vector3 = e.visuel.position + Vector3.UP * .5
-		var recul := Vector3(3.5, 2.4, 4)
-		match type:
-			"bras": recul = Vector3(3, 4, 10)
-			"vinaigre":
-				centre = Vector3(0, .4, 24)
-				recul = Vector3(8, 10, 9)
-			"dj_alpinus":
-				centre = Vector3(2.5, .4, 12)
-				recul = Vector3(4, 7, 9)
+	var ancienne_camera := get_viewport().get_camera_3d()
+	if e.visuel and type not in ["ordres_remy","paralyse"]:
 		camera = Camera3D.new()
 		add_child(camera)
-		camera.global_position = centre + recul
-		camera.look_at(centre)
+		var recul := Vector3(3,4,10) if type in ["bras","explosion"] else Vector3(3.5,2.4,4)
+		if type == "dj_onde":
+			recul = Vector3(3.5,5.2,9)
+		var args := OS.get_cmdline_user_args()
+		var option := args.find("--distance-photo")
+		if option >= 0 and option + 1 < args.size():
+			recul = recul.normalized() * args[option + 1].to_float()
+		camera_photo = camera
+		cible_photo = e.visuel
+		recul_photo = recul
+		cadrer_photo()
 		camera.current = true
+	if type == "explosion":
+		await get_tree().create_timer(.20).timeout
 	await RenderingServer.frame_post_draw
 	var fichier := capture.path_join(type + ".png")
 	if get_viewport().get_texture().get_image().save_png(fichier) == OK:
 		print("Capture ", type)
 	if camera:
+		if is_instance_valid(ancienne_camera):
+			ancienne_camera.make_current()
 		camera.queue_free()
+		camera_photo = null
+		cible_photo = null
+	photo_en_cours = false
+
+func _process(_delta: float) -> void:
+	if camera_photo and is_instance_valid(cible_photo):
+		cadrer_photo()
+
+func cadrer_photo() -> void:
+	var centre := cible_photo.global_position + Vector3.UP * .5
+	camera_photo.global_position = centre + recul_photo
+	camera_photo.look_at(centre)
+
+func mesurer_conduite(k: Kart) -> void:
+	if ages >= .72 and ages < 2.0 and objets_conduite.is_empty():
+		for type in ["bouclier", "bras"]:
+			var visuel: Node3D = pouvoirs.formes.lancer(k, type, Vector3.ZERO, {"duree": 2.0})
+			if visuel:
+				objets_conduite.append(visuel)
+				if visuel.has_method("actualiser"):
+					visuel.call("actualiser", {"longueur": 5.0})
+	if objets_conduite.size() != 2 or not pouvoirs.actif(multiplayer.get_unique_id(), "boost"):
+		return
+	var dessin := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	if dessin > pic_dessin:
+		pic_dessin = dessin
+		print("Dessin conduite ", pic_dessin)
 
 func verifier_conduite(k: Kart) -> void:
 	match scenario:

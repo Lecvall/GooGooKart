@@ -148,7 +148,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 |---|---|
 | Knacki froide | Roquette rectiligne, jusqu’à 100 PV au centre de l’explosion, rayon de 6 m |
 | Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, collision à 30 PV avec poussée |
-| Salve de pop-ups | Rectangles colorés sur l’écran de chaque adversaire pendant 4 s |
+| Salve de pop-ups | Fenêtres de mèmes sur l’écran de chaque adversaire pendant 4 s |
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
 
@@ -183,8 +183,10 @@ Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
 | Sauter / déraper | Espace / Maj | RB |
 | Googoo time | F | Y |
 | Utiliser l'arme | E / Ctrl | LB |
-| Se replacer | R | Back |
-| Tableau des scores | Tab | Select |
+| Se replacer | R | R3 (clic du stick droit) |
+| Tableau des scores | Tab | Back / Select |
+| Quitter la partie | Échap | Start |
+| Menus : parcourir / valider / retour | Flèches / Entrée / Échap | Croix ou stick gauche / A / B |
 
 Les touches sont physiques : ZQSD en AZERTY = WASD en QWERTY.
 

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://ui/theme/bandeau.svg" id="bandeau"]
 [ext_resource type="Texture2D" path="res://ui/theme/panneau.svg" id="panneau"]
 [ext_resource type="Texture2D" path="res://ui/theme/barre.svg" id="barre"]
+[ext_resource type="Texture2D" path="res://ui/theme/barre_nue.svg" id="barre_nue"]
 [ext_resource type="Texture2D" path="res://ui/theme/bouton.svg" id="bouton"]
 [ext_resource type="Texture2D" path="res://ui/theme/choisi.svg" id="choisi"]
 [ext_resource type="Texture2D" path="res://ui/theme/inactif.svg" id="inactif"]
@@ -48,40 +49,52 @@ texture_margin_bottom = 22.0
 content_margin_bottom = 0.0
 
 
+[sub_resource type="StyleBoxTexture" id="s_barre_nue"]
+texture = ExtResource("barre_nue")
+texture_margin_left = 38.0
+content_margin_left = 0.0
+texture_margin_top = 22.0
+content_margin_top = 0.0
+texture_margin_right = 38.0
+content_margin_right = 0.0
+texture_margin_bottom = 22.0
+content_margin_bottom = 0.0
+
+
 [sub_resource type="StyleBoxTexture" id="s_bouton"]
 texture = ExtResource("bouton")
 texture_margin_left = 25.0
-content_margin_left = 0.0
+content_margin_left = 18.0
 texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
-content_margin_right = 0.0
+content_margin_right = 18.0
 texture_margin_bottom = 21.0
-content_margin_bottom = 0.0
+content_margin_bottom = 4.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_choisi"]
 texture = ExtResource("choisi")
 texture_margin_left = 25.0
-content_margin_left = 0.0
+content_margin_left = 18.0
 texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
-content_margin_right = 0.0
+content_margin_right = 18.0
 texture_margin_bottom = 21.0
-content_margin_bottom = 0.0
+content_margin_bottom = 4.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_inactif"]
 texture = ExtResource("inactif")
 texture_margin_left = 25.0
-content_margin_left = 0.0
+content_margin_left = 18.0
 texture_margin_top = 18.0
 content_margin_top = 0.0
 texture_margin_right = 33.0
-content_margin_right = 0.0
+content_margin_right = 18.0
 texture_margin_bottom = 21.0
-content_margin_bottom = 0.0
+content_margin_bottom = 4.0
 
 
 [sub_resource type="StyleBoxTexture" id="s_carte"]
@@ -155,3 +168,5 @@ Bandeau/base_type = &"Panel"
 Bandeau/styles/panel = SubResource("s_bandeau")
 Barre/base_type = &"Panel"
 Barre/styles/panel = SubResource("s_barre")
+BarreNue/base_type = &"Panel"
+BarreNue/styles/panel = SubResource("s_barre_nue")

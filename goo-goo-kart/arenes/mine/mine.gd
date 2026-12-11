@@ -1,5 +1,8 @@
 extends Node3D
 
+const DEMI_TRAJET := 52.0
+const VITESSE_WAGON := 8.0
+
 var dernier_choc := {}
 @onready var partie := get_parent()
 @onready var wagonnets := [$WagonnetA, $WagonnetB]
@@ -33,9 +36,9 @@ func _physics_process(_delta: float) -> void:
 	var maintenant := Time.get_ticks_msec()
 	# La fin de manche est synchronisée à l'inscription puis chaque seconde.
 	var restant := maxf(0, (partie.fin_ms - maintenant) * .001)
-	var progression := pingpong(restant * 8.0, 112.0)
+	var progression := pingpong(restant * VITESSE_WAGON, 2 * DEMI_TRAJET)
 	for i in wagonnets.size():
-		wagonnets[i].position.x = progression - 56.0 + (i * 18 - 9)
+		wagonnets[i].position.x = progression - DEMI_TRAJET + (i * 18 - 9)
 	if not partie.serveur:
 		return
 	var combat = partie.get_node("Combat")
@@ -48,8 +51,8 @@ func _physics_process(_delta: float) -> void:
 			combat.blesser(id, 0, 100, "")
 		elif maintenant >= dernier_choc.get(id, 0) and absf(kart.position.z) < 2.0 and kart.position.y < 3.1:
 			for wagon: Node3D in wagonnets:
-				if absf(wagon.position.x - kart.position.x) < 2.65:
+				if absf(wagon.position.x - kart.position.x) < 3.0:
 					dernier_choc[id] = maintenant + 1600
-					var sens := 1 if fposmod(restant * 8.0, 224.0) > 112 else -1
+					var sens := 1 if fposmod(restant * VITESSE_WAGON, 4 * DEMI_TRAJET) > 2 * DEMI_TRAJET else -1
 					combat.blesser(id, 0, 30, "", Vector3(sens * 9, 3, 0))
 					break

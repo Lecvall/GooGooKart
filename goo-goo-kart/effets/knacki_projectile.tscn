@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
+
+[ext_resource type="PackedScene" path="res://assets/effets/knacki/knacki.glb" id="knacki"]
+
+[node name="knacki_projectile" type="Node3D"]
+script = ExtResource("1")
+type = "knacki"
+
+[node name="Modele" parent="." instance=ExtResource("knacki")]

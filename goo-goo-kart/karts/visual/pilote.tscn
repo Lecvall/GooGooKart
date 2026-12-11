@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Suit"]
+resource_name = "Suit"
+albedo_color = Color(0.227451, 0.431373, 0.909804, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Buste"]
+material = SubResource("Suit")
+size = Vector3(0.38, 0.4, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="Helmet"]
+resource_name = "Helmet"
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="Casque"]
+material = SubResource("Helmet")
+radius = 0.24
+height = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Skin"]
+resource_name = "Skin"
+albedo_color = Color(0.94902, 0.760784, 0.607843, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Visage"]
+material = SubResource("Skin")
+size = Vector3(0.3, 0.12, 0.1)
+
+[node name="Driver" type="Node3D"]
+
+[node name="Buste" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0)
+mesh = SubResource("Buste")
+
+[node name="Head" type="Node3D" parent="."]
+position = Vector3(0, 0.42, 0)
+
+[node name="Casque" type="MeshInstance3D" parent="Head"]
+position = Vector3(0, 0.2, 0)
+mesh = SubResource("Casque")
+
+[node name="Visage" type="MeshInstance3D" parent="Head"]
+position = Vector3(0, 0.2, -0.2)
+mesh = SubResource("Visage")

@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
+
+[ext_resource type="PackedScene" path="res://assets/effets/manche/manche.glb" id="manche"]
+[ext_resource type="PackedScene" path="res://assets/effets/gant/gant.glb" id="gant"]
+
+[node name="hmigo_bras" type="Node3D"]
+script = ExtResource("1")
+type = "bras"
+
+[node name="MancheG" parent="." instance=ExtResource("manche")]
+
+[node name="GantG" parent="." instance=ExtResource("gant")]
+
+[node name="MancheD" parent="." instance=ExtResource("manche")]
+
+[node name="GantD" parent="." instance=ExtResource("gant")]

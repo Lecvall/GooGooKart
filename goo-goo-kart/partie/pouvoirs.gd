@@ -34,7 +34,7 @@ const DEGATS := {"mine":25, "boost":30, "carbo":35, "drone":12, "sbire":15}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
 const POUSSEE := 9.0
 const HAUTEUR_DEPOT := 12.0
-const IMPULSION_BOISSON := 8.0
+const IMPULSION_BOISSON := 4.0
 const VITESSE_CARBO := 1.65
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
 
@@ -46,15 +46,20 @@ var recharge := {}
 var effets := {}
 var numero := 0
 var formes := VISUELS.new()
+var tirage_affiche := ""
+var debut_tirage := 0
 var indicateur_brouille: CanvasLayer
+var appui_googoo_time := false
+var visee_arriere := false
 
 func _ready() -> void:
-	formes.preparer()
-	if not get_parent().serveur or get_parent().solo:
+	if DisplayServer.get_name() != "headless":
 		indicateur_brouille = formes.creer_indicateur_brouille()
 		add_child(indicateur_brouille)
-	if OS.has_feature("web"):
-		formes.prechauffer(self)
+		prechauffer_visuels()
+
+func prechauffer_visuels() -> void:
+	await formes.prechauffer(self)
 
 func kart(id: int) -> Kart:
 	return karts.get_node_or_null(str(id)) as Kart
@@ -90,6 +95,11 @@ func preparer(id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func fiche(type: String, suivant: String, secondes: int) -> void:
 	var id := multiplayer.get_unique_id()
+	if type == "aleatoire" and secondes > 0 and prochain.has(id):
+		tirage_affiche = prochain[id]
+		debut_tirage = Time.get_ticks_msec()
+		if kart(id):
+			afficher_tirage(kart(id), tirage_affiche)
 	if type == "aleatoire" and get_parent().journal:
 		if secondes > 0:
 			print("Pouvoir activé ", prochain.get(id))
@@ -190,7 +200,8 @@ func objet(id: int, arme: String, cote_mine := 1.0) -> void:
 					ajouter("popups", id, autre, kart(autre).position)
 
 func actif(id: int, type: String) -> bool:
-	for e: Dictionary in effets.values():
+	for n: int in effets:
+		var e: Dictionary = effets[n]
 		if e.type == type and e.cible == id:
 			return true
 	return false
@@ -222,12 +233,9 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3) -> void:
 	if effets.has(n):
 		return
-	var visuel := formes.creer(type)
-	if visuel:
-		if type == "mine":
-			visuel.visible = false
-		add_child(visuel)
-		visuel.position = pos
+	var visuel := formes.lancer(self, type, pos, {"duree": duree, "rayon": RAYON_FLAQUE if type == "flaque" else 1.0})
+	if visuel and type == "mine":
+		visuel.hide()
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":DUREES.onde - duree if type == "onde" else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
@@ -240,6 +248,17 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		indicateur_brouille.show()
 	if type != "brouille" or cible == multiplayer.get_unique_id():
 		effet_declenche.emit(type, cible)
+	var emprunt: String = {"flaque":"googoo", "bras":"hmigo", "missile":"remy",
+		"drone":"margeniol", "carbo":"carbo", "sbire":"vinaigre", "onde":"dj_alpinus"}.get(type, "")
+	var lanceur := kart(source)
+	if not emprunt.is_empty() and source != multiplayer.get_unique_id() and lanceur and lanceur.skin and lanceur.skin.nom == "Aléatoire":
+		# Une seule icône pour les quatre sbires d'une salve.
+		var salve_annoncee := type == "sbire" and effets.keys().any(
+			func(cle): return cle != n and effets[cle].type == "sbire" and effets[cle].source == source)
+		if not salve_annoncee:
+			afficher_tirage(lanceur, emprunt)
+	if cible == multiplayer.get_unique_id() and type == "paralyse":
+		combat.secouer_camera(kart(cible), .15)
 	if get_parent().journal:
 		print("Effet ", type, " sur ", kart(cible).get_node("Pseudo").text if kart(cible) else "terrain")
 
@@ -251,7 +270,10 @@ func retirer(n: int) -> void:
 	if e.type == "bouclier" and get_parent().journal:
 		print("Fin du bouclier")
 	if e.visuel:
-		e.visuel.queue_free()
+		if e.type == "bouclier":
+			formes.lancer(self, "eclatement", e.visuel.position + Vector3.UP * .72,
+				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65})
+		formes.arreter(e.visuel)
 	effets.erase(n)
 	if e.type == "brouille":
 		if e.cible == multiplayer.get_unique_id() and indicateur_brouille and not actif(e.cible, "brouille"):
@@ -268,6 +290,8 @@ func ordonner(n: int, ordre: int) -> void:
 	if not effets.has(n):
 		return
 	effets[n].ordre = ordre
+	if effets[n].cible == multiplayer.get_unique_id():
+		combat.secouer_camera(kart(effets[n].cible), .16)
 	if get_parent().journal:
 		print("Ordre ", ORDRES[ordre])
 
@@ -275,6 +299,10 @@ func ordonner(n: int, ordre: int) -> void:
 func transferer(n: int, cible: int) -> void:
 	if not effets.has(n):
 		return
+	var visuel: Node3D = effets[n].visuel
+	if visuel and kart(cible):
+		formes.lancer(self, "transfert", visuel.position,
+			{"temporaire": true, "duree": .38, "rayon": 1.1, "destination": kart(cible).position + Vector3.UP * 2})
 	effets[n].cible = cible
 	if get_parent().journal and kart(cible):
 		print("Drone transféré sur ", kart(cible).get_node("Pseudo").text)
@@ -295,24 +323,43 @@ func vider() -> void:
 	for n: int in effets.keys():
 		retirer.rpc(n)
 
+func _input(evenement: InputEvent) -> void:
+	if not evenement.is_action_pressed("googoo_time") or get_parent().phase != "en_cours":
+		return
+	var joueur := kart(multiplayer.get_unique_id())
+	if joueur:
+		# Conserve l’appui même si le bouton est relâché avant le prochain tick.
+		appui_googoo_time = true
+		visee_arriere = joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
+
 func _physics_process(delta: float) -> void:
 	var local := multiplayer.get_unique_id()
 	var joueur := kart(local)
-	if joueur and Input.is_action_just_pressed("googoo_time"):
-		var arriere := joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
-		if multiplayer.is_server():
-			activer_pour(local, arriere)
-		else:
-			activer.rpc_id(1, arriere)
+	if appui_googoo_time:
+		appui_googoo_time = false
+		if joueur and get_parent().phase == "en_cours":
+			if multiplayer.is_server():
+				activer_pour(local, visee_arriere)
+			else:
+				activer.rpc_id(1, visee_arriere)
 	for pilote: Kart in karts.get_children():
 		if not pilote.is_multiplayer_authority():
 			continue
 		var id := int(str(pilote.name))
-		pilote.facteur_glisse = VITESSE_CARBO if actif(id, "carbo") else 1.0
-		if actif(id, "ralenti_sbire"):
-			pilote.facteur_glisse *= VITESSE_RALENTIE
-		pilote.paralyse = actif(id, "paralyse")
-		pilote.inverse = actif(id, "commandes_folles")
+		var carbo := false
+		var ralenti := false
+		pilote.paralyse = false
+		pilote.inverse = false
+		for n: int in effets:
+			var effet: Dictionary = effets[n]
+			if effet.cible != id:
+				continue
+			match effet.type:
+				"carbo": carbo = true
+				"ralenti_sbire": ralenti = true
+				"paralyse": pilote.paralyse = true
+				"commandes_folles": pilote.inverse = true
+		pilote.facteur_glisse = (VITESSE_CARBO if carbo else 1.0) * (VITESSE_RALENTIE if ralenti else 1.0)
 		pilote.ordre = -1
 	for n: int in effets.keys():
 		if not effets.has(n):
@@ -507,6 +554,10 @@ func salve(n: int, id: int) -> void:
 	effet_declenche.emit("salve", id)
 	if get_parent().journal and kart(id):
 		print("Le drone mitraille ", kart(id).get_node("Pseudo").text)
+
+func afficher_tirage(k: Kart, emprunt: String) -> void:
+	formes.lancer(k, "aleatoire", Vector3.ZERO,
+		{"temporaire": true, "duree": 1.75, "texte": emprunt})
 
 func cibles_devant(id: int) -> Array[int]:
 	var autres := adversaires(id)

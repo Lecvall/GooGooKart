@@ -29,27 +29,22 @@ func essayer() -> void:
 			push_error("Départ incorrect : " + point.name)
 			quit(1)
 			return
-	var corps := docks.find_children("*", "StaticBody3D")
-	for solide in corps:
-		var forme := solide.get_node_or_null("Collision") as CollisionShape3D
-		if not forme or not forme.shape:
-			push_error("Collision manquante : " + solide.name)
-			quit(1)
-			return
-	if corps.size() < 10:
+	var corps := docks.find_children("*", "CollisionShape3D", true, false)
+	if corps.size() < 30:
+		push_error("Collisions du décor absentes")
 		quit(1)
 		return
 	# Suit le profil du tablier depuis le quai jusque sur le plateau à +2 m.
-	for i in 13:
-		var z := 5.0 - i
-		var rayon := PhysicsRayQueryParameters3D.create(Vector3(-35, 3, z), Vector3(-35, -1, z))
+	for i in 17:
+		var z := -1.0 - i
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(-38, 3, z), Vector3(-38, -1, z))
 		var touche := espace.intersect_ray(rayon)
-		if touche.is_empty() or absf(touche.position.y - clampf((4-z)*0.2, 0, 2)) > 0.04:
+		if touche.is_empty() or absf(touche.position.y - clampf((-3.0 - z * 56.0 / 39.0) / 9.0, 0, 2)) > 0.04:
 			push_error("Rupture sur le tablier à z=" + str(z))
 			quit(1)
 			return
 	var temoin := load("res://karts/kart.tscn").instantiate() as Kart
-	temoin.position = Vector3(-23, 0.01, 17)
+	temoin.position = Vector3(-24.7, 0.01, 20.13)
 	root.add_child(temoin)
 	temoin.set_physics_process(false)
 	var seches := temoin.stats

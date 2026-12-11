@@ -24,4 +24,4 @@ La vignette d’arène est libérée dès la fermeture de sa grille. Le compteur
 
 Le PCK Web public passe de 4 517 720 à 5 766 032 octets, soit **+1 248 312 octets** pour le restylage et le chargement. Les deux tests Godot et les quatre essais Python passent. Deux clients WSS ont chacun reçu les deux pilotes de la version de l’époque, avec 25,54 m de déplacement répliqué et un écart moyen de 0,83 m. Les essais locaux couvrent également le choix par défaut (-1), la correction d’un indice invalide et deux joueurs avec le même pilote.
 
-[Captures avant](avant/) · [Captures après](apres/) · [Pilotes, concept et jeu](pilotes-concept-jeu.webp) · [Arènes, concept et jeu](arenes-concept-jeu.webp) · [Données et journaux](releves.tar.gz)
+[Captures avant](avant/) · [Captures après](../) · [Pilotes, concept et jeu](pilotes-concept-jeu.webp) · [Arènes, concept et jeu](arenes-concept-jeu.webp) · [Données et journaux](releves.tar.gz)

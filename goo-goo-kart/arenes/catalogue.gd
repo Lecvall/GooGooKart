@@ -7,8 +7,10 @@ extends RefCounted
 const DEFAUT := "essai"
 const ARENES := {
 	"essai": {"nom": "Arène d'essai", "scene": "res://arenes/arene.tscn"},
-	"docks": {"nom": "Docks salés", "scene": "res://arenes/docks/docks.tscn"},
-	"mine": {"nom": "Mine de braise", "scene": "res://arenes/mine/mine.tscn"},
+	"docks": {"nom": "Docks salés", "scene": "res://arenes/docks/docks.tscn",
+		"musique": "res://ui/musique/docks.ogg"},
+	"mine": {"nom": "Mine de braise", "scene": "res://arenes/mine/mine.tscn",
+		"musique": "res://ui/musique/mine.ogg"},
 	"toits": {"nom": "Toits du néon", "scene": "res://arenes/toits/toits.tscn"},
 	"lac": {"nom": "Lac gelé", "scene": "res://arenes/lac/lac.tscn"},
 }
@@ -20,6 +22,10 @@ static func scene(id: String) -> String:
 
 static func nom(id: String) -> String:
 	return ARENES.get(id, {}).get("nom", id)
+
+
+static func musique(id: String) -> String:
+	return ARENES.get(id, {}).get("musique", "res://ui/musique/partie.ogg")
 
 
 static func disponible(id: String) -> bool:

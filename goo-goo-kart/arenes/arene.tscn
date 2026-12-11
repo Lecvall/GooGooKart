@@ -22,25 +22,25 @@ albedo_color = Color(0.79, 0.38, 0.17, 1)
 albedo_color = Color(0.58, 0.45, 0.22, 1)
 
 [sub_resource type="BoxShape3D" id="forme_Sol"]
-size = Vector3(64, 1, 64)
+size = Vector3(96, 1, 78)
 
 [sub_resource type="BoxMesh" id="maillage_Sol"]
 material = SubResource("sol")
-size = Vector3(64, 1, 64)
+size = Vector3(96, 1, 78)
 
 [sub_resource type="BoxShape3D" id="forme_MurHorizontal"]
-size = Vector3(64, 3, 1)
+size = Vector3(96, 3, 1)
 
 [sub_resource type="BoxMesh" id="maillage_MurHorizontal"]
 material = SubResource("mur")
-size = Vector3(64, 3, 1)
+size = Vector3(96, 3, 1)
 
 [sub_resource type="BoxShape3D" id="forme_MurVertical"]
-size = Vector3(1, 3, 64)
+size = Vector3(1, 3, 78)
 
 [sub_resource type="BoxMesh" id="maillage_MurVertical"]
 material = SubResource("mur")
-size = Vector3(1, 3, 64)
+size = Vector3(1, 3, 78)
 
 [sub_resource type="BoxShape3D" id="forme_BoiteLongue"]
 size = Vector3(5, 2, 6)
@@ -56,7 +56,13 @@ size = Vector3(6, 2, 5)
 material = SubResource("boite")
 size = Vector3(6, 2, 5)
 
+[sub_resource type="ConvexPolygonShape3D" id="forme_Rampe"]
+points = PackedVector3Array(0, 0, 0, 16, 0, 0, 16, 2.6, 0, 0, 0, -8, 16, 0, -8, 16, 2.6, -8)
+
 [node name="Arene" type="Node3D"]
+metadata/audit_contour = PackedVector2Array(-48, -39, 48, -39, 48, 39, -48, 39)
+metadata/audit_circulation = {"traversee": PackedVector2Array(-42, 29, 42, 29), "couloir": Rect2(-40, 25, 80, 8), "rotation": Vector3(-29, 0, 10)}
+metadata/audit_rampes = [PackedVector3Array(6, 0, 0, 27, 2.6, 0)]
 
 [node name="Environnement" type="WorldEnvironment" parent="."]
 environment = SubResource("environnement")
@@ -76,7 +82,7 @@ shape = SubResource("forme_Sol")
 mesh = SubResource("maillage_Sol")
 
 [node name="MurNord" type="StaticBody3D" parent="."]
-position = Vector3(0, 1.5, -32)
+position = Vector3(0, 1.5, -39)
 
 [node name="Collision" type="CollisionShape3D" parent="MurNord"]
 shape = SubResource("forme_MurHorizontal")
@@ -85,12 +91,13 @@ shape = SubResource("forme_MurHorizontal")
 mesh = SubResource("maillage_MurHorizontal")
 
 [node name="ArbreMeme" type="Node3D" parent="."]
-position = Vector3(0, 0, -40)
+position = Vector3(0, 0, -45.964286)
 scale = Vector3(3, 3, 3)
 script = ExtResource("1_arbre")
+metadata/audit_exception = "Arbre de fond derrière le mur nord"
 
 [node name="MurSud" type="StaticBody3D" parent="."]
-position = Vector3(0, 1.5, 32)
+position = Vector3(0, 1.5, 39)
 
 [node name="Collision" type="CollisionShape3D" parent="MurSud"]
 shape = SubResource("forme_MurHorizontal")
@@ -99,7 +106,7 @@ shape = SubResource("forme_MurHorizontal")
 mesh = SubResource("maillage_MurHorizontal")
 
 [node name="MurEst" type="StaticBody3D" parent="."]
-position = Vector3(32, 1.5, 0)
+position = Vector3(48, 1.5, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="MurEst"]
 shape = SubResource("forme_MurVertical")
@@ -108,7 +115,7 @@ shape = SubResource("forme_MurVertical")
 mesh = SubResource("maillage_MurVertical")
 
 [node name="MurOuest" type="StaticBody3D" parent="."]
-position = Vector3(-32, 1.5, 0)
+position = Vector3(-48, 1.5, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="MurOuest"]
 shape = SubResource("forme_MurVertical")
@@ -117,7 +124,7 @@ shape = SubResource("forme_MurVertical")
 mesh = SubResource("maillage_MurVertical")
 
 [node name="BoiteNordOuest" type="StaticBody3D" parent="."]
-position = Vector3(-12, 1, -11)
+position = Vector3(-15.157895, 1, -12.640179)
 
 [node name="Collision" type="CollisionShape3D" parent="BoiteNordOuest"]
 shape = SubResource("forme_BoiteLongue")
@@ -126,7 +133,7 @@ shape = SubResource("forme_BoiteLongue")
 mesh = SubResource("maillage_BoiteLongue")
 
 [node name="BoiteNordEst" type="StaticBody3D" parent="."]
-position = Vector3(15, 1, -17)
+position = Vector3(18.947368, 1, -19.534821)
 
 [node name="Collision" type="CollisionShape3D" parent="BoiteNordEst"]
 shape = SubResource("forme_BoiteLarge")
@@ -135,7 +142,7 @@ shape = SubResource("forme_BoiteLarge")
 mesh = SubResource("maillage_BoiteLarge")
 
 [node name="BoiteSudOuest" type="StaticBody3D" parent="."]
-position = Vector3(-15, 1, 14)
+position = Vector3(-18.947368, 1, 16.0875)
 
 [node name="Collision" type="CollisionShape3D" parent="BoiteSudOuest"]
 shape = SubResource("forme_BoiteLarge")
@@ -144,7 +151,7 @@ shape = SubResource("forme_BoiteLarge")
 mesh = SubResource("maillage_BoiteLarge")
 
 [node name="BoiteSudEst" type="StaticBody3D" parent="."]
-position = Vector3(19, 1, 15)
+position = Vector3(24, 1, 17.236607)
 
 [node name="Collision" type="CollisionShape3D" parent="BoiteSudEst"]
 shape = SubResource("forme_BoiteLongue")
@@ -152,61 +159,76 @@ shape = SubResource("forme_BoiteLongue")
 [node name="Maillage" type="MeshInstance3D" parent="BoiteSudEst"]
 mesh = SubResource("maillage_BoiteLongue")
 
-[node name="Rampe" type="CSGPolygon3D" parent="."]
-position = Vector3(7, -0.05, 2.5)
-polygon = PackedVector2Array(0, 0, 8, 0, 8, 2.6)
-depth = 5.0
-use_collision = true
+[node name="Rampe" type="StaticBody3D" parent="."]
+position = Vector3(9, 0, 4)
+
+[node name="Collision" type="CollisionShape3D" parent="Rampe"]
+shape = SubResource("forme_Rampe")
+
+[node name="Tablier" type="CSGPolygon3D" parent="Rampe"]
+polygon = PackedVector2Array(0, 0, 16, 0, 16, 2.6)
+depth = 8.0
 material = SubResource("rampe")
 
 [node name="Reapparitions" type="Node3D" parent="."]
 
 [node name="Depart1" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(0, 0.08, 24)
+position = Vector3(0, 0.08, 27.578571)
+rotation = Vector3(0, 0.000000, 0)
 
 [node name="Depart2" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(-24, 0.08, 17)
-rotation_degrees = Vector3(0, -90, 0)
+position = Vector3(-30.315789, 0.08, 19.534821)
+rotation = Vector3(0, -0.998384, 0)
 
 [node name="Depart3" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(24, 0.08, 17)
-rotation_degrees = Vector3(0, 90, 0)
+position = Vector3(30.315789, 0.08, 19.534821)
+rotation = Vector3(0, 0.998384, 0)
 
 [node name="Depart4" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(-24, 0.08, -17)
-rotation_degrees = Vector3(0, -90, 0)
+position = Vector3(-30.315789, 0.08, -19.534821)
+rotation = Vector3(0, -2.143209, 0)
 
 [node name="Depart5" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(24, 0.08, -17)
-rotation_degrees = Vector3(0, 90, 0)
+position = Vector3(30.315789, 0.08, -19.534821)
+rotation = Vector3(0, 2.143209, 0)
 
 [node name="Depart6" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(0, 0.08, -24)
-rotation_degrees = Vector3(0, 180, 0)
+position = Vector3(0, 0.08, -27.578571)
+rotation = Vector3(0, 3.141593, 0)
 
 [node name="Depart7" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(-12, 0.08, -24)
-rotation_degrees = Vector3(0, 180, 0)
+position = Vector3(-15.157895, 0.08, -27.578571)
+rotation = Vector3(0, -2.639037, 0)
 
 [node name="Depart8" type="Marker3D" parent="Reapparitions" groups=["points_reapparition"]]
-position = Vector3(12, 0.08, 24)
+position = Vector3(15.157895, 0.08, 27.578571)
+rotation = Vector3(0, 0.502556, 0)
 
 [node name="Cubes" type="Node3D" parent="."]
 
 [node name="Cube1" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(-12, 0.6, -19)
+position = Vector3(-15.157895, 0.6, -21.833036)
 
 [node name="Cube2" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(0, 0.6, -13)
+position = Vector3(0, 0.6, -14.938393)
 
 [node name="Cube3" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(17, 0.6, -8)
+position = Vector3(21.473684, 0.6, -9.192857)
 
 [node name="Cube4" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(-18, 0.6, 1)
+position = Vector3(-22.736842, 0.6, 1.149107)
 
 [node name="Cube5" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(0, 0.6, 12)
+position = Vector3(0, 0.6, 13.789286)
 
 [node name="Cube6" type="Marker3D" parent="Cubes" groups=["points_cubes"]]
-position = Vector3(12, 0.6, 20)
+position = Vector3(15.157895, 0.6, 22.982143)
+
+[node name="Bosquet1" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(-25.263158, 0.08, -27.160714)
+
+[node name="Bosquet2" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(0.631579, 0.08, 2.089286)
+
+[node name="Bosquet3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(27.789474, 0.08, 25.071429)

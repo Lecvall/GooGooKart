@@ -13,9 +13,15 @@ const CITRON := Color("#d6ff4b")
 const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
 const CREME := Color("#fff4d7")
+## Place des écrans dans la navigation : on avance vers la droite, on revient vers la gauche.
+const PROFONDEUR := {"accueil": 0, "liste": 1, "creation": 2, "pilotes": 2, "arenes": 3}
+const HAUT_BARRE := 580.0
 var cadre := Control.new()
 var vitrine: SubViewportContainer
 var page := Control.new()
+var glissade: Tween
+## Garde en mémoire les images des écrans suivants, le temps du menu.
+var images: Array[Texture2D] = []
 var ecran := ""
 var pseudo := "Pilote"
 var pilote := 0
@@ -40,6 +46,7 @@ var boutons_places: Label
 var bouton_niveau: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
+var dernier_geste := 0
 
 func _ready() -> void:
 	theme = load("res://ui/theme/grille_depart.tres")
@@ -50,13 +57,9 @@ func _ready() -> void:
 		if PILOTES.valide(enregistre):
 			pilote = enregistre
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var bitume := TextureRect.new()
-	bitume.texture = load("res://ui/theme/bitume.webp")
-	bitume.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bitume.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bitume.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bitume)
-	bitume.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vitrine = load("res://ui/vitrine/vitrine.gd").new()
+	add_child(vitrine)
+	vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cadre)
 	cadre.size = Vector2(1152,648)
 	cadre.add_child(page)
@@ -68,6 +71,17 @@ func _ready() -> void:
 	resized.connect(_adapter)
 	_adapter()
 	accueil()
+	_precharger()
+
+## Une image par tour : les charger toutes à l’ouverture d’un écran figerait la route.
+func _precharger() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for i in PILOTES.FICHES.size():
+		images.append(load(PILOTES.portrait(i)))
+		await get_tree().process_frame
+	for id in ARENES.ARENES:
+		images.append(load("res://ui/vitrine/arenes/%s.webp" % id))
+		await get_tree().process_frame
 
 func _adapter() -> void:
 	var facteur := minf(size.x/1152.0, size.y/648.0)
@@ -110,8 +124,17 @@ func _texte(parent: Control, valeur: String, x: int, y: int, l: int, h: int, tai
 	n.add_theme_font_override("font", police_titre if gras else police_texte)
 	n.add_theme_font_size_override("font_size",taille)
 	n.add_theme_color_override("font_color",couleur)
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_placer(n,parent,x,y,l,h)
 	return n
+
+## Réduit la police jusqu’à ce que le texte tienne sur la largeur donnée.
+func _ajuster(n: Label, largeur: float) -> void:
+	var police := n.get_theme_font("font")
+	var taille := n.get_theme_font_size("font_size")
+	while taille > 12 and police.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > largeur:
+		taille -= 1
+	n.add_theme_font_size_override("font_size", taille)
 
 func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, action: Callable, taille := 22) -> Button:
 	var n := Button.new()
@@ -123,13 +146,41 @@ func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, ac
 		var type := n.theme_type_variation if n.theme_type_variation != &"" else &"Button"
 		n.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", type)))
 	n.focus_exited.connect(func(): n.remove_theme_stylebox_override("normal"))
+	n.focus_entered.connect(_son_survol)
+	n.mouse_entered.connect(_son_survol)
 	if action.is_valid():
+		n.pressed.connect(_son_bouton.bind("menu_retour" if valeur.begins_with("Ⓑ") else "menu_valider"))
 		n.pressed.connect(action)
 	else:
 		n.disabled = true
 		n.focus_mode = Control.FOCUS_NONE
 	_placer(n,parent,x,y,l,h)
+	# Une liste défilante couperait les bords agrandis de ses lignes.
+	if parent is not Container:
+		_grossir(n)
 	return n
+
+func _grossir(bouton: Button) -> void:
+	bouton.pivot_offset = bouton.size / 2
+	var animation := [null]
+	var agrandir := func(actif: bool):
+		if animation[0]:
+			animation[0].kill()
+		animation[0] = bouton.create_tween()
+		bouton.z_index = 1 if actif else 0
+		animation[0].set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
+			bouton, "scale", Vector2.ONE * (1.035 if actif else 1.0), 0.16)
+	bouton.focus_entered.connect(agrandir.bind(true))
+	bouton.focus_exited.connect(agrandir.bind(false))
+
+## Seul un geste du joueur fait du bruit : une page qui s’ouvre donne aussi le focus.
+func _son_survol() -> void:
+	if Time.get_ticks_msec() - dernier_geste < 100:
+		Sons.jouer("menu_survol", -6.0)
+
+func _son_bouton(nom: String) -> void:
+	dernier_geste = 0
+	Sons.jouer(nom)
 
 func _champ(parent: Control, valeur: String, indice: String, x: int, y: int, l: int, secret := false) -> LineEdit:
 	var n := LineEdit.new()
@@ -146,66 +197,90 @@ func _champ(parent: Control, valeur: String, indice: String, x: int, y: int, l: 
 func _ouvrir(nom: String) -> void:
 	if modal:
 		_fermer_modal()
-	for enfant in page.get_children():
-		page.remove_child(enfant)
-		enfant.queue_free()
+	var premier := ecran.is_empty()
+	var sens: int = signi(PROFONDEUR[nom] - PROFONDEUR.get(ecran, -1))
+	if not premier:
+		_sortir(page, sens)
+		page = Control.new()
+		cadre.add_child(page)
 	ecran = nom
 	horloge.stop()
-	if not vitrine:
-		vitrine = load("res://ui/vitrine/vitrine.gd").new()
-		add_child(vitrine)
-		move_child(vitrine,1)
-		vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vitrine.accueil(nom == "accueil")
-	vitrine.visible = nom not in ["pilotes", "arenes"]
-	if vitrine.visible:
-		vitrine.montrer_pilote(pilote if nom == "accueil" else -1)
-	page.modulate.a = 0.6
-	create_tween().tween_property(page,"modulate:a",1.0,0.12)
+	vitrine.montrer(nom == "accueil", nom not in ["pilotes", "arenes"])
+	# L’écran ajoute encore ses éléments : les faire glisser une fois tous en place.
+	_entrer.call_deferred(page, sens, premier)
+
+## Les éléments arrivent du bord l’un après l’autre. La barre du bas reste en place entre deux écrans.
+func _entrer(nouvelle: Control, sens: int, premier: bool) -> void:
+	if nouvelle != page:
+		return
+	if glissade:
+		glissade.kill()
+	# Une carte qui passe sous la souris immobile prendrait le focus.
+	page.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	glissade = page.create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	var retard := 0.06
+	for element: Control in page.get_children():
+		var barre := element.position.y >= HAUT_BARRE
+		if barre and not premier:
+			continue
+		var arrivee := element.position
+		element.position += Vector2(0, 80) if barre else Vector2(sens * size.x / cadre.scale.x, 0)
+		glissade.tween_property(element, "position", arrivee, 0.45).set_delay(retard)
+		if not barre:
+			retard = minf(retard + 0.03, 0.24)
+	glissade.chain().tween_callback(func(): page.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED)
+
+func _sortir(ancienne: Control, sens: int) -> void:
+	ancienne.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	ancienne.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	for element: Control in ancienne.get_children():
+		if element.position.y >= HAUT_BARRE:
+			element.hide()
+	var depart := ancienne.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	depart.tween_property(ancienne, "position:x", -sens * size.x / cadre.scale.x, 0.28)
+	depart.tween_callback(ancienne.queue_free)
 
 func accueil() -> void:
 	_ouvrir("accueil")
+	var enseigne := Control.new()
+	_placer(enseigne, page, 42, 48, 480, 194)
+	enseigne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enseigne.pivot_offset = enseigne.size / 2
+	enseigne.rotation = -0.012
+	var balance := enseigne.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	balance.tween_property(enseigne, "rotation", 0.012, 1.3)
+	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE * 1.025, 1.3)
+	balance.tween_property(enseigne, "rotation", -0.012, 1.3)
+	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE, 1.3)
 	var pavillon := TextureRect.new()
 	pavillon.texture = load("res://ui/theme/logo.svg")
 	pavillon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_placer(pavillon, page, 42, 48, 480, 194)
-	var logo := _texte(page,"GooGoo",112,48,350,104,75,CREME,true)
-	var kart := _texte(page,"Kart",204,122,240,100,77,CITRON,true)
+	_placer(pavillon, enseigne, 0, 0, 480, 194)
+	var logo := _texte(enseigne,"GooGoo",86,12,350,104,75,CREME,true)
+	var kart := _texte(enseigne,"Kart",172,76,240,104,77,CITRON,true)
 	for mot in [logo,kart]:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
 	_bouton(page,"Solo          🔒 Bientôt",85,350,386,64,Callable(),29)
 	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
-	_panneau(page,0,585,1152,63,SOMBRE)
-	_texte(page,"✚   Choisir        Ⓐ   Valider",61,596,710,38,21,CREME,true)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
+	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
 	if not OS.has_feature("web"):
-		_bouton(page,"Quitter",979,598,126,37,get_tree().quit)
+		_bouton(page,"Quitter",979,592,138,44,get_tree().quit)
 
 func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
 	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
 	bande.theme_type_variation = &"Bandeau"
-	var texte := _texte(bande, titre, 103, -3, largeur - 120, hauteur, 42, CREME, true)
+	# Le texte évite le damier (gauche), la virgule citron (droite) et l’ombre du bas.
+	var texte := _texte(bande, titre, 103, 0, largeur - 241, hauteur - 10, 42, CREME, true)
+	_ajuster(texte, largeur - 241)
 	texte.add_theme_constant_override("outline_size", 4)
 	texte.add_theme_color_override("font_outline_color", SOMBRE)
-	bande.position.x += 8
-	bande.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(
-		bande, "position:x", float(x), 0.22)
 
 func _animer_carte(bouton: Button, disponible := true) -> void:
 	bouton.theme_type_variation = &"Carte" if disponible else &"CarteBloquee"
-	bouton.pivot_offset = bouton.size / 2
 	bouton.mouse_entered.connect(bouton.grab_focus)
-	var animation := [null]
-	var agrandir := func(actif: bool):
-		if animation[0]:
-			animation[0].kill()
-		animation[0] = bouton.create_tween()
-		bouton.z_index = 1 if actif else 0
-		animation[0].set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
-			bouton, "scale", Vector2.ONE * (1.035 if actif else 1.0), 0.16)
-	bouton.focus_entered.connect(agrandir.bind(true))
-	bouton.focus_exited.connect(agrandir.bind(false))
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
@@ -214,8 +289,9 @@ func _entete(titre: String) -> Panel:
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
-	var fond := _panneau(page, 35, 484, 317, 60, SOMBRE)
-	var nom := _texte(fond, valeur, 0, 0, 317, 60, 35, CREME, true)
+	var fond := _panneau(page, 35, 479, 317, 72, SOMBRE)
+	var nom := _texte(fond, valeur, 0, 0, 317, 66, 35, CREME, true)
+	_ajuster(nom, 285)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return nom
 
@@ -223,20 +299,20 @@ func liste(avis := "") -> void:
 	_ouvrir("liste")
 	selection = serveur
 	var panneau := _entete("Liste des serveurs")
-	_texte(panneau,"Pseudo",23,16,130,45,24,CREME,true)
-	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,18,474)
+	_texte(panneau,"Pseudo",23,16,130,42,24,CREME,true)
+	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,16,474)
 	champ_pseudo.max_length = 24
 	champ_pseudo.text_changed.connect(_memoriser)
-	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,65,620,28,16,CITRON,true)
+	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,62,620,28,16,CITRON,true)
 	var vue := ScrollContainer.new()
-	_placer(vue,panneau,18,98,646,232)
+	_placer(vue,panneau,18,92,646,244)
 	vue.follow_focus = true
 	lignes = VBoxContainer.new()
 	lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vue.add_child(lignes)
 	_remplir_liste()
-	message = _texte(panneau,avis,24,333,637,54,21,CREME)
-	_panneau(page,0,580,1152,68,SOMBRE)
+	message = _texte(panneau,avis,24,341,637,44,21,CREME)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
 	_bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
@@ -265,10 +341,19 @@ func _remplir_liste() -> void:
 	for entree: Dictionary in entrees:
 		var libelle: String = entree.nom
 		if not entree.get("manuel",false):
-			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores"}.get(entree.get("etat",""),"Connexion…")
-			libelle += ("   🔒 Protégé" if entree.get("mot_de_passe",false) else "") + "\n%s · %s    %s/%s    %s" % [entree.get("mode","Bataille"),entree.get("arene",ARENES.nom(ARENES.DEFAUT)),str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
+				"départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
+			var lieu: String = entree.get("mode","Bataille")
+			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
+			if not arene.is_empty():
+				lieu += " · " + arene
+			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
+			if entree.get("mot_de_passe",false):
+				libelle += "    🔒 Protégé"
 		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bouton.custom_minimum_size.y = 58
+		bouton.clip_text = true
 		bouton.focus_entered.connect(func(): selection = entree)
 		if entree.get("adresse","") == ancienne:
 			selection = entree
@@ -319,35 +404,37 @@ func _creer() -> void:
 func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
-	_texte(p,"Nom du serveur",22,6,258,41,23,CREME,true)
-	var nom := _champ(p,nom_serveur,"Chez Knacki",278,6,380)
+	_texte(p,"Nom du serveur",22,14,258,42,23,CREME,true)
+	var nom := _champ(p,nom_serveur,"Chez Knacki",278,14,380)
 	nom.max_length = 28
 	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
-	_texte(p,"Mot de passe",22,74,253,42,23,CREME,true)
-	var secret := _champ(p,mot_de_passe,"facultatif",278,74,380,true)
+	_texte(p,"Mot de passe",22,62,253,42,23,CREME,true)
+	var secret := _champ(p,mot_de_passe,"facultatif",278,62,380,true)
 	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,121,246,38,23,CREME,true)
-	_texte(p,"Bataille",278,121,120,38,23,CITRON,true)
-	_texte(p,"🔒 Course    🔒 Embrouilles",404,121,253,38,16)
-	_texte(p,"Arène",22,165,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,165,380,42,choix_arene,24)
-	_texte(p,"Joueurs max",22,215,231,42,23,CREME,true)
-	_bouton(p,"‹",279,215,72,42,_places.bind(-1),28)
-	boutons_places = _texte(p,"",380,215,114,42,25,CITRON,true)
-	_bouton(p,"›",507,215,72,42,_places.bind(1),28)
-	_texte(p,"Bots",22,265,231,42,23,CREME,true)
-	var nombre := _texte(p,str(bots),380,265,114,42,25,CITRON,true)
+	_texte(p,"Mode de jeu",22,110,246,42,23,CREME,true)
+	_texte(p,"Bataille",278,110,120,42,23,CITRON,true)
+	_texte(p,"🔒 Course    🔒 Embrouilles",404,110,253,42,16)
+	_texte(p,"Arène",22,158,250,42,23,CREME,true)
+	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,158,380,42,choix_arene,24)
+	_texte(p,"Joueurs max",22,206,231,42,23,CREME,true)
+	_bouton(p,"‹",278,206,72,42,_places.bind(-1),28)
+	boutons_places = _texte(p,"",350,206,236,42,25,CITRON,true)
+	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bouton(p,"›",586,206,72,42,_places.bind(1),28)
+	_texte(p,"Bots",22,254,231,42,23,CREME,true)
+	var nombre := _texte(p,str(bots),350,254,236,42,25,CITRON,true)
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
 		bots = clampi(bots + delta, 0, 7)
 		nombre.text = str(bots)
-	_bouton(p,"‹",279,265,72,42,changer_bots.bind(-1),28)
-	_bouton(p,"›",507,265,72,42,changer_bots.bind(1),28)
-	_texte(p,"Niveau des bots",22,315,250,42,23,CREME,true)
-	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,315,380,42,_changer_niveau,22)
-	aide_places = _texte(p,"",24,360,635,35,18)
+	_bouton(p,"‹",278,254,72,42,changer_bots.bind(-1),28)
+	_bouton(p,"›",586,254,72,42,changer_bots.bind(1),28)
+	_texte(p,"Niveau des bots",22,302,250,42,23,CREME,true)
+	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,302,380,42,_changer_niveau,22)
+	aide_places = _texte(p,"",24,350,635,35,18)
 	_places(0)
-	_panneau(page,0,580,1152,68,SOMBRE)
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer",810,592,300,44,_creer)
 	(arene if revenir_arene else nom).grab_focus()
@@ -383,7 +470,7 @@ func choix_arene() -> void:
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(image, bouton, 13, 12, 332, 146)
-		var nom := _texte(bouton, ARENES.nom(id), 8, 160, 342, 42, 28, CREME, true)
+		var nom := _texte(bouton, ARENES.nom(id), 8, 158, 342, 42, 28, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
 			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
@@ -408,27 +495,28 @@ func choix_pilote(adresse := "") -> void:
 	_ouvrir("pilotes")
 	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
-	var presentation := _panneau(page, 23, 24, 349, 535, SOMBRE)
+	var presentation := _panneau(page, 12, 24, 349, 535, SOMBRE)
 	var grand := TextureRect.new()
 	grand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	grand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_placer(grand, presentation, 12, 12, 325, 231)
+	grand.pivot_offset = grand.size / 2
 	var ruban := _panneau(presentation, 9, 245, 331, 42, SOMBRE)
 	ruban.add_theme_stylebox_override("panel", _style(Color("#006758"), 12))
 	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var description := _texte(presentation, "", 16, 290, 317, 68, 18)
-	description.add_theme_font_override("font", load("res://ui/polices/LiberationSans-Regular.ttf"))
 	description.add_theme_constant_override("line_spacing", 1)
 	description.add_theme_constant_override("paragraph_spacing", 0)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
 	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
 	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
-	effet.add_theme_font_override("font", description.get_theme_font("font"))
 	effet.add_theme_constant_override("line_spacing", 1)
 	effet.add_theme_constant_override("paragraph_spacing", 0)
 	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	effet.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	var bouton_initial: Button
 	for i in PILOTES.FICHES.size():
 		var fiche: Dictionary = PILOTES.FICHES[i]
@@ -443,13 +531,15 @@ func choix_pilote(adresse := "") -> void:
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(portrait, bouton, 9, 9, 136, 119)
 		_animer_carte(bouton)
-		var etiquette := _texte(bouton, "", 4, 129, 146, 42, 16, CREME, true)
-		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var etiquette := _texte(bouton, "", 4, 128, 146, 38, 16, CREME, true)
 		etiquette.text = fiche.get("nom_court", fiche.nom)
-		etiquette.add_theme_constant_override("paragraph_spacing", 0)
+		_ajuster(etiquette, 132)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bouton.focus_entered.connect(func():
 			grand.texture = portrait.texture
+			grand.scale = Vector2.ONE * 0.88
+			grand.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
+				grand, "scale", Vector2.ONE, 0.22)
 			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
 			nom.text = fiche.nom
 			description.text = fiche.description
@@ -517,7 +607,15 @@ func _dialogue(titre: String, indice: String, secret: bool, action: Callable) ->
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
 	var p := _panneau(modal,299,169,554,300,SOMBRE)
-	_texte(p,selection.nom,27,17,505,34,19,CITRON,true)
+	p.pivot_offset = p.size / 2
+	p.scale = Vector2.ONE * 0.8
+	modal.modulate.a = 0.0
+	var apparition := modal.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	apparition.tween_property(p, "scale", Vector2.ONE, 0.22)
+	apparition.tween_property(modal, "modulate:a", 1.0, 0.1).set_trans(Tween.TRANS_LINEAR)
+	var salon := _texte(p,selection.nom,27,17,500,34,19,CITRON,true)
+	salon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	salon.size.x = 500
 	_bandeau(p, "Accès refusé" if titre == "Mot de passe incorrect." else titre, 16, 53, 518, 70)
 	if titre == "Mot de passe incorrect.":
 		_texte(p,titre,30,181,495,32,20,CITRON,true)
@@ -546,6 +644,7 @@ func _fermer_modal() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	dernier_geste = Time.get_ticks_msec()
 	if occupe:
 		get_viewport().set_input_as_handled()
 		return
@@ -559,6 +658,11 @@ func _input(event: InputEvent) -> void:
 		if not focus.disabled:
 			focus.pressed.emit()
 		return
+	if pad and pad.button_index == JOY_BUTTON_A and focus is LineEdit:
+		# Comme Entrée au clavier.
+		get_viewport().set_input_as_handled()
+		focus.text_submitted.emit(focus.text)
+		return
 	if pad and focus:
 		var directions := {JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM, JOY_BUTTON_DPAD_UP:SIDE_TOP,
 			JOY_BUTTON_DPAD_LEFT:SIDE_LEFT, JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}
@@ -569,6 +673,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if (pad and pad.button_index == JOY_BUTTON_B) or (touche and touche.keycode == KEY_ESCAPE):
+		if modal or ecran != "accueil":
+			_son_bouton("menu_retour")
 		if modal:
 			_fermer_modal()
 		elif ecran == "pilotes":

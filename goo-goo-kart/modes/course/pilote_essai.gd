@@ -70,6 +70,13 @@ func _physics_process(delta: float) -> void:
 		lance = true
 		age = 0
 		distance = -3 if a else -5
+	if not captures.has("popups_trace"):
+		for fenetre: Control in partie.hud.rectangles:
+			if fenetre.is_visible_in_tree():
+				captures.popups_trace = true
+				print("Fenêtre d’effet visible en course")
+				capture("popups")
+				break
 	age += delta
 	if kart.course_bloquee:
 		return

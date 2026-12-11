@@ -29,6 +29,7 @@ var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
 var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
+var musique: AudioStreamPlayer
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
@@ -98,6 +99,12 @@ func charger_course(chemin: String) -> void:
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if args.find("--banc-jeu") >= 0 and args.find("--banc-jeu") + 1 < args.size():
+		seed(511)
+		add_child(load("res://core/banc_jeu.gd").new())
+	if "--banc-reseau" in args:
+		seed(511)
+		add_child(load("res://core/banc_reseau.gd").new())
 	var mode := args.find("--mode")
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
@@ -230,6 +237,11 @@ func _annoncer_elimination(tireur: int, victime: int, verbe: String) -> void:
 		"%s a %s %s" % [nom, verbe, kart_victime.get_node("Pseudo").text])
 	print(texte)
 	if hud:
+		# Le fil du HUD abrège les noms pour que la victime reste lisible.
+		for kart in [kart_tireur, kart_victime]:
+			var complet: String = kart.get_node("Pseudo").text
+			var court := PILOTES.nom_affiche(complet)
+			texte = texte.replace(complet, court if court.length() <= 18 else court.left(17) + "…")
 		hud.ajouter_elimination(texte)
 
 func classement() -> Array[Dictionary]:
@@ -354,6 +366,10 @@ func refuser(raison := "Partie complète ou aucun départ libre.") -> void:
 
 func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart
+	if serveur and not solo and DisplayServer.get_name() == "headless":
+		# Le combat règle la visibilité du pivot. Seul un client anime son modèle.
+		kart.get_node("KartRig").set_script(null)
+		kart.get_node("KartEffets").free()
 	var id := int(donnees[0])
 	kart.name = str(id)
 	kart.set_multiplayer_authority(1 if id < 0 else id)
@@ -372,7 +388,6 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
-		kart.commandes.en_reseau = true
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
 		camera.cible = kart
@@ -398,6 +413,35 @@ func _depart(id: int) -> void:
 		if id > 0:
 			remplir_bots.call_deferred(nombre_bots)
 
+func _creer_lecteur_musique() -> void:
+	musique = AudioStreamPlayer.new()
+	musique.volume_db = -9.0
+	add_child(musique)
+
+func preparer_musique(arene_attendue: String) -> void:
+	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
+	# en pause à l'origine pour la reprendre à l'apparition du kart local.
+	_creer_lecteur_musique()
+	var debut_audio := Time.get_ticks_usec()
+	musique.stream = load(ARENES.musique(arene_attendue))
+	musique.play()
+	musique.stream_paused = true
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Préparation musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
+func _demarrer_musique() -> void:
+	var debut_audio := Time.get_ticks_usec()
+	var morceau := load(ARENES.musique(arene_id)) as AudioStream
+	if musique == null:
+		_creer_lecteur_musique()
+	if musique.stream == morceau and musique.stream_paused:
+		musique.stream_paused = false
+	else:
+		musique.stream = morceau
+		musique.play()
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Démarrage musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
 		if "--diag-images" in OS.get_cmdline_user_args() or (OS.has_feature("web") and
@@ -407,6 +451,10 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
+		_demarrer_musique()
+		var bruitages := preload("res://partie/bruitages.gd").new()
+		bruitages.partie = self
+		add_child(bruitages)
 		if "--pilote-course" in OS.get_cmdline_user_args():
 			var essai := preload("res://modes/course/pilote_essai.gd").new()
 			essai.partie = self

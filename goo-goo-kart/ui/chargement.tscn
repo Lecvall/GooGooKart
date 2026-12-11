@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/chargement.gd" id="script"]
+[ext_resource type="Font" path="res://ui/polices/titre.tres" id="titre"]
 
 [sub_resource type="StyleBoxFlat" id="fond"]
 bg_color = Color(0.08, 0.30, 0.25, 1)
@@ -35,6 +36,7 @@ theme_override_constants/separation = 16
 [node name="Etape" type="Label" parent="Fond/Centre/Contenu"]
 unique_name_in_owner = true
 text = "Préparation de la grille…"
+theme_override_fonts/font = ExtResource("titre")
 theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
 theme_override_font_sizes/font_size = 27
 
