@@ -30,14 +30,14 @@ func _buste() -> void:
 		# Manche courte, puis bras tout fin jusqu'au volant.
 		var epaule := Vector3(cote * 0.135, 0.315, 0)
 		var coude := Vector3(cote * 0.275, 0.15, -0.07)
-		var poignet := Vector3(cote * 0.175, 0.19, -0.26)
+		var poignet := Vector3(cote * 0.175, 0.19, -0.2)
 		_bille("Maillot", epaule, Vector3.ONE * 0.075)
 		_tronc("Maillot", epaule, epaule.lerp(coude, 0.5), 0.075, 0.08)
 		_tronc("Col", epaule.lerp(coude, 0.49), epaule.lerp(coude, 0.51), 0.081, 0.081)
 		_membre("Corps", epaule, coude, 0.046, 0.042)
 		_membre("Corps", coude, poignet, 0.042, 0.04)
 		# Main refermée sur le volant.
-		var main := Vector3(cote * 0.145, 0.21, -0.32)
+		var main := Vector3(cote * 0.145, 0.21, -0.26)
 		_bille("Corps", main, Vector3(0.06, 0.06, 0.065))
 		for i in 4:
 			_bille("Corps", main + Vector3(-cote * 0.035, 0.045 - i * 0.028, -0.045 + i * 0.01),
