@@ -12,7 +12,7 @@ const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
-	"faaah":3.0, "lawin":5.0, "mortier":0.9, "caca":1.6}
+	"faaah":3.0, "lawin":5.0, "brulure":3.0, "mortier":0.9, "caca":1.6}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
@@ -64,6 +64,9 @@ const OUVERTURE_LAWIN := 0.27 # Élargissement par mètre, de chaque côté.
 const DEGATS_LAWIN := 8
 const INTERVALLE_LAWIN := 0.4
 const POUSSEE_LAWIN := 2.0
+# Touché par le jet, l'adversaire prend feu : il continue de brûler après en être sorti (DUREES.brulure).
+const DEGATS_BRULURE := 5
+const INTERVALLE_BRULURE := 0.5
 # Caca boudin : un mortier envoie trois boules dans le ciel, qui retombent devant le lanceur.
 # Une boule par ligne : distance devant le kart, décalage sur le côté, durée du vol.
 const BOULES_CACA := [Vector3(10, 0, 1.3), Vector3(16, 2.5, 1.6), Vector3(22, -2.5, 1.9)]
@@ -319,6 +322,9 @@ func retirer(n: int) -> void:
 	var e: Dictionary = effets[n]
 	if e.type == "bouclier" and get_parent().journal:
 		print("Fin du bouclier")
+	# Une brûlure rallumée par le jet est remplacée, pas terminée.
+	if e.type == "brulure" and e.restant <= 0 and get_parent().journal:
+		print("Fin de la brûlure sur ", kart(e.cible).get_node("Pseudo").text if kart(e.cible) else e.cible)
 	if e.visuel:
 		if e.type == "bouclier":
 			formes.lancer(self, "eclatement", e.visuel.position + Vector3.UP * .72,
@@ -381,7 +387,7 @@ func oublier(id: int) -> void:
 func nettoyer(id: int, mort := false) -> void:
 	for n: int in effets.keys():
 		var e: Dictionary = effets[n]
-		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire", "caca"]
+		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire", "caca", "brulure"]
 		if e.cible == id or (e.source == id and not persiste):
 			retirer.rpc(n)
 
@@ -523,6 +529,16 @@ func simuler(n: int, e: Dictionary) -> void:
 				e.touches[autre] = e.age + INTERVALLE_LAWIN
 				if vulnerable(autre):
 					combat.blesser(autre, e.source, DEGATS_LAWIN, "grillé", -cracheur.global_basis.z * POUSSEE_LAWIN)
+					# Chaque nouvelle touche rallume la brûlure pour toute sa durée.
+					if combat.etats[autre].pv > 0:
+						ajouter("brulure", e.source, autre, kart(autre).position)
+		"brulure":
+			if e.age >= e.get("prochaine_brulure", INTERVALLE_BRULURE):
+				e["prochaine_brulure"] = e.age + INTERVALLE_BRULURE
+				if vulnerable(e.cible):
+					if get_parent().journal:
+						print("Brûlure sur ", kart(e.cible).get_node("Pseudo").text)
+					combat.blesser(e.cible, e.source, DEGATS_BRULURE, "cramé")
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE

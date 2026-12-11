@@ -218,6 +218,25 @@ func _ready() -> void:
 				forme("boite", SOMBRE, Vector3(signe * .12,.1,-.3), Vector3(.2,.045,.04), feu).rotation.z = signe * .5
 			forme("boite", SOMBRE, Vector3(0,-.14,-.27), Vector3(.12,.03,.03), feu)
 			pieces.append(jet_de_feu())
+		"brulure":
+			# Le kart en feu : des flammes montent tout autour et traînent derrière lui.
+			var flammes := particules_feu()
+			flammes.position.y = .6
+			flammes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			flammes.emission_sphere_radius = .75
+			flammes.amount = 55
+			flammes.lifetime = .6
+			flammes.direction = Vector3.UP
+			flammes.spread = 18
+			flammes.initial_velocity_min = 1.5
+			flammes.initial_velocity_max = 4.0
+			flammes.gravity = Vector3.UP * 2
+			flammes.scale_amount_min = .7
+			flammes.scale_amount_max = 1.15
+			add_child(flammes)
+			flammes.emitting = true
+			pieces.append(flammes)
+			fumee(Vector3(0,1.3,0), Vector3.UP, Color("#5c5254"), 8)
 		"caca":
 			# Boule de caca en tortillon, avec des yeux. Origine au centre de la boule.
 			var boule := Node3D.new()
@@ -305,10 +324,11 @@ func configurer(parametres: Dictionary) -> void:
 	couleur = parametres.get("couleur", couleur)
 
 func fin() -> void:
-	if type == "lawin":
+	if type in ["lawin", "brulure"]:
 		# Les dernières flammes finissent leur course.
-		pieces[0].hide()
-		(pieces[1] as CPUParticles3D).emitting = false
+		if type == "lawin":
+			pieces[0].hide()
+		(pieces[-1] as CPUParticles3D).emitting = false
 		fondu = .5
 		return
 	if type == "carbo" and not points.is_empty():
@@ -671,6 +691,24 @@ func instance(lot: MultiMeshInstance3D, numero: int, lieu: Vector3, taille: Vect
 
 ## Jet de la Sauce Lawin, attaché au kart : il pivote avec lui, comme la zone de dégâts du serveur.
 func jet_de_feu() -> CPUParticles3D:
+	var p := particules_feu()
+	p.local_coords = true
+	p.position = Vector3(0,1.1,-.6)
+	p.amount = 90
+	p.lifetime = .5
+	p.direction = Vector3.FORWARD
+	p.spread = 11
+	p.initial_velocity_min = 13
+	p.initial_velocity_max = 17
+	p.gravity = Vector3.UP * 3
+	p.scale_amount_min = 1.1
+	p.scale_amount_max = 1.7
+	add_child(p)
+	p.emitting = true
+	return p
+
+## Boules de feu qui pâlissent, rougissent puis s'éteignent en fumée. À régler, puis ajouter.
+func particules_feu() -> CPUParticles3D:
 	var boule := SphereMesh.new()
 	boule.radial_segments = 8
 	boule.rings = 4
@@ -683,17 +721,6 @@ func jet_de_feu() -> CPUParticles3D:
 	boule.material = matiere
 	var p := CPUParticles3D.new()
 	p.mesh = boule
-	p.local_coords = true
-	p.position = Vector3(0,1.1,-.6)
-	p.amount = 90
-	p.lifetime = .5
-	p.direction = Vector3.FORWARD
-	p.spread = 11
-	p.initial_velocity_min = 13
-	p.initial_velocity_max = 17
-	p.gravity = Vector3.UP * 3
-	p.scale_amount_min = 1.1
-	p.scale_amount_max = 1.7
 	p.scale_amount_curve = Curve.new()
 	p.scale_amount_curve.add_point(Vector2(0, .22))
 	p.scale_amount_curve.add_point(Vector2(.5, .9))
@@ -702,8 +729,6 @@ func jet_de_feu() -> CPUParticles3D:
 	p.color_ramp.offsets = PackedFloat32Array(FEU_DEGRADE.map(func(point): return point[0]))
 	p.color_ramp.colors = PackedColorArray(FEU_DEGRADE.map(func(point): return point[1]))
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(p)
-	p.emitting = true
 	return p
 
 func fumee(lieu: Vector3, direction: Vector3, teinte: Color, nombre: int) -> void:
