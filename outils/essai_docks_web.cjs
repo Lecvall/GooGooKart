@@ -11,7 +11,7 @@ const dossier = path.resolve(process.argv[2]);
 const port = process.env.GOOGOO_PORT || "19493";
 const captures = process.argv[3] === "-" ? undefined : process.argv[3];
 const arenes = process.argv.slice(4);
-const args = ["--", "--rejoindre", "ws://127.0.0.1:" + port, "--pseudo", "Gabier", "--journal"];
+const args = ["--", "--rejoindre", "ws://127.0.0.1:" + port, "--pseudo", "Gabier", "--journal", "--diag-images"];
 const fichiers = http.createServer((req, res) => {
   const fichier = path.join(dossier, path.basename(new URL(req.url, "http://localhost").pathname));
   if (!fs.existsSync(fichier) || !fs.statSync(fichier).isFile()) return res.writeHead(404).end();
@@ -39,15 +39,15 @@ async function essayer(navigateur, arene) {
     await page.addInitScript(() => {
       window.phase = "chargement";
       window.intervalles = { chargement: [], jeu: [] };
-      let ecranVu = false;
-      new MutationObserver(() => {
-        if (document.getElementById("ggk-chargement")) ecranVu = true;
-        else if (ecranVu) window.phase = "jeu";
-      }).observe(document, { childList: true, subtree: true });
       let precedent = performance.now();
       let appels = 0;
       let triangles = 0;
       window.maximum = { appels: 0, triangles: 0 };
+      window.commencerJeu = () => {
+        precedent = performance.now();
+        appels = triangles = 0;
+        window.phase = "jeu";
+      };
       const prototype = WebGL2RenderingContext.prototype;
       for (const nom of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
         const original = prototype[nom];
@@ -73,11 +73,20 @@ async function essayer(navigateur, arene) {
       }
       requestAnimationFrame(enregistrer);
     });
-    const entree = page.waitForEvent("console", { predicate: m => m.text().includes("Partie reçue en_cours"), timeout: 90000 });
-    entree.catch(() => {});
+    const entree = page.waitForEvent("console", {
+      predicate: m => m.text().includes("Partie reçue en_cours"), timeout: 90000
+    });
+    // Le chargement est désormais un CanvasLayer Godot. Le diagnostic de
+    // mémoire « partie » est émis après son retrait et la première image.
+    const charge = page.waitForEvent("console", {
+      predicate: m => m.text().startsWith("MEMOIRE ") && /"etape"\s*:\s*"partie"/.test(m.text()),
+      timeout: 90000
+    });
+    const jeuPret = Promise.all([entree, charge]);
+    jeuPret.catch(() => {});
     await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html");
-    await entree;
-    await page.waitForFunction(() => window.phase === "jeu");
+    await jeuPret;
+    await page.evaluate(() => window.commencerJeu());
     await page.waitForTimeout(1000);
     await page.keyboard.down("ArrowUp");
     await page.keyboard.down("ArrowRight");

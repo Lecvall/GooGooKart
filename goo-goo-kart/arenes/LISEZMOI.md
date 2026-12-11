@@ -14,7 +14,7 @@ Déplacer les groupes de décor avec leurs collisions. Garder les accessoires à
 
 ## Audit du catalogue
 
-Depuis la racine du dépôt, après import Godot :
+Importer le projet Godot, puis lancer les vérifications depuis la racine du dépôt.
 
 ```sh
 nice -n 10 godot --headless --path goo-goo-kart --fixed-fps 60 -s res://tests/essai_arenes.gd
@@ -24,7 +24,7 @@ nice -n 10 python3 outils/essai_arenes_reseau.py
 
 Le test parcourt toutes les scènes disponibles dans le catalogue. Ajouter `-- toits` ou `-- lac` pour contrôler uniquement la scène en cours de construction.
 
-Renseigner ces métadonnées sur la racine de la scène, dans le repère du monde lorsque l’arène est instanciée à l’origine :
+Renseigner ces métadonnées sur la racine de la scène, dans le repère du monde lorsque l’arène est instanciée à l’origine.
 
 | Métadonnée | Valeur |
 |---|---|
