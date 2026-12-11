@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://karts/visual/chassis_skart.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/remy/assis.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/remy/tete.glb" id="3"]
+
+[ext_resource type="Texture2D" path="res://assets/pilotes/remy/medaillon.webp" id="4"]
+
+[sub_resource type="StandardMaterial3D" id="Email"]
+transparency = 2
+albedo_texture = ExtResource("4")
+roughness = 0.74
+
+[sub_resource type="QuadMesh" id="Plaque"]
+material = SubResource("Email")
+size = Vector2(0.245, 0.245)
+
+[node name="KartVisual" instance=ExtResource("1")]
+
+[node name="Driver" type="Node3D" parent="Body"]
+position = Vector3(0, 0.39, 0.08)
+
+[node name="Veste" parent="Body/Driver" instance=ExtResource("2")]
+
+[node name="Head" parent="Body/Driver" instance=ExtResource("3")]
+position = Vector3(0, 0.42, 0)
+
+[node name="Medaillon" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(-1, 0, 0, 0, 0.567, 0.824, 0, 0.824, -0.567, 0, 0.499, -0.69)
+mesh = SubResource("Plaque")
