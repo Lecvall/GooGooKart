@@ -3,7 +3,8 @@ extends RefCounted
 const MODELE := preload("res://karts/visual/modele_skart.tscn")
 const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
-	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",
+	{"id": &"googoo", "nom": "GooGoo", "casque": "#35a03c", "combinaison": "#f5c518",
+		"modele": preload("res://karts/visual/modele_googoo.tscn"),
 		"description": "La mascotte du jeu, un gars qui vomit.",
 		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque qui inverse la direction des pilotes qui la traversent.",
 		"recharge": RECHARGE_PAR_DEFAUT},
