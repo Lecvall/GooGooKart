@@ -23,6 +23,10 @@ const ICONES := {"googoo":"◉", "hmigo":"✦", "remy":"♨", "margeniol":"⌖",
 	"vinaigre":"◆", "dj_alpinus":"♫"}
 const MENTHE := Color("#6effdd")
 const VIOLET := Color("#c486ff")
+const FRAISE := Color("#c4122f")
+const POMME := Color("#b9d63c")
+const FEUILLE := Color("#3f9b3a")
+const TIGE := Color("#6b4423")
 const ROUGE := Color("#ff2d2d")
 const DUREE_LASER := .4
 const BOUCHE_LASER := Vector3(0,-.42,-.3) # Entre les deux canons du drone.
@@ -130,6 +134,34 @@ func _ready() -> void:
 		"aleatoire": etiquette("◉", Color("#dcb8ff"), 2.12)
 		"sbire":
 			pieces.append($Modele)
+		"pot_fraises", "pot_pommes":
+			var pot := Node3D.new()
+			add_child(pot)
+			pieces.append(pot)
+			var confiture := FRAISE if type == "pot_fraises" else POMME
+			forme("cylindre", confiture, Vector3.ZERO, Vector3(.80,.86,.80), pot)
+			forme("cylindre", LAIT, Vector3(0,-.03,0), Vector3(.82,.38,.82), pot)
+			forme("cylindre", confiture.darkened(.35), Vector3(0,.50,0), Vector3(.74,.20,.74), pot)
+			forme("cylindre", LAIT, Vector3(0,.43,0), Vector3(.98,.05,.98), pot)
+			fruit(pot, Vector3(0,.80,0), 1.0)
+			fumee(Vector3.ZERO, Vector3.DOWN, confiture, 14)
+		"elastique":
+			pieces.append(forme("cylindre", FRAISE, Vector3.ZERO, Vector3.ONE))
+			traines = nuage("bulle", FRAISE, 16)
+			for morceau: Node3D in [pieces[0], traines]:
+				morceau.top_level = true
+				morceau.global_transform = Transform3D.IDENTITY
+			# Le kart ramené est couvert de confiture.
+			for i in 5:
+				var angle := i * TAU / 5
+				forme("bulle", FRAISE, Vector3(sin(angle) * .62, .82 + (i % 2) * .2, cos(angle) * .75), Vector3(.8,.45,.8))
+		"evanoui":
+			etiquette("Zzz", LAIT, 2.3)
+			for i in 3:
+				var pomme := Node3D.new()
+				add_child(pomme)
+				fruit(pomme, Vector3.ZERO, 1.0)
+				pieces.append(pomme)
 		"onde", "brouille":
 			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
@@ -156,6 +188,15 @@ func rongeur(parent: Node3D) -> void:
 	forme("disque", LAIT, Vector3(0,.4,-.17), Vector3(.4,.26,.39), parent)
 	for i in 3:
 		forme("bulle", LAIT, Vector3((i - 1) * .15,.56,-.17), Vector3(.27,.29,.32), parent)
+
+func fruit(parent: Node3D, lieu: Vector3, taille: float) -> void:
+	if type == "pot_fraises":
+		forme("bulle", FRAISE, lieu, Vector3(.42,.36,.42) * taille, parent)
+		forme("cylindre", FEUILLE, lieu + Vector3(0,.17,0) * taille, Vector3(.34,.07,.34) * taille, parent)
+	else:
+		forme("bulle", POMME, lieu, Vector3(.46,.42,.46) * taille, parent)
+		forme("boite", TIGE, lieu + Vector3(0,.25,0) * taille, Vector3(.06,.18,.06) * taille, parent)
+		forme("bulle", FEUILLE, lieu + Vector3(.12,.27,0) * taille, Vector3(.24,.06,.12) * taille, parent)
 
 func demarrer(parametres: Dictionary) -> void:
 	duree = parametres.get("duree", duree)
@@ -211,6 +252,21 @@ func animer(parametres: Dictionary) -> void:
 		"sbire":
 			pieces[0].position.y = .065 * sin(age * 20.0)
 			pieces[0].rotation.z = .13 * sin(age * 20.0)
+		"pot_fraises", "pot_pommes":
+			pieces[0].rotation = Vector3(age * 9.0, age * 5.0, 0)
+		"elastique":
+			var lanceur: Node3D = parametres.get("lanceur")
+			if lanceur:
+				etirer(global_position + Vector3.UP * .8, lanceur.global_position + Vector3.UP * .8)
+		"evanoui":
+			for i in 3:
+				var angle := age * 3.2 + i * TAU / 3
+				pieces[i].position = Vector3(cos(angle) * .96, 1.7 + sin(angle * 2) * .16, sin(angle) * .8)
+				pieces[i].rotation.y = age * 4
+			var soupir := fposmod(age * .7, 1)
+			texte.position.y = 2.2 + soupir * .9
+			texte.scale = Vector3.ONE * (.7 + soupir * .6)
+			texte.modulate.a = 1.0 - soupir * soupir
 		"onde":
 			if not parametres.has("rayon_onde"):
 				return
@@ -322,6 +378,21 @@ func animer(parametres: Dictionary) -> void:
 			texte.scale = Vector3.ONE * (1 + sin(minf(1,age / .18) * PI) * .32)
 			texte.modulate.a = 1.0 - smoothstep(.7,1,t)
 
+## Élastique de confiture : il s'amincit quand il s'allonge.
+func etirer(depart: Vector3, arrivee: Vector3) -> void:
+	var lien := arrivee - depart
+	var longueur := lien.length()
+	if longueur < .1:
+		return
+	var largeur := .45 * clampf(5.0 / longueur, .4, 1.0)
+	pieces[0].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, lien / longueur))
+		* Basis.from_scale(Vector3(largeur, longueur, largeur)), (depart + arrivee) / 2)
+	for i in 16:
+		var avance := i / 15.0
+		var remous := sin(avance * PI) * sin(age * 30 + i * 1.7) * .16
+		instance(traines, i, depart.lerp(arrivee, avance) + Vector3.UP * remous,
+			Vector3.ONE * largeur * (1.5 + .5 * sin(i * 2.1 + age * 12)))
+
 func sauce(opacite: float) -> void:
 	for i in points.size():
 		var largeur := .88 * (1.0 - i / 21.0) * opacite
@@ -380,7 +451,7 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			anneau.rings = 40 if genre == "anneau_son" else 24
 			anneau.ring_segments = 6
 			mesh = anneau
-		"disque":
+		"disque", "cylindre":
 			var disque := CylinderMesh.new()
 			disque.height = 1
 			disque.radial_segments = 24

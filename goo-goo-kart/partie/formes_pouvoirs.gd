@@ -23,6 +23,10 @@ const SCENES := {
 	"aleatoire": preload("res://effets/aleatoire_tirage.tscn"),
 	"transfert": preload("res://effets/margeniol_transfert.tscn"),
 	"reapparition": preload("res://effets/kart_reapparition.tscn"),
+	"pot_fraises": preload("res://effets/confiture_fraises.tscn"),
+	"pot_pommes": preload("res://effets/confiture_pommes.tscn"),
+	"elastique": preload("res://effets/fraises_elastique.tscn"),
+	"evanoui": preload("res://effets/pommes_evanoui.tscn"),
 }
 const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
@@ -30,6 +34,7 @@ const ECRANS := [
 	preload("res://effets/popup.tscn"),
 	preload("res://effets/aleatoire_hud.tscn"),
 	preload("res://effets/kart_flash.tscn"),
+	preload("res://effets/pommes_ecran.tscn"),
 ]
 
 func creer(type: String) -> Node3D:
@@ -74,7 +79,7 @@ func flash_salve(drone: Node3D) -> void:
 	if drone.has_method("salve"):
 		drone.call("salve")
 
-func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0) -> void:
+func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0, lanceur: Kart = null) -> void:
 	var v: Node3D = e.visuel
 	v.position = e.position
 	if cible:
@@ -98,7 +103,7 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 		"drone":
 			v.position.y += 2.7 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):
-		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde, "porteur": cible})
+		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde, "porteur": cible, "lanceur": lanceur})
 
 func creer_indicateur_brouille() -> CanvasLayer:
 	return BROUILLAGE_ECRAN.instantiate()

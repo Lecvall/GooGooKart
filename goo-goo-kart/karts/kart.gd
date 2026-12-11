@@ -64,6 +64,11 @@ var palier := 0
 var facteur_glisse := 1.0
 var paralyse := false
 var inverse := false
+## Pilote endormi : le kart file tout droit, les appuis sur le saut comptent pour le réveil.
+var evanoui := false
+var coups_reveil := 0
+## Vitesse horizontale imposée de l'extérieur (élastique de confiture), nulle le reste du temps.
+var traction := Vector3.ZERO
 var ordre := -1
 var dernier_ordre := -1
 var turbo_restant := 0.0
@@ -155,8 +160,13 @@ func _physics_process(delta: float) -> void:
 	if commandes == null or course_bloquee:
 		return
 	commandes.lire(delta)
+	if evanoui and commandes.derapage_appui:
+		coups_reveil += 1
 	if paralyse:
 		commandes.remettre_a_zero()
+	elif evanoui:
+		commandes.remettre_a_zero()
+		commandes.gaz = 1.0
 	elif ordre >= 0:
 		commandes.remettre_a_zero()
 		commandes.direction = -1.0 if ordre == 0 else 0.0
@@ -213,6 +223,8 @@ func _physics_process(delta: float) -> void:
 		vertical += Vector3.DOWN * stats.gravite * delta
 	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
 
+	if traction != Vector3.ZERO:
+		velocity = Vector3(traction.x, velocity.y, traction.z)
 	var vitesse_avant_choc := velocity
 	move_and_slide()
 	# Dans un creux on accompagne le sol. En sortant d'une rampe en montée,
@@ -225,7 +237,8 @@ func _physics_process(delta: float) -> void:
 	elif not au_sol and is_on_floor():
 		_sonder_sol()
 		_atterrir(maxf(-vitesse_avant_choc.dot(get_floor_normal()), 0.0), direction)
-	_traiter_chocs(vitesse_avant_choc)
+	if traction == Vector3.ZERO:
+		_traiter_chocs(vitesse_avant_choc)
 	_surveiller_retour(delta)
 
 

@@ -1,6 +1,6 @@
 # Objets et Googoo time en Bataille
 
-Les cubes distribuent cinq objets de poids égal. Chaque kart porte un seul objet. Le Googoo time se déclenche avec F ou Y, est prêt au début de la manche et se recharge en 30 s. La flaque inverse la direction. Le pilote Aléatoire connaît son prochain pouvoir avant de le lancer. Les sbires et l’onde de choc font partie de ses tirages.
+Les cubes distribuent sept objets de poids égal. Chaque kart porte un seul objet. Le Googoo time se déclenche avec F ou Y, est prêt au début de la manche et se recharge en 30 s. La flaque inverse la direction. Le pilote Aléatoire connaît son prochain pouvoir avant de le lancer. Les sbires et l’onde de choc font partie de ses tirages.
 
 Le serveur conserve les PV, les recharges, les pièges, les contacts, les porteurs du drone et les ordres. Le client propriétaire applique le turbo, la poussée et les contraintes de conduite. Les autres clients voient les effets en 3D. Une arrivée en cours de manche reçoit les effets présents et leur durée restante.
 

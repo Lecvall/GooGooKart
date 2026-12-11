@@ -272,6 +272,36 @@ def mine():
 
 
 @son
+def pot():
+    """Pot de confiture lancé : le couvercle saute, puis ça siffle."""
+    return suite((0, bulle(1100, 240, 0.09), 1.1), (0.06, flute_a_coulisse(78, 90, 0.35), 0.3))
+
+
+@son
+def splatch():
+    """Pot qui éclate : verre, puis confiture."""
+    verre = sum(np.sin(2 * np.pi * f * axe(0.25)) * np.exp(-axe(0.25) / 0.04) for f in (2100, 3170, 4420))
+    return suite((0, verre, 0.25), (0.02, floc(0.4), 1.2), (0.16, bulle(260, 700, 0.1), 0.5), (0.28, bulle(220, 600, 0.12), 0.4))
+
+
+@son
+def elastique():
+    """SPROUITCH : la confiture colle, s'étire, puis ramène le kart."""
+    return suite((0, floc(0.3), 0.9), (0.08, glisse(46, 72, 0.35, 1.4, 8, 0.7), 0.5), (0.43, glisse(76, 48, 0.3, 0.7, 6, 1.0), 0.5),
+                 (0.70, ressort(58, 0.6, 6, 12), 0.9))
+
+
+@son
+def ronfle():
+    """Le pilote tombe dans les pommes : un choc, puis deux ronflements sifflés."""
+    t = axe(0.85)
+    ronflement = filtre(bruit(0.85), [130, 900], "bandpass", 1) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t)))
+    ronflement *= enveloppe(len(t), 0.35, 0.12)
+    sifflet = glisse(79, 91, 0.65, 1.0, 1, 0.4)
+    return suite((0, bonk(), 0.7), *((d, ronflement, 1.6) for d in (0.5, 2.2)), *((d, sifflet, 0.22) for d in (1.4, 3.1)))
+
+
+@son
 def glitch():
     pas = 0.045
     morceaux = []

@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func lire(delta: float) -> void:
 	remettre_a_zero()
-	if partie.phase != "en_cours" or kart.paralyse or kart.ordre >= 0:
+	if partie.phase != "en_cours" or kart.paralyse or kart.evanoui or kart.ordre >= 0:
 		return
 	if etat == Etat.RECUL:
 		recul -= delta
@@ -105,7 +105,7 @@ func decider() -> void:
 		but = cible.position
 		var relatif := kart.to_local(but)
 		match arme:
-			"Knacki froide":
+			"Knacki froide", "Confiture de fraises", "Confiture de pommes":
 				objet_appui = absf(atan2(relatif.x, -relatif.z)) < ANGLE_TIR[niveau] and not obstacle(but)
 			"Mine glitch": objet_appui = derriere
 			"Bouclier": objet_appui = proche < 16

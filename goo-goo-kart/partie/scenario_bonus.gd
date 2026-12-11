@@ -1,6 +1,7 @@
 ## Scénographie facultative. Chaque action emprunte le même RPC qu'en jeu.
 extends Node
 
+const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "pommes"]
 var scenario: String
 var capture: String
 var declenche := false
@@ -18,6 +19,7 @@ var cible_photo: Node3D
 var recul_photo := Vector3.ZERO
 var tentative_objet := false
 var equipe := false
+var sommeil := 0.0
 @onready var partie := get_parent()
 @onready var pouvoirs := $"../Pouvoirs"
 @onready var combat := $"../Combat"
@@ -38,7 +40,7 @@ static func depart(cas: String, place: int) -> Transform3D:
 		return Transform3D(Basis.IDENTITY, p)
 	if place > 0:
 		match cas:
-			"knacki": p.z -= 20
+			"knacki", "fraises": p.z -= 20
 			"flaque": p.z += 3
 			"missile": p.z -= 12
 			"missile_arriere": p.z += 5
@@ -92,9 +94,17 @@ func _physics_process(delta: float) -> void:
 			Input.action_release("p1_objet")
 	if k.get_node("Pseudo").text == "B" and not conduite_verifiee:
 		verifier_conduite(k)
+	if scenario == "pommes" and pseudo == "B" and k.evanoui:
+		sommeil += delta
+		if sommeil > 1.8:
+			# Marteler : un appui, puis un relâchement.
+			if Input.is_action_pressed("p1_deraper"):
+				Input.action_release("p1_deraper")
+			else:
+				Input.action_press("p1_deraper")
 	if not declenche and ages >= .7 and k.get_node("Pseudo").text == "A":
 		declenche = true
-		if scenario in ["knacki","boost","mine","bouclier","popups","conduite"]:
+		if scenario in OBJETS_A:
 			partie.get_node("Combat").demander_tir(k)
 		else:
 			if scenario == "missile_arriere":
@@ -147,10 +157,10 @@ func _physics_process(delta: float) -> void:
 				continue
 			if e.visuel and not e.visuel.visible:
 				continue
-			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14}.get(e.type, .22)
+			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14, "pot_fraises":.12, "pot_pommes":.06, "evanoui":1.2}.get(e.type, .22)
 			if images.has(e.type) or e.age < age_photo:
 				continue
-			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille"] and e.cible != id:
+			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille","evanoui"] and e.cible != id:
 				continue
 			images[e.type] = true
 			photographier(e)
@@ -162,7 +172,7 @@ func equiper_kart() -> void:
 	for k: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(k.name))
 		var pseudo: String = k.get_node("Pseudo").text
-		if pseudo == "A" and scenario in ["knacki", "boost", "mine", "bouclier", "popups", "conduite"]:
+		if pseudo == "A" and scenario in OBJETS_A:
 			equipe = combat.donner_arme(id)
 		elif pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
 			equipe = combat.donner_arme(id)
@@ -181,10 +191,10 @@ func photographier(e: Dictionary) -> void:
 		type = "dj_onde"
 	var camera: Camera3D
 	var ancienne_camera := get_viewport().get_camera_3d()
-	if e.visuel and type not in ["ordres_remy","paralyse"]:
+	if e.visuel and type not in ["ordres_remy","paralyse","evanoui"]:
 		camera = Camera3D.new()
 		add_child(camera)
-		var recul := Vector3(3,4,10) if type in ["bras","explosion"] else Vector3(3.5,2.4,4)
+		var recul := Vector3(3,4,10) if type in ["bras","explosion","elastique"] else Vector3(3.5,2.4,4)
 		if type == "dj_onde":
 			recul = Vector3(3.5,5.2,9)
 		var args := OS.get_cmdline_user_args()
@@ -249,5 +259,13 @@ func verifier_conduite(k: Kart) -> void:
 					1: conduite_verifiee = k.commandes.frein == 1
 					2: conduite_verifiee = k.commandes.derapage_appui or k.velocity.y > 0
 					3: conduite_verifiee = k.commandes.gaz == 1 and k.commandes.direction == 0
+		"pommes":
+			Input.action_press("p1_droite")
+			conduite_verifiee = k.evanoui and k.commandes.gaz == 1 and is_zero_approx(k.commandes.direction)
+		"fraises":
+			# B recule vers A, malgré l'accélérateur.
+			if k.traction != Vector3.ZERO:
+				Input.action_press("p1_accelerer")
+				conduite_verifiee = k.commandes.gaz > 0 and k.velocity.z > 10
 	if conduite_verifiee:
 		print("Conduite imposée chez B")

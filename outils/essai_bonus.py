@@ -9,6 +9,8 @@ CAS = {
     "popups": (0, "Salve de pop-ups", ["Effet popups sur B"]),
     "bouclier": (0, "Bouclier", ["Effet bouclier sur A", "Fin du bouclier"]),
     "mine": (0, "Mine glitch", ["Effet mine sur A", "Effet ecran_pixelise sur B", "PV B 75"]),
+    "fraises": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B"]),
+    "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
@@ -26,7 +28,7 @@ IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
           "boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
           "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
-          "dj_alpinus":["dj_onde", "dj_alpinus"]}
+          "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"]}
 
 
 def essai(cas, captures, distance_photo):
@@ -39,7 +41,7 @@ def essai(cas, captures, distance_photo):
         attendre(paires[0][0], "Serveur WebSocket", paires[0][1])
         for i in range(nombre):
             nom = chr(65+i)
-            photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups","dj_alpinus") else 0))
+            photo = bool(captures and cas in IMAGES and i == (1 if cas in ("mine","missile","popups","dj_alpinus","pommes") else 0))
             options = ["--captures", str(captures)] if photo else []
             if photo and distance_photo:
                 options += ["--distance-photo", str(distance_photo)]
@@ -62,11 +64,15 @@ def essai(cas, captures, distance_photo):
                 if trace.startswith(("Tirage annoncé", "Pouvoir activé")) and index > 1:
                     continue
                 attendre(journal, trace, proc)
-        if cas in ("flaque","bras","carbo","missile","missile_arriere"):
+        if cas in ("flaque","bras","carbo","missile","missile_arriere","fraises","pommes"):
             attendre(paires[2][0], "Conduite imposée chez B", paires[2][1])
         if cas == "mine":
             for message in ("Mine masquée au loin", "Mine visible de près"):
                 attendre(paires[2][0], message, paires[2][1])
+        if cas == "fraises":
+            attendre(paires[0][0], "B ramené près de A", paires[0][1])
+        if cas == "pommes":
+            attendre(paires[0][0], "Réveil de B", paires[0][1])
         if cas == "bouclier":
             assert "Coup annulé par le bouclier" in paires[0][0].read_text()
             assert all("Effet ordres_remy sur A" not in j.read_text() for j, _ in paires)
