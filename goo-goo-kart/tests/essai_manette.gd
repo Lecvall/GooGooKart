@@ -19,6 +19,8 @@ func _essayer() -> void:
 	var erreurs: Array[String] = []
 	for appareil in [0, 1, 2]:
 		combat.etats[1].arme = "Knacki froide"
+		# À force de virages, les arrondis déforment légèrement l’orientation du kart.
+		pouvoirs.kart(1).basis = Basis.from_scale(Vector3.ONE * (1.0 - appareil * 0.001))
 		for bouton in [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
 			_bouton(appareil, bouton, true)
 		Input.flush_buffered_events()

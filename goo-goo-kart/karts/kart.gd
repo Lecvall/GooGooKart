@@ -17,6 +17,8 @@ signal turbo_debut(duree: float)
 signal turbo_fin
 signal choc(force: float, normale: Vector3)
 signal replace
+## Le kart est tombé dans le vide. Sans personne à l'écoute, il est seulement replacé.
+signal tombe
 
 @export var stats: KartStats
 @export var skin: KartSkin
@@ -75,6 +77,7 @@ var _taux_lacet := 0.0
 var _point_retour: Transform3D
 var _minuteur_retour := 0.0
 var _sur_glace := false
+var _chute_signalee := false
 
 
 func _ready() -> void:
@@ -131,6 +134,7 @@ func replacer() -> void:
 	au_sol = false
 	_annuler_derapage()
 	turbo_restant = 0.0
+	_chute_signalee = false
 	reset_physics_interpolation()
 	replace.emit()
 
@@ -413,8 +417,14 @@ func _sonder_sol() -> void:
 
 
 func _surveiller_retour(delta: float) -> void:
-	if global_position.y < altitude_chute or commandes.retour_appui:
+	var dans_le_vide := global_position.y < altitude_chute
+	if commandes.retour_appui or (dans_le_vide and tombe.get_connections().is_empty()):
 		replacer()
+		return
+	if dans_le_vide:
+		if not _chute_signalee:
+			_chute_signalee = true
+			tombe.emit()
 		return
 	_minuteur_retour -= delta
 	if not en_course and au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(Vector3.UP) > 0.9:

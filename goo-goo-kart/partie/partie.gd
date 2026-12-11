@@ -384,6 +384,8 @@ func _creer_kart(donnees: Array) -> Node:
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 	kart.get_node("Pseudo").text = donnees[1]
+	if not course:
+		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))
 	if id < 0 and serveur:
 		kart.commandes = preload("res://bots/conduite.gd").new()
 		kart.add_child(kart.commandes)

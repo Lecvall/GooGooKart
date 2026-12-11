@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://modes/course/plaque_turbo.tscn" id="turbo"]
 [ext_resource type="PackedScene" path="res://modes/course/zone_chute.tscn" id="chute"]
 [ext_resource type="PackedScene" path="res://modes/course/zone_hors_piste.tscn" id="lent"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
 
 [sub_resource type="Environment" id="ciel"]
 background_mode = 1
@@ -54,3 +55,10 @@ position = Vector3(26,0,0)
 position = Vector3(19,0,0)
 [node name="Chute" parent="." instance=ExtResource("chute")]
 position = Vector3(33,0,0)
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(-31.5, -0.05, -24.5)
+rotation = Vector3(0, 0.9098, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor au coin du plateau"

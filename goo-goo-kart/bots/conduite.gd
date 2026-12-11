@@ -127,6 +127,9 @@ func decider() -> void:
 				if cout < meilleur:
 					but = cube.position
 					meilleur = cout
+	var arene := partie.get_node("Arene")
+	if arene.has_method("contourner"):
+		but = arene.contourner(kart.position, but)
 	esquive = 0
 	var longueur := clampf(absf(kart.vitesse_avant) * 0.35, 2.4, 6)
 	if obstacle(kart.to_global(Vector3.FORWARD * longueur)):
