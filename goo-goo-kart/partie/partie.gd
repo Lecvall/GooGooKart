@@ -413,7 +413,7 @@ func _apparition(kart: Node) -> void:
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
 		var musique := AudioStreamPlayer.new()
-		musique.stream = load("res://ui/musique/partie.ogg")
+		musique.stream = load(ARENES.musique(arene_id))
 		musique.volume_db = -9.0
 		add_child(musique)
 		musique.play()
