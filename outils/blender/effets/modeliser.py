@@ -71,17 +71,44 @@ class Peau:
 
 
 def knacki(m):
-    m.profil((0,0),[(-.75,.19),(-.65,.27),(-.47,.31),(-.25,.33),(-.04,.34),(.17,.33),(.38,.31),(.62,.27),(.78,.20),(.88,.09),(.9,.025)],
-             ROUGE,16,motif=lambda i,j: CREME if 2<=j<=5 and (i//2+j)%2 else ("b62b36" if j==0 else ROUGE))
-    m.profil((0,0),[(-.85,.21),(-.80,.24),(-.69,.2)],ENCRE)
-    m.profil((0,0),[(-1.21,.018),(-1,.11),(-.86,.16)],OR,8)
-    for i in range(4):
-        a=i*pi/2
+    boyau = "e67a65"
+    plis = "b7574b"
+    # La ligne médiane du boyau décrit un arc, même quand le tir est horizontal.
+    def centre(z):
+        return .39 * z * z + .08 * z - .17
+
+    sections = [(-.93,.038),(-.89,.12),(-.81,.20),(-.66,.25),(-.39,.27),
+                (-.08,.28),(.27,.278),(.53,.267),(.72,.255),(.87,.225),
+                (.97,.17),(1.035,.10),(1.07,.043)]
+    debut = len(m.faces)
+    m.anneaux([[(centre(z)+r*cos(i*TAU/20),r*sin(i*TAU/20),z)
+                for i in range(20)] for z,r in sections], boyau)
+    m.arrondies.update(range(debut+1,len(m.faces)-1))
+
+    # Les plis convergent sur la ligature de l’extrémité arrondie.
+    for i in range(7):
+        a = i*TAU/7
+        points = [(centre(z)+r*cos(a+t),r*sin(a+t),z)
+                  for z,r,t in [(.89,.216,0),(.97,.172,.07),(1.035,.102,.15),(1.07,.043,.19)]]
+        m.tube(points,[.003,.009,.010,.004],plis,5)
+    x = centre(1.07)
+    m.tube([(x,0,1.055),(x+.018,0,1.095),(x+.052,.004,1.136)],
+           [.048,.038,.071],plis,8)
+    m.boule((x+.056,.004,1.139),(.059,.047,.018),boyau,8)
+
+    # Le damier est imprimé sur une courte manchette au pied de la saucisse.
+    m.anneaux([[(centre(z)+r*cos(i*TAU/16),r*sin(i*TAU/16),z)
+                for i in range(16)] for z,r in [(-.77,.223),(-.69,.251),(-.61,.26)]],
+              ROUGE,lambda i,j: CREME if (i+j)%2 else ROUGE)
+    x = centre(-.85)
+    m.profil((x,0),[(-.99,.105),(-.95,.15),(-.865,.12)],"874b48")
+    m.profil((x,0),[(-1.22,.012),(-1.08,.074),(-.98,.096)],OR,8)
+    for i in range(3):
+        a=i*TAU/3
         def fin(w):
-            return [(r*cos(a)-w*sin(a),r*sin(a)+w*cos(a),z) for r,z in
-                    ((.19,-.71),(.52,-.87),(.58,-.8),(.49,-.50),(.27,-.28))]
-        m.prisme(fin(-.04),fin(.04),ROUGE)
-    m.tube([(-.09,.21,.65),(-.10,.23,.62),(-.12,.25,.55)],[.024,.029,.018],CREME)
+            return [(x+r*cos(a)-w*sin(a),r*sin(a)+w*cos(a),z) for r,z in
+                    ((.115,-.91),(.32,-.96),(.34,-.92),(.27,-.78),(.18,-.72))]
+        m.prisme(fin(-.025),fin(.025),ROUGE)
 
 
 def mine(m):
