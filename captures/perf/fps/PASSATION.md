@@ -1,5 +1,8 @@
 # Passation — audit FPS en partie (branche kitoutou999/perf-fps)
 
+Le [rapport final](../fps.md) regroupe les mesures et la validation de la branche.
+Les étapes ci-dessous conservent le contexte de la passation initiale.
+
 Tâche d'origine : mesurer, profiler et optimiser la fluidité en partie (natif et Chromium mono-thread),
 rapport final attendu dans `captures/perf/fps.md`. La branche contient `mvp` d8f0643 fusionné.
 

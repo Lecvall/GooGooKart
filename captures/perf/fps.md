@@ -9,7 +9,8 @@ principal écart visible malgré une cadence moyenne proche de 60 FPS.
 Sous ralentissement CPU ×4, la qualité haute donne 12,1–15,1 FPS sur la
 branche, avec des gains sur Toits et Lac et un recul sur les trois autres
 arènes par rapport à la référence historique. Le p95 reste entre 171 et
-220 ms.
+220 ms. À vitesse CPU normale et en 1080p, la branche atteint 57,5–60,0 FPS
+sur les cinq arènes.
 
 ## Protocole
 
@@ -193,6 +194,16 @@ Le p95 augmente respectivement de 0,5 et 0,9 ms.
 - `outils/essai_partie.py` passe avec élimination, tableau final chez les
   deux clients et relance automatique.
 
+Après fusion de `mvp` à `8bf5e51` (`23a6eed` sur la branche), l'export
+Web a été vérifié en partie dans Chromium sur Mine et Toits. Les deux
+essais de 15 s aboutissent sans erreur de script, avec la qualité
+automatique au niveau 0. Les essais réseau et de relance passent à nouveau.
+Le nouveau test spécifique de Toits passe à `--fixed-fps 60`, avec
+174 impacts contrôlés et zéro échec. Il dépassait le délai de 90 s en
+temps réel. L'audit général signale encore l'absence d'`audit_contour`
+sur Toits. Les tableaux de performance restent ceux de la version figée
+à `797e295`. [Vérification Chromium après fusion](fps/diagnostic/integration-web.json)
+
 <!-- mesures -->
 
 ## Cadence native
@@ -263,18 +274,23 @@ Le maximum de chaque série inclut le premier dessin de la partie. Les profils m
 | essai | Avant CPU ×4 | 13.3 | 75.39 / 160.90 / 323.60 | 748 / 8087 | 335 / 239 | 58.40 | 2.56 | 15.19 / — | 74.4 / 160.9 | 232 / 454 | 112k / 319k |
 | essai | Branche CPU ×4 | 12.7 | 78.60 / 219.60 / 233.30 | 272 / 1425 | 301 / 189 | 64.05 | 2.92 | 3.75 / — | 77.1 / 217.0 | 189 / 394 | 95k / 268k |
 | essai | Avant 1080p | 55.3 | 18.07 / 18.70 / 22.80 | 793 / 6646 | 9 / 8 | 7.25 | 0.28 | 3.64 / — | 13.5 / 16.6 | 248 / 498 | 134k / 365k |
+| essai | Branche 1080p | 60.0 | 16.67 / 17.40 / 19.80 | 27 / 337 | 0 / 0 | 6.30 | 0.26 | 1.29 / — | 10.9 / 12.9 | 163 / 378 | 74k / 258k |
 | docks | Avant CPU ×4 | 13.1 | 76.52 / 187.30 / 308.30 | 636 / 6428 | 236 / 204 | 61.08 | 2.60 | 7.57 / — | 75.1 / 184.9 | 224 / 615 | 178k / 451k |
 | docks | Branche CPU ×4 | 12.1 | 82.92 / 211.50 / 220.10 | 225 / 1441 | 283 / 202 | 63.76 | 3.17 | 4.55 / — | 77.1 / 209.8 | 143 / 371 | 129k / 229k |
 | docks | Avant 1080p | 57.6 | 17.37 / 17.70 / 20.60 | 425 / 5512 | 8 / 8 | 6.58 | 0.27 | 1.87 / — | 11.6 / 13.5 | 168 / 633 | 129k / 469k |
+| docks | Branche 1080p | 59.8 | 16.72 / 17.30 / 20.40 | 120 / 343 | 2 / 1 | 7.09 | 0.28 | 1.38 / — | 12.0 / 15.0 | 156 / 391 | 139k / 272k |
 | mine | Avant CPU ×4 | 13.3 | 74.97 / 179.00 / 231.90 | 711 / 8601 | 344 / 189 | 59.24 | 2.53 | 8.73 / — | 73.3 / 178.9 | 185 / 641 | 174k / 560k |
 | mine | Branche CPU ×4 | 12.2 | 81.72 / 200.00 / 242.30 | 289 / 1315 | 301 / 198 | 67.48 | 3.21 | 6.82 / — | 82.8 / 199.1 | 161 / 391 | 167k / 272k |
 | mine | Avant 1080p | 54.8 | 18.26 / 18.80 / 28.50 | 592 / 7522 | 12 / 12 | 7.25 | 0.29 | 2.58 / — | 13.2 / 15.7 | 170 / 646 | 163k / 569k |
+| mine | Branche 1080p | 57.5 | 17.41 / 18.40 / 28.70 | 305 / 320 | 14 / 7 | 6.86 | 0.30 | 1.94 / — | 12.3 / 15.0 | 150 / 396 | 160k / 316k |
 | toits | Avant CPU ×4 | 13.6 | 73.64 / 191.50 / 205.90 | 549 / 8569 | 319 / 185 | 61.14 | 2.45 | 5.41 / — | 72.1 / 188.8 | 164 / 490 | 76k / 283k |
 | toits | Branche CPU ×4 | 15.0 | 66.68 / 214.90 / 231.10 | 243 / 1364 | 280 / 162 | 52.14 | 2.24 | 4.11 / — | 63.2 / 212.9 | 130 / 341 | 68k / 152k |
 | toits | Avant 1080p | 59.3 | 16.87 / 18.20 / 21.60 | 183 / 6717 | 5 / 4 | 7.18 | 0.27 | 1.39 / — | 11.9 / 15.3 | 163 / 491 | 75k / 289k |
+| toits | Branche 1080p | 59.6 | 16.79 / 17.50 / 19.80 | 121 / 346 | 3 / 3 | 6.49 | 0.25 | 1.42 / — | 11.3 / 13.6 | 139 / 341 | 68k / 174k |
 | lac | Avant CPU ×4 | 13.2 | 75.50 / 188.80 / 305.40 | 693 / 7267 | 327 / 180 | 60.11 | 2.80 | 12.35 / — | 74.3 / 187.8 | 150 / 329 | 56k / 139k |
 | lac | Branche CPU ×4 | 15.1 | 66.33 / 170.70 / 180.80 | 212 / 1379 | 331 / 256 | 52.56 | 2.71 | 5.40 / — | 64.4 / 170.4 | 135 / 306 | 52k / 123k |
 | lac | Avant 1080p | 57.6 | 17.37 / 17.70 / 20.20 | 524 / 5806 | 5 / 5 | 6.31 | 0.28 | 2.30 / — | 10.9 / 12.4 | 144 / 331 | 52k / 143k |
+| lac | Branche 1080p | 59.3 | 16.87 / 17.90 / 20.60 | 146 / 331 | 4 / 4 | 6.31 | 0.28 | 1.59 / — | 11.1 / 13.3 | 134 / 311 | 57k / 145k |
 
 ## Dérapage
 
@@ -288,6 +304,22 @@ Trois séries de 25 s sont comparées sur chaque arène. Le premier scénario d�
 | docks | Référence | 0 | 0 | 59.8 | 10.29 / 12.00 | 1 |
 | docks | Dérapage local | 32 | 0 | 60.0 | 10.64 / 12.30 | 0 |
 | docks | Huit karts avec effets forcés | 0 | 8 | 60.0 | 11.31 / 12.90 | 0 |
+
+## Ablations Chromium
+
+L'écart est calculé par rapport au témoin à qualité haute, sur 20 s. Les variantes masquent ou suspendent un poste. Les écarts de quelques dixièmes de milliseconde restent sensibles à la variation entre manches. Les émetteurs de particules restent instanciés. La variante audio coupe les lecteurs 3D présents au départ et le suivi des bruitages, avec les sons d'événements encore susceptibles de jouer.
+
+| Variante | Essai, Δ actif moyen (ms) | Docks, Δ actif moyen (ms) |
+|---|---:|---:|
+| Ombres | +0.07 | -0.44 |
+| Pilotes et modèles de karts | -0.69 | -0.21 |
+| Décor | -0.71 | -0.45 |
+| HUD | -1.13 | -0.87 |
+| Étiquettes | -0.18 | -0.08 |
+| Particules | +0.37 | -0.38 |
+| Sons 3D et suivi des bruitages | -0.87 | -0.32 |
+
+Masquer le HUD donne la baisse de temps actif la plus marquée dans les deux arènes, de 0,87 à 1,13 ms. Cette mesure retire aussi ses dessins. Elle donne un budget à examiner en optimisant séparément les mises à jour de contenu et le rendu.
 
 ## Chronos avant et après
 
