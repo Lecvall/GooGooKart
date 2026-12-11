@@ -100,6 +100,8 @@ func _physics_process(delta: float) -> void:
 			Input.action_release("p1_objet")
 	if k.get_node("Pseudo").text == "B" and not conduite_verifiee:
 		verifier_conduite(k)
+	if scenario == "lawin" and pseudo == "B" and pouvoirs.actif(id, "brulure"):
+		Input.action_press("p1_accelerer")
 	if scenario == "pommes" and pseudo == "B" and k.evanoui:
 		sommeil += delta
 		if sommeil > 1.8:
@@ -163,7 +165,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			if e.visuel and not e.visuel.visible:
 				continue
-			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14, "pot_fraises":.12, "pot_pommes":.06, "evanoui":1.2, "lawin":.9}.get(e.type, .22)
+			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14, "pot_fraises":.12, "pot_pommes":.06, "evanoui":1.2, "lawin":.9, "brulure":1.0}.get(e.type, .22)
 			if images.has(e.type) or e.age < age_photo:
 				continue
 			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille","evanoui"] and e.cible != id:

@@ -29,6 +29,7 @@ const SCENES := {
 	"evanoui": preload("res://effets/pommes_evanoui.tscn"),
 	"faaah": preload("res://effets/crane_faaah.tscn"),
 	"lawin": preload("res://effets/sauce_lawin.tscn"),
+	"brulure": preload("res://effets/lawin_brulure.tscn"),
 	"mortier": preload("res://effets/caca_mortier.tscn"),
 	"caca": preload("res://effets/caca_boule.tscn"),
 }
