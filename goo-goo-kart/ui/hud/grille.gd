@@ -8,7 +8,8 @@ const BORD := Color("#639584")
 const ROUGE := Color("#ff5969")
 const TITRE := preload("res://ui/polices/gras_italique.tres")
 const OBJETS := {"Knacki froide":"knacki", "Eau gazeuse à prouts":"eau", "Salve de pop-ups":"popups", "Bouclier":"bouclier", "Mine glitch":"mine",
-	"Confiture de fraises":"fraises", "Confiture de pommes":"pommes"}
+	"Confiture de fraises":"fraises", "Confiture de pommes":"pommes",
+	"Crâne FAAAH":"crane"}
 const RUBRIQUES := {
 	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
 	"pouvoir":["pilote","pouvoir","pct","sec"], "alerte":["alerte"],
@@ -29,7 +30,7 @@ var avance_alerte := 1.0
 
 func _ready() -> void:
 	if not images.is_empty(): return
-	for nom in ["knacki","eau","popups","bouclier","mine","fraises","pommes","grille","medaille","googoo","hmigo","remy","carbo","aleatoire","dj_alpinus","margeniol","vinaigre"]:
+	for nom in ["knacki","eau","popups","bouclier","mine","fraises","pommes","crane","grille","medaille","googoo","hmigo","remy","carbo","aleatoire","dj_alpinus","margeniol","vinaigre"]:
 		images[nom] = load("res://ui/hud/%s.webp" % nom)
 
 # La vue de préparation dessine chaque texture avant la connexion WebSocket.

@@ -27,6 +27,8 @@ const FRAISE := Color("#c4122f")
 const POMME := Color("#b9d63c")
 const FEUILLE := Color("#3f9b3a")
 const TIGE := Color("#6b4423")
+const CRANE := Color("#8a3cf0")
+const CRANE_OMBRE := Color("#3a1066")
 const ROUGE := Color("#ff2d2d")
 const DUREE_LASER := .4
 const BOUCHE_LASER := Vector3(0,-.42,-.3) # Entre les deux canons du drone.
@@ -162,6 +164,30 @@ func _ready() -> void:
 				add_child(pomme)
 				fruit(pomme, Vector3.ZERO, 1.0)
 				pieces.append(pomme)
+		"faaah":
+			# Crâne violet qui hurle au-dessus du kart. Origine au niveau des yeux.
+			var crane := Node3D.new()
+			add_child(crane)
+			pieces.append(crane)
+			forme("bulle", CRANE, Vector3(0,.18,0), Vector3(1.0,.92,.95), crane)
+			forme("bulle", CRANE, Vector3(0,-.2,-.06), Vector3(.72,.5,.7), crane)
+			for signe in [-1, 1]:
+				forme("bulle", CRANE_OMBRE, Vector3(signe * .2,.02,-.4), Vector3(.27,.3,.12), crane)
+				forme("bulle", Color("#e9d4ff"), Vector3(signe * .2,.04,-.45), Vector3.ONE * .07, crane)
+			forme("eclat", CRANE_OMBRE, Vector3(0,-.18,-.42), Vector3(.09,.07,.1), crane).rotation.x = PI
+			for i in 4:
+				forme("boite", LAIT, Vector3((i - 1.5) * .1,-.36,-.35), Vector3(.075,.09,.05), crane)
+			# La mâchoire pivote sous les dents pour crier.
+			var machoire := Node3D.new()
+			crane.add_child(machoire)
+			machoire.position = Vector3(0,-.38,-.05)
+			pieces.append(machoire)
+			forme("bulle", CRANE, Vector3(0,-.1,-.12), Vector3(.62,.22,.5), machoire)
+			for i in 4:
+				forme("boite", LAIT, Vector3((i - 1.5) * .1,.0,-.33), Vector3(.075,.08,.05), machoire)
+			etiquette("FAAAAH", CRANE.lightened(.35), .95)
+			texte.font_size = 64
+			fumee(Vector3(0,-.5,0), Vector3.DOWN, CRANE, 12)
 		"onde", "brouille":
 			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
@@ -267,6 +293,20 @@ func animer(parametres: Dictionary) -> void:
 			texte.position.y = 2.2 + soupir * .9
 			texte.scale = Vector3.ONE * (.7 + soupir * .6)
 			texte.modulate.a = 1.0 - soupir * soupir
+		"faaah":
+			var cri := minf(1, age / .25)
+			pieces[0].position.y = .12 * sin(age * 9)
+			# Le crâne crie toujours vers la caméra, même celle qui suit le kart par derrière.
+			var camera := get_viewport().get_camera_3d()
+			var regard := camera.global_position if camera else global_position + global_basis.z
+			regard.y = pieces[0].global_position.y
+			if regard.distance_squared_to(pieces[0].global_position) > .01:
+				pieces[0].look_at(regard)
+			pieces[0].rotate_object_local(Vector3.BACK, .18 * sin(age * 13))
+			pieces[0].scale = Vector3.ONE * (.4 + .6 * ease(cri, .4)) * (1 + .06 * sin(age * 40))
+			pieces[1].rotation.x = -.55 * cri - .12 * sin(age * 30)
+			texte.scale = Vector3.ONE * (.6 + .5 * cri + .12 * sin(age * 25))
+			texte.position.y = .95 + .2 * cri
 		"onde":
 			if not parametres.has("rayon_onde"):
 				return
