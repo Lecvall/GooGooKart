@@ -44,6 +44,22 @@ page = page.replace(motif, () => "const GODOT_CONFIG = " + JSON.stringify(config
 const script = /src="index\.js(\?v=[^"]*)?"/;
 if (!script.test(page)) throw Error("Balise <script src=\"index.js\"> introuvable");
 page = page.replace(script, `src="${moteur}.js"`);
+
+// 3. Musiques exclues du pack web (exclude_filter du préréglage « Web ») : servies à côté,
+//    sous un nom à empreinte, et annoncées au jeu par window.GGK_MUSIQUES (core/musiques.gd).
+const projet = path.resolve(__dirname, "../goo-goo-kart");
+const preset = fs.readFileSync(path.join(projet, "export_presets.cfg"), "utf8").split(/^\[preset\.\d+\]$/m)
+  .find(bloc => /^name="Web"$/m.test(bloc));
+const exclusions = (preset.match(/^exclude_filter="([^"]*)"$/m) || [, ""])[1].split(",").map(f => f.trim());
+const musiques = {};
+for (const motif of exclusions.filter(f => /^ui\/musique\/[^*?]+\.ogg$/.test(f))) {
+  const nom = "index-" + crypto.createHash("sha256").update(fs.readFileSync(path.join(projet, motif))).digest("hex").slice(0, 16) + ".ogg";
+  fs.copyFileSync(path.join(projet, motif), path.join(dossier, nom));
+  musiques["res://" + motif] = nom;
+}
+if (Object.keys(musiques).length) {
+  page = page.replace("</head>", `<script>window.GGK_MUSIQUES = ${JSON.stringify(musiques)};</script>\n\t</head>`);
+}
 fs.writeFileSync(html, page);
 
 const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"), "googookart", "br");

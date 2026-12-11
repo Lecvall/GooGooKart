@@ -17,6 +17,7 @@ var rappels_banc: Array[JavaScriptObject] = []
 var entree_vue := false
 ## Arène présente quand Pouvoirs a préchauffé ses effets (au premier dessin de la partie).
 var arene_prechauffee := ""
+var menu_revele := false
 
 func _ready() -> void:
 	BANC.marquer("menu_debut")
@@ -83,7 +84,25 @@ func _installer_banc() -> void:
 func _menu_dessine() -> void:
 	await RenderingServer.frame_post_draw
 	BANC.marquer("menu_affiche")
+	if OS.has_feature("web") and not menu_revele:
+		# Les premières images du menu font entrer la vitrine et ses effets : WebGL compile
+		# alors une cinquantaine de programmes. La page de démarrage, animée par le navigateur,
+		# reste devant jusqu’à dix images fluides d’affilée (5 s au plus).
+		var debut := Time.get_ticks_msec()
+		var fluides := 0
+		var precedent := Time.get_ticks_usec()
+		while fluides < 10 and Time.get_ticks_msec() - debut < 5000:
+			await RenderingServer.frame_post_draw
+			var instant := Time.get_ticks_usec()
+			fluides = fluides + 1 if instant - precedent < 50000 else 0
+			precedent = instant
+	menu_revele = true
+	BANC.marquer("menu_revele")
 	_signaler_pret()
+	# Les musiques de partie servies hors du pack arrivent pendant que le joueur choisit,
+	# après les premières images du menu qui préparent leurs shaders.
+	await get_tree().create_timer(2.0).timeout
+	Musiques.precharger()
 
 ## Retire la page de démarrage (web/coquille.html) quand le premier écran du jeu est dessiné.
 func _signaler_pret() -> void:

@@ -49,7 +49,7 @@ if (options.captures) fs.mkdirSync(options.captures, { recursive: true });
 
 // ---------- Serveur de fichiers ----------
 const TYPES = { ".wasm": "application/wasm", ".js": "application/javascript", ".html": "text/html",
-  ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".pck": "application/octet-stream" };
+  ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".pck": "application/octet-stream", ".ogg": "audio/ogg" };
 const COMPRESSIBLES = new Set([".wasm", ".js", ".html", ".json", ".svg"]);
 const memoire = new Map();
 function contenu(fichier) {
@@ -95,7 +95,9 @@ function demarrerServeur(arene, port) {
   const base = options["pck-serveur"] ? ["--main-pack", path.resolve(options["pck-serveur"])] : ["--path", projet];
   const jeu = spawn("godot", ["--headless", "--audio-driver", "Dummy", ...base, "--", "--serveur", "--arene", arene,
     "--bots", "3"], { env: { ...process.env, GOOGOO_PORT: String(port), GOOGOO_NOM: "Banc " + arene }, stdio: ["ignore", "pipe", "pipe"] });
-  jeu.stderr.on("data", () => {});
+  jeu.stderr.on("data", texte => {
+    if (/SCRIPT ERROR|Parse Error/.test(texte)) console.error("Serveur " + arene + " :", String(texte).slice(0, 400));
+  });
   return new Promise((ok, erreur) => {
     const delai = setTimeout(() => erreur(Error("Démarrage du serveur " + arene + " expiré")), 60000);
     jeu.once("exit", code => { clearTimeout(delai); erreur(Error("Arrêt du serveur " + arene + " : " + code)); });
@@ -210,14 +212,22 @@ async function ouvrirPage(contexte) {
     reseau.parFichier[nom] = (reseau.parFichier[nom] || 0) + e.encodedDataLength;
   });
   page.on("pageerror", e => console.error("Erreur page :", e.message));
-  page.on("console", m => { if (m.type() === "error") console.error("Console :", m.text().slice(0, 300)); });
+  page.on("console", m => { if (["error", "warning"].includes(m.type()) && !m.text().includes("api/salons") && !/Failed to (fetch|load resource)/.test(m.text())) console.error("Console :", m.text().slice(0, 300)); });
   page.on("requestfailed", r => console.error("Requête échouée :", r.url(), r.failure()?.errorText));
   await page.addInitScript(scriptPage);
   return { page, reseau };
 }
 
-const attendreMarque = (page, nom, nombre = 1, delai = 180000) => page.waitForFunction(
-  ([n, k]) => window.banc.marques.filter(m => m[0] === n).length >= k, [nom, nombre], { timeout: delai, polling: 20 });
+async function attendreMarque(page, nom, nombre = 1, delai = 180000) {
+  try {
+    await page.waitForFunction(([n, k]) => window.banc.marques.filter(m => m[0] === n).length >= k,
+      [nom, nombre], { timeout: delai, polling: 20 });
+  } catch (e) {
+    const dernieres = await page.evaluate(() => window.banc.marques.slice(-12)).catch(() => []);
+    console.error(`Repère « ${nom} » n° ${nombre} absent ; derniers :`, dernieres.map(m => m[0] + "@" + Math.round(m[1])).join(" "));
+    throw e;
+  }
+}
 const marques = page => page.evaluate(() => window.banc.marques);
 const derniere = (liste, nom) => liste.filter(m => m[0] === nom).at(-1)[1];
 
@@ -231,6 +241,9 @@ async function chargerMenu(page, reseau) {
   }
   await navigation;
   await attendreMarque(page, "menu_affiche");
+  const octetsMenu = reseau.octets;
+  // Avec la page de démarrage du jeu (window.ggkPret), le menu n'est montré qu'une fois fluide.
+  if (await page.evaluate(() => typeof window.ggkPret === "function")) await attendreMarque(page, "menu_revele");
   if (options.captures && !capturesFaites.has("menu")) {
     capturesFaites.add("menu");
     await page.screenshot({ path: path.join(options.captures, "menu.png") });
@@ -242,18 +255,18 @@ async function chargerMenu(page, reseau) {
   const ressources = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType("resource")
     .map(r => [r.name.split("/").pop().split("?")[0], Math.round(r.responseEnd)])));
   const banc = await page.evaluate(() => ({ premierDessin: window.banc.premierDessin, images: window.banc.images, gl: window.banc.gl }));
-  const menu = derniere(m, "menu_affiche");
+  const menu = (m.some(x => x[0] === "menu_revele") ? derniere : (l, n) => derniere(l, "menu_affiche"))(m, "menu_revele");
   let entree = menu;
   for (let i = 1; i < banc.images.length; i++) {
     const [a, b] = [banc.images[i - 1], banc.images[i]];
     if (b > menu && a < menu + MENU_MS && b - a > 50) entree = b;
   }
   return {
-    octets: reseau.octets, requetes: reseau.requetes, statuts: { ...reseau.statuts }, parFichier: { ...reseau.parFichier },
+    octetsMenu, octets: reseau.octets, requetes: reseau.requetes, statuts: { ...reseau.statuts }, parFichier: { ...reseau.parFichier },
     wasmRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".wasm"))],
     pckRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".pck"))],
     moteur: Math.round(derniere(m, "moteur")), premiereImage: Math.round(banc.premierDessin),
-    menuAffiche: Math.round(menu), menuInteractif: Math.round(entree),
+    menuDessine: Math.round(derniere(m, "menu_affiche")), menuAffiche: Math.round(menu), menuInteractif: Math.round(entree),
     pausesChargement: pauses(banc.images, 0, menu), pausesMenu: pauses(banc.images, menu, menu + MENU_MS),
     glChargement: coutGL(banc.gl, 0, menu), glMenu: coutGL(banc.gl, menu, menu + MENU_MS),
     reperes: relatives(m, 0, menu + MENU_MS, banc.gl),
@@ -313,6 +326,7 @@ async function principal() {
       resultat.froid.parcours.push(etape);
     }
     resultat.froid.octetsTotal = reseau.octets;
+    resultat.froid.marques = (await marques(page)).map(m => m[0] + "@" + Math.round(m[1]));
     await page.close();
     // 2. Cache chaud : une page neuve par arène.
     for (const arene of ARENES) {

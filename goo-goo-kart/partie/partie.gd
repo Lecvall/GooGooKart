@@ -436,10 +436,16 @@ func _apparition(kart: Node) -> void:
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
 		var musique := AudioStreamPlayer.new()
-		musique.stream = load(ARENES.musique(arene_id))
 		musique.volume_db = -9.0
 		add_child(musique)
-		musique.play()
+		# Sur le web, la musique peut encore être en cours de téléchargement ;
+		# le lecteur a pu disparaître entre-temps (retour au menu).
+		var lecteur: WeakRef = weakref(musique)
+		Musiques.obtenir(ARENES.musique(arene_id), func(flux: AudioStream):
+			var actuel: AudioStreamPlayer = lecteur.get_ref()
+			if actuel and flux:
+				actuel.stream = flux
+				actuel.play())
 		var bruitages := preload("res://partie/bruitages.gd").new()
 		bruitages.partie = self
 		add_child(bruitages)
