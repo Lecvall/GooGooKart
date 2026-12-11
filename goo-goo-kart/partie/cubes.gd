@@ -37,13 +37,14 @@ func synchroniser(id: int) -> void:
 
 func _physics_process(_delta: float) -> void:
 	var maintenant := Time.get_ticks_msec()
+	var pilotes := karts.get_children()
 	for nom: StringName in cubes:
 		if retours.has(nom):
 			if maintenant < retours[nom]:
 				continue
 			retours.erase(nom)
 			afficher.rpc(nom, true)
-		for kart: Kart in karts.get_children():
+		for kart: Kart in pilotes:
 			if kart.global_position.distance_squared_to(cubes[nom].global_position) > RAYON * RAYON:
 				continue
 			if combat.donner_arme(int(str(kart.name))):

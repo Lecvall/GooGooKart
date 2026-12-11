@@ -1,0 +1,14 @@
+[gd_resource type="Theme" load_steps=5 format=3]
+
+[ext_resource type="FontVariation" path="res://ui/polices/texte.tres" id="texte"]
+[ext_resource type="FontVariation" path="res://ui/polices/gras.tres" id="gras"]
+[ext_resource type="FontVariation" path="res://ui/polices/gras_italique.tres" id="gras_italique"]
+[ext_resource type="FontVariation" path="res://ui/polices/titre.tres" id="italique"]
+
+[resource]
+default_font = ExtResource("texte")
+RichTextLabel/fonts/normal_font = ExtResource("texte")
+RichTextLabel/fonts/bold_font = ExtResource("gras")
+RichTextLabel/fonts/italics_font = ExtResource("italique")
+RichTextLabel/fonts/bold_italics_font = ExtResource("gras_italique")
+RichTextLabel/fonts/mono_font = ExtResource("texte")

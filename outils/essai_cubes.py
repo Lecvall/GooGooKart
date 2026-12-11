@@ -40,7 +40,7 @@ def essai():
             assert "Cube2 ramassé" not in traces and "ERROR:" not in traces, traces
             assert etat + "aucune" in traces.split(etat + "Knacki froide", 1)[1], traces
         traces = serveur.read_text()
-        assert any(z < -15 for _, _, _, z in positions(serveur)), traces
+        assert any(z < -26 for _, _, _, z in positions(serveur)), traces
         assert "Cube2 ramassé" not in traces and "ERROR:" not in traces, traces
         print("A traverse Cube2 en le laissant disponible, puis son tir consomme la Knacki")
         print(f"Cube5 réapparu chez A et B après {delai:.2f} s")

@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://ui/vitrine/route.webp" id="1"]
+[ext_resource type="Texture2D" path="res://ui/vitrine/herbe.webp" id="2"]
+[ext_resource type="Script" path="res://ui/vitrine/route.gd" id="3"]
+
+[sub_resource type="StandardMaterial3D" id="Bitume"]
+shading_mode = 0
+albedo_texture = ExtResource("1")
+uv1_scale = Vector3(1, 6, 1)
+texture_filter = 5
+
+[sub_resource type="PlaneMesh" id="Route"]
+size = Vector2(6.4, 72)
+material = SubResource("Bitume")
+
+[sub_resource type="StandardMaterial3D" id="Gazon"]
+shading_mode = 0
+albedo_texture = ExtResource("2")
+uv1_scale = Vector3(4, 12, 1)
+texture_filter = 5
+
+[sub_resource type="PlaneMesh" id="Herbe"]
+size = Vector2(24, 72)
+material = SubResource("Gazon")
+
+[node name="Route" type="Node3D"]
+script = ExtResource("3")
+
+[node name="Bitume" type="MeshInstance3D" parent="."]
+mesh = SubResource("Route")
+
+[node name="HerbeGauche" type="MeshInstance3D" parent="."]
+position = Vector3(-15.2, 0, 0)
+mesh = SubResource("Herbe")
+
+[node name="HerbeDroite" type="MeshInstance3D" parent="."]
+position = Vector3(15.2, 0, 0)
+mesh = SubResource("Herbe")

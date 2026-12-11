@@ -1,0 +1,41 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[sub_resource type="Shader" id="Pigments"]
+code = "shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+varying vec3 monde;
+void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+float bruit(vec2 p) {
+	vec2 i=floor(p), f=fract(p);
+	f=f*f*(3.0-2.0*f);
+	vec4 seeds=dot(i,vec2(17.13,43.71))+vec4(0.,17.13,43.71,60.84);
+	vec4 n=fract(sin(seeds)*437.13);
+	return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+}
+void fragment() {
+	vec3 pigment = COLOR.rgb;
+	bool incandescent = pigment.r > 0.87 && pigment.b < 0.20;
+	// Les couleurs glTF sont linéaires. Compatibility éclaire dans l’espace sRGB.
+	vec3 couleur = OUTPUT_IS_SRGB ? pow(pigment, vec3(0.4545)) : pigment;
+	if (incandescent && monde.y < -2.04) {
+		vec2 uv = monde.xz;
+		float chaleur=bruit(uv*.52 + 2.0*bruit(uv*.28+TIME*.08));
+		float croutes=bruit(uv*1.7 + chaleur*1.4);
+		couleur=mix(vec3(1.,.34,.026),vec3(1.,.84,.20),smoothstep(.20,.75,chaleur));
+		couleur=mix(couleur,vec3(.73,.18,.018),smoothstep(.59,.79,croutes)*.7);
+	}
+	float grain = fract(sin(dot(floor(monde.xz * 7.0), vec2(12.9898,78.233))) * 43758.54);
+	ALBEDO = couleur * (0.78 + 0.035 * grain);
+	float rive = smoothstep(38.0, 41.0, max(abs(monde.x), abs(monde.z)*1.35));
+	EMISSION = vec3(.37,.105,.009)*rive*clamp(1.0-monde.y*.18,0.0,1.0);
+	if (incandescent) {
+		EMISSION = couleur * (0.96 + 0.045 * sin(monde.x + monde.z + TIME * 1.7));
+		ALBEDO *= 0.45;
+	}
+	ROUGHNESS = 1.0;
+}"
+
+[resource]
+shader = SubResource("Pigments")

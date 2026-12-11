@@ -11,6 +11,7 @@ var _cap := 0.0
 var _decalage := 0.0
 var _fov_turbo := 0.0
 var _secousse := 0.0
+var _secousse_effet := 0.0
 var _hauteur_suivie := 0.0
 
 
@@ -26,6 +27,9 @@ func suivre(kart: Kart) -> void:
 	cible = kart
 	_brancher()
 
+func secouer(force: float) -> void:
+	_secousse_effet = minf(.28, _secousse_effet + force)
+
 
 func _brancher() -> void:
 	var t := cible.get_global_transform_interpolated()
@@ -39,7 +43,8 @@ func _brancher() -> void:
 		_cap = _cap_de(tr)
 		_hauteur_suivie = tr.origin.y
 		_decalage = 0.0
-		_secousse = 0.0)
+		_secousse = 0.0
+		_secousse_effet = 0.0)
 
 
 func _process(delta: float) -> void:
@@ -68,7 +73,8 @@ func _process(delta: float) -> void:
 	fov = stats.camera_fov_base + stats.camera_fov_vitesse * minf(vitesse, 1.0) + _fov_turbo
 
 	_secousse = maxf(_secousse - delta * 0.6, 0.0)
-	v_offset = minf(_secousse, 0.3)
+	_secousse_effet = maxf(_secousse_effet - delta * .85, 0.0)
+	v_offset = clampf(minf(_secousse, .3) + sin(Time.get_ticks_msec() * .047) * _secousse_effet, -.3, .3)
 
 
 ## Rapproche la caméra si un décor (tremplin, mur) se trouve entre elle et le kart.

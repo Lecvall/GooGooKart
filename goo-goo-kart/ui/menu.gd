@@ -1,9 +1,14 @@
 extends Node
 
+const ARENES := preload("res://arenes/catalogue.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
 var interface: Control
+var salon: Dictionary
+var secret := ""
 var pilote := -1
 var chargement: CanvasLayer
+var musique: AudioStreamPlayer
+var fondu_musique: Tween
 var diagnostic := false
 var vue_preparation: SubViewport
 var partie: Node
@@ -24,9 +29,6 @@ func _ready() -> void:
 	diagnostic = "--diag-images" in args or (OS.has_feature("web") and
 		JavaScriptBridge.eval("new URLSearchParams(location.search).get('diag_images') === '1'"))
 	_ouvrir_menu()
-	multiplayer.connection_failed.connect(_echec.bind("Connexion impossible."))
-	multiplayer.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
-	multiplayer.connected_to_server.connect(_connecte)
 	if automatique >= 0 and automatique + 1 < args.size():
 		var indice := args.find("--pseudo")
 		var pseudo: String = interface.pseudo
@@ -36,6 +38,7 @@ func _ready() -> void:
 		if argument >= 0 and argument + 1 < args.size():
 			var valeur := args[argument + 1]
 			interface.pilote = valeur.to_int() if valeur.is_valid_int() else -1
+		interface.secret_connexion = OS.get_environment("GOOGOO_SECRET_CLIENT")
 		interface.liste()
 		_rejoindre(args[automatique + 1], pseudo)
 
@@ -44,13 +47,18 @@ func _ouvrir_menu() -> void:
 	$Menu.add_child(interface)
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
+	musique = AudioStreamPlayer.new()
+	musique.stream = load("res://ui/musique/accueil.ogg")
+	musique.volume_db = -6.0
+	add_child(musique)
+	musique.play()
 
 func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
 		return
 	var cache := {}
 	for chemin in ["ui/vitrine/pilotes/googoo.webp", "ui/vitrine/arenes/essai.webp",
-			"ui/theme/grille_depart.tres", "ui/theme/bitume.webp"]:
+			"ui/theme/grille_depart.tres", "ui/vitrine/route.webp"]:
 		cache[chemin] = ResourceLoader.has_cached("res://" + chemin)
 	print("MEMOIRE ", JSON.stringify({"etape": etape, "cache": cache,
 		"textures_octets": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),
@@ -77,28 +85,70 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
 	interface.occupe = true
+	salon = interface.selection
+	secret = interface.secret_connexion
 	pilote = interface.pilote
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
 	interface.queue_free()
 	interface = null
+	fondu_musique = create_tween()
+	fondu_musique.tween_property(musique, "volume_db", -60.0, 1.0)
+	fondu_musique.tween_callback(musique.queue_free)
 	await _etape("Préparation de la grille…", 10)
 	if OS.has_feature("web"):
 		await _preparer_rendu()
 	await _etape("Chargement de l’arène…", 75)
+	# Une tentative annulée peut laisser un signal d'authentification en attente.
+	var scene_reseau := SceneMultiplayer.new()
+	get_tree().set_multiplayer(scene_reseau)
+	scene_reseau.connection_failed.connect(_echec.bind("Connexion impossible."))
+	scene_reseau.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
+	scene_reseau.connected_to_server.connect(_connecte)
+	if not secret.is_empty():
+		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
+		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
 	_preparer_partie()
+	if OS.has_feature("web"):
+		await _etape("Préparation de la musique…", 85)
+		var lieu: String = salon.get("arene", "")
+		var arene_attendue := ARENES.DEFAUT
+		for id: String in ARENES.ARENES:
+			if lieu == id or lieu == ARENES.nom(id):
+				arene_attendue = id
+				break
+		partie.preparer_musique(arene_attendue)
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
 func _connecte() -> void:
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
+	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
 		await karts.child_entered_tree
 	await get_tree().process_frame
-	if is_instance_valid(vue_preparation):
+	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
+		# Termine la transition audio et le retrait du viewport temporaire
+		# derrière le chargement, puis dessine avec la caméra du joueur.
+		if fondu_musique and fondu_musique.is_running():
+			await fondu_musique.finished
+		if not is_instance_valid(partie) or fermeture_en_cours:
+			return
+		if is_instance_valid(vue_preparation):
+			vue_preparation.queue_free()
+			vue_preparation = null
+		if partie.arene_id == "mine":
+			# Le préchauffage initial des effets s'exécute dans l'arène d'essai.
+			# La Mine doit préparer ces matériaux avec son brouillard actif.
+			await partie.get_node("Pouvoirs").prechauffer_visuels()
+		for image in 3:
+			await RenderingServer.frame_post_draw
+		if not is_instance_valid(partie) or fermeture_en_cours:
+			return
+	elif is_instance_valid(vue_preparation):
 		await RenderingServer.frame_post_draw
 		if is_instance_valid(vue_preparation):
 			vue_preparation.queue_free()
@@ -130,6 +180,8 @@ func _retour_menu(message: String) -> void:
 		chargement = null
 	_ouvrir_menu()
 	interface.liste(message)
+	if message == "Mot de passe incorrect." and salon.has("adresse"):
+		interface.demander_secret(salon, message)
 	fermeture_en_cours = false
 
 ## GL Compatibility compile certaines variantes au premier dessin. Rendre la
@@ -178,6 +230,10 @@ func _preparer_rendu() -> void:
 	camera.look_at(arbre.position + Vector3.UP * 3.5)
 	for image in 2:
 		await RenderingServer.frame_post_draw
+	var grille := preload("res://ui/hud/grille.gd").new()
+	vue.add_child(grille)
+	grille.prechauffer()
+	await RenderingServer.frame_post_draw
 	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	vue.process_mode = Node.PROCESS_MODE_DISABLED
 	vue_preparation = vue

@@ -1,9 +1,10 @@
 extends RefCounted
 
-const MODELE := preload("res://karts/visual/modele_provisoire.tscn")
+const MODELE := preload("res://karts/visual/modele_skart.tscn")
 const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
-	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",
+	{"id": &"googoo", "nom": "GooGoo", "casque": "#35a03c", "combinaison": "#f5c518",
+		"modele": preload("res://karts/visual/modele_googoo.tscn"),
 		"description": "La mascotte du jeu, un gars qui vomit.",
 		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque qui inverse la direction des pilotes qui la traversent.",
 		"recharge": RECHARGE_PAR_DEFAUT},
@@ -11,7 +12,8 @@ const FICHES := [
 		"description": "Une tête pixelisée façon JPEG mal compressé.",
 		"pouvoir": "Tirage au sort", "effet": "Découvre le googoo time tiré au hasard avant de le lancer.",
 		"recharge": RECHARGE_PAR_DEFAUT},
-	{"id": &"hmigo", "nom": "Hmigo", "casque": "#68cbf5", "combinaison": "#1a557e",
+	{"id": &"hmigo", "nom": "Hmigo", "casque": "#f7c52b", "combinaison": "#5fae2f",
+		"modele": preload("res://karts/visual/modele_hmigo.tscn"),
 		"description": "C’est Hmigo.",
 		"pouvoir": "Hmigooo", "effet": "Étire ses bras sur les côtés en criant « Hmigooo » et paralyse brièvement les joueurs touchés.",
 		"recharge": RECHARGE_PAR_DEFAUT},
@@ -25,17 +27,23 @@ const FICHES := [
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
 		"description": "Une tortue tsar de Russie à l’air très influent.",
-		"pouvoir": "Bientôt", "effet": "",
-		"recharge": 0},
+		"pouvoir": "Les sbires", "effet": "Envoie quatre tortues qui rebondissent et heurtent les karts adverses.",
+		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"carbo", "nom": "Carbo-man", "casque": "#ffad56", "combinaison": "#79451f",
 		"description": "Un humain tout à fait normal, couvert de sauce.",
 		"pouvoir": "Ventre-glisse", "effet": "Quitte son kart pour glisser plus vite un moment et paralyse les adversaires heurtés, avec des dégâts en Bataille.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"dj_alpinus", "nom": "DJ Alpinus", "casque": "#62d2d2", "combinaison": "#38356c",
 		"description": "Un gorille cool à lunettes, sujet aux spasmes, avec un skateboard planté dans le crâne.",
-		"pouvoir": "Bientôt", "effet": "",
-		"recharge": 0},
+		"pouvoir": "Onde de choc", "effet": "Brouille les karts touchés et déclenche leurs objets au hasard.",
+		"recharge": RECHARGE_PAR_DEFAUT},
 ]
+
+static func nom_affiche(pseudo: String) -> String:
+	for fiche: Dictionary in FICHES:
+		if pseudo == fiche.nom or pseudo == "Bot " + fiche.nom:
+			return fiche.get("nom_court", fiche.nom)
+	return pseudo
 
 static func id(indice: int) -> StringName:
 	return FICHES[indice].id if valide(indice) else &""
@@ -61,7 +69,7 @@ static func skin(indice: int) -> KartSkin:
 	var fiche: Dictionary = FICHES[indice]
 	var apparence := KartSkin.new()
 	apparence.nom = fiche.nom
-	apparence.modele = MODELE
+	apparence.modele = fiche.get("modele", MODELE)
 	apparence.couleurs = {"Helmet": Color(fiche.casque), "Accent": Color(fiche.casque),
 		"Suit": Color(fiche.combinaison)}
 	return apparence

@@ -148,11 +148,11 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 |---|---|
 | Knacki froide | Roquette rectiligne, jusqu’à 100 PV au centre de l’explosion, rayon de 6 m |
 | Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, collision à 30 PV avec poussée |
-| Salve de pop-ups | Rectangles colorés sur l’écran de chaque adversaire pendant 4 s |
+| Salve de pop-ups | Fenêtres de mèmes sur l’écran de chaque adversaire pendant 4 s |
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
 
-Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des six pilotes jouables avec pouvoir. Le HUD affiche le pouvoir et son délai.
+Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 
 | Pilote | Pouvoir |
 |---|---|
@@ -162,7 +162,8 @@ Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s po
 | Rémy Gerbe-bille | Projectile à tête chercheuse, vers l’arrière au freinage ou en marche arrière. La victime suit un ordre toutes les 1,5 s pendant 6 s |
 | Margeniol-Gardenwarfer II | Drone transférable par contact, 12 PV toutes les 2 s pendant 12 s |
 | Carbo-man | Ventre-glisse de 4 s, paralysie de 2 s et 35 PV par adversaire touché |
-| Vinaigre Balzamik et DJ Alpinus | Le HUD affiche « Bientôt » |
+| Vinaigre Balzamik | Quatre sbires rebondissent pendant 6 s et font perdre 15 PV par contact en Bataille ou ralentissent en Course |
+| DJ Alpinus | Une onde atteint 14 m en 0,6 s et brouille pendant 6 s. L’objet du kart touché se déclenche au hasard |
 
 ### 4.6 Partie et HUD
 - Durée : **3 minutes**.
@@ -182,8 +183,10 @@ Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
 | Sauter / déraper | Espace / Maj | RB |
 | Googoo time | F | Y |
 | Utiliser l'arme | E / Ctrl | LB |
-| Se replacer | R | Back |
-| Tableau des scores | Tab | Select |
+| Se replacer | R | R3 (clic du stick droit) |
+| Tableau des scores | Tab | Back / Select |
+| Quitter la partie | Échap | Start |
+| Menus : parcourir / valider / retour | Flèches / Entrée / Échap | Croix ou stick gauche / A / B |
 
 Les touches sont physiques : ZQSD en AZERTY = WASD en QWERTY.
 
@@ -218,7 +221,7 @@ Points d'attention pour le réseau :
 - **Persos du Google Doc** et choix du kart, vrais modèles 3D
 - Autres modes (« Embrouilles », etc.), plusieurs arènes
 - Sons et musique, vibrations de manette
-- Salon d'attente, liste de serveurs, reconnexion
+- Reconnexion automatique après une coupure
 - Bots
 
 ---
@@ -233,7 +236,8 @@ Points d'attention pour le réseau :
 5. ✅ **Partie** : chrono, éliminations, HUD, tableau des scores, relance.
 6. ✅ **Serveur sans fenêtre** : export PCK, lancement local et service sur le Pi.
    Essai réseau avec deux clients headless sur le PC et le serveur sur le Pi via Tailscale.
-7. Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+7. ✅ Client navigateur, export Web sans threads et accès sécurisé par le tunnel Cloudflare.
+   Création de salons de bataille publics ou protégés, annuaire dynamique et accès manuel.
 
 ---
 
@@ -245,4 +249,21 @@ Points d'attention pour le réseau :
 
 - Équilibrer les poids des objets et la recharge de chaque pouvoir après des parties à plusieurs.
 - Pour le futur mode Course, définir le classement utilisé par les pop-ups.
-- Pistes à discuter pour Vinaigre et DJ Alpinus : une traînée acide qui réduit l’adhérence, et un rythme musical qui alterne de courtes impulsions de vitesse.
+
+### Salons de bataille sur le Pi
+
+La grille consulte `/api/salons` toutes les cinq secondes. Le lobby Python
+(`salons/lobby.py`) supervise l’officiel sur 9080 et un processus Godot
+par salon temporaire sur 9101–9116. Le réglage systemd `SALONS_MAX=6`
+comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
+en secondes. Les salons temporaires disparaissent au redémarrage du service.
+Le créateur choisit de zéro à sept bots et leur niveau (facile, normal ou
+difficile). Les bots occupent les places libres et les libèrent à l’arrivée
+des humains. Seuls les humains maintiennent le salon ouvert. L’officiel a
+zéro bot par défaut, réglable avec `SALONS_BOTS_OFFICIEL`. Le catalogue
+d’arènes du pack officiel fournit au lobby les identifiants autorisés.
+L’API accepte `arene` (identifiant), `bots` et `bots_niveau`, puis publie
+le nom de l’arène, `arene_id`, le nombre de bots demandé et `bots_presents`.
+Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.
+
+[Consulter les mesures du Pi et les captures de validation](captures/salons/LISEZMOI.md).

@@ -13,6 +13,7 @@ const ARENES := preload("res://arenes/catalogue.gd")
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
+var arenes_disponibles := {}
 var arene_id: String = ARENES.DEFAUT
 var serveur := false
 var solo := false
@@ -26,7 +27,9 @@ var prochaine_sync_ms := 0
 var phase_publiee := false
 var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
+var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
+var musique: AudioStreamPlayer
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
@@ -43,9 +46,12 @@ func _publier_statut(chemin: String) -> void:
 	if fichier == null:
 		push_warning("Statut inaccessible : " + chemin)
 		return
+	var nom := OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel"
+	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
-	fichier.store_string(JSON.stringify({"nom":"GooGooKart officiel", "mode":"Course" if course else "Bataille", "arene":"" if course else ARENES.nom(arene_id),
-		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":COULEURS.size(), "etat":{"en_cours":"course","scores":"résultats","depart":"départ"}.get(phase,phase) if course else phase,
+	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
+		"arene":"" if course else ARENES.nom(arene_id), "arenes_disponibles":arenes_disponibles,
+		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":maximum, "etat":etat,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -93,6 +99,12 @@ func charger_course(chemin: String) -> void:
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if args.find("--banc-jeu") >= 0 and args.find("--banc-jeu") + 1 < args.size():
+		seed(511)
+		add_child(load("res://core/banc_jeu.gd").new())
+	if "--banc-reseau" in args:
+		seed(511)
+		add_child(load("res://core/banc_reseau.gd").new())
 	var mode := args.find("--mode")
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
@@ -111,6 +123,9 @@ func _ready() -> void:
 		add_child(essai)
 	var indice := args.find("--statut")
 	if serveur and indice >= 0 and indice + 1 < args.size():
+		for id in ARENES.ARENES:
+			if ARENES.disponible(id):
+				arenes_disponibles[id] = ARENES.nom(id)
 		var horloge := Timer.new()
 		add_child(horloge)
 		horloge.timeout.connect(_publier_statut.bind(args[indice + 1]))
@@ -222,6 +237,11 @@ func _annoncer_elimination(tireur: int, victime: int, verbe: String) -> void:
 		"%s a %s %s" % [nom, verbe, kart_victime.get_node("Pseudo").text])
 	print(texte)
 	if hud:
+		# Le fil du HUD abrège les noms pour que la victime reste lisible.
+		for kart in [kart_tireur, kart_victime]:
+			var complet: String = kart.get_node("Pseudo").text
+			var court := PILOTES.nom_affiche(complet)
+			texte = texte.replace(complet, court if court.length() <= 18 else court.left(17) + "…")
 		hud.ajouter_elimination(texte)
 
 func classement() -> Array[Dictionary]:
@@ -260,17 +280,20 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1) -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if places.has(id):
 		return
+	if not Reseau.AUTH.verifier(secret):
+		refuser.rpc_id(id, "Mot de passe incorrect.")
+		return
 	if course:
 		charger_course.rpc_id(id,course.chemin)
 	elif arene_id != ARENES.DEFAUT:
 		charger_arene.rpc_id(id, arene_id)
-	if places.size() >= COULEURS.size() and not _bots().is_empty():
+	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
 		refuser.rpc_id(id)
@@ -288,14 +311,30 @@ func remplir_bots(n: int) -> void:
 	nombre_bots = clampi(n, 0, COULEURS.size())
 	while _bots().size() > nombre_bots:
 		_depart(_bots().back())
-	while places.size() < COULEURS.size() and _bots().size() < nombre_bots:
-		var pilote := randi_range(0, PILOTES.FICHES.size() - 1)
-		if not _inscrire_kart(prochain_bot, "Bot " + PILOTES.FICHES[pilote].nom, pilote):
+	while places.size() < maximum and _bots().size() < nombre_bots:
+		var libres: Array[int] = []
+		var occupes: Array = $Pouvoirs.pilotes.values()
+		for indice in PILOTES.FICHES.size():
+			if String(PILOTES.id(indice)) not in occupes:
+				libres.append(indice)
+		var pilote: int = libres.pick_random() if not libres.is_empty() else randi_range(0, PILOTES.FICHES.size() - 1)
+		var base: String = "Bot " + PILOTES.FICHES[pilote].nom
+		var pseudo := base
+		if libres.is_empty():
+			var noms := []
+			for kart in $Karts.get_children():
+				noms.append(kart.get_node("Pseudo").text)
+			var numero := 2
+			pseudo = "%s %d" % [base, numero]
+			while pseudo in noms:
+				numero += 1
+				pseudo = "%s %d" % [base, numero]
+		if not _inscrire_kart(prochain_bot, pseudo, pilote):
 			break
 		prochain_bot -= 1
 
 func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
-	for couleur in COULEURS.size():
+	for couleur in maximum:
 		if couleur in places.values():
 			continue
 		for point: Marker3D in get_tree().get_nodes_in_group("points_reapparition"):
@@ -322,11 +361,15 @@ func _depart_libre(point: Marker3D) -> bool:
 	return true
 
 @rpc("authority", "reliable")
-func refuser() -> void:
-	refus.emit("Partie complète ou aucun départ libre.")
+func refuser(raison := "Partie complète ou aucun départ libre.") -> void:
+	refus.emit(raison)
 
 func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart
+	if serveur and not solo and DisplayServer.get_name() == "headless":
+		# Le combat règle la visibilité du pivot. Seul un client anime son modèle.
+		kart.get_node("KartRig").set_script(null)
+		kart.get_node("KartEffets").free()
 	var id := int(donnees[0])
 	kart.name = str(id)
 	kart.set_multiplayer_authority(1 if id < 0 else id)
@@ -345,7 +388,6 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
-		kart.commandes.en_reseau = true
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
 		camera.cible = kart
@@ -371,6 +413,35 @@ func _depart(id: int) -> void:
 		if id > 0:
 			remplir_bots.call_deferred(nombre_bots)
 
+func _creer_lecteur_musique() -> void:
+	musique = AudioStreamPlayer.new()
+	musique.volume_db = -9.0
+	add_child(musique)
+
+func preparer_musique(arene_attendue: String) -> void:
+	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
+	# en pause à l'origine pour la reprendre à l'apparition du kart local.
+	_creer_lecteur_musique()
+	var debut_audio := Time.get_ticks_usec()
+	musique.stream = load(ARENES.musique(arene_attendue))
+	musique.play()
+	musique.stream_paused = true
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Préparation musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
+func _demarrer_musique() -> void:
+	var debut_audio := Time.get_ticks_usec()
+	var morceau := load(ARENES.musique(arene_id)) as AudioStream
+	if musique == null:
+		_creer_lecteur_musique()
+	if musique.stream == morceau and musique.stream_paused:
+		musique.stream_paused = false
+	else:
+		musique.stream = morceau
+		musique.play()
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Démarrage musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
 		if "--diag-images" in OS.get_cmdline_user_args() or (OS.has_feature("web") and
@@ -380,6 +451,10 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
+		_demarrer_musique()
+		var bruitages := preload("res://partie/bruitages.gd").new()
+		bruitages.partie = self
+		add_child(bruitages)
 		if "--pilote-course" in OS.get_cmdline_user_args():
 			var essai := preload("res://modes/course/pilote_essai.gd").new()
 			essai.partie = self

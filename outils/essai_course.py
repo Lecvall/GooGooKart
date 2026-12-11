@@ -56,6 +56,8 @@ def essai(captures=None):
                 assert ordre.index(cible) < ordre.index(lanceur)
                 touches += 1
         assert touches > 0 and lanceurs == {0, 1}
+        assert any("Fenêtre d’effet visible en course" in log.read_text() for log, _ in clients)
+        print("Fenêtre d’effet visible dans le HUD d’un pilote en course")
         print("Salves des deux rangs vérifiées ·", touches, "effets devant le lanceur")
         for ligne in resultats:
             print(ligne["pseudo"], ligne["temps"], "ms · meilleur tour", ligne["meilleur"], "ms ·", ligne["points"], "points")

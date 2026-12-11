@@ -19,11 +19,16 @@ config/icon="res://icon.svg"
 
 Commandes="*res://core/commandes.gd"
 Reseau="*res://core/reseau.gd"
+Sons="*res://core/sons.gd"
 
 [display]
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://ui/theme/polices.tres"
 
 [physics]
 

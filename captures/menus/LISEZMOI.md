@@ -49,6 +49,6 @@ La capture 06 montre un client PC connecté et **1 / 8** dans la liste publique.
 
 ## Habillage et chargement
 
-Les six paires de captures et les planches concept/jeu sont dans [style](style/). Le thème commun `ui/theme/grille_depart.tres` utilise des bordures SVG découpées en neuf zones, le bitume WebP répétable et la police Nunito Italic à graisse 950 sous OFL. Les animations de focus et de titre s’arrêtent après 160 et 220 ms. La vitrine immobile conserve sa dernière image.
+Les six captures d’avant et les planches concept/jeu sont dans [style](style/) ; celles d’après sont les captures 01 à 04, 07 et 08 de ce dossier. Le thème commun `ui/theme/grille_depart.tres` utilise des bordures SVG découpées en neuf zones, le bitume WebP répétable et la police Nunito Italic à graisse 950 sous OFL. Les animations de focus et de titre s’arrêtent après 160 et 220 ms. La vitrine immobile conserve sa dernière image.
 
 Le client détruit le menu avant de préparer les effets, l’arbre et l’arène. Une barre progresse par étapes sur plusieurs images. Sur le Web sans threads, un trait animé par le compositeur accompagne les compilations WebGL synchrones. Échap en partie recharge la liste. Avec `?diag_images=1`, les lignes `MEMOIRE` de la console donnent les octets de textures, les ressources et le cache avant et après le chargement.

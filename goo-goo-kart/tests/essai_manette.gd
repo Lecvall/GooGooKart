@@ -1,0 +1,86 @@
+extends SceneTree
+
+
+func _initialize() -> void:
+	_essayer.call_deferred()
+
+
+func _essayer() -> void:
+	var partie := (load("res://partie/partie.tscn") as PackedScene).instantiate()
+	root.add_child(partie)
+	if not partie._inscrire_kart(1, "A", 0):
+		printerr("Impossible d’inscrire le kart local")
+		quit(1)
+		return
+	partie.phase = "en_cours"
+	var pouvoirs := partie.get_node("Pouvoirs")
+	var combat := partie.get_node("Combat")
+	var commandes: PlayerKartInput = pouvoirs.kart(1).commandes
+	var erreurs: Array[String] = []
+	for appareil in [0, 1, 2]:
+		combat.etats[1].arme = "Knacki froide"
+		for bouton in [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
+			_bouton(appareil, bouton, true)
+		Input.flush_buffered_events()
+		for tick in 2:
+			await physics_frame
+		if commandes.gaz != 1.0 or not commandes.derapage:
+			erreurs.append("Manette %d : gaz=%s, dérapage=%s" %
+				[appareil, commandes.gaz, commandes.derapage])
+		if combat.numero != appareil + 1:
+			erreurs.append("Manette %d : le bouton LB n’a pas lancé l’objet" % appareil)
+		for bouton in [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
+			_bouton(appareil, bouton, false)
+
+		pouvoirs.recharge[1] = 0
+		_bouton(appareil, JOY_BUTTON_Y, true)
+		# L’appui et le relâchement arrivent avant le prochain tick physique.
+		_bouton(appareil, JOY_BUTTON_Y, false)
+		Input.flush_buffered_events()
+		for tick in 2:
+			await physics_frame
+		if pouvoirs.numero != appareil + 1:
+			erreurs.append("Manette %d : le bouton Y n’a pas lancé la flaque" % appareil)
+
+	for action in root.get_node("Commandes").CLAVIER:
+		var nom := "googoo_time" if action == "googoo_time" else "p1_" + String(action)
+		if not InputMap.action_get_events(nom).any(func(e): return e is InputEventJoypadButton or e is InputEventJoypadMotion):
+			erreurs.append("Aucune touche de manette pour %s" % nom)
+	var retours := 0
+	var quitte := [false]
+	partie.quitter.connect(func(): quitte[0] = true)
+	_bouton(0, JOY_BUTTON_BACK, true)
+	_bouton(0, JOY_BUTTON_RIGHT_STICK, true)
+	_bouton(0, JOY_BUTTON_START, true)
+	Input.flush_buffered_events()
+	for tick in 2:
+		await physics_frame
+		retours += int(commandes.retour_appui)
+	if retours != 1:
+		erreurs.append("R3 n’a pas replacé le kart")
+	if not Input.is_action_pressed("p1_tableau_scores"):
+		erreurs.append("Back n’a pas ouvert le tableau des scores")
+	if not quitte[0]:
+		erreurs.append("Start n’a pas quitté la partie")
+	for bouton in [JOY_BUTTON_BACK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_START]:
+		_bouton(0, bouton, false)
+
+	for enfant in partie.get_children():
+		if enfant is AudioStreamPlayer:
+			enfant.stop()
+	partie.queue_free()
+	await create_timer(.1).timeout
+
+	for message in erreurs:
+		printerr(message)
+	if erreurs.is_empty():
+		print("OK : Y, A, RB et LB sur les manettes 0, 1 et 2 ; R3, Back et Start")
+	quit(0 if erreurs.is_empty() else 1)
+
+
+func _bouton(appareil: int, bouton: JoyButton, presse: bool) -> void:
+	var evenement := InputEventJoypadButton.new()
+	evenement.device = appareil
+	evenement.button_index = bouton
+	evenement.pressed = presse
+	Input.parse_input_event(evenement)

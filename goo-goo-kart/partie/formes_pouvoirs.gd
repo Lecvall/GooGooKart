@@ -1,112 +1,145 @@
 extends RefCounted
 
-const COULEURS := {"boost":Color.GREEN_YELLOW, "carbo":Color.CORAL, "flaque":Color.YELLOW_GREEN,
-	"missile":Color.PINK, "bras":Color.BISQUE, "bouclier":Color.SKY_BLUE, "drone":Color.DARK_ORANGE,
-	"mine":Color.MAGENTA, "paralyse":Color.GOLD}
-const TAILLES := {"boost":Vector3(.8,.6,.8), "carbo":Vector3(.95,.48,2.4), "flaque":Vector3(5,.12,5),
-	"missile":Vector3(.6,.65,.85), "bouclier":Vector3(2.7,2.3,3.2), "drone":Vector3(1,.4,.7),
-	"mine":Vector3(.65,.65,.65), "paralyse":Vector3(1.3,.25,.9)}
-const DUREE_FLASH := .28
-const PIXELS := preload("res://partie/pixelisation.gdshader")
-var maillages := {}
-
-func preparer() -> void:
-	for type: String in COULEURS:
-		var mesh: PrimitiveMesh
-		match type:
-			"flaque": mesh = CylinderMesh.new()
-			"boost","carbo","missile","bouclier": mesh = SphereMesh.new()
-			"paralyse": mesh = TorusMesh.new()
-			_: mesh = BoxMesh.new()
-		if mesh is CylinderMesh:
-			mesh.height = 1
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = COULEURS[type]
-		if type == "bouclier":
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.albedo_color.a = .32
-		mesh.material = mat
-		maillages[type] = mesh
+const SCENES := {
+	"sbire": preload("res://effets/vinaigre_sbire.tscn"),
+	"onde": preload("res://effets/dj_onde.tscn"),
+	"brouille": preload("res://effets/dj_brouille.tscn"),
+	"boost": preload("res://effets/eau_gazeuse.tscn"),
+	"bouclier": preload("res://effets/bouclier.tscn"),
+	"mine": preload("res://effets/mine_glitch.tscn"),
+	"flaque": preload("res://effets/googoo_flaque.tscn"),
+	"commandes_folles": preload("res://effets/googoo_spirale.tscn"),
+	"bras": preload("res://effets/hmigo_bras.tscn"),
+	"paralyse": preload("res://effets/paralysie.tscn"),
+	"missile": preload("res://effets/remy_projectile.tscn"),
+	"ordres_remy": preload("res://effets/remy_perche.tscn"),
+	"drone": preload("res://effets/margeniol_drone.tscn"),
+	"carbo": preload("res://effets/carbo_glissade.tscn"),
+	"knacki": preload("res://effets/knacki_projectile.tscn"),
+	"explosion": preload("res://effets/knacki_explosion.tscn"),
+	"eclatement": preload("res://effets/bouclier_eclatement.tscn"),
+	"elimination": preload("res://effets/kart_explosion.tscn"),
+	"degats": preload("res://effets/kart_degats.tscn"),
+	"aleatoire": preload("res://effets/aleatoire_tirage.tscn"),
+	"transfert": preload("res://effets/margeniol_transfert.tscn"),
+	"reapparition": preload("res://effets/kart_reapparition.tscn"),
+}
+const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
+const ECRANS := [
+	preload("res://effets/mine_ecran.tscn"),
+	preload("res://effets/popup.tscn"),
+	preload("res://effets/aleatoire_hud.tscn"),
+	preload("res://effets/kart_flash.tscn"),
+]
 
 func creer(type: String) -> Node3D:
-	if not maillages.has(type):
+	if not SCENES.has(type):
 		return null
-	var racine := Node3D.new()
-	var nombre := 2 if type == "bras" else (3 if type == "boost" else 1)
-	for i in nombre:
-		var m := MeshInstance3D.new()
-		m.mesh = maillages[type]
-		m.scale = TAILLES.get(type, Vector3.ONE)
-		racine.add_child(m)
-	if type == "drone":
-		for i in 3:
-			var rayon := MeshInstance3D.new()
-			rayon.mesh = maillages["mine"]
-			rayon.scale = Vector3(.06,.9,.06)
-			rayon.position = Vector3((i - 1) * .2,-.65,0)
-			rayon.hide()
-			racine.add_child(rayon)
-	if type == "bras":
-		var texte := Label3D.new()
-		texte.text = "HMIGOOOO"
-		texte.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		texte.position.y = 2.2
-		texte.scale = Vector3(1.5,1,1)
-		racine.add_child(texte)
-	return racine
+	# Le serveur conserve la position des projectiles et les scénarios lisent la visibilité des mines.
+	if DisplayServer.get_name() == "headless":
+		return Node3D.new() if type in ["knacki", "mine"] else null
+	return SCENES[type].instantiate()
+
+func lancer(parent: Node, type: String, pos: Vector3, parametres: Dictionary) -> Node3D:
+	var visuel := creer(type)
+	if visuel:
+		visuel.set_meta("effet_visuel", type)
+		if visuel.has_method("configurer"):
+			visuel.call("configurer", parametres)
+		visuel.position = pos
+		visuel.basis = parametres.get("orientation", Basis.IDENTITY)
+		parent.add_child(visuel)
+		commencer(visuel, parametres)
+	return visuel
+
+func commencer(visuel: Node3D, parametres: Dictionary) -> void:
+	if visuel.has_method("demarrer"):
+		visuel.call("demarrer", parametres)
+	if parametres.get("temporaire", false):
+		visuel.get_tree().create_timer(parametres.duree).timeout.connect(
+			func():
+				if is_instance_valid(visuel):
+					arreter(visuel))
+
+func arreter(visuel: Node3D) -> void:
+	if visuel.has_method("fin"):
+		visuel.call("fin")
+	else:
+		visuel.queue_free()
 
 func flash_salve(drone: Node3D) -> void:
-	for i in range(1,4):
-		var rayon := drone.get_child(i) as Node3D
-		var flash := rayon.create_tween()
-		flash.tween_interval(i * DUREE_FLASH / 5)
-		flash.tween_callback(rayon.show)
-		flash.tween_interval(DUREE_FLASH / 3)
-		flash.tween_callback(rayon.hide)
+	if drone.has_method("salve"):
+		drone.call("salve")
 
-func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float) -> void:
+func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0) -> void:
 	var v: Node3D = e.visuel
 	v.position = e.position
 	if cible:
 		v.rotation.y = cible.rotation.y
 	match e.type:
+		"sbire":
+			v.position = e.position_affichee
+			v.rotation.y = atan2(-e.direction.x, -e.direction.z)
+		"onde":
+			v.position.y += .14
+		"brouille":
+			v.position.y += 2.15 + .1 * sin(e.age * 8)
 		"mine":
-			v.position.y += .35
 			v.visible = local != null and (local == cible or local.position.distance_to(v.position) <= distance_mine)
-			v.scale = Vector3.ONE * (.9 + .2 * sin(e.age * 14))
-		"bras":
-			for i in 2:
-				var bras: Node3D = v.get_child(i)
-				bras.scale = Vector3(maxf(.01,longueur),.35,.4)
-				bras.position = Vector3((longueur / 2) * (-1 if i == 0 else 1),.85,0)
-		"boost":
-			for i in 3:
-				var t := fmod(float(e.age) * 2 + i / 3.0, 1)
-				v.get_child(i).position = Vector3(sin(i * 5 + t) * .35, .3 + t, 1 + t * 1.8)
-		"bouclier","missile": v.position.y += .8
-		"paralyse","drone":
-			v.position.y += 1.9 + .14 * sin(e.age * 6)
-			v.rotate_y(e.age * 4)
-		"carbo": v.position.y += .28
-		"flaque": v.position.y += .05
+		"missile":
+			v.position.y += .48
+			var direction: Vector3 = e.direction
+			direction.y = 0
+			if not direction.is_zero_approx():
+				v.rotation.y = atan2(-direction.x, -direction.z)
+		"drone":
+			v.position.y += 2.0 + .14 * sin(e.age * 6)
+	if v.has_method("actualiser"):
+		v.call("actualiser", {"longueur": longueur, "restant": e.restant, "rayon_onde": rayon_onde})
+
+func creer_indicateur_brouille() -> CanvasLayer:
+	return BROUILLAGE_ECRAN.instantiate()
 
 func prechauffer(parent: Node) -> void:
 	var vue := SubViewport.new()
-	vue.size = Vector2i(64,64)
-	vue.own_world_3d = true
+	vue.size = Vector2i(128,96)
+	var monde := World3D.new()
+	monde.environment = parent.get_viewport().find_world_3d().environment
+	vue.world_3d = monde
 	parent.add_child(vue)
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-45, -32, 0)
+	soleil.shadow_enabled = true
+	vue.add_child(soleil)
 	var camera := Camera3D.new()
 	vue.add_child(camera)
-	camera.position.z = 8
-	for type: String in maillages:
+	camera.position.z = 23
+	var place := 0
+	for type: String in SCENES:
 		var forme := creer(type)
-		vue.add_child(forme)
-	var ecran := ColorRect.new()
-	ecran.size = Vector2(64,64)
-	var mat := ShaderMaterial.new()
-	mat.shader = PIXELS
-	ecran.material = mat
-	vue.add_child(ecran)
-	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	vue.queue_free()
+		if forme:
+			forme.position = Vector3((place % 5 - 2) * 4.2, (floori(place / 5.0) - 1.5) * 3.2, 0)
+			vue.add_child(forme)
+			place += 1
+			if forme.has_method("actualiser"):
+				forme.call("actualiser", {"longueur": 2.0, "rayon_onde": 1.2})
+			if type == "drone":
+				flash_salve(forme)
+	for scene in ECRANS:
+		vue.add_child(scene.instantiate())
+	for meme: Texture2D in preload("res://effets/ecran_mvp.gd").MEMES:
+		var apercu := TextureRect.new()
+		apercu.texture = meme
+		vue.add_child(apercu)
+	var brouillage := creer_indicateur_brouille()
+	brouillage.custom_viewport = vue
+	vue.add_child(brouillage)
+	brouillage.show()
+	# Deux images laissent les émetteurs CPU soumettre leurs premiers maillages.
+	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for _image in 2:
+		await RenderingServer.frame_post_draw
+	if is_instance_valid(vue):
+		vue.queue_free()
+		if "--mesure-effets" in OS.get_cmdline_user_args():
+			print("Effets préchauffés")

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 nom = "Lourd"
-vitesse_max = 30.5
+vitesse_max = 15.25
 acceleration = 17.0
 nervosite = 1.65
 braquage = 109.0

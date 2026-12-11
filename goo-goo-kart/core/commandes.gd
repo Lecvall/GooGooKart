@@ -12,17 +12,19 @@ const CLAVIER := {
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
 	"tableau_scores": [KEY_TAB],
+	"quitter": [KEY_ESCAPE],
 }
 
-# Manette Xbox : Back et Select désignent le même bouton.
+# Manette Xbox. Back et Select désignent le même bouton.
 const BOUTONS := {
 	"accelerer": [JOY_BUTTON_A],
 	"freiner": [JOY_BUTTON_B, JOY_BUTTON_X],
 	"deraper": [JOY_BUTTON_RIGHT_SHOULDER],
 	"googoo_time": [JOY_BUTTON_Y],
 	"objet": [JOY_BUTTON_LEFT_SHOULDER],
-	"retour": [JOY_BUTTON_BACK],
+	"retour": [JOY_BUTTON_RIGHT_STICK],
 	"tableau_scores": [JOY_BUTTON_BACK],
+	"quitter": [JOY_BUTTON_START],
 }
 
 
@@ -39,7 +41,7 @@ func _ready() -> void:
 		for bouton in BOUTONS.get(action, []):
 			var evb := InputEventJoypadButton.new()
 			evb.button_index = bouton
-			evb.device = 0
+			evb.device = -1
 			InputMap.action_add_event(nom, evb)
 		match action:
 			"accelerer":
@@ -56,5 +58,5 @@ func _axe(nom: String, axe: JoyAxis, sens: float) -> void:
 	var ev := InputEventJoypadMotion.new()
 	ev.axis = axe
 	ev.axis_value = sens
-	ev.device = 0
+	ev.device = -1
 	InputMap.action_add_event(nom, ev)
