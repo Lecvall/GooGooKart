@@ -80,6 +80,20 @@ func charger_arene(id: String) -> void:
 	arene_id = id
 	$Cubes.charger_points()
 
+## Variante de charger_arene avant l'entrée dans l'arbre, pour un client qui connaît
+## l'arène du salon : rien n'est dessiné ni préchauffé dans l'arène d'essai remplacée.
+func choisir_arene_initiale(id: String) -> void:
+	if is_inside_tree() or id == arene_id or not ARENES.disponible(id):
+		return
+	var ancienne := get_node("Arene")
+	var position_noeud := ancienne.get_index()
+	ancienne.free()
+	var nouvelle := (load(ARENES.scene(id)) as PackedScene).instantiate()
+	nouvelle.name = "Arene"
+	add_child(nouvelle)
+	move_child(nouvelle, position_noeud)
+	arene_id = id
+
 @rpc("authority","reliable")
 func charger_course(chemin: String) -> void:
 	if course:
@@ -388,6 +402,8 @@ func _creer_kart(donnees: Array) -> Node:
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 	kart.get_node("Pseudo").text = donnees[1]
+	if not course:
+		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))
 	if id < 0 and serveur:
 		kart.commandes = preload("res://bots/conduite.gd").new()
 		kart.add_child(kart.commandes)
@@ -431,22 +447,32 @@ func preparer_musique(arene_attendue: String) -> void:
 	# en pause à l'origine pour la reprendre à l'apparition du kart local.
 	_creer_lecteur_musique()
 	var debut_audio := Time.get_ticks_usec()
-	musique.stream = load(ARENES.musique(arene_attendue))
-	musique.play()
-	musique.stream_paused = true
+	# Sur le web, la musique est servie hors du pack (core/musiques.gd) : elle peut
+	# arriver plus tard, et le lecteur a pu disparaître entre-temps (retour au menu).
+	var lecteur: WeakRef = weakref(musique)
+	Musiques.obtenir(ARENES.musique(arene_attendue), func(flux: AudioStream):
+		var actuel: AudioStreamPlayer = lecteur.get_ref()
+		if actuel and flux and actuel.stream == null:
+			actuel.stream = flux
+			actuel.play()
+			actuel.stream_paused = true)
 	if "--mesure-effets" in OS.get_cmdline_user_args():
 		print("Préparation musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
 
 func _demarrer_musique() -> void:
 	var debut_audio := Time.get_ticks_usec()
-	var morceau := load(ARENES.musique(arene_id)) as AudioStream
 	if musique == null:
 		_creer_lecteur_musique()
-	if musique.stream == morceau and musique.stream_paused:
-		musique.stream_paused = false
-	else:
-		musique.stream = morceau
-		musique.play()
+	var lecteur: WeakRef = weakref(musique)
+	Musiques.obtenir(ARENES.musique(arene_id), func(morceau: AudioStream):
+		var actuel: AudioStreamPlayer = lecteur.get_ref()
+		if not actuel or not morceau:
+			return
+		if actuel.stream == morceau and actuel.stream_paused:
+			actuel.stream_paused = false
+		else:
+			actuel.stream = morceau
+			actuel.play())
 	if "--mesure-effets" in OS.get_cmdline_user_args():
 		print("Démarrage musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
 

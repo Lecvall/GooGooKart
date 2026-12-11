@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://arenes/toits/toits.gd" id="3"]
 
 [ext_resource type="Shader" path="res://arenes/toits/nuit.gdshader" id="2"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
 
 [sub_resource type="ShaderMaterial" id="Atmosphere"]
 shader = ExtResource("2")
@@ -632,3 +633,10 @@ rotation = Vector3(0, 2.214297, 0)
 [node name="Arbre3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
 position = Vector3(3, 0.09, 30)
 rotation = Vector3(0, 0.099669, 0)
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(9, 23.9, 114)
+rotation = Vector3(0, -3.0628, 0)
+scale = Vector3(2, 2, 2)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor sur une tour au sud"

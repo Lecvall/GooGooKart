@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 			tentative_objet = true
 			Input.action_press("p1_objet")
 			# Vérifie aussi le refus serveur si un client contourne le filtre local.
-			combat.tirer.rpc_id(1, k.position, -k.global_basis.z)
+			combat.tirer.rpc_id(1, -k.global_basis.z)
 			print("Touche objet testée pendant le brouillage")
 		elif Input.is_action_pressed("p1_objet"):
 			Input.action_release("p1_objet")

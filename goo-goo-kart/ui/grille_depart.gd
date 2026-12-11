@@ -86,12 +86,14 @@ func _ready() -> void:
 ## On attend aussi la fin des animations d’arrivée.
 func _precharger() -> void:
 	await get_tree().create_timer(1.5).timeout
+	preload("res://core/banc.gd").marquer("precharge_debut")
 	for i in PILOTES.FICHES.size():
 		images.append(load(PILOTES.portrait(i)))
 		await get_tree().process_frame
 	for id in ARENES.ARENES:
 		images.append(load("res://ui/vitrine/arenes/%s.webp" % id))
 		await get_tree().process_frame
+	preload("res://core/banc.gd").marquer("precharge_fin")
 
 func _adapter() -> void:
 	var facteur := minf(size.x/1152.0, size.y/648.0)

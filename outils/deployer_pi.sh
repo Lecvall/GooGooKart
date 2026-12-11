@@ -11,11 +11,13 @@ godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Li
 mkdir "$dossier/web"
 godot --headless --audio-driver Dummy --path "$projet" --export-pack "Client Linux" "$dossier/web/GooGooKart-PC.pck"
 godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$dossier/web/index.html"
-empreinte=$(sha256sum "$dossier/web/index.js" | cut -c1-16)
-sed -i "s/src=\"index\.js\"/src=\"index.js?v=$empreinte\"/" "$dossier/web/index.html"
-grep -Fq "src=\"index.js?v=$empreinte\"" "$dossier/web/index.html"
+# Empreintes (cache immutable) et brotli : voir outils/optimiser_web.cjs.
+node "$projet/../outils/optimiser_web.cjs" "$dossier/web"
+grep -Eq 'src="index-[0-9a-f]{16}\.js"' "$dossier/web/index.html"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
+# Les fichiers à empreinte arrivent avant la page qui les nomme ; les anciens partent après.
+rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --exclude=index.html -- "$dossier/web/" "$pi:googookart/web/"
 rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --delete -- "$dossier/web/" "$pi:googookart/web/"
 rsync -ac -- "$projet"/../salons/{lobby.py,googookart.service,googookart.nginx,installer_pi.sh} "$pi:googookart/"
 ssh "$pi" 'bash ~/googookart/installer_pi.sh'

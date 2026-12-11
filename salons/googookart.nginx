@@ -14,8 +14,18 @@ server {
     root /home/tomda/googookart/web;
     index index.html;
 
+    # Moteur et pack portent une empreinte de leur contenu (outils/optimiser_web.cjs) :
+    # le navigateur les garde un an sans revalider. brotli_static sert les X.br voisins.
+    location ~ "^/index-[0-9a-f]{16}\." {
+        brotli_static on;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header Vary Accept-Encoding;
+        try_files $uri =404;
+    }
     location ~* \.(html|pck|wasm|js)$ {
+        brotli_static on;
         add_header Cache-Control no-cache;
+        add_header Vary Accept-Encoding;
         try_files $uri =404;
     }
 

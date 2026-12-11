@@ -4,6 +4,8 @@ extends Node3D
 @export var glace: ShaderMaterial
 
 const VITESSE_RUPTURE := 10.0
+## Demi-axes de l'ellipse que les bots gardent entre eux et l'eau, centrée sur le trou.
+const MARGE_TROU := Vector2(20.0, 15.5)
 
 var blocs_brises := 0
 
@@ -12,7 +14,7 @@ func _ready() -> void:
 	for surface: MeshInstance3D in $Paysage.get_children():
 		surface.material_override = glace if surface.name == &"Patinoire" else palette
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	$Eau.body_entered.connect(_replacer_kart)
+	$Eau.body_entered.connect(_tomber_a_l_eau)
 	for i in $Blocs.get_child_count():
 		var declencheur := $Blocs.get_child(i).get_node("Declencheur") as Area3D
 		declencheur.monitoring = multiplayer.is_server()
@@ -22,9 +24,25 @@ func _ready() -> void:
 		_prechauffer()
 
 
-func _replacer_kart(corps: Node3D) -> void:
-	if corps is Kart and corps.is_multiplayer_authority() and corps.visible:
-		corps.replacer.call_deferred()
+func _tomber_a_l_eau(corps: Node3D) -> void:
+	if not corps is Kart or not corps.is_multiplayer_authority() or not corps.visible:
+		return
+	if get_parent().has_node("Combat"):
+		get_node("../Combat").tuer_par_decor(corps, "noyé")
+	else:
+		corps.replacer.call_deferred() # Audit de l'arène, hors d'une partie.
+
+
+## Point à viser pour aller de « depart » à « arrivee » sans passer par le trou (bots).
+func contourner(depart: Vector3, arrivee: Vector3) -> Vector3:
+	var a := Vector2(depart.x, depart.z) / MARGE_TROU
+	var b := Vector2(arrivee.x, arrivee.z) / MARGE_TROU
+	if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, a, b).length() >= 1.0:
+		return arrivee
+	# On longe l'ellipse du côté le plus court, en s'écartant si on est trop près.
+	var sens := -1.0 if a.angle_to(b) < 0.0 else 1.0
+	var etape := a.normalized().rotated(sens * minf(0.6, absf(a.angle_to(b)))) * maxf(1.1, minf(a.length(), b.length()))
+	return Vector3(etape.x * MARGE_TROU.x, arrivee.y, etape.y * MARGE_TROU.y)
 
 
 func _heurter_bloc(corps: Node3D, indice: int, declencheur: Area3D) -> void:
