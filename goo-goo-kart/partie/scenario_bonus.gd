@@ -162,7 +162,7 @@ func equiper_kart() -> void:
 	for k: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(k.name))
 		var pseudo: String = k.get_node("Pseudo").text
-		if pseudo == "A" and scenario in ["knacki", "boost", "mine", "bouclier", "popups"]:
+		if pseudo == "A" and scenario in ["knacki", "boost", "mine", "bouclier", "popups", "conduite"]:
 			equipe = combat.donner_arme(id)
 		elif pseudo == "C" and scenario in ["vinaigre", "aleatoire_vinaigre"]:
 			equipe = combat.donner_arme(id)

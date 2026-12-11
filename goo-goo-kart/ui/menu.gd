@@ -1,5 +1,6 @@
 extends Node
 
+const ARENES := preload("res://arenes/catalogue.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
 var interface: Control
 var salon: Dictionary
@@ -109,6 +110,15 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
 		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
 	_preparer_partie()
+	if OS.has_feature("web"):
+		await _etape("Préparation de la musique…", 85)
+		var lieu: String = salon.get("arene", "")
+		var arene_attendue := ARENES.DEFAUT
+		for id: String in ARENES.ARENES:
+			if lieu == id or lieu == ARENES.nom(id):
+				arene_attendue = id
+				break
+		partie.preparer_musique(arene_attendue)
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")

@@ -63,3 +63,11 @@ course 909 399.9 1
   intervalle 399.9 ms à 467 ms du premier affichage mesuré
 
 ```
+
+## Démarrage de Course après fusion avec `90a2ff3`
+
+Le morceau de partie dure 96 secondes. Le kart local le chargeait et le jouait pour la première fois au moment où il ajoutait aussi le HUD. Le banc de Course mesure déjà à ce moment-là. Dans la passe Chromium de diagnostic, préparer sa première lecture derrière l’écran de connexion a pris **294,1 ms**. Relancer ensuite le même flux sur un nouveau lecteur a encore pris **46,2 ms**. Le maximum mesuré en Course est passé de 399,9 à **116,7 ms** (une image sur 931, à 183 ms du début de mesure). Le chronométrage confirme le coût audio, sans attribuer tout le reste de l’image à un shader ou à un modèle.
+
+La correction finale prépare et met en pause **le lecteur de la partie** avant l’ouverture du WebSocket, puis reprend la même voix à l’apparition du kart. Si le serveur choisit une autre arène que celle annoncée par le salon, sa musique prime. Les pilotes sculptés partagent aussi leurs maillages de buste et de tête entre le préchauffage et la course. Avant cette correction, chaque instance parcourait les indices des primitives et recréait toutes les surfaces. Chaque pilote conserve ses propres nœuds animés et surcharges de matériaux.
+
+La passe unique sous verrou a mesuré 16,8 à 33,4 ms au maximum dans les treize scénarios d’effets individuels. Le scénario de trois effets simultanés a attendu en vain le boost. Le serveur du banc omettait `conduite` dans la liste des scénarios qui équipent le pilote A. La liste a été corrigée. Le code Chromium de cette passe est 1. Les 116,7 ms correspondent au premier préchauffage audio. Le maximum Web de la version finale avec reprise de la voix et partage des surfaces reste à mesurer.

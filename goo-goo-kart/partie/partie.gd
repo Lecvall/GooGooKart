@@ -29,6 +29,7 @@ var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
 var maximum := _option_entier("--joueurs-max", 8, 8)
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
+var musique: AudioStreamPlayer
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
@@ -403,6 +404,35 @@ func _depart(id: int) -> void:
 		if id > 0:
 			remplir_bots.call_deferred(nombre_bots)
 
+func _creer_lecteur_musique() -> void:
+	musique = AudioStreamPlayer.new()
+	musique.volume_db = -9.0
+	add_child(musique)
+
+func preparer_musique(arene_attendue: String) -> void:
+	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
+	# en pause à l'origine pour la reprendre à l'apparition du kart local.
+	_creer_lecteur_musique()
+	var debut_audio := Time.get_ticks_usec()
+	musique.stream = load(ARENES.musique(arene_attendue))
+	musique.play()
+	musique.stream_paused = true
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Préparation musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
+func _demarrer_musique() -> void:
+	var debut_audio := Time.get_ticks_usec()
+	var morceau := load(ARENES.musique(arene_id)) as AudioStream
+	if musique == null:
+		_creer_lecteur_musique()
+	if musique.stream == morceau and musique.stream_paused:
+		musique.stream_paused = false
+	else:
+		musique.stream = morceau
+		musique.play()
+	if "--mesure-effets" in OS.get_cmdline_user_args():
+		print("Démarrage musique (ms) ", (Time.get_ticks_usec() - debut_audio) / 1000.0)
+
 func _apparition(kart: Node) -> void:
 	if int(str(kart.name)) == multiplayer.get_unique_id():
 		if "--diag-images" in OS.get_cmdline_user_args() or (OS.has_feature("web") and
@@ -412,11 +442,7 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
-		var musique := AudioStreamPlayer.new()
-		musique.stream = load(ARENES.musique(arene_id))
-		musique.volume_db = -9.0
-		add_child(musique)
-		musique.play()
+		_demarrer_musique()
 		var bruitages := preload("res://partie/bruitages.gd").new()
 		bruitages.partie = self
 		add_child(bruitages)
