@@ -365,6 +365,10 @@ func refuser(raison := "Partie complète ou aucun départ libre.") -> void:
 
 func _creer_kart(donnees: Array) -> Node:
 	var kart := KART.instantiate() as Kart
+	if serveur and not solo and DisplayServer.get_name() == "headless":
+		# Le combat règle la visibilité du pivot. Seul un client anime son modèle.
+		kart.get_node("KartRig").set_script(null)
+		kart.get_node("KartEffets").free()
 	var id := int(donnees[0])
 	kart.name = str(id)
 	kart.set_multiplayer_authority(1 if id < 0 else id)

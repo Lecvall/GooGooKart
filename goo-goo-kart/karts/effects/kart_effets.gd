@@ -15,6 +15,14 @@ extends Node
 @export var couleur_poussiere_route := Color(0.85, 0.85, 0.85)
 @export var couleur_poussiere_herbe := Color(0.55, 0.45, 0.3)
 
+# Après un changement de modèle, initialiser aussi les nouveaux émetteurs.
+var etat_initialise := false
+var dernier_derapage := false
+var dernier_palier := 0
+var dernier_turbo := false
+var derniere_poussiere := false
+var dernier_hors_piste := false
+
 var kart: Kart
 var _etincelles: Array[GPUParticles3D] = []
 var _eclats: Array[GPUParticles3D] = []
@@ -40,6 +48,7 @@ func _ready() -> void:
 
 
 func _installer(modele: Node3D) -> void:
+	etat_initialise = false
 	for liste in [_etincelles, _eclats, _flammes, _poussieres, _bouffees]:
 		for p in liste:
 			if is_instance_valid(p):
@@ -90,23 +99,32 @@ func _process(_delta: float) -> void:
 	if kart == null:
 		return
 	var en_derapage := kart.derape and kart.au_sol
-	var couleur := couleur_charge
-	if kart.palier > 0:
-		couleur = couleurs_paliers[mini(kart.palier, couleurs_paliers.size()) - 1]
-	for p in _etincelles:
-		p.emitting = en_derapage
-		p.amount_ratio = 0.35 if kart.palier == 0 else 1.0
-		(p.process_material as ParticleProcessMaterial).color = couleur
+	if not etat_initialise or en_derapage != dernier_derapage or kart.palier != dernier_palier:
+		var couleur := couleur_charge
+		if kart.palier > 0:
+			couleur = couleurs_paliers[mini(kart.palier, couleurs_paliers.size() - 1)]
+		for p in _etincelles:
+			p.emitting = en_derapage
+			p.amount_ratio = 0.35 if kart.palier == 0 else 1.0
+			(p.process_material as ParticleProcessMaterial).color = couleur
+		dernier_derapage = en_derapage
+		dernier_palier = kart.palier
 
 	var turbo := kart.turbo_actif()
-	for p in _flammes:
-		p.emitting = turbo
+	if not etat_initialise or turbo != dernier_turbo:
+		for p in _flammes:
+			p.emitting = turbo
+		dernier_turbo = turbo
 
 	var poussiere := kart.au_sol and (en_derapage or (kart.hors_piste and absf(kart.vitesse_avant) > 3.0))
-	for p in _poussieres:
-		p.emitting = poussiere
-		(p.process_material as ParticleProcessMaterial).color = \
-				couleur_poussiere_herbe if kart.hors_piste else couleur_poussiere_route
+	if not etat_initialise or poussiere != derniere_poussiere or kart.hors_piste != dernier_hors_piste:
+		for p in _poussieres:
+			p.emitting = poussiere
+			(p.process_material as ParticleProcessMaterial).color = \
+					couleur_poussiere_herbe if kart.hors_piste else couleur_poussiere_route
+		derniere_poussiere = poussiere
+		dernier_hors_piste = kart.hors_piste
+	etat_initialise = true
 
 
 func _eclat_palier(palier: int) -> void:
