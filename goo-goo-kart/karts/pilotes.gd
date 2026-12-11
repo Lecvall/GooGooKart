@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MODELE := preload("res://karts/visual/modele_provisoire.tscn")
+const MODELE := preload("res://karts/visual/modele_skart.tscn")
 const RECHARGE_PAR_DEFAUT := 30
 const FICHES := [
 	{"id": &"googoo", "nom": "GooGoo", "casque": "#57dbb2", "combinaison": "#124b46",

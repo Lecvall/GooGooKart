@@ -55,7 +55,7 @@ func _init() -> void:
 		(donnees[1] as Node).add_child(marqueur)
 
 
-## À redéfinir pour donner une silhouette propre à un pilote (voir modele_hmigo.gd).
+## Habille le pilote générique du modèle provisoire.
 func _habiller_pilote(pilote: Node3D, tete: Node3D, mats: Dictionary) -> void:
 	_boite(pilote, Vector3(0.38, 0.4, 0.3), Vector3(0, 0.2, 0), mats["Suit"])
 	_sphere(tete, 0.24, Vector3(0, 0.2, 0), mats["Helmet"])

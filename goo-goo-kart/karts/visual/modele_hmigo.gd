@@ -1,6 +1,6 @@
 ## Hmigo au volant : grandes oreilles noires, pull vert rayé, nœud papillon et gants blancs.
 ## Les formes sont fondues en un maillage par matériau pour limiter les appels de dessin.
-extends "res://karts/visual/modele_provisoire.gd"
+extends Node3D
 
 ## Les noms restent distincts de ceux du kart : le skin ne doit pas les recolorer.
 const TEINTES := {"Noir": "16151a", "Peau": "f3bd98", "Blanc": "ffffff", "Vert": "5fae2f",
@@ -11,9 +11,13 @@ const TEINTES := {"Noir": "16151a", "Peau": "f3bd98", "Blanc": "ffffff", "Vert":
 var _lots := {}
 
 
-func _habiller_pilote(pilote: Node3D, tete: Node3D, _mats: Dictionary) -> void:
+func _init() -> void:
+	var tete := Node3D.new()
+	tete.name = "Head"
+	tete.position.y = 0.42
+	add_child(tete)
 	_buste()
-	_fondre(pilote)
+	_fondre(self)
 	_visage()
 	_fondre(tete)
 
