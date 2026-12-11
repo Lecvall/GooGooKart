@@ -260,8 +260,7 @@ Points d'attention pour le réseau :
 La grille consulte `/api/salons` toutes les cinq secondes. Le lobby Python
 (`salons/lobby.py`) supervise l’officiel sur 9080 et un processus Godot
 par salon temporaire sur 9101–9116. Le réglage systemd `SALONS_MAX=6`
-comprend l’officiel. `SALONS_DELAI=300` fixe le délai de fermeture à vide
-en secondes. Les salons temporaires disparaissent au redémarrage du service.
+comprend l’officiel. Le délai de fermeture à vide est fixé à 120 secondes. Les salons temporaires disparaissent au redémarrage du service.
 Le créateur choisit de zéro à sept bots et leur niveau (facile, normal ou
 difficile). Les bots occupent les places libres et les libèrent à l’arrivée
 des humains. Seuls les humains maintiennent le salon ouvert. L’officiel a
