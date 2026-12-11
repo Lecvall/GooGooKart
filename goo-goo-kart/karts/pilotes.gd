@@ -22,6 +22,7 @@ const FICHES := [
 		"pouvoir": "Rémy à tête chercheuse", "effet": "Lance un Rémy vers l’avant ou l’arrière qui s’accroche à sa cible et lui impose ses ordres.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"margeniol", "nom": "Margeniol-Gardenwarfer II", "nom_court": "Margeniol II", "casque": "#dde3b5", "combinaison": "#48542a",
+		"modele": preload("res://karts/visual/modele_margeniol.tscn"),
 		"description": "Un squelette obèse en couvre-chef militaire.",
 		"pouvoir": "Drone de combat", "effet": "Un drone s’accroche à un joueur au hasard, tire des salves et change de porteur lors d’un contact entre karts.",
 		"recharge": RECHARGE_PAR_DEFAUT},
