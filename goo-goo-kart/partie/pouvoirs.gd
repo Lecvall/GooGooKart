@@ -49,6 +49,8 @@ var formes := VISUELS.new()
 var tirage_affiche := ""
 var debut_tirage := 0
 var indicateur_brouille: CanvasLayer
+var appui_googoo_time := false
+var visee_arriere := false
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
@@ -317,15 +319,25 @@ func vider() -> void:
 	for n: int in effets.keys():
 		retirer.rpc(n)
 
+func _input(evenement: InputEvent) -> void:
+	if not evenement.is_action_pressed("googoo_time") or get_parent().phase != "en_cours":
+		return
+	var joueur := kart(multiplayer.get_unique_id())
+	if joueur:
+		# Conserve l’appui même si le bouton est relâché avant le prochain tick.
+		appui_googoo_time = true
+		visee_arriere = joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
+
 func _physics_process(delta: float) -> void:
 	var local := multiplayer.get_unique_id()
 	var joueur := kart(local)
-	if joueur and Input.is_action_just_pressed("googoo_time"):
-		var arriere := joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
-		if multiplayer.is_server():
-			activer_pour(local, arriere)
-		else:
-			activer.rpc_id(1, arriere)
+	if appui_googoo_time:
+		appui_googoo_time = false
+		if joueur and get_parent().phase == "en_cours":
+			if multiplayer.is_server():
+				activer_pour(local, visee_arriere)
+			else:
+				activer.rpc_id(1, visee_arriere)
 	for pilote: Kart in karts.get_children():
 		if not pilote.is_multiplayer_authority():
 			continue
