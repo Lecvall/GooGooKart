@@ -37,6 +37,7 @@ const FICHES := [
 		"pouvoir": "Ventre-glisse", "effet": "Quitte son kart pour glisser plus vite un moment et paralyse les adversaires heurtés, avec des dégâts en Bataille.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"dj_alpinus", "nom": "DJ Alpinus", "casque": "#62d2d2", "combinaison": "#38356c",
+		"modele": preload("res://karts/visual/modele_dj_alpinus.tscn"),
 		"description": "Un gorille cool à lunettes, sujet aux spasmes, avec un skateboard planté dans le crâne.",
 		"pouvoir": "Onde de choc", "effet": "Brouille les karts touchés et déclenche leurs objets au hasard.",
 		"recharge": RECHARGE_PAR_DEFAUT},
