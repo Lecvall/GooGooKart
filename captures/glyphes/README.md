@@ -39,6 +39,13 @@ utilisées et de leur couverture.
   vérifie les polices résolues par Godot, notamment le Tab, les variantes
   RichTextLabel et les Label3D.
 
+L’inventaire passe pour 127 caractères sur quatre chaînes de polices. Le
+test Godot reproduit les manques avec l’ancien projet et passe avec les
+nouvelles ressources. Tous les scripts `tests/*.gd`, ainsi que les essais
+Python réseau et partie, retournent zéro. Le message de nettoyage des
+ressources à la fermeture de l’essai manette apparaît aussi sur la version
+de référence.
+
 ## Capture native
 
 L’accueil sous Linux montre le cadenas monochrome, la croix directionnelle
@@ -58,7 +65,9 @@ affichés sous forme de carrés.
 | Serveurs | [Avant](avant/serveurs.webp) | [Après](apres/serveurs.webp) |
 | Création | [Avant](avant/creation.webp) | [Après](apres/creation.webp) |
 | HUD | [Avant](avant/hud.webp) | [Après](apres/hud.webp) |
+| Grille de départ | [Avant](avant/grille-depart.webp) | [Après](apres/grille-depart.webp) |
 | Tab | [Avant](avant/tab.webp) | [Après](apres/tab.webp) |
+| Fil d’éliminations | [Avant](avant/fil-eliminations.webp) | [Après](apres/fil-eliminations.webp) |
 | Fin de manche | [Avant](avant/scores.webp) | [Après](apres/scores.webp) |
 | Dégâts, paralysie, brouillage et tirage | [Avant](avant/planche-effets.webp) | [Après](apres/planche-effets.webp) |
 
