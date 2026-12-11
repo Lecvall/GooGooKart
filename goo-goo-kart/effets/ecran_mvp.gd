@@ -1,7 +1,7 @@
 extends Control
 
 @export var type: String
-var teinte := Color("#af75f8")
+@export var teinte := Color("#af75f8")
 var titre := ""
 var age := 0.0
 # Réduites à 512 px et chargées avec la scène, avant la partie : afficher une fenêtre ne lit aucun fichier.
@@ -57,7 +57,7 @@ func _draw() -> void:
 		draw_string(police, secousse + Vector2(size.x-19,BANDEAU - 6), "×", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 		return
 	var bulle := StyleBoxFlat.new()
-	bulle.bg_color = Color("#452b71")
+	bulle.bg_color = teinte.darkened(.82)
 	bulle.border_color = teinte
 	bulle.set_border_width_all(3)
 	bulle.set_corner_radius_all(17)

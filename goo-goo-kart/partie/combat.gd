@@ -10,10 +10,10 @@ const DUREE := 3.0
 const PROTECTION_MS := 2000
 const MORTS_DECOR := ["noyé", "jeté dans le vide"]
 const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch",
-	"Confiture de fraises", "Confiture de pommes", "Crâne FAAAH", "Caca boudin"]
-const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+	"Confiture de fraises", "Confiture de pommes", "Crâne FAAAH", "Sauce Lawin", "Caca boudin"]
+const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ## Identifiants courts des ARMES, dans le même ordre : options du serveur et icônes du HUD.
-const IDS := ["knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "caca"]
+const IDS := ["knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca"]
 ## Objets que les cubes peuvent donner, choisis à la création du serveur (tous par défaut).
 var objets := _objets_autorises()
 var hasard := RandomNumberGenerator.new()

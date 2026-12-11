@@ -339,6 +339,7 @@ def faaah():
     return suite((0, f, 0.08), (0.22, cri, 1.0))
 
 
+
 @son
 def mortier():
     """Caca boudin : un gros « POUMF » de tube, puis trois boules qui sifflent en montant."""
@@ -541,6 +542,28 @@ def surprise():
     grondement = filtre(bruit(5.0), 120, "lowpass", 3) * 0.6
     x = 1.2 * coup + 0.5 * claque + cuivres + grondement * (0.4 + 0.6 * mord)
     return x * enveloppe(n, 0.004, 1.6)
+
+@son
+def lawin():
+    """Sauce Lawin : un « PFOUAH » d'allumage, puis cinq secondes de lance-flammes qui gronde et crépite."""
+    duree = 5.0
+    n = int(duree * SR)
+    t = axe(duree)
+    allumage = souffle(0.45, 250, 3200) * enveloppe(int(0.45 * SR), 0.01, 0.3)
+    # Le grondement vacille comme une flamme : deux bandes de bruit dont le volume tremble.
+    vacille = 1 + 0.35 * filtre(alea.normal(0, 1, n), 9, "lowpass", 1) / 0.05
+    grave = filtre(bruit(duree), [90, 600], "bandpass", 2)
+    souffle_haut = filtre(bruit(duree), [900, 4200], "bandpass", 1)
+    flammes = (grave / np.abs(grave).max() + 0.35 * souffle_haut / np.abs(souffle_haut).max())
+    flammes *= np.clip(vacille, 0.3, 2.0) * enveloppe(n, 0.08, 0.5)
+    # Crépitements : petits claquements secs semés au hasard.
+    crepite = np.zeros(n)
+    for debut in alea.uniform(0.1, duree - 0.1, 70):
+        i = int(debut * SR)
+        claque = bruit(0.012) * np.exp(-axe(0.012) / 0.002) * alea.uniform(0.4, 1.0)
+        crepite[i:i + len(claque)] += claque
+    crepite = filtre(crepite, 1800, "highpass", 1)
+    return suite((0, allumage, 1.1), (0.08, flammes, 0.3), (0.08, crepite, 0.4))
 
 
 def ecrire(nom, x):

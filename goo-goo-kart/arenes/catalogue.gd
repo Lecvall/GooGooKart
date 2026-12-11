@@ -7,6 +7,8 @@ extends RefCounted
 const DEFAUT := "essai"
 const ARENES := {
 	"essai": {"nom": "Arène d'essai", "scene": "res://arenes/arene.tscn"},
+	"palais": {"nom": "Palais d'injustice", "scene": "res://arenes/palais/palais.tscn",
+		"musique": "res://ui/musique/palais.ogg"},
 	"docks": {"nom": "Docks salés", "scene": "res://arenes/docks/docks.tscn",
 		"musique": "res://ui/musique/docks.ogg"},
 	"mine": {"nom": "Mine de braise", "scene": "res://arenes/mine/mine.tscn",

@@ -1,22 +1,36 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c7f37wnjhf8un"]
 
-[ext_resource type="PackedScene" path="res://assets/arenes/docks/quai.glb" id="1"]
-[ext_resource type="PackedScene" path="res://assets/arenes/docks/fleche.glb" id="2"]
-[ext_resource type="PackedScene" path="res://assets/arenes/docks/rade.glb" id="5"]
-[ext_resource type="Script" path="res://arenes/docks/docks.gd" id="3"]
-[ext_resource type="Texture2D" path="res://assets/arenes/docks/ciel.jpg" id="4"]
-
-[ext_resource type="Shader" path="res://arenes/docks/mer.gdshader" id="Mer"]
-
-[ext_resource type="Shader" path="res://arenes/docks/ciel.gdshader" id="CielShader"]
-[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
+[ext_resource type="PackedScene" uid="uid://mt8qprauyii1" path="res://assets/arenes/docks/quai.glb" id="1"]
+[ext_resource type="Script" uid="uid://bkc1rt1hn3v1m" path="res://arenes/docks/docks.gd" id="3"]
+[ext_resource type="Texture2D" uid="uid://d4ccedam0e1p6" path="res://assets/arenes/docks/ciel.jpg" id="4"]
+[ext_resource type="PackedScene" uid="uid://d2lu0jn5ju0gk" path="res://assets/arenes/docks/rade.glb" id="5"]
+[ext_resource type="Script" uid="uid://dry1rswk8jk5h" path="res://arenes/arbre_meme.gd" id="arbre"]
+[ext_resource type="PackedScene" uid="uid://dntcav0kvrhq5" path="res://assets/arenes/docks/baril.glb" id="baril"]
+[ext_resource type="Shader" uid="uid://c1ponwbtglelr" path="res://arenes/docks/ciel.gdshader" id="CielShader"]
+[ext_resource type="PackedScene" uid="uid://stllewb1wjoa" path="res://assets/arenes/docks/conteneur_bleu_13m.glb" id="conteneur_bleu_13m"]
+[ext_resource type="PackedScene" uid="uid://dcddnvi8r48gu" path="res://assets/arenes/docks/conteneur_bleu_16m.glb" id="conteneur_bleu_16m"]
+[ext_resource type="PackedScene" uid="uid://bgl2e1yhnca3y" path="res://assets/arenes/docks/conteneur_bleu_18m.glb" id="conteneur_bleu_18m"]
+[ext_resource type="PackedScene" uid="uid://8xqqhwvettpb" path="res://assets/arenes/docks/conteneur_or_8m.glb" id="conteneur_or_8m"]
+[ext_resource type="PackedScene" uid="uid://bmwrlqaraui1q" path="res://assets/arenes/docks/conteneur_or_8m_b.glb" id="conteneur_or_8m_b"]
+[ext_resource type="PackedScene" uid="uid://cqm1m3g0yypf7" path="res://assets/arenes/docks/conteneur_or_12m.glb" id="conteneur_or_12m"]
+[ext_resource type="PackedScene" uid="uid://j5k4qdjk7mxs" path="res://assets/arenes/docks/conteneur_or_14m.glb" id="conteneur_or_14m"]
+[ext_resource type="PackedScene" uid="uid://ckmb7ce33qral" path="res://assets/arenes/docks/conteneur_rouge_10m.glb" id="conteneur_rouge_10m"]
+[ext_resource type="PackedScene" uid="uid://cg32bgvt08r8s" path="res://assets/arenes/docks/conteneur_rouge_14m.glb" id="conteneur_rouge_14m"]
+[ext_resource type="PackedScene" uid="uid://d23vlpjjtn7d7" path="res://assets/arenes/docks/conteneur_rouille_7m.glb" id="conteneur_rouille_7m"]
+[ext_resource type="PackedScene" uid="uid://bu3suggmvrfqh" path="res://assets/arenes/docks/conteneur_rouille_15m.glb" id="conteneur_rouille_15m"]
+[ext_resource type="PackedScene" uid="uid://b8jgfa7vpvm8f" path="res://assets/arenes/docks/fleche.glb" id="fleche"]
+[ext_resource type="PackedScene" uid="uid://bqt70apdlqjo7" path="res://assets/arenes/docks/grue.glb" id="grue"]
+[ext_resource type="PackedScene" uid="uid://ibgifupwrn84" path="res://assets/arenes/docks/jersey.glb" id="jersey"]
+[ext_resource type="Shader" uid="uid://b6qr7j3mjga6l" path="res://arenes/docks/mer.gdshader" id="Mer"]
+[ext_resource type="PackedScene" uid="uid://tyopvmq3732d" path="res://assets/arenes/docks/plateau.glb" id="plateau"]
 
 [sub_resource type="ShaderMaterial" id="Eau"]
+render_priority = 0
 shader = ExtResource("Mer")
 
 [sub_resource type="PlaneMesh" id="Surface"]
-size = Vector2(1700, 1700)
 material = SubResource("Eau")
+size = Vector2(1700, 1700)
 
 [sub_resource type="ShaderMaterial" id="Panorama"]
 shader = ExtResource("CielShader")
@@ -33,485 +47,189 @@ ambient_light_color = Color(0.92, 0.92, 0.89, 1)
 ambient_light_energy = 0.78
 reflected_light_source = 1
 fog_enabled = true
-adjustment_enabled = true
-adjustment_saturation = 1.13
-adjustment_contrast = 1.06
-fog_density = 0.00048
 fog_light_color = Color(0.88, 0.74, 0.74, 1)
+fog_density = 0.00048
 fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.13
 
-[sub_resource type="BoxShape3D" id="Haut"]
-size = Vector3(8, 2.85, 4.35)
-
-[sub_resource type="BoxShape3D" id="Sol"]
-size = Vector3(96, 3.4, 78)
-
-[sub_resource type="BoxShape3D" id="Ouest"]
-size = Vector3(0.55, 1.25, 78)
-
-[sub_resource type="BoxShape3D" id="Est"]
-size = Vector3(0.55, 1.25, 78)
-
-[sub_resource type="BoxShape3D" id="Nord"]
-size = Vector3(96, 1.25, 0.55)
-
-[sub_resource type="BoxShape3D" id="Plateau"]
-size = Vector3(9, 2, 11.142857)
-
-[sub_resource type="ConvexPolygonShape3D" id="Rampe"]
-points = PackedVector3Array(-4.5, -0.5, 6.267857, 4.5, -0.5, 6.267857, -4.5, 0, 6.267857, 4.5, 0, 6.267857, -4.5, -0.5, -6.267857, 4.5, -0.5, -6.267857, -4.5, 2, -6.267857, 4.5, 2, -6.267857)
-
-[sub_resource type="BoxShape3D" id="Cargaison0"]
-size = Vector3(18, 2.85, 5)
-
-[sub_resource type="BoxShape3D" id="Cargaison1"]
-size = Vector3(14, 2.85, 4.8)
-
-[sub_resource type="BoxShape3D" id="Cargaison2"]
-size = Vector3(15, 2.85, 4.6)
-
-[sub_resource type="BoxShape3D" id="Cargaison3"]
-size = Vector3(8, 2.85, 4.5)
-
-[sub_resource type="BoxShape3D" id="Cargaison4"]
-size = Vector3(14, 2.85, 5)
-
-[sub_resource type="BoxShape3D" id="Cargaison5"]
-size = Vector3(16, 2.85, 5.6)
-
-[sub_resource type="BoxShape3D" id="Cargaison6"]
-size = Vector3(12, 2.85, 5)
-
-[sub_resource type="BoxShape3D" id="Cargaison7"]
-size = Vector3(13, 2.85, 4.8)
-
-[sub_resource type="BoxShape3D" id="Cargaison8"]
-size = Vector3(10, 2.85, 4.5)
-
-[sub_resource type="BoxShape3D" id="Cargaison9"]
-size = Vector3(7, 2.85, 4)
-
-[sub_resource type="BoxShape3D" id="Bureau"]
-size = Vector3(8.35, 3.1, 3.7)
-
-[sub_resource type="BoxShape3D" id="Grue"]
-size = Vector3(5.4, 9, 5.4)
-
-[sub_resource type="ConvexPolygonShape3D" id="Jersey"]
-points = PackedVector3Array(-2.35, 0, -0.41, 2.35, 0, -0.41, -2.35, 0, 0.41, 2.35, 0, 0.41, -2.35, 0.22, -0.41, 2.35, 0.22, -0.41, -2.35, 0.22, 0.41, 2.35, 0.22, 0.41, -2.3, 1.18, -0.235, 2.3, 1.18, -0.235, -2.3, 1.18, 0.235, 2.3, 1.18, 0.235)
-
-[sub_resource type="CylinderShape3D" id="Borne"]
-height = 1.38
-radius = 0.9
-
-[sub_resource type="CylinderShape3D" id="SocleGrue"]
-height = 1.8
-radius = 3.8
-
-[sub_resource type="BoxShape3D" id="SudOuest"]
-size = Vector3(42, 1.25, 0.55)
-
-[sub_resource type="BoxShape3D" id="SudEst"]
-size = Vector3(34, 1.25, 0.55)
-
-[node name="DocksSales" type="Node3D"]
+[node name="DocksSales" type="Node3D" unique_id=990986190]
 script = ExtResource("3")
 metadata/audit_contour = PackedVector2Array(-48, -39, 48, -39, 48, 39, -48, 39)
-metadata/audit_circulation = {"traversee": PackedVector2Array(-42, 29, 42, 29), "couloir": Rect2(-40, 25, 80, 8), "rotation": Vector3(-3, 6, 10)}
+metadata/audit_circulation = {
+"couloir": Rect2(-40, 28, 80, 8),
+"rotation": Vector3(-3, 6, 10),
+"traversee": PackedVector2Array(-42, 29, 42, 29)
+}
 metadata/audit_chutes = [PackedVector3Array(5, 0, 35, 5, 0, 43)]
-metadata/audit_bords_ouverts = {2: [Vector2(0.354167, 0.5625)]}
+metadata/audit_bords_ouverts = {
+2: [Vector2(0.354167, 0.5625)]
+}
 metadata/audit_rampes = [PackedVector3Array(-38, 0, 0, -38, 2, -17)]
-metadata/audit_lots = {"Quai": {"exceptions": "Joints, parements et pneus sous le niveau du quai. Peinture, pelouse et flaques affleurantes.", "sondes": PackedVector3Array(-21.947368, 2.85, -18.803571, -17.947368, 8.55, -18.803571, -13.947368, 5.7, -18.803571, -20.210526, 2.85, -6.357143, -23.210526, 5.7, -8.357143, 12.631579, 2.85, -23.678571, 16.421053, 2.85, 9.660714, 17.421053, 5.7, 7.660714, 22.947368, 2.85, 18.107143, 18.947368, 5.7, 18.107143, -37.894737, 2.85, 19.5, -38, 2, -19.5, -38, 5.1, -24.375, -38, 1, -8.357143, 37, 9, -19, 37, 1.8, -16.2, -42.947368, 1.38, -36.910714, -42.947368, 1.38, 36.910714, -32.210526, 1.38, -36.910714, -32.210526, 1.38, 36.910714, -21.473684, 1.38, -36.910714, -21.473684, 1.38, 36.910714, -10.736842, 1.38, -36.910714, -10.736842, 1.38, 36.910714, 0, 1.38, -36.910714, 0, 1.38, 36.910714, 10.736842, 1.38, -36.910714, 10.736842, 1.38, 36.910714, 21.473684, 1.38, -36.910714, 21.473684, 1.38, 36.910714, 32.210526, 1.38, -36.910714, 32.210526, 1.38, 36.910714, 42.947368, 1.38, -36.910714, 42.947368, 1.38, 36.910714)}}
+metadata/audit_lots = {
+"Quai": {
+"exceptions": "Joints, parements et pneus sous le niveau du quai. Peinture et flaques affleurantes.",
+"sondes": PackedVector3Array(0, 0, 0, -40, 0, -30, 40, 0, 30, -48, 1.25, 0, 48, 1.25, 0, 0, 1.25, -39, -27, 1.25, 39, 31, 1.25, 39)
+}
+}
 
-[node name="Mer" type="MeshInstance3D" parent="."]
-mesh = SubResource("Surface")
-position = Vector3(0, -3.69, 0)
+[node name="Mer" type="MeshInstance3D" parent="." unique_id=103749904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.69, 0)
 cast_shadow = 0
+mesh = SubResource("Surface")
 metadata/audit_exception = "Mer et chute volontaire"
 
-[node name="Quai" parent="." instance=ExtResource("1")]
+[node name="Quai" parent="." unique_id=875849767 instance=ExtResource("1")]
 
-[node name="Rade" parent="." instance=ExtResource("5")]
+[node name="Rade" parent="." unique_id=1144342649 instance=ExtResource("5")]
 metadata/audit_exception = "Îlots, phare et rochers derrière le quai"
 
-[node name="Fleche" parent="." instance=ExtResource("2")]
-position = Vector3(37, 9.2, -19)
-scale = Vector3(1.18, 1.2, 1.18)
-metadata/audit_exception = "Flèche et charge suspendues hors du gabarit jouable"
-
-[node name="SommetPile" type="StaticBody3D" parent="."]
-position = Vector3(-17.947368, 7.125, -18.803571)
-
-[node name="Collision" type="CollisionShape3D" parent="SommetPile"]
-shape = SubResource("Haut")
-
-[node name="Atmosphere" type="WorldEnvironment" parent="."]
+[node name="Atmosphere" type="WorldEnvironment" parent="." unique_id=638560973]
 environment = SubResource("Air")
 
-[node name="Soleil" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-20, 157, 0)
+[node name="Soleil" type="DirectionalLight3D" parent="." unique_id=464739165]
+transform = Transform3D(-0.92050487, -0.13363792, 0.36716717, 0, 0.9396926, 0.34202012, -0.39073116, 0.3148312, -0.8649916, 0, 0, 0)
 light_color = Color(1, 0.87, 0.72, 1)
 light_energy = 1.32
 shadow_enabled = true
-directional_shadow_mode = 0
 shadow_opacity = 0.74
+directional_shadow_mode = 0
 directional_shadow_max_distance = 85.0
 
-[node name="Sol" type="StaticBody3D" parent="."]
-position = Vector3(0, -1.7, 0)
-rotation = Vector3(0, 0, 0)
+[node name="Pieces" type="Node3D" parent="." unique_id=693961208]
 
-[node name="Collision" type="CollisionShape3D" parent="Sol"]
-shape = SubResource("Sol")
+[node name="Conteneurs" type="Node3D" parent="Pieces" unique_id=415309728]
 
-[node name="Ouest" type="StaticBody3D" parent="."]
-position = Vector3(-48, 0.625, 0)
-rotation = Vector3(0, 0, 0)
+[node name="ConteneurBleu18m" parent="Pieces/Conteneurs" unique_id=1542524090 instance=ExtResource("conteneur_bleu_18m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.9474, 0, -18.8036)
 
-[node name="Collision" type="CollisionShape3D" parent="Ouest"]
-shape = SubResource("Ouest")
+[node name="ConteneurRouge14m" parent="Pieces/Conteneurs" unique_id=499945359 instance=ExtResource("conteneur_rouge_14m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9474, 2.85, -18.8036)
 
-[node name="Est" type="StaticBody3D" parent="."]
-position = Vector3(48, 0.625, 0)
-rotation = Vector3(0, 0, 0)
+[node name="ConteneurOr8mB" parent="Pieces/Conteneurs" unique_id=1203496603 instance=ExtResource("conteneur_or_8m_b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9474, 5.7, -18.8036)
 
-[node name="Collision" type="CollisionShape3D" parent="Est"]
-shape = SubResource("Est")
+[node name="ConteneurRouille15m" parent="Pieces/Conteneurs" unique_id=1761365433 instance=ExtResource("conteneur_rouille_15m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.2105, 0, -8.35714)
 
-[node name="Nord" type="StaticBody3D" parent="."]
-position = Vector3(0, 0.625, -39)
-rotation = Vector3(0, 0, 0)
+[node name="ConteneurOr8m" parent="Pieces/Conteneurs" unique_id=1453767187 instance=ExtResource("conteneur_or_8m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.2105, 2.85, -8.35714)
 
-[node name="Collision" type="CollisionShape3D" parent="Nord"]
-shape = SubResource("Nord")
+[node name="ConteneurOr14m" parent="Pieces/Conteneurs" unique_id=130811323 instance=ExtResource("conteneur_or_14m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6316, 0, -23.6786)
 
-[node name="Plateau" type="StaticBody3D" parent="."]
-position = Vector3(-38, 1, -20.196429)
-rotation = Vector3(0, 0, 0)
+[node name="ConteneurBleu16m" parent="Pieces/Conteneurs" unique_id=446909282 instance=ExtResource("conteneur_bleu_16m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4211, 0, 7.66071)
 
-[node name="Collision" type="CollisionShape3D" parent="Plateau"]
-shape = SubResource("Plateau")
+[node name="ConteneurOr12m" parent="Pieces/Conteneurs" unique_id=158693729 instance=ExtResource("conteneur_or_12m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.4211, 2.85, 7.66071)
 
-[node name="Rampe" type="StaticBody3D" parent="."]
-position = Vector3(-38, 0, -8.357143)
+[node name="ConteneurBleu13m" parent="Pieces/Conteneurs" unique_id=1034478239 instance=ExtResource("conteneur_bleu_13m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.9474, 0, 18.1071)
 
-[node name="Collision" type="CollisionShape3D" parent="Rampe"]
-shape = SubResource("Rampe")
+[node name="ConteneurRouge10m" parent="Pieces/Conteneurs" unique_id=210590759 instance=ExtResource("conteneur_rouge_10m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.9474, 2.85, 18.1071)
 
-[node name="Cargaison0" type="StaticBody3D" parent="."]
-position = Vector3(-18.947368, 1.425, -18.803571)
-rotation = Vector3(0, 0, 0)
+[node name="ConteneurRouille7m" parent="Pieces/Conteneurs" unique_id=2070419440 instance=ExtResource("conteneur_rouille_7m")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.98714, 0, 24.856287)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison0"]
-shape = SubResource("Cargaison0")
+[node name="Plateau" parent="Pieces" unique_id=764844616 instance=ExtResource("plateau")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, -20.1964)
+metadata/audit_sondes = PackedVector3Array(0, 2, 0.7, 0, 5.1, -4.18, 0, 1, 11.84)
 
-[node name="Cargaison1" type="StaticBody3D" parent="."]
-position = Vector3(-17.947368, 4.275, -18.803571)
-rotation = Vector3(0, 0, 0)
+[node name="Grue" parent="Pieces" unique_id=622140227 instance=ExtResource("grue")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, -19)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison1"]
-shape = SubResource("Cargaison1")
+[node name="Fleche" parent="Pieces/Grue" unique_id=569230702 instance=ExtResource("fleche")]
+transform = Transform3D(1.18, 0, 0, 0, 1.2, 0, 0, 0, 1.18, 0, 9.2, 0)
+metadata/fusion_exclue = true
+metadata/audit_exception = "Flèche et charge suspendues hors du gabarit jouable"
 
-[node name="Cargaison2" type="StaticBody3D" parent="."]
-position = Vector3(-20.210526, 1.425, -8.357143)
-rotation = Vector3(0, 0, 0)
+[node name="Accessoires" type="Node3D" parent="Pieces" unique_id=1283820845]
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison2"]
-shape = SubResource("Cargaison2")
+[node name="Baril4" parent="Pieces/Accessoires" unique_id=2111326159 instance=ExtResource("baril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.4, 0, 17)
 
-[node name="Cargaison3" type="StaticBody3D" parent="."]
-position = Vector3(-23.210526, 4.275, -8.357143)
-rotation = Vector3(0, 0, 0)
+[node name="Baril5" parent="Pieces/Accessoires" unique_id=1877707875 instance=ExtResource("baril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 0, 17.75)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison3"]
-shape = SubResource("Cargaison3")
+[node name="Baril6" parent="Pieces/Accessoires" unique_id=518000132 instance=ExtResource("baril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.4, 0, 20.05)
 
-[node name="Cargaison4" type="StaticBody3D" parent="."]
-position = Vector3(12.631579, 1.425, -23.678571)
-rotation = Vector3(0, 0, 0)
+[node name="Baril7" parent="Pieces/Accessoires" unique_id=2133644868 instance=ExtResource("baril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.724841, 0, -18.329748)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison4"]
-shape = SubResource("Cargaison4")
+[node name="Baril8" parent="Pieces/Accessoires" unique_id=1649171782 instance=ExtResource("baril")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.862865, -9.536743e-07, -20.502245)
 
-[node name="Cargaison5" type="StaticBody3D" parent="."]
-position = Vector3(16.421053, 1.425, 7.660714)
-rotation = Vector3(0, 0, 0)
+[node name="Defense0" parent="Pieces/Accessoires" unique_id=1446426099 instance=ExtResource("jersey")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2526, 0, -5.91964)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison5"]
-shape = SubResource("Cargaison5")
+[node name="Defense1" parent="Pieces/Accessoires" unique_id=609548841 instance=ExtResource("jersey")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.057274, 0, 20.6004)
 
-[node name="Cargaison6" type="StaticBody3D" parent="."]
-position = Vector3(17.421053, 4.275, 7.660714)
-rotation = Vector3(0, 0, 0)
+[node name="Defense2" parent="Pieces/Accessoires" unique_id=1021032854 instance=ExtResource("jersey")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.7368, 0, -17.167)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison6"]
-shape = SubResource("Cargaison6")
+[node name="Glissiere0" parent="Pieces/Accessoires" unique_id=1618429330 instance=ExtResource("jersey")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.7821, 0, -5.91964)
 
-[node name="Cargaison7" type="StaticBody3D" parent="."]
-position = Vector3(18.947368, 1.425, 18.107143)
-rotation = Vector3(0, 0, 0)
+[node name="Glissiere1" parent="Pieces/Accessoires" unique_id=700069955 instance=ExtResource("jersey")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.288496, 0, 20.6004)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison7"]
-shape = SubResource("Cargaison7")
+[node name="Depart1" type="Marker3D" parent="." unique_id=421922502 groups=["points_reapparition"]]
+transform = Transform3D(-0.6067915, 0, -0.7948611, 0, 1, 0, 0.7948611, 0, -0.6067915, -41.873684, 0.08, -31.96607)
 
-[node name="Cargaison8" type="StaticBody3D" parent="."]
-position = Vector3(18.947368, 4.275, 18.107143)
-rotation = Vector3(0, 0, 0)
+[node name="Depart2" type="Marker3D" parent="." unique_id=914338761 groups=["points_reapparition"]]
+transform = Transform3D(-0.87321925, 0, -0.48732755, 0, 1, 0, 0.48732755, 0, -0.87321925, -17.178947, 0.08, -30.782143)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison8"]
-shape = SubResource("Cargaison8")
+[node name="Depart3" type="Marker3D" parent="." unique_id=1724094765 groups=["points_reapparition"]]
+transform = Transform3D(-0.916444, 0, 0.40016297, 0, 1, 0, -0.40016297, 0, -0.916444, 13.957895, 0.08, -31.96607)
 
-[node name="Cargaison9" type="StaticBody3D" parent="."]
-position = Vector3(-37.894737, 1.425, 19.5)
-rotation = Vector3(0, 0, 0)
+[node name="Depart4" type="Marker3D" parent="." unique_id=2129698736 groups=["points_reapparition"]]
+transform = Transform3D(-0.59229857, 0, 0.80571854, 0, 1, 0, -0.80571854, 0, -0.59229857, 41.873684, 0.08, -30.782143)
 
-[node name="Collision" type="CollisionShape3D" parent="Cargaison9"]
-shape = SubResource("Cargaison9")
+[node name="Depart5" type="Marker3D" parent="." unique_id=84997845 groups=["points_reapparition"]]
+transform = Transform3D(-0.056457687, 0, 0.998405, 0, 1, 0, -0.998405, 0, -0.056457687, 41.873684, 0.08, -2.367857)
 
-[node name="Bureau" type="StaticBody3D" parent="."]
-position = Vector3(-38, 3.55, -24.375)
-rotation = Vector3(0, 0, 0)
+[node name="Depart6" type="Marker3D" parent="." unique_id=568659722 groups=["points_reapparition"]]
+transform = Transform3D(0.80941564, 0, 0.58723617, 0, 1, 0, -0.58723617, 0, 0.80941564, 21.473684, 0.08, 29.598213)
 
-[node name="Collision" type="CollisionShape3D" parent="Bureau"]
-shape = SubResource("Bureau")
+[node name="Depart7" type="Marker3D" parent="." unique_id=462981861 groups=["points_reapparition"]]
+transform = Transform3D(0.9442109, 0, -0.32934144, 0, 1, 0, 0.32934144, 0, 0.9442109, -10.736842, 0.08, 30.782143)
 
-[node name="Defense0" type="StaticBody3D" parent="."]
-position = Vector3(-18.252632, 0, -5.919643)
-rotation = Vector3(0, 0, 0)
+[node name="Depart8" type="Marker3D" parent="." unique_id=1956840148 groups=["points_reapparition"]]
+transform = Transform3D(0.58720404, 0, -0.80943894, 0, 1, 0, 0.80943894, 0, 0.58720404, -40.8, 0.08, 29.598213)
 
-[node name="Collision" type="CollisionShape3D" parent="Defense0"]
-shape = SubResource("Jersey")
+[node name="Cube1" type="Marker3D" parent="." unique_id=1015576609 groups=["points_cubes"]]
+transform = Transform3D(-0.41575938, 0, -0.9094747, 0, 1, 0, 0.9094747, 0, -0.41575938, -38, 2.6, -21.589287)
 
-[node name="Defense1" type="StaticBody3D" parent="."]
-position = Vector3(18.252632, 0, 20.600357)
-rotation = Vector3(0, 0, 0)
+[node name="Cube2" type="Marker3D" parent="." unique_id=1378242265 groups=["points_cubes"]]
+transform = Transform3D(-0.9916004, 0, -0.12933937, 0, 1, 0, 0.12933937, 0, -0.9916004, -3.221053, 0.6, -27.230356)
 
-[node name="Collision" type="CollisionShape3D" parent="Defense1"]
-shape = SubResource("Jersey")
+[node name="Cube3" type="Marker3D" parent="." unique_id=164466102 groups=["points_cubes"]]
+transform = Transform3D(-0.5407577, 0, 0.8411784, 0, 1, 0, -0.8411784, 0, -0.5407577, 15.031579, 0.6, -10.655357)
 
-[node name="Defense2" type="StaticBody3D" parent="."]
-position = Vector3(10.736842, 0, -17.166964)
-rotation = Vector3(0, 0, 0)
+[node name="Cube4" type="Marker3D" parent="." unique_id=126858189 groups=["points_cubes"]]
+transform = Transform3D(-0.12403439, 0, -0.9922779, 0, 1, 0, 0.9922779, 0, -0.12403439, -4.294737, 0.6, -0.591964)
 
-[node name="Collision" type="CollisionShape3D" parent="Defense2"]
-shape = SubResource("Jersey")
+[node name="Cube5" type="Marker3D" parent="." unique_id=1708809245 groups=["points_cubes"]]
+transform = Transform3D(-0.038433187, 0, 0.9992612, 0, 1, 0, -0.9992612, 0, -0.038433187, 27.915789, 0.6, -1.183929)
 
-[node name="Grue" type="StaticBody3D" parent="."]
-position = Vector3(37, 4.5, -19)
-rotation = Vector3(0, 0, 0)
+[node name="Cube6" type="Marker3D" parent="." unique_id=2032101091 groups=["points_cubes"]]
+transform = Transform3D(0.18884744, 0, -0.98200643, 0, 1, 0, 0.98200643, 0, 0.18884744, -27.915789, 0.6, 5.919643)
 
-[node name="Collision" type="CollisionShape3D" parent="Grue"]
-shape = SubResource("Grue")
+[node name="Bosquet1" type="Marker3D" parent="." unique_id=1180794414 groups=["emplacements_venerarbre"]]
+transform = Transform3D(-0.9977851, 0, -0.06651961, 0, 1, 0, 0.06651961, 0, -0.9977851, -1.073684, 0.08, -17.758928)
 
-[node name="Glissiere1" type="StaticBody3D" parent="."]
-position = Vector3(12.723158, 0, 20.600357)
+[node name="Bosquet2" type="Marker3D" parent="." unique_id=1410936723 groups=["emplacements_venerarbre"]]
+transform = Transform3D(0.15205722, 0, 0.9883717, 0, 1, 0, -0.9883717, 0, 0.15205722, 41.873684, 0.08, 7.103571)
 
-[node name="Collision" type="CollisionShape3D" parent="Glissiere1"]
-shape = SubResource("Jersey")
+[node name="Bosquet3" type="Marker3D" parent="." unique_id=1223336462 groups=["emplacements_venerarbre"]]
+transform = Transform3D(0.578747, 0, -0.8155072, 0, 1, 0, 0.8155072, 0, 0.578747, -31, 0.08, 30.5)
 
-[node name="Glissiere0" type="StaticBody3D" parent="."]
-position = Vector3(-23.782105, 0, -5.919643)
-
-[node name="Collision" type="CollisionShape3D" parent="Glissiere0"]
-shape = SubResource("Jersey")
-
-[node name="Depart1" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-41.873684, 0.08, -31.966071)
-rotation = Vector3(0, -2.222814, 0)
-
-[node name="Depart2" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-17.178947, 0.08, -30.782143)
-rotation = Vector3(0, -2.632566, 0)
-
-[node name="Depart3" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(13.957895, 0.08, -31.966071)
-rotation = Vector3(0, 2.729898, 0)
-
-[node name="Depart4" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(41.873684, 0.08, -30.782143)
-rotation = Vector3(0, 2.204705, 0)
-
-[node name="Depart5" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(41.873684, 0.08, -2.367857)
-rotation = Vector3(0, 1.627284, 0)
-
-[node name="Depart6" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(21.473684, 0.08, 29.598214)
-rotation = Vector3(0, 0.627640, 0)
-
-[node name="Depart7" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-10.736842, 0.08, 30.782143)
-rotation = Vector3(0, -0.335606, 0)
-
-[node name="Depart8" type="Marker3D" parent="." groups=["points_reapparition"]]
-position = Vector3(-40.8, 0.08, 29.598214)
-rotation = Vector3(0, -0.943196, 0)
-
-[node name="Cube1" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-38, 2.6, -21.589286)
-rotation = Vector3(0, -1.999574, 0)
-
-[node name="Cube2" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-3.221053, 0.6, -27.230357)
-rotation = Vector3(0, -3.011890, 0)
-
-[node name="Cube3" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(15.031579, 0.6, -10.655357)
-rotation = Vector3(0, 2.142134, 0)
-
-[node name="Cube4" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-4.294737, 0.6, -0.591964)
-rotation = Vector3(0, -1.695151, 0)
-
-[node name="Cube5" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(27.915789, 0.6, -1.183929)
-rotation = Vector3(0, 1.609239, 0)
-
-[node name="Cube6" type="Marker3D" parent="." groups=["points_cubes"]]
-position = Vector3(-27.915789, 0.6, 5.919643)
-rotation = Vector3(0, -1.380808, 0)
-
-[node name="Bosquet1" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(-1.073684, 0.08, -17.758929)
-rotation = Vector3(0, -3.075024, 0)
-
-[node name="Bosquet2" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(41.873684, 0.08, 7.103571)
-rotation = Vector3(0, 1.418147, 0)
-
-[node name="Bosquet3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
-position = Vector3(-33.284211, 0.08, 26.046429)
-rotation = Vector3(0, -0.953605, 0)
-
-[node name="Amarrage0N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage0N"]
-shape = SubResource("Borne")
-position = Vector3(-42.947368, 0.69, -36.910714)
-
-[node name="Amarrage0S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage0S"]
-shape = SubResource("Borne")
-position = Vector3(-42.947368, 0.69, 36.910714)
-
-[node name="Amarrage1N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage1N"]
-shape = SubResource("Borne")
-position = Vector3(-32.210526, 0.69, -36.910714)
-
-[node name="Amarrage1S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage1S"]
-shape = SubResource("Borne")
-position = Vector3(-32.210526, 0.69, 36.910714)
-
-[node name="Amarrage2N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage2N"]
-shape = SubResource("Borne")
-position = Vector3(-21.473684, 0.69, -36.910714)
-
-[node name="Amarrage2S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage2S"]
-shape = SubResource("Borne")
-position = Vector3(-21.473684, 0.69, 36.910714)
-
-[node name="Amarrage3N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage3N"]
-shape = SubResource("Borne")
-position = Vector3(-10.736842, 0.69, -36.910714)
-
-[node name="Amarrage3S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage3S"]
-shape = SubResource("Borne")
-position = Vector3(-10.736842, 0.69, 36.910714)
-
-[node name="Amarrage4N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage4N"]
-shape = SubResource("Borne")
-position = Vector3(0, 0.69, -36.910714)
-
-[node name="Amarrage4S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage4S"]
-shape = SubResource("Borne")
-position = Vector3(0, 0.69, 36.910714)
-
-[node name="Amarrage5N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage5N"]
-shape = SubResource("Borne")
-position = Vector3(10.736842, 0.69, -36.910714)
-
-[node name="Amarrage5S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage5S"]
-shape = SubResource("Borne")
-position = Vector3(10.736842, 0.69, 36.910714)
-
-[node name="Amarrage6N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage6N"]
-shape = SubResource("Borne")
-position = Vector3(21.473684, 0.69, -36.910714)
-
-[node name="Amarrage6S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage6S"]
-shape = SubResource("Borne")
-position = Vector3(21.473684, 0.69, 36.910714)
-
-[node name="Amarrage7N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage7N"]
-shape = SubResource("Borne")
-position = Vector3(32.210526, 0.69, -36.910714)
-
-[node name="Amarrage7S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage7S"]
-shape = SubResource("Borne")
-position = Vector3(32.210526, 0.69, 36.910714)
-
-[node name="Amarrage8N" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage8N"]
-shape = SubResource("Borne")
-position = Vector3(42.947368, 0.69, -36.910714)
-
-[node name="Amarrage8S" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="Amarrage8S"]
-shape = SubResource("Borne")
-position = Vector3(42.947368, 0.69, 36.910714)
-
-[node name="SocleGrue" type="StaticBody3D" parent="."]
-
-[node name="Collision" type="CollisionShape3D" parent="SocleGrue"]
-shape = SubResource("SocleGrue")
-position = Vector3(37, 0.9, -19)
-
-[node name="SudOuest" type="StaticBody3D" parent="."]
-position = Vector3(-27, 0.625, 39)
-
-[node name="Collision" type="CollisionShape3D" parent="SudOuest"]
-shape = SubResource("SudOuest")
-
-[node name="SudEst" type="StaticBody3D" parent="."]
-position = Vector3(31, 0.625, 39)
-
-[node name="Collision" type="CollisionShape3D" parent="SudEst"]
-shape = SubResource("SudEst")
-
-[node name="ArbreMeme" type="Node3D" parent="."]
-position = Vector3(141, 0.2, 55)
-rotation = Vector3(0, -1.9427, 0)
-scale = Vector3(2.5, 2.5, 2.5)
+[node name="ArbreMeme" type="Node3D" parent="." unique_id=321063450]
+transform = Transform3D(-0.9084741, 0, -2.329093, 0, 2.5, 0, 2.329093, 0, -0.9084741, 141, 0.2, 55)
 script = ExtResource("arbre")
 metadata/audit_exception = "Vénérarbre de décor sur l’îlot du sud-est"

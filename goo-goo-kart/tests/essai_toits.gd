@@ -116,8 +116,11 @@ func eprouver_obstacles(arene: Node3D) -> void:
     root.add_child(kart)
     kart.set_physics_process(false)
     var essais := 0
-    for original: CollisionShape3D in arene.get_node("Architecture").get_children():
-        var nom := String(original.name)
+    # Chaque pièce porte ses volumes : le corps prend le nom de la forme.
+    for original: CollisionShape3D in arene.find_children("*", "CollisionShape3D", true, false):
+        if not original.get_parent() is StaticBody3D:
+            continue
+        var nom := String(original.get_parent().name)
         if nom.begins_with("Toiture") or nom.begins_with("Facade") or nom.begins_with("Passerelle") or nom.begins_with("Tremplin"):
             continue
         var forme := original.shape as ConvexPolygonShape3D
@@ -153,18 +156,19 @@ func verifier_couloirs(arene: Node3D) -> void:
     var centres := [Vector2(-34.5,11),Vector2(-16,11),Vector2(16,11),Vector2(34.5,11),
         Vector2(-34.5,25),Vector2(-16,25),Vector2(16,25),Vector2(34.5,25)]
     var enveloppes := {}
-    for original: CollisionShape3D in arene.get_node("Architecture").get_children():
-        var famille := String(original.name).trim_suffix(str(String(original.name).to_int()))
+    for original: CollisionShape3D in arene.find_children("*", "CollisionShape3D", true, false):
+        var corps := String(original.get_parent().name)
+        var famille := corps.trim_suffix(str(corps.to_int()))
         if famille not in ["Ventilation","Edicule","SocleCuve","Reservoir","Caisse","TuyauBas"]:
             continue
         var forme := original.shape as ConvexPolygonShape3D
-        var limites := AABB(forme.points[0],Vector3.ZERO)
+        var limites := AABB(original.global_transform * forme.points[0],Vector3.ZERO)
         for point in forme.points:
-            limites = limites.expand(point)
+            limites = limites.expand(original.global_transform * point)
         var centre := Vector2(limites.get_center().x,limites.get_center().z)
         if centre.y < 0:
             continue
-        verifier(limites.size[limites.size.min_axis_index()] >= .5, "Collision mince : %s" % original.name)
+        verifier(limites.size[limites.size.min_axis_index()] >= .5, "Collision mince : %s" % arene.get_path_to(original))
         var indice := 0
         for i in centres.size():
             if centre.distance_to(centres[i]) < centre.distance_to(centres[indice]):

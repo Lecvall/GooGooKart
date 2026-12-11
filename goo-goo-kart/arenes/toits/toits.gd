@@ -1,35 +1,13 @@
 extends Node3D
 
+const Fusion := preload("res://arenes/fusion.gd")
+
 func _ready() -> void:
     if DisplayServer.get_name() == "headless":
         return
-    var peinture := StandardMaterial3D.new()
-    peinture.vertex_color_use_as_albedo = true
-    peinture.roughness = 0.8
-    var neon := ShaderMaterial.new()
-    neon.shader = preload("res://arenes/toits/neons.gdshader")
-    var revetement := ShaderMaterial.new()
-    revetement.shader = preload("res://arenes/toits/revetement.gdshader")
-    for lot: MeshInstance3D in $Ville.get_children():
-        for i in lot.mesh.get_surface_count():
-            match lot.mesh.surface_get_material(i).resource_name:
-                "Peinture": lot.set_surface_override_material(i, peinture)
-                "chaussée": lot.set_surface_override_material(i, revetement)
-                "Neons": lot.set_surface_override_material(i, neon)
-        if has_meta(lot.name):
-            var positions: PackedVector3Array = get_meta(lot.name)
-            var exemplaires := MultiMesh.new()
-            exemplaires.transform_format = MultiMesh.TRANSFORM_3D
-            exemplaires.mesh = lot.mesh.duplicate()
-            for surface in lot.mesh.get_surface_count():
-                exemplaires.mesh.surface_set_material(surface, lot.get_active_material(surface))
-            exemplaires.instance_count = positions.size()
-            for i in positions.size():
-                exemplaires.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
-            var instances := MultiMeshInstance3D.new()
-            instances.multimesh = exemplaires
-            add_child(instances)
-            lot.hide()
+    # Chaque pièce reste un GLB séparé dans l'éditeur ; le jeu les dessine d'un
+    # bloc, une surface par matériau (peinture, néons, revêtement).
+    Fusion.fusionner(self, [$Pieces])
     # La vue partage le monde et dessine tous les matériaux avant le départ.
     var vue := SubViewport.new()
     vue.size = Vector2i(64, 64)

@@ -2,15 +2,15 @@ extends Node3D
 
 const DEMI_TRAJET := 52.0
 const VITESSE_WAGON := 8.0
+const Fusion := preload("res://arenes/fusion.gd")
 
 var dernier_choc := {}
 @onready var partie := get_parent()
 @onready var wagonnets := [$WagonnetA, $WagonnetB]
 
 func _ready() -> void:
-	for modele in [$Cuvette, $WagonnetA, $WagonnetB]:
-		for surface: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
-			surface.material_override = preload("res://arenes/mine/pigments.tres")
+	# Chaque pièce reste un GLB séparé dans l'éditeur ; le jeu les dessine d'un bloc.
+	Fusion.fusionner(self, [$Cuvette, $Pieces])
 	set_physics_process(partie.has_node("Combat"))
 	if DisplayServer.get_name() != "headless":
 		_prechauffer()

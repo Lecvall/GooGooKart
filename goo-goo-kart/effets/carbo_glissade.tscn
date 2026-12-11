@@ -1,11 +1,34 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/carbo/glissade.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/carbo/tete.glb" id="3"]
 
-[ext_resource type="PackedScene" path="res://assets/effets/carbo/carbo.glb" id="carbo"]
+[ext_resource type="Shader" path="res://assets/pilotes/carbo/lardon.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Guanciale"]
+shader = ExtResource("4")
+
+[sub_resource type="BoxMesh" id="De"]
+material = SubResource("Guanciale")
+
+[sub_resource type="MultiMesh" id="Garniture"]
+resource_local_to_scene = true
+transform_format = 1
+instance_count = 40
+visible_instance_count = 0
+mesh = SubResource("De")
 
 [node name="carbo_glissade" type="Node3D"]
 script = ExtResource("1")
 type = "carbo"
 
-[node name="Modele" parent="." instance=ExtResource("carbo")]
+[node name="Modele" parent="." instance=ExtResource("2")]
+
+[node name="Tete" parent="Modele" instance=ExtResource("3")]
+position = Vector3(0, 0.196, -0.281)
+rotation = Vector3(-0.25, 0, 0)
+
+[node name="Lardons" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+multimesh = SubResource("Garniture")

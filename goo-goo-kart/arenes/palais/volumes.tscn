@@ -1,0 +1,147 @@
+[gd_scene format=3]
+
+[sub_resource type="ConvexPolygonShape3D" id="Dallage"]
+points = PackedVector3Array(-41, -0.35, -39, 41, -0.35, -39, 48, -0.35, -32, 48, -0.35, 32, 41, -0.35, 39, -41, -0.35, 39, -48, -0.35, 32, -48, -0.35, -32, -41, 0, -39, 41, 0, -39, 48, 0, -32, 48, 0, 32, 41, 0, 39, -41, 0, 39, -48, 0, 32, -48, 0, -32)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris1"]
+points = PackedVector3Array(-41, -0.35, -39, 41, -0.35, -39, 41, -0.35, -40.4, -41, -0.35, -40.4, -41, 4.8, -39, 41, 4.8, -39, 41, 4.8, -40.4, -41, 4.8, -40.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris2"]
+points = PackedVector3Array(41, -0.35, -39, 48, -0.35, -32, 48.98995, -0.35, -32.98995, 41.98995, -0.35, -39.98995, 41, 4.8, -39, 48, 4.8, -32, 48.98995, 4.8, -32.98995, 41.98995, 4.8, -39.98995)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris3"]
+points = PackedVector3Array(48, -0.35, -32, 48, -0.35, 32, 49.4, -0.35, 32, 49.4, -0.35, -32, 48, 4.8, -32, 48, 4.8, 32, 49.4, 4.8, 32, 49.4, 4.8, -32)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris4"]
+points = PackedVector3Array(48, -0.35, 32, 41, -0.35, 39, 41.98995, -0.35, 39.98995, 48.98995, -0.35, 32.98995, 48, 4.8, 32, 41, 4.8, 39, 41.98995, 4.8, 39.98995, 48.98995, 4.8, 32.98995)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris5"]
+points = PackedVector3Array(41, -0.35, 39, -41, -0.35, 39, -41, -0.35, 40.4, 41, -0.35, 40.4, 41, 4.8, 39, -41, 4.8, 39, -41, 4.8, 40.4, 41, 4.8, 40.4)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris6"]
+points = PackedVector3Array(-41, -0.35, 39, -48, -0.35, 32, -48.98995, -0.35, 32.98995, -41.98995, -0.35, 39.98995, -41, 4.8, 39, -48, 4.8, 32, -48.98995, 4.8, 32.98995, -41.98995, 4.8, 39.98995)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris7"]
+points = PackedVector3Array(-48, -0.35, 32, -48, -0.35, -32, -49.4, -0.35, -32, -49.4, -0.35, 32, -48, 4.8, 32, -48, 4.8, -32, -49.4, 4.8, -32, -49.4, 4.8, 32)
+
+[sub_resource type="ConvexPolygonShape3D" id="Lambris8"]
+points = PackedVector3Array(-48, -0.35, -32, -41, -0.35, -39, -41.98995, -0.35, -39.98995, -48.98995, -0.35, -32.98995, -48, 4.8, -32, -41, 4.8, -39, -41.98995, 4.8, -39.98995, -48.98995, 4.8, -32.98995)
+
+[sub_resource type="ConvexPolygonShape3D" id="Estrade"]
+points = PackedVector3Array(-22, -0.35, -39, 22, -0.35, -39, 22, -0.35, -27, -22, -0.35, -27, -22, 3, -39, 22, 3, -39, 22, 3, -27, -22, 3, -27)
+
+[sub_resource type="ConvexPolygonShape3D" id="RampeOuest"]
+points = PackedVector3Array(-39, -0.35, -39, -22, -0.35, -39, -22, -0.35, -27, -39, -0.35, -27, -39, 0, -39, -22, 3, -39, -22, 3, -27, -39, 0, -27)
+
+[sub_resource type="ConvexPolygonShape3D" id="RampeEst"]
+points = PackedVector3Array(22, -0.35, -39, 39, -0.35, -39, 39, -0.35, -27, 22, -0.35, -27, 22, 3, -39, 39, 0, -39, 39, 0, -27, 22, 3, -27)
+
+[sub_resource type="ConvexPolygonShape3D" id="DescenteGauche"]
+points = PackedVector3Array(-22, -0.35, -27, -7, -0.35, -27, -7, -0.35, -16, -22, -0.35, -16, -22, 3, -27, -7, 3, -27, -7, 0, -16, -22, 0, -16)
+
+[sub_resource type="ConvexPolygonShape3D" id="DescenteDroite"]
+points = PackedVector3Array(7, -0.35, -27, 22, -0.35, -27, 22, -0.35, -16, 7, -0.35, -16, 7, 3, -27, 22, 3, -27, 22, 0, -16, 7, 0, -16)
+
+[sub_resource type="ConvexPolygonShape3D" id="Tribune"]
+points = PackedVector3Array(38, -0.35, -8, 48, -0.35, -8, 48, -0.35, 14, 38, -0.35, 14, 38, 2, -8, 48, 2, -8, 48, 2, 14, 38, 2, 14)
+
+[sub_resource type="ConvexPolygonShape3D" id="RampeJuryNord"]
+points = PackedVector3Array(38, -0.35, -20, 48, -0.35, -20, 48, -0.35, -8, 38, -0.35, -8, 38, 0, -20, 48, 0, -20, 48, 2, -8, 38, 2, -8)
+
+[sub_resource type="ConvexPolygonShape3D" id="RampeJurySud"]
+points = PackedVector3Array(38, -0.35, 14, 48, -0.35, 14, 48, -0.35, 26, 38, -0.35, 26, 38, 2, 14, 48, 2, 14, 48, 0, 26, 38, 0, 26)
+
+[sub_resource type="ConvexPolygonShape3D" id="AccesJury"]
+points = PackedVector3Array(29, -0.35, -3, 38, -0.35, -3, 38, -0.35, 9, 29, -0.35, 9, 29, 0, -3, 38, 2, -3, 38, 2, 9, 29, 0, 9)
+
+[sub_resource type="ConvexPolygonShape3D" id="BancNordOuest"]
+points = PackedVector3Array(-26.6, -0.35, 14.9, -12.4, -0.35, 14.9, -11.5, -0.35, 15.8, -11.5, -0.35, 16.2, -12.4, -0.35, 17.1, -26.6, -0.35, 17.1, -27.5, -0.35, 16.2, -27.5, -0.35, 15.8, -26.6, 1.6, 14.9, -12.4, 1.6, 14.9, -11.5, 1.6, 15.8, -11.5, 1.6, 16.2, -12.4, 1.6, 17.1, -26.6, 1.6, 17.1, -27.5, 1.6, 16.2, -27.5, 1.6, 15.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="BancNordEst"]
+points = PackedVector3Array(12.4, -0.35, 14.9, 25.6, -0.35, 14.9, 26.5, -0.35, 15.8, 26.5, -0.35, 16.2, 25.6, -0.35, 17.1, 12.4, -0.35, 17.1, 11.5, -0.35, 16.2, 11.5, -0.35, 15.8, 12.4, 1.6, 14.9, 25.6, 1.6, 14.9, 26.5, 1.6, 15.8, 26.5, 1.6, 16.2, 25.6, 1.6, 17.1, 12.4, 1.6, 17.1, 11.5, 1.6, 16.2, 11.5, 1.6, 15.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="BancSudOuest"]
+points = PackedVector3Array(-23.1, -0.35, 25.9, -8.9, -0.35, 25.9, -8, -0.35, 26.8, -8, -0.35, 27.2, -8.9, -0.35, 28.1, -23.1, -0.35, 28.1, -24, -0.35, 27.2, -24, -0.35, 26.8, -23.1, 1.6, 25.9, -8.9, 1.6, 25.9, -8, 1.6, 26.8, -8, 1.6, 27.2, -8.9, 1.6, 28.1, -23.1, 1.6, 28.1, -24, 1.6, 27.2, -24, 1.6, 26.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="BancSudEst"]
+points = PackedVector3Array(12.9, -0.35, 25.9, 29.1, -0.35, 25.9, 30, -0.35, 26.8, 30, -0.35, 27.2, 29.1, -0.35, 28.1, 12.9, -0.35, 28.1, 12, -0.35, 27.2, 12, -0.35, 26.8, 12.9, 1.6, 25.9, 29.1, 1.6, 25.9, 30, 1.6, 26.8, 30, 1.6, 27.2, 29.1, 1.6, 28.1, 12.9, 1.6, 28.1, 12, 1.6, 27.2, 12, 1.6, 26.8)
+
+[sub_resource type="ConvexPolygonShape3D" id="Pupitre"]
+points = PackedVector3Array(-3.2, -0.35, 8.6, 3.2, -0.35, 8.6, 3.5, -0.35, 9, 3.38074, -0.35, 9.69881, 3.03109, -0.35, 10.35, 2.47487, -0.35, 10.90919, 1.75, -0.35, 11.33827, 0.90587, -0.35, 11.608, 0, -0.35, 11.7, -0.90587, -0.35, 11.608, -1.75, -0.35, 11.33827, -2.47487, -0.35, 10.90919, -3.03109, -0.35, 10.35, -3.38074, -0.35, 9.69881, -3.5, -0.35, 9, -3.2, 1.65, 8.6, 3.2, 1.65, 8.6, 3.5, 1.65, 9, 3.38074, 1.65, 9.69881, 3.03109, 1.65, 10.35, 2.47487, 1.65, 10.90919, 1.75, 1.65, 11.33827, 0.90587, 1.65, 11.608, 0, 1.65, 11.7, -0.90587, 1.65, 11.608, -1.75, 1.65, 11.33827, -2.47487, 1.65, 10.90919, -3.03109, 1.65, 10.35, -3.38074, 1.65, 9.69881, -3.5, 1.65, 9)
+
+[sub_resource type="ConvexPolygonShape3D" id="TableDefense"]
+points = PackedVector3Array(-24.15, -0.35, -6, -22.85, -0.35, -6, -22, -0.35, -5.15, -22, -0.35, 0.15, -22.85, -0.35, 1, -24.15, -0.35, 1, -25, -0.35, 0.15, -25, -0.35, -5.15, -24.15, 1.6, -6, -22.85, 1.6, -6, -22, 1.6, -5.15, -22, 1.6, 0.15, -22.85, 1.6, 1, -24.15, 1.6, 1, -25, 1.6, 0.15, -25, 1.6, -5.15)
+
+[node name="Volumes" type="StaticBody3D"]
+
+[node name="Dallage" type="CollisionShape3D" parent="."]
+shape = SubResource("Dallage")
+
+[node name="Lambris1" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris1")
+
+[node name="Lambris2" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris2")
+
+[node name="Lambris3" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris3")
+
+[node name="Lambris4" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris4")
+
+[node name="Lambris5" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris5")
+
+[node name="Lambris6" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris6")
+
+[node name="Lambris7" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris7")
+
+[node name="Lambris8" type="CollisionShape3D" parent="."]
+shape = SubResource("Lambris8")
+
+[node name="Estrade" type="CollisionShape3D" parent="."]
+shape = SubResource("Estrade")
+
+[node name="RampeOuest" type="CollisionShape3D" parent="."]
+shape = SubResource("RampeOuest")
+
+[node name="RampeEst" type="CollisionShape3D" parent="."]
+shape = SubResource("RampeEst")
+
+[node name="DescenteGauche" type="CollisionShape3D" parent="."]
+shape = SubResource("DescenteGauche")
+
+[node name="DescenteDroite" type="CollisionShape3D" parent="."]
+shape = SubResource("DescenteDroite")
+
+[node name="Tribune" type="CollisionShape3D" parent="."]
+shape = SubResource("Tribune")
+
+[node name="RampeJuryNord" type="CollisionShape3D" parent="."]
+shape = SubResource("RampeJuryNord")
+
+[node name="RampeJurySud" type="CollisionShape3D" parent="."]
+shape = SubResource("RampeJurySud")
+
+[node name="AccesJury" type="CollisionShape3D" parent="."]
+shape = SubResource("AccesJury")
+
+[node name="BancNordOuest" type="CollisionShape3D" parent="."]
+shape = SubResource("BancNordOuest")
+
+[node name="BancNordEst" type="CollisionShape3D" parent="."]
+shape = SubResource("BancNordEst")
+
+[node name="BancSudOuest" type="CollisionShape3D" parent="."]
+shape = SubResource("BancSudOuest")
+
+[node name="BancSudEst" type="CollisionShape3D" parent="."]
+shape = SubResource("BancSudEst")
+
+[node name="Pupitre" type="CollisionShape3D" parent="."]
+shape = SubResource("Pupitre")
+
+[node name="TableDefense" type="CollisionShape3D" parent="."]
+shape = SubResource("TableDefense")

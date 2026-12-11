@@ -206,11 +206,18 @@ func auditer_maillages(contour: PackedVector2Array) -> void:
 		for p in sondes:
 			if sol(p.x, p.z, p.y + 0.19, p.y - 0.19).is_empty():
 				signaler("Maillage fusionné %s : solide sans collision à %s" % [chemin, p])
+	# Une pièce composée déclare ses dessus dans son repère : les sondes la suivent.
+	for piece: Node3D in arene.find_children("*", "Node3D", true, false):
+		for p: Vector3 in piece.get_meta("audit_sondes", PackedVector3Array()):
+			var g := piece.to_global(p)
+			if sol(g.x, g.z, g.y + 0.19, g.y - 0.19).is_empty():
+				signaler("Pièce %s : solide sans collision à %s" % [arene.get_path_to(piece), g])
 	for geometrie: GeometryInstance3D in arene.find_children("*", "GeometryInstance3D", true, false):
 		if not geometrie.is_visible_in_tree():
 			continue
 		var ancetre: Node = geometrie
-		while ancetre != arene and not ancetre.has_meta("audit_exception") and not lots.has(str(arene.get_path_to(ancetre))):
+		while (ancetre != arene and not ancetre.has_meta("audit_exception") and not ancetre.has_meta("audit_sondes")
+				and not lots.has(str(arene.get_path_to(ancetre)))):
 			ancetre = ancetre.get_parent()
 		if ancetre != arene:
 			if ancetre.has_meta("audit_exception") and str(ancetre.get_meta("audit_exception")).strip_edges().is_empty():

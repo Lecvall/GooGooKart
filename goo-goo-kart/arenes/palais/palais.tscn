@@ -1,0 +1,168 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://arenes/palais/volumes.tscn" id="volumes"]
+[ext_resource type="Script" path="res://arenes/palais/palais.gd" id="code"]
+
+[ext_resource type="PackedScene" path="res://assets/arenes/palais/salle.glb" id="salle"]
+[ext_resource type="PackedScene" path="res://assets/arenes/palais/balance.glb" id="balance"]
+[ext_resource type="PackedScene" path="res://assets/arenes/palais/marteau.glb" id="marteau"]
+[ext_resource type="Shader" path="res://arenes/palais/boiseries.gdshader" id="pigments"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="juge"]
+
+[sub_resource type="ShaderMaterial" id="Bois"]
+shader = ExtResource("pigments")
+
+[sub_resource type="StandardMaterial3D" id="Rouge"]
+albedo_color = Color(1, 0.065, 0.08, 1)
+shading_mode = 0
+
+[sub_resource type="TorusMesh" id="Voyant"]
+material = SubResource("Rouge")
+inner_radius = 5.62
+outer_radius = 6.55
+rings = 64
+ring_segments = 8
+
+[sub_resource type="ProceduralSkyMaterial" id="Crepuscule"]
+sky_top_color = Color(0.13, 0.065, 0.19, 1)
+sky_horizon_color = Color(0.55, 0.26, 0.34, 1)
+ground_horizon_color = Color(0.55, 0.26, 0.34, 1)
+ground_bottom_color = Color(0.19, 0.09, 0.14, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Ciel"]
+sky_material = SubResource("Crepuscule")
+
+[sub_resource type="Environment" id="Ambiance"]
+background_mode = 2
+sky = SubResource("Ciel")
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.90, 0.83, 1)
+ambient_light_energy = 0.58
+
+[node name="Palais" type="Node3D"]
+script = ExtResource("code")
+metadata/audit_contour = PackedVector2Array(-41, -39, 41, -39, 48, -32, 48, 32, 41, 39, -41, 39, -48, 32, -48, -32)
+metadata/audit_circulation = {"traversee": PackedVector2Array(-42, 33, 42, 33), "couloir": Rect2(-33, 17.5, 65, 8), "rotation": Vector3(0, -7, 12)}
+metadata/audit_lots = {"Salle": {"sondes": PackedVector3Array(0, 0, 0, 0, 4.8, -39.7, 44.99497, 4.8, -35.99497, 48.7, 4.8, 0, 44.99497, 4.8, 35.99497, 0, 4.8, 39.7, -44.99497, 4.8, 35.99497, -48.7, 4.8, 0, -44.99497, 4.8, -35.99497, 0, 3, -33, -30.5, 1.5, -33, 30.5, 1.5, -33, -14.5, 1.5, -21.5, 14.5, 1.5, -21.5, 43, 2, 3, 43, 1, -14, 43, 1, 20, 33.5, 1, 3, -19.5, 1.6, 16, 19, 1.6, 16, -16, 1.6, 27, 21, 1.6, 27, 0, 1.65, 10, -23.5, 1.6, -2.5), "exceptions": "Les dorures, les marquages et le mobilier des galeries sont décoratifs."}}
+metadata/audit_rampes = [PackedVector3Array(-42,0,-34,-19,3,-34), PackedVector3Array(42,0,-34,19,3,-34), PackedVector3Array(43,0,-23,43,2,-5), PackedVector3Array(43,0,29,43,2,11), PackedVector3Array(13,0,-13,13,3,-30), PackedVector3Array(-13,0,-13,-13,3,-30), PackedVector3Array(26,0,3,41,2,3)]
+
+[node name="Ambiance" type="WorldEnvironment" parent="."]
+environment = SubResource("Ambiance")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -34, 0)
+light_color = Color(1, 0.92, 0.78, 1)
+light_energy = 0.67
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 100.0
+
+[node name="Volumes" parent="." instance=ExtResource("volumes")]
+
+[node name="Depart1" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(-15, 3.12, -33)
+rotation = Vector3(0, -2.6345, 0)
+
+[node name="Depart2" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(15, 3.12, -33)
+rotation = Vector3(0, 2.6345, 0)
+
+[node name="Depart3" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(31, 0.12, -9)
+rotation = Vector3(0, 1.6673, 0)
+
+[node name="Depart4" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(26, 0.12, 7)
+rotation = Vector3(0, 1.1071, 0)
+
+[node name="Depart5" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(28, 0.12, 34)
+rotation = Vector3(0, 0.6107, 0)
+
+[node name="Depart6" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(0, 0.12, 34)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="Depart7" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(-28, 0.12, 34)
+rotation = Vector3(0, -0.6107, 0)
+
+[node name="Depart8" type="Marker3D" parent="." groups=["points_reapparition"]]
+position = Vector3(-34, 0.12, -16)
+rotation = Vector3(0, -1.8568, 0)
+
+[node name="Cube1" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(0, 0.6, -6)
+
+[node name="Cube2" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(0, 3.6, -34)
+
+[node name="Cube3" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(43, 2.6, 3)
+
+[node name="Cube4" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(-42, 0.6, 2)
+
+[node name="Cube5" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(-18, 0.6, 21.5)
+
+[node name="Cube6" type="Marker3D" parent="." groups=["points_cubes"]]
+position = Vector3(20, 0.6, 21.5)
+
+[node name="Arbre1" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(-38, 0.12, 28)
+
+[node name="Arbre2" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(38, 0.12, 33)
+
+[node name="Arbre3" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
+position = Vector3(2, 0.12, 23)
+
+[node name="Salle" parent="." instance=ExtResource("salle")]
+
+[node name="Galeries" type="Node3D" parent="."]
+metadata/audit_exception = "Le juge, le jury, les vitraux et le fronton sont derrière les murs."
+
+[node name="Juge" type="Node3D" parent="Galeries"]
+position = Vector3(-1, 1.7, -49)
+scale = Vector3(3.25, 3.25, 3.25)
+script = ExtResource("juge")
+
+[node name="Balance" parent="." instance=ExtResource("balance")]
+position = Vector3(-32, 16, -49)
+metadata/audit_exception = "La balance oscille derrière le mur du juge."
+
+[node name="Pivot" type="Node3D" parent="."]
+position = Vector3(24, 8.5, -42)
+rotation = Vector3(0, -2.158799, 0)
+metadata/audit_exception = "Le danger est évalué sur le disque au moment du coup."
+
+[node name="Marteau" parent="Pivot" instance=ExtResource("marteau")]
+rotation = Vector3(0, 0, 0.39)
+
+[node name="Anneau" type="MeshInstance3D" parent="."]
+visible = false
+position = Vector3(0, 0.22, -6)
+scale = Vector3(1, 0.30, 1)
+mesh = SubResource("Voyant")
+cast_shadow = 0
+metadata/audit_exception = "Signal lumineux du marteau, sans relief physique."
+
+[node name="Bruit" type="AudioStreamPlayer" parent="."]
+volume_db = -4.0
+
+[node name="salle" parent="Salle" index="0"]
+material_override = SubResource("Bois")
+
+[node name="balance" parent="Balance" index="0"]
+material_override = SubResource("Bois")
+
+[node name="marteau" parent="Pivot/Marteau" index="0"]
+material_override = SubResource("Bois")
+
+[editable path="Salle"]
+
+[editable path="Balance"]
+
+[editable path="Pivot/Marteau"]

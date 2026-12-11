@@ -107,7 +107,8 @@ func decider() -> void:
 			score = valeur
 			cible = autre
 	var arme: String = combat.etats[id].arme
-	etat = Etat.CUBE if arme.is_empty() else Etat.CHASSE
+	# Pendant la Sauce Lawin, le bot garde sa cible dans le jet au lieu de repartir aux cubes.
+	etat = Etat.CUBE if arme.is_empty() and not pouvoirs.actif(id, "lawin") else Etat.CHASSE
 	if cible:
 		but = cible.position
 		var relatif := kart.to_local(but)
@@ -119,6 +120,7 @@ func decider() -> void:
 			"Eau gazeuse à prouts": objet_appui = derriere or relatif.z < -2
 			"Salve de pop-ups": objet_appui = true
 			"Crâne FAAAH": objet_appui = proche < pouvoirs.RAYON_FAAAH * 0.8
+			"Sauce Lawin": objet_appui = absf(relatif.x) < 1.5 and relatif.z < 0 and -relatif.z < pouvoirs.PORTEE_LAWIN * 0.8 and not obstacle(but)
 			"Caca boudin": objet_appui = relatif.z < -6 and relatif.z > -26 and absf(relatif.x) < 6
 		var type: String = pouvoirs.prochain.get(id, "")
 		var portee_ok := true

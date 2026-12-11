@@ -1,4 +1,10 @@
-"""Depuis la racine du dépôt : /snap/bin/blender -b --python outils/blender/mine/modeliser.py"""
+"""Depuis la racine du dépôt : /snap/bin/blender -b --python outils/blender/mine/modeliser.py
+
+Génère un GLB par pièce dans goo-goo-kart/assets/arenes/mine, chacun avec ses
+volumes de collision. La disposition des pièces vit dans mine.tscn : relancer
+ce script remplace les modèles, jamais leur placement. Pour ne régénérer que
+certaines pièces : ... --python outils/blender/mine/modeliser.py -- galerie
+"""
 import math
 import random
 import sys
@@ -7,17 +13,24 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from faces_coplanaires import nettoyer
+import pieces
+from collisions import FORMES
 
 random.seed(81)
 dossier = Path(__file__).resolve().parents[3] / "goo-goo-kart/assets/arenes/mine"
-sommets, faces, teintes = [], [], []
+sommets, faces, teintes, etiquettes = [], [], [], []
+# Pièce qui reçoit les faces dessinées, et pièces à régénérer (toutes par défaut).
+piece = "cuvette"
+choisies = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 def face(points, couleur, nuance=1):
     # Coordonnées du plan Godot (est, sud, hauteur) vers Blender.
     debut = len(sommets)
     sommets.extend((x, -z, h) for x, z, h in points)
     faces.append(tuple(range(debut, debut + len(points))))
     teintes.append(tuple(min(1, (int(couleur[i:i+2],16)/255)**2.2 * nuance) for i in (0,2,4))+(1,))
+    etiquettes.append(piece)
 
 def prisme(base, bas, haut, couleur, dessus=None):
     a = [(x,z,bas) for x,z in base]
@@ -51,27 +64,44 @@ def roche(x,z,bas,r,h,c,n=7):
         for i in range(n): face([a[i-1],a[i],b[i],b[i-1]],c,random.uniform(.82,1.04))
     face(couronnes[-1],c,1.18)
 
-def exporter(nom):
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete()
-    if nom == "basaltes":
-        nettoyer(sommets, faces, teintes)
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete()
+pigments=bpy.data.materials.new("Pigments")
+pigments.use_nodes=True
+attr=pigments.node_tree.nodes.new('ShaderNodeVertexColor')
+attr.layer_name="Pigments"
+pigments.node_tree.links.new(attr.outputs['Color'],pigments.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+
+def exporter(nom, origine=(0,0,0), volumes=(), etiquette=None, propre=True):
+    """Exporte les faces de la pièce « etiquette » (toutes si None), ramenées à
+    leur origine du repère Godot, avec les volumes nommés de collisions.py."""
+    if choisies and nom not in choisies:
+        return
+    ox,oy,oz=origine
+    points,polygones,couleurs=[],[],[]
+    for indices,teinte,nom_piece in zip(faces,teintes,etiquettes):
+        if etiquette is None or nom_piece==etiquette:
+            debut=len(points)
+            points.extend([sommets[i][0]-ox,sommets[i][1]+oz,sommets[i][2]-oy] for i in indices)
+            polygones.append(tuple(range(debut,len(points))))
+            couleurs.append(teinte)
+    if propre:
+        nettoyer(points,polygones,couleurs)
     mesh=bpy.data.meshes.new(nom)
-    mesh.from_pydata(sommets,[],faces)
+    mesh.from_pydata(points,[],polygones)
     # Les faces sont dessinées des deux côtés (également les pans ouverts des décors).
     obj=bpy.data.objects.new(nom,mesh)
     bpy.context.collection.objects.link(obj)
     col=mesh.color_attributes.new(name="Pigments",type='BYTE_COLOR',domain='CORNER')
-    for poly,teinte in zip(mesh.polygons,teintes):
+    for poly,teinte in zip(mesh.polygons,couleurs):
         for i in poly.loop_indices: col.data[i].color=teinte
-    mat=bpy.data.materials.new(nom)
-    mat.use_nodes=True
-    attr=mat.node_tree.nodes.new('ShaderNodeVertexColor')
-    attr.layer_name="Pigments"
-    mat.node_tree.links.new(attr.outputs['Color'],mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
-    mesh.materials.append(mat)
-    bpy.ops.export_scene.gltf(filepath=str(dossier/(nom+'.glb')),export_yup=True,export_vertex_color='MATERIAL',export_normals=True)
-    sommets.clear(); faces.clear(); teintes.clear()
+    mesh.materials.append(pigments)
+    formes=[pieces.volume(n, pieces.decaler(pts, origine)) for n,pts in FORMES
+            if any(n.startswith(prefixe) for prefixe in volumes)]
+    pieces.exporter(dossier/(nom+'.glb'), [obj]+formes)
+
+def vider():
+    for liste in (sommets,faces,teintes,etiquettes): liste.clear()
 
 # Déforme uniquement les surfaces de terrain et les structures longues.
 SX, SZ = 48 / 41, 39 / 31
@@ -166,6 +196,7 @@ for x in [-51.8,51.8]:
         boite(x,z,-1,1,1,5.3,'775044'); lampe(x,z,4.35)
     boite(x,0,4,.9,6.6,.72,'9e6953')
 # Galerie charpentée : trois rangs de poutres, jambages, équerres et toit en tôles.
+piece = "galerie"
 debut_galerie = len(sommets)
 boite(0,-24,3.65,66,12,.35,'a87760')
 for x in range(-32,33,8):
@@ -182,7 +213,10 @@ for z in [-29,-18.6]:
 for i in range(83): boite(-32.8+i*.8,-25.5,8.44,.79,9,.14,random.choice(['80627c','725770','96757c']))
 for i in range(82): boite(-32.6+i*.8,-24,3.97,.785,12,.065,random.choice(['a27c6d','956d61','ad8676']))
 dilater(debut_galerie, lambda x: x*1.65*GX, galerie)
+# Chaque rampe, ses lisses et ses chevrons forment une pièce : du pied (y=0)
+# au raccord avec la galerie, 4 m plus haut et 16,7 m au nord.
 for x in [-50*GX,50*GX]:
+    piece = "rampe_ouest" if x < 0 else "rampe_est"
     debut_rampe = len(sommets)
     for i in range(26):
         z=-34+(i+.5)*24/26
@@ -202,11 +236,15 @@ for x in [-50*GX,50*GX]:
         for signe in [-1,1]:
             poutre((x+signe*1.6,z+.85,h-.09),(x,z-.55,h+.14),.52,'ffc447',.035)
     dilater(debut_rampe, lambda x: x, lambda z: z*GZ)
+piece = "galerie"
 # Quatre îlots de colonnes prismatiques.
-for x,z in [(-12,-10),(13,-10),(-23,13),(20,15)]:
+ILOTS = [(-12,-10),(13,-10),(-23,13),(20,15)]
+for k,(x,z) in enumerate(ILOTS,1):
+    piece = f"colonnes_{k}"
     for j in range(8):
         roche(x*SX+(j%4-1.5)*1.6,z*SZ+(j//4-.5)*2+random.uniform(-.27,.27),0,1.56,random.uniform(2.4,4),random.choice(['5c4860','73586e','52415f']),6)
 # Cascades sur les falaises du fond et stocks de minerai sous l'auvent.
+piece = "cuvette"
 for sens in [-1,1]:
     x,z=sens*46*SX,-10*SZ
     roche(x,z,-2.5,4.6,14,'494658',8)
@@ -216,6 +254,7 @@ for sens in [-1,1]:
         trajet=[(x-sens*2,z+lateral,10.6),(x-sens*4.4,z+lateral,9.7),
                 (x-sens*5,z+lateral*1.04,3.8),(x-sens*5.7,z+lateral*1.14,-2.08)]
         for a,b in zip(trajet,trajet[1:]): poutre(a,b,.43,couleur,.18)
+piece = "galerie"
 debut_stocks = len(sommets)
 for x in [-14,-4,6,16]:
     x *= 1.65*GX
@@ -228,6 +267,7 @@ for x in [-14,-4,6,16]:
               random.uniform(.40,.68),random.uniform(.55,1.18),random.choice(['ffa52a','ff7922','ffcd55']),5)
 dilater(debut_stocks, lambda x: x, lambda z: galerie(-19.85) + z + 19.85)
 # Éboulis au pied des falaises et colonnes jointives ferment l'horizon.
+piece = "cuvette"
 debut_falaises = len(sommets)
 for i in range(176):
     a=i*math.tau/176
@@ -239,6 +279,7 @@ for i in range(120):
     if abs(x)>42 or abs(z)>33:
         roche(x,z,-2.25,random.uniform(.5,1.8),random.uniform(.5,2.4),'66485c',6)
 dilater(debut_falaises, lambda x: x*SX, lambda z: z*SZ)
+piece = "galerie"
 debut_galerie = len(sommets)
 for x in range(-32,33,8):
     for z in [-18.5,-29]:
@@ -250,7 +291,17 @@ for x in range(-32,32,8):
     for h in [4.57,5.25]:
         poutre((x,-29,h),(x+8,-29,h),.37,'9f6946')
 dilater(debut_galerie, lambda x: x*1.65*GX, galerie)
-exporter('basaltes')
+# Plateau, bords, balises, rails, cascades et falaises ; puis la galerie et ses
+# rampes, et les îlots de colonnes, chacun autour de son centre.
+exporter('cuvette', volumes=["Sol","Bord","Balise"], etiquette="cuvette")
+GALERIE = (0, 0, galerie(-24))
+exporter('galerie', GALERIE, ["Galerie","Pilier","FondGalerie","Stock"], "galerie")
+for nom, x, volumes in [("rampe_ouest", -50*GX, ["Rampe1","Lisse1","Lisse2"]),
+                        ("rampe_est", 50*GX, ["Rampe2","Lisse3","Lisse4"])]:
+    exporter(nom, (x, 0, -10*GZ), volumes, nom)
+for k,(x,z) in enumerate(ILOTS,1):
+    exporter(f'colonnes_{k}', (x*SX, 0, z*SZ), [f"Couvert{k}"], f"colonnes_{k}")
+vider()
 # Wagon à benne évasée, roues cerclées, chargement de cristaux ardents.
 def ellipsoide(x,z,h,rx,rz,rh,c):
     anneaux=[]
@@ -288,4 +339,5 @@ for rose in [True,False]:
     if not rose:
         for i in range(6):
             roche(2.28+i*.10,0,2.35+i*.13,.43*(1-i/7),.20,'ffbf47',7)
-    exporter('wagonnet' if rose else 'rhinoceros')
+    exporter('wagonnet' if rose else 'rhinoceros', propre=False)
+    vider()

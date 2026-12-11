@@ -3,6 +3,7 @@ extends Node3D
 @export var palette: StandardMaterial3D
 @export var glace: ShaderMaterial
 
+const Fusion := preload("res://arenes/fusion.gd")
 const VITESSE_RUPTURE := 10.0
 ## Demi-axes de l'ellipse que les bots gardent entre eux et l'eau, centrée sur le trou.
 const MARGE_TROU := Vector2(20.0, 15.5)
@@ -11,8 +12,10 @@ var blocs_brises := 0
 
 
 func _ready() -> void:
-	for surface: MeshInstance3D in $Paysage.get_children():
-		surface.material_override = glace if surface.name == &"Patinoire" else palette
+	# Les GLB importent palette.tres et glace.tres. Le décor fixe est dessiné d'un
+	# bloc ; les blocs de glace restent à part pour pouvoir disparaître.
+	Fusion.fusionner(self, [$Paysage, $Pieces], false)
+	for surface: MeshInstance3D in $Blocs.find_children("*", "MeshInstance3D", true, false):
 		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	$Eau.body_entered.connect(_tomber_a_l_eau)
 	for i in $Blocs.get_child_count():
@@ -88,10 +91,11 @@ func appliquer_blocs_brises(masque: int) -> void:
 	for i in $Blocs.get_child_count():
 		if changements & (1 << i):
 			var brise := (masque & (1 << i)) != 0
-			var bloc := $Blocs.get_child(i) as StaticBody3D
-			bloc.collision_layer = 0 if brise else 1
+			var bloc := $Blocs.get_child(i) as Node3D
+			for corps: StaticBody3D in bloc.find_children("*", "StaticBody3D", true, false):
+				corps.collision_layer = 0 if brise else 1
 			bloc.get_node("Declencheur").monitoring = not brise and multiplayer.is_server()
-			$Paysage.get_node(NodePath(bloc.name)).visible = not brise
+			bloc.visible = not brise
 
 
 func _prechauffer() -> void:
@@ -102,13 +106,12 @@ func _prechauffer() -> void:
 	var camera := Camera3D.new()
 	vue.add_child(camera)
 	camera.position.z = 3
-	for surface in $Paysage.get_children():
-		if surface is MeshInstance3D:
-			var forme := MeshInstance3D.new()
-			forme.mesh = BoxMesh.new()
-			forme.material_override = surface.get_active_material(0)
-			vue.add_child(forme)
-			forme.position.x = -0.55 if surface.name == &"Patinoire" else 0.55
+	for materiau: Material in [glace, palette]:
+		var forme := MeshInstance3D.new()
+		forme.mesh = BoxMesh.new()
+		forme.material_override = materiau
+		vue.add_child(forme)
+		forme.position.x = -0.55 if materiau == glace else 0.55
 	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	vue.queue_free()

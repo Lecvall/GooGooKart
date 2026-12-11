@@ -1,9 +1,21 @@
-"""Depuis la racine : blender -b --python outils/blender/lac/modeliser.py."""
+"""Depuis la racine : blender -b --python outils/blender/lac/modeliser.py
+
+Génère les GLB du Lac dans goo-goo-kart/assets/arenes/lac, chacun avec ses
+volumes de collision : le cirque (paysage, patinoire et berges), les quatre blocs
+de glace et les deux tremplins. La disposition vit dans lac.tscn : relancer ce
+script remplace les modèles, jamais leur placement. Les sols de glace et de neige,
+l'eau et les déclencheurs des blocs restent des nœuds de lac.tscn.
+"""
 import math
 import random
+import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import pieces
 
 racine = Path(__file__).resolve().parents[3] / "goo-goo-kart"
 hasard = random.Random(1837)
@@ -12,11 +24,9 @@ tau = math.tau
 cos, sin = math.cos, math.sin
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sommets, faces, couleurs = [], [], []
-collisions = []
-ressources = []
-noeuds = []
-sondes = []
-blocs = []
+# Volumes de collision de la pièce en cours : (nom, points du repère Godot).
+volumes = []
+sortie = racine / "assets/arenes/lac"
 
 
 def face(points, teinte):
@@ -40,14 +50,11 @@ def anneau(x, y, z, rx, rz, n, angle=0):
     return [(x+rx*cos(angle+i*tau/n), y, z+rz*sin(angle+i*tau/n)) for i in range(n)]
 
 
-def convexe(nom, points, parent="Relief"):
-    indice = len(collisions)
-    valeurs = ", ".join(f"{v:.4f}" for p in points for v in p)
-    ressources.append(f'[sub_resource type="ConvexPolygonShape3D" id="forme{indice}"]\npoints = PackedVector3Array({valeurs})')
-    collisions.append(f'[node name="{nom}{indice}" type="CollisionShape3D" parent="{parent}"]\nshape = SubResource("forme{indice}")')
+def convexe(nom, points):
+    volumes.append((nom, points))
 
 
-def objet(nom):
+def objet(nom, materiau="Palette"):
     mesh = bpy.data.meshes.new(nom)
     mesh.from_pydata(sommets, [], faces)
     mesh.update()
@@ -56,15 +63,30 @@ def objet(nom):
     attr = mesh.color_attributes.new(name="Palette", type="BYTE_COLOR", domain="POINT")
     for entree, couleur in zip(attr.data, couleurs):
         entree.color_srgb = tuple(int(couleur[i:i+2],16)/255 for i in (0,2,4))+(1,)
-    mat = bpy.data.materials.new(nom)
-    mat.use_nodes = True
-    noeud = mat.node_tree.nodes.new('ShaderNodeVertexColor')
-    noeud.layer_name = "Palette"
-    mat.node_tree.links.new(noeud.outputs['Color'], mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+    # Godot remplace ces matériaux par palette.tres et glace.tres (voir lac.tscn).
+    mat = bpy.data.materials.get(materiau)
+    if mat is None:
+        mat = bpy.data.materials.new(materiau)
+        mat.use_nodes = True
+        noeud = mat.node_tree.nodes.new('ShaderNodeVertexColor')
+        noeud.layer_name = "Palette"
+        mat.node_tree.links.new(noeud.outputs['Color'], mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
     mesh.materials.append(mat)
     sommets.clear()
     faces.clear()
     couleurs.clear()
+    return obj
+
+
+def piece(nom, origine):
+    """Exporte les faces en cours comme une pièce centrée sur son origine
+    (repère Godot), avec les volumes accumulés depuis la pièce précédente."""
+    ox, oy, oz = origine
+    obj = objet(nom)
+    obj.data.transform(Matrix.Translation((-ox, oz, -oy)))
+    formes = [pieces.volume(n, pieces.decaler(p, origine)) for n, p in volumes]
+    volumes.clear()
+    pieces.exporter(sortie / f"{nom.lower()}.glb", [obj] + formes)
 
 
 neige = ["ecf5ff","e3efff","f6faff","cfddf8"]
@@ -79,22 +101,10 @@ for i in range(n):
     glace.append((43.8*cos(a),0,34.9*sin(a)))
     bord.append((48*cos(a),0,39*sin(a)))
     dehors.append((52*cos(a),uniforme(.9,1.7),43*sin(a)))
-def dalle(nom, interieur, exterieur, groupe=""):
-    triangles = []
-    for i in range(n):
-        j = (i + 1) % n
-        triangles.extend([interieur[i], exterieur[i], exterieur[j],
-                          interieur[i], exterieur[j], interieur[j]])
-    valeurs = ", ".join(f"{v:.4f}" for point in triangles for v in point)
-    ressources.append(f'[sub_resource type="ConcavePolygonShape3D" id="{nom}"]\ndata = PackedVector3Array({valeurs})')
-    collisions.append(f'[node name="{nom}" type="StaticBody3D" parent="."{groupe}]')
-    collisions.append(f'[node name="Sol" type="CollisionShape3D" parent="{nom}"]\nshape = SubResource("{nom}")')
-
-
-dalle("Glace", trou, glace, ' groups=["sol_glace"]')
-dalle("Neige", glace, bord)
+# Les sols de glace (groupe « sol_glace ») et de neige sont des collisions
+# concaves de lac.tscn, entre « trou », « glace » et « bord ».
 ceinture(trou, glace, ["90caff"])
-objet("Patinoire")
+objet("Patinoire", "Glace")
 
 # La hauteur visible de la lèvre épouse le garde périphérique continu.
 levre = [(x, 1.22, z) for x, _, z in bord]
@@ -105,8 +115,8 @@ for i in range(n):
     j = (i + 1) % n
     mur = [bord[i], bord[j], dehors[j], dehors[i]]
     convexe("Berge", [(x, -.2, z) for x, _, z in mur] + [(x, 4, z) for x, _, z in mur])
-    sondes.append(((bord[i][0] + bord[j][0] + dehors[i][0] + dehors[j][0]) / 4,
-                   4, (bord[i][2] + bord[j][2] + dehors[i][2] + dehors[j][2]) / 4))
+berges = volumes[:]
+volumes.clear()
 bas=[(x,-1.25,z) for x,y,z in trou]
 ceinture(bas,trou,bleus)
 disque([(x*1.1,-.92,z*1.1) for x,y,z in trou],"063c77")
@@ -139,7 +149,6 @@ for i in range(32):
 
 # Quatre blocs stratifiés à coins cassés.
 for indice, (x, z) in enumerate([(-23, -10), (23, -11), (-23, 10), (23, 12)], 1):
-    blocs.append((indice, x, z))
     relief = sommets[:], faces[:], couleurs[:]
     sommets.clear()
     faces.clear()
@@ -147,7 +156,7 @@ for indice, (x, z) in enumerate([(-23, -10), (23, -11), (-23, 10), (23, 12)], 1)
     dx,dz=4.2,2.1
     contour=[(-dx+.65,-dz),(dx-.8,-dz),(dx,-dz+.55),(dx,dz-.55),(dx-.6,dz),(-dx+.7,dz),(-dx,dz-.55),(-dx,-dz+.7)]
     anneaux=[[(x+a*s,y,z+b*s) for a,b in contour] for s,y in [(.94,0),(1,.27),(.96,2.35),(.89,2.66)]]
-    convexe("Volume", [point for anneau_bloc in anneaux for point in anneau_bloc], f"Blocs/Bloc{indice}")
+    convexe("Volume", [point for anneau_bloc in anneaux for point in anneau_bloc])
     for k in range(3):
         ceinture(anneaux[k],anneaux[k+1],bleus if k!=2 else ["b9f4ff","97e7ff"])
     disque(anneaux[-1],"abe6ff")
@@ -158,11 +167,16 @@ for indice, (x, z) in enumerate([(-23, -10), (23, -11), (-23, 10), (23, 12)], 1)
         zz=z+dz-.02
         face([(xx,2.28,zz),(xx+.14,2.28,zz),(xx-.35,1.05,zz+.05)],"a6edff")
 
-    objet(f"Bloc{indice}")
+    piece(f"Bloc_{indice}", (x, 0, z))
     sommets[:], faces[:], couleurs[:] = relief
 
 # Deux bourrelets de neige : l'approche monte vers la berge, puis redescend.
 for signe in [-1, 1]:
+    relief = sommets[:], faces[:], couleurs[:]
+    sommets.clear()
+    faces.clear()
+    couleurs.clear()
+
     def rampe(x, t, h=0):
         return (x, 1.2 * t + h, signe * (27.5 + 7 * t))
 
@@ -176,7 +190,6 @@ for signe in [-1, 1]:
             if abs(a[1]-1.2) > 1e-6 or abs(b[1]-1.2) > 1e-6:
                 face([(a[0], -.03, a[2]), a, b, (b[0], -.03, b[2])], teinte)
         face(tablier, "f3f6ff")
-    sondes.extend([(0, .6, signe * 31), (0, .6, signe * 36.45)])
     for x in [-3, -2.8, -1.1, 1.1, 2.8, 3]:
         face([rampe(x,.05,.035),rampe(x+.09,.08,.035),rampe(x+.09,.96,.035),rampe(x,.97,.035)],"bed9f2")
     for t in [.36, .55]:
@@ -189,7 +202,8 @@ for signe in [-1, 1]:
         convexe("Fanion", pied + sommet)
         ceinture(anneau(x,y,z,.09,.09,5),anneau(x,y+1.6,z,.09,.09,5),["bc8652"])
         face([(x,y+1.57,z),(x+1.25,y+1.34,z+.23),(x,y+.98,z)],"ff6e2d")
-        sondes.append((x, y + 1.6, z))
+    piece("Tremplin_nord" if signe < 0 else "Tremplin_sud", (0, 0, signe * 31))
+    sommets[:], faces[:], couleurs[:] = relief
 
 
 def sapin(x,y,z,h):
@@ -262,42 +276,7 @@ for i in range(34):
         face([p,(x+3,h,z-1),arete],hasard.choice(neige))
         face([arete,(x+3,h,z-1),q],hasard.choice(neige+["8fa6c3"]))
 objet("CirqueAlpin")
-bpy.ops.export_scene.gltf(filepath=str(racine/"assets/arenes/lac/cirque.glb"),export_format='GLB',export_yup=True)
-
-for groupe,nom,positions,y in [
-    ("points_reapparition","Depart",[(-32,-18),(-13,-29),(13,-29),(34,-17),(38,12),(15,29),(-15,29),(-38,11)],.12),
-    ("points_cubes","Cube",[(-15,-17),(8,-19),(32,0),(5,18),(-16,18),(-32,0)],.6),
-    ("emplacements_venerarbre","Souche",[(-35,-12),(35,-11),(26,21),(-26,22)],0)]:
-    for i,(x,z) in enumerate(positions,1):
-        noeuds.append(f'[node name="{nom}{i}" type="Marker3D" parent="." groups=["{groupe}"]]\nposition = Vector3({x}, {y}, {z})\nrotation = Vector3(0, {math.atan2(x,z):.6f}, 0)')
-
-def valeurs(points):
-    return ", ".join(f"{v:.4f}" for point in points for v in point)
-
-
-lots = [
-    '"Paysage/CirqueAlpin": {"sondes": PackedVector3Array(' + valeurs(sondes) +
-    '), "exceptions": "Clôture au-dessus de la berge physique, flottaison et paysage hors du périmètre."}',
-    '"Paysage/Patinoire": {"sondes": PackedVector3Array(-32, 0, 0, 32, 0, 0, 0, 0, -19, 0, 0, 19), '
-    '"exceptions": "Le trou central est ouvert jusqu’au capteur sous la surface."}',
-]
-blocs_noeuds = []
-for indice, x, z in blocs:
-    nom = f"Bloc{indice}"
-    blocs_noeuds.extend([
-        f'[node name="{nom}" type="StaticBody3D" parent="Blocs"]',
-        f'[node name="Declencheur" type="Area3D" parent="Blocs/{nom}"]\nposition = Vector3({x}, 0, {z})'
-        '\ncollision_layer = 0\ncollision_mask = 2',
-        f'[node name="Volume" type="CollisionShape3D" parent="Blocs/{nom}/Declencheur"]'
-        '\nshape = SubResource("approche_bloc")',
-    ])
-    lots.append(f'"Paysage/{nom}": {{"sondes": PackedVector3Array({x}, 2.66, {z}), '
-                '"exceptions": "Les fines stries sont peintes sur le bloc."}')
-
-entete = (Path(__file__).parent / "scene.txt").read_text()
-entete = entete.replace("%FORMES%", "\n\n".join(ressources))
-entete = entete.replace("%CONTOUR%", valeurs((x, z) for x, _, z in bord))
-entete = entete.replace("%LOTS%", ",\n".join(lots))
-(racine / "arenes/lac/lac.tscn").write_text(
-    entete + "\n\n" + "\n\n".join(blocs_noeuds + collisions + noeuds) + "\n"
-)
+# Le cirque réunit le paysage, la patinoire et les berges (et leurs collisions).
+for nom, points in berges:
+    pieces.volume(nom, points)
+pieces.exporter(sortie / "cirque.glb", list(bpy.data.objects))

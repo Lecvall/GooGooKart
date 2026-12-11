@@ -15,6 +15,7 @@ CAS = {
     "fraises_zone": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B", "Effet elastique sur C"]),
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
     "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 60"]),
+    "lawin": (0, "Sauce Lawin", ["Effet lawin sur A", "PV B 92", "PV B 84", "PV B 76"]),
     "caca": (0, "Caca boudin", ["Effet mortier sur A", "Effet caca sur terrain", "Caca boudin écrasé", "PV B 70"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
@@ -33,7 +34,8 @@ IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
           "boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
           "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
-          "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"], "crane":["faaah"], "caca":["mortier", "caca"]}
+          "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"], "crane":["faaah"],
+          "lawin":["lawin"], "caca":["mortier", "caca"]}
 
 
 def essai(cas, captures, distance_photo):
@@ -84,6 +86,10 @@ def essai(cas, captures, distance_photo):
             vol = float(re.search(r"Crâne FAAAH retombé après ([\d.]+) s", paires[0][0].read_text())[1])
             assert 0.8 < vol < 2.5, vol
             print(f"Vol du crâne : {vol:.2f} s", flush=True)
+        if cas == "lawin":
+            # B, juste devant A, brûle par à-coups et jamais deux fois de suite sans attendre.
+            lignes = paires[0][0].read_text().splitlines()
+            assert not any(t.startswith("PV A ") for t in lignes), lignes
         if cas == "caca":
             # Trois boules retombent l'une après l'autre ; seule la deuxième touche B.
             for journal, proc in paires:
