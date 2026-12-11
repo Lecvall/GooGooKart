@@ -41,3 +41,16 @@ Pour un son spatial local à un visuel, ajoute un `AudioStreamPlayer3D` au prefa
 `Pouvoirs.impact_sbire(position_impact)` indique où jouer un son de rebond ou de contact. `effet_declenche("brouille", joueur)` est émis chez la victime pour le son du brouillage.
 
 Le préchauffage instancie les scènes dans une petite vue isolée et les rend avant leur première utilisation. Place un spécimen de chaque matériau, shader et émetteur dans une partie visible du prefab au démarrage ou expose-le dans `actualiser()`. Déclenche le son uniquement sur l’événement réel ou dans `demarrer()`, que le préchauffage n’appelle pas. Les émetteurs ajoutés ici utilisent `CPUParticles3D`. Les groupes de petites formes animées utilisent `MultiMesh`. Vérifie toute nouvelle scène sur le Web avec les commandes du [rapport](../../captures/effets/LISEZMOI.md).
+
+## Modèles peints
+
+Les scènes Knacki, Mine, Margeniol, Vinaigre, Rémy, Hmigo, Eau gazeuse, Carbo et Flaque instancient leurs modèles depuis `assets/effets/`. Chaque GLB contient une surface peinte par couleurs de sommets. La scène du drone instancie quatre fois la même hélice, celle de Hmigo réutilise la même manche et le même gant des deux côtés. Le gant garde son volume à pleine extension. Le projectile et le passager Rémy partagent le même maillage.
+
+Pour modifier un modèle, édite son profil ou ses détails dans `outils/blender/effets/modeliser.py`, puis régénère les GLB depuis la racine du dépôt.
+
+```sh
+nice -n 10 /snap/bin/blender -b --threads 4 --python outils/blender/effets/modeliser.py
+nice -n 10 godot --headless --path goo-goo-kart --import
+```
+
+Le script d’animation cherche les enfants nommés dans chaque scène. Si tu gardes ce script, conserve ces noms et leurs pivots. Si tu fournis ta propre animation, conserve uniquement les points d’entrée de la scène documentés plus haut. La mine s’allume et se replie dans son repère local. La partie garde la maîtrise de sa visibilité.
