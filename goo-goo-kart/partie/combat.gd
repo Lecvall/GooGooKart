@@ -1,6 +1,7 @@
 extends Node3D
 
 signal elimination(tireur: int, victime: int, verbe: String)
+signal explosion(centre: Vector3) # Accroche audio.
 
 const RAYON := 6.0
 const CENTRE := 1.5
@@ -267,6 +268,7 @@ func annoncer(tireur: int, victime: int, verbe: String) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func effet(centre: Vector3) -> void:
+	explosion.emit(centre)
 	var sphere := _forme(SphereMesh.new(), Color.ORANGE_RED, centre)
 	var materiau := sphere.mesh.surface_get_material(0) as StandardMaterial3D
 	materiau.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

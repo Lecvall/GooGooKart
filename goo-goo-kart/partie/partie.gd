@@ -417,6 +417,9 @@ func _apparition(kart: Node) -> void:
 		musique.volume_db = -9.0
 		add_child(musique)
 		musique.play()
+		var bruitages := preload("res://partie/bruitages.gd").new()
+		bruitages.partie = self
+		add_child(bruitages)
 		if "--pilote-course" in OS.get_cmdline_user_args():
 			var essai := preload("res://modes/course/pilote_essai.gd").new()
 			essai.partie = self
