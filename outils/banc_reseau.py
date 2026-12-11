@@ -52,6 +52,7 @@ async def mesurer(args, degrade):
     octets = [0, 0]
     messages = [TaillesWebSocket(), TaillesWebSocket()]
     retards = [0, 0]
+    connexions = []
 
     async def pont(lecteur, ecrivain, sens):
         file = asyncio.Queue()
@@ -81,6 +82,7 @@ async def mesurer(args, degrade):
 
     async def relayer(lecteur, ecrivain):
         amont, retour = await asyncio.open_connection("127.0.0.1", args.port)
+        connexions.extend((retour, ecrivain))
         try:
             await asyncio.gather(pont(lecteur, retour, 0), pont(amont, ecrivain, 1))
         except (BrokenPipeError, ConnectionResetError):
@@ -94,7 +96,8 @@ async def mesurer(args, degrade):
             chemin = Path(tmp)/nom
             log = ressources.enter_context(chemin.open("w"))
             proc = Popen(["nice", "-n", "10", args.godot, "--headless", "--audio-driver", "Dummy",
-                          "--path", args.projet, "--", "--journal", "--banc-reseau", *options], stdout=log, stderr=log,
+                          "--path", args.projet, "--", "--journal", "--banc-reseau",
+                          *(["--banc-vitesse"] if args.rapide else []), *options], stdout=log, stderr=log,
                          env=dict(os.environ, GOOGOO_PORT=str(args.port), GOOGOO_NOM="Banc privé"))
 
             def terminer():
@@ -127,6 +130,9 @@ async def mesurer(args, degrade):
             initial = octets.copy()
             await asyncio.sleep(args.secondes)
             fin = time.time()
+            # Python 3.13 attend aussi les connexions actives dans wait_closed().
+            for connexion in connexions:
+                connexion.close()
 
         def relever(chemin):
             donnees = {}
@@ -153,9 +159,9 @@ async def mesurer(args, degrade):
                 tb, b = ref[i]
                 cible = tuple(x + (y-x)*(t-ta)/(tb-ta) for x, y in zip(a,b))
                 erreurs.append(math.dist(cible, pos))
-                if precedent and math.dist(pos, precedent) > 5:
+                if precedent and math.dist(pos, precedent[1]) > max(5, 80 * (t - precedent[0])):
                     sauts += 1
-                precedent = pos
+                precedent = (t, pos)
 
         def chiffres(prefixe):
             return [int(l.split()[-1]) for l in client.read_text().splitlines() if l.startswith(prefixe)]
@@ -176,6 +182,15 @@ async def mesurer(args, degrade):
             "messages_frequents": [m.tailles.most_common(3) for m in messages],
             "blocs_retardes": retards,
         }
+        if args.rapide:
+            mouvement = [tuple(map(float, l.split()[1:])) for l in client.read_text().splitlines()
+                         if l.startswith("MOUVEMENT_BANC ") and debut + 3 < float(l.split()[1]) < fin]
+            vitesses = [math.dist(a[2:], b[2:]) * 60 / (b[1] - a[1]) for a, b in zip(mouvement, mouvement[1:])
+                        if b[1] > a[1]]
+            ecarts = sorted(abs(v - 48.0) for v in vitesses)
+            resultat.update(vitesse_moy=statistics.mean(vitesses),
+                            ecart_vitesse_p95=ecarts[int(len(ecarts) * .95)],
+                            pas_max_m=max(math.dist(a[2:], b[2:]) for a, b in zip(mouvement, mouvement[1:])))
         print(json.dumps(resultat), flush=True)
 
 
@@ -185,6 +200,7 @@ if __name__ == "__main__":
     p.add_argument("--godot", default="godot")
     p.add_argument("--port", type=int, default=9194)
     p.add_argument("--secondes", type=int, default=60)
+    p.add_argument("--rapide", action="store_true", help="sept bots sur un cercle à 48 m/s, un client")
     args = p.parse_args()
     for degrade in (False, True):
         asyncio.run(mesurer(args, degrade))

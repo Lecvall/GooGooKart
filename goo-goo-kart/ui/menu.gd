@@ -174,9 +174,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	scene_reseau.connection_failed.connect(_echec.bind("Connexion impossible."))
 	scene_reseau.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
 	scene_reseau.connected_to_server.connect(_connecte)
-	if not secret.is_empty():
-		Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
-		scene_reseau.peer_authentication_failed.connect(func(_id): _echec("Connexion au salon refusée."))
+	Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
+	scene_reseau.peer_authentication_failed.connect(func(_id): _echec(Reseau.AUTH.NOUVELLE_VERSION))
 	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
 	var arene_attendue := str(salon.get("arene_id", ""))
 	if not ARENES.ARENES.has(arene_attendue):
@@ -293,6 +292,8 @@ func _retour_menu(message: String) -> void:
 		partie = null
 	Input.action_release("p1_accelerer")
 	print(message)
+	if message == Reseau.AUTH.NOUVELLE_VERSION and OS.has_feature("web"):
+		JavaScriptBridge.eval("if (window.confirm('Nouvelle version disponible, recharge la page')) window.location.reload();")
 	if is_instance_valid(vue_preparation):
 		vue_preparation.free()
 		vue_preparation = null

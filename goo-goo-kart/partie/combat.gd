@@ -8,6 +8,12 @@ const CENTRE := 1.5
 const VITESSE := 40.0
 const DUREE := 3.0
 const PROTECTION_MS := 2000
+const Balayage := preload("res://partie/balayage.gd")
+const RAYON_PROJECTILE := 0.12
+const RETARD_VISEE := 0.08
+const RECUL_VISEE_MAX := 2.0
+var positions_precedentes := {}
+var historiques := {}
 const MORTS_DECOR := ["noyé", "jeté dans le vide"]
 const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch",
 	"Confiture de fraises", "Confiture de pommes", "Crâne FAAAH", "Sauce Lawin", "Caca boudin"]
@@ -291,12 +297,31 @@ func _physics_process(delta: float) -> void:
 		var visuel: Node3D = r.visuel
 		var fin: Vector3 = visuel.position + r.direction * VITESSE * delta
 		if multiplayer.is_server():
-			var rayon := PhysicsRayQueryParameters3D.create(visuel.position, fin, 3)
-			rayon.hit_from_inside = true
+			var exclusions: Array[RID] = []
 			var tireur := karts.get_node_or_null(str(r.tireur)) as Kart
 			if tireur and r.age < 0.1:
-				rayon.exclude = [tireur.get_rid()]
-			var impact := get_world_3d().direct_space_state.intersect_ray(rayon)
+				exclusions.append(tireur.get_rid())
+			var impact := Balayage.impact(get_world_3d().direct_space_state,
+				visuel.position, fin, RAYON_PROJECTILE, exclusions)
+			# Le serveur conserve la position brute des karts. Le mouvement relatif
+			# couvre aussi leur déplacement entre deux réceptions, sans rewind libre.
+			var bout: Vector3 = impact.get("position", fin)
+			for cible: Kart in karts.get_children():
+				if not cible.visible or (cible == tireur and r.age < 0.1):
+					continue
+				var centre := cible.position + Vector3.UP * 0.42
+				var avant: Vector3 = positions_precedentes.get(cible.name, centre)
+				var touche := Balayage.croise(visuel.position, bout, avant, centre, 0.42 + RAYON_PROJECTILE)
+				var contact := centre
+				if not touche and tireur and not tireur.is_multiplayer_authority():
+					# Petit recul de vue décidé par le serveur, sans timestamp client.
+					# Le mur déjà trouvé borne aussi ce trajet compensé.
+					contact = position_visee(cible.name, centre)
+					touche = Balayage.croise(visuel.position, bout, contact, contact, 0.42 + RAYON_PROJECTILE)
+				if touche:
+					var point := Geometry3D.get_closest_point_to_segment(contact, visuel.position, bout)
+					impact = {"position": point}
+					bout = point
 			if not impact.is_empty() or r.age >= DUREE:
 				retirer.rpc(n)
 				if not impact.is_empty():
@@ -304,6 +329,26 @@ func _physics_process(delta: float) -> void:
 				continue
 		visuel.position = fin
 		r.age += delta
+	if multiplayer.is_server():
+		positions_precedentes.clear()
+		for kart: Kart in karts.get_children():
+			var centre := kart.position + Vector3.UP * 0.42
+			positions_precedentes[kart.name] = centre
+			var histoire: Array = historiques.get_or_add(kart.name, [])
+			histoire.append([Engine.get_physics_frames() / float(Engine.physics_ticks_per_second), centre])
+			if histoire.size() > 16:
+				histoire.pop_front()
+
+func position_visee(id: StringName, actuelle: Vector3) -> Vector3:
+	var temps := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second) - RETARD_VISEE
+	var histoire: Array = historiques.get(id, [])
+	for i in range(1, histoire.size()):
+		var a: Array = histoire[i - 1]
+		var b: Array = histoire[i]
+		if temps >= float(a[0]) and temps <= float(b[0]):
+			var ancienne: Vector3 = (a[1] as Vector3).lerp(b[1], (temps - a[0]) / (b[0] - a[0]))
+			return actuelle + (ancienne - actuelle).limit_length(RECUL_VISEE_MAX)
+	return actuelle
 
 @rpc("authority", "call_local", "reliable")
 func retirer(n: int) -> void:
@@ -438,4 +483,6 @@ func reapparition(id: int, manche_mort: int) -> void:
 func teleporter(id: int, point: Transform3D) -> void:
 	var kart := karts.get_node(str(id)) as Kart
 	kart.reapparaitre(point)
-	kart.get_node("Synchronisation").cible = point
+	positions_precedentes.erase(kart.name)
+	historiques.erase(kart.name)
+	kart.get_node("Synchronisation").reinitialiser(point)

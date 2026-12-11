@@ -42,6 +42,12 @@ properties/7/replication_mode = 1
 properties/8/path = NodePath(":turbo_restant")
 properties/8/spawn = false
 properties/8/replication_mode = 1
+properties/9/path = NodePath("Synchronisation:horodatage")
+properties/9/spawn = false
+properties/9/replication_mode = 1
+properties/10/path = NodePath("Synchronisation:generation")
+properties/10/spawn = false
+properties/10/replication_mode = 1
 
 [node name="Kart" instance=ExtResource("1")]
 

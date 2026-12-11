@@ -21,6 +21,7 @@ var pilote_solo := 0
 var debut_pause := 0
 var scenario := ""
 var places := {}
+var inscriptions_en_attente := {}
 var nombre_bots := 0
 var prochain_bot := -1
 var phase := "attente"
@@ -55,7 +56,7 @@ func _publier_statut(chemin: String) -> void:
 	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
 		"arene":"" if course else ARENES.nom(arene_id), "arenes_disponibles":arenes_disponibles,
 		"joueurs":places.size() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
-		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
+		"version":1, "build":Reseau.AUTH.identifiant(), "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
 		push_warning("Échec du remplacement de " + chemin)
@@ -195,6 +196,7 @@ func menu_tactile(ouvert: bool) -> void:
 func _physics_process(_delta: float) -> void:
 	if not serveur:
 		return
+	_surveillance_apparitions()
 	var maintenant := Time.get_ticks_msec()
 	if course and phase in ["depart", "en_cours"]:
 		course.avancer()
@@ -336,7 +338,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if places.has(id):
+	if places.has(id) or inscriptions_en_attente.has(id):
 		return
 	if not Reseau.AUTH.verifier(secret):
 		refuser.rpc_id(id, "Mot de passe incorrect.")
@@ -357,9 +359,40 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):
 			$Arene.synchroniser_decor(id)
+	inscriptions_en_attente[id] = [pseudo.strip_edges().left(24), pilote]
+	attendre_arene.rpc_id(id)
+
+@rpc("authority", "reliable")
+func attendre_arene() -> void:
+	# Le chargement de la scène est synchrone, l'enregistrement de ses formes
+	# dans Jolt ne l'est pas. Ne pas piloter le nouveau kart avant ces deux pas.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# Les karts déjà présents sont créés à leur départ initial par le spawner.
+	# Attendre leur premier état avant de créer une collision locale au même endroit.
+	var echeance := Time.get_ticks_msec() + 1000
+	while Time.get_ticks_msec() < echeance:
+		var attend := false
+		for kart: Kart in $Karts.get_children():
+			if kart.get_node("Synchronisation").reception == 0:
+				attend = true
+		if not attend:
+			break
+		await get_tree().physics_frame
+	arene_prete.rpc_id(1)
+
+@rpc("any_peer", "reliable")
+func arene_prete() -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not inscriptions_en_attente.has(id):
+		return
+	var inscription: Array = inscriptions_en_attente[id]
+	inscriptions_en_attente.erase(id)
 	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
-	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
+	if not _inscrire_kart(id, inscription[0], inscription[1]):
 		refuser.rpc_id(id)
 
 ## Pilotes joués par des humains : les bots, eux, cèdent le leur.
@@ -368,6 +401,8 @@ func _pilotes_pris() -> Array[String]:
 	for id: int in places:
 		if id > 0:
 			pris.append($Pouvoirs.pilotes[id])
+	for inscription: Array in inscriptions_en_attente.values():
+		pris.append(String(PILOTES.id(inscription[1] if PILOTES.valide(inscription[1]) else 0)))
 	return pris
 
 func _bots() -> Array[int]:
@@ -446,6 +481,8 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.name = str(id)
 	kart.set_multiplayer_authority(1 if id < 0 else id)
 	kart.transform = donnees[3]
+	kart.set_meta("apparition_sure", donnees[3])
+	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
 	kart.en_course = course != null
 	kart.course_bloquee = kart.en_course
 	kart.couleur = COULEURS[donnees[2]]
@@ -474,18 +511,39 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	inscriptions_en_attente.erase(id)
 	if course:
 		course.depart(id)
 	if serveur:
 		$Pouvoirs.nettoyer(id)
 	$Pouvoirs.oublier(id)
 	$Combat.etats.erase(id)
+	$Combat.historiques.erase(StringName(str(id)))
+	$Combat.positions_precedentes.erase(StringName(str(id)))
 	if multiplayer.is_server() and places.erase(id):
 		var kart := $Karts.get_node(str(id))
 		$Karts.remove_child(kart)
 		kart.queue_free()
 		if id > 0:
 			remplir_bots.call_deferred(nombre_bots)
+
+## Filet de sécurité limité aux 2,5 premières secondes. La correction est
+## décidée par le serveur et invalide les états réseau de l'ancienne position.
+func _surveillance_apparitions() -> void:
+	var espace := get_world_3d().direct_space_state
+	var decor: Node3D = course.piste if course else get_node("Arene")
+	var contour: PackedVector2Array = decor.get_meta("audit_contour", PackedVector2Array())
+	for kart: Kart in $Karts.get_children():
+		if not kart.visible or Time.get_ticks_msec() > int(kart.get_meta("garde_apparition", 0)):
+			continue
+		var point: Transform3D = kart.get_meta("apparition_sure")
+		var pos := kart.global_position
+		var dehors := contour.size() >= 3 and not Geometry2D.is_point_in_polygon(Vector2(pos.x, pos.z), contour)
+		var haut := Vector3(pos.x, maxf(point.origin.y, pos.y) + 0.6, pos.z)
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 12.0, 1))
+		var sous_sol := not sol.is_empty() and pos.y < (sol.position as Vector3).y - 0.3
+		if dehors or sous_sol or pos.y < point.origin.y - 3.0:
+			$Combat.teleporter.rpc(int(str(kart.name)), point)
 
 func _creer_lecteur_musique() -> void:
 	musique = AudioStreamPlayer.new()

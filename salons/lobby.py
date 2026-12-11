@@ -52,7 +52,7 @@ def etat(salon):
         valeurs = json.loads(salon["statut"].read_text())
         if time.time() - valeurs["horodatage"] < 15:
             return dict(joueurs=valeurs["joueurs"], etat=valeurs["etat"], bots_presents=valeurs.get("bots", 0), arene=valeurs["arene"],
-                        pilotes_pris=valeurs.get("pilotes_pris", []))
+                        pilotes_pris=valeurs.get("pilotes_pris", []), build=valeurs.get("build", ""))
     except (OSError, ValueError, KeyError):
         pass
     return dict(joueurs=0, etat="demarrage", bots_presents=0)

@@ -510,6 +510,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var cible := kart(e.cible)
 		if e.type == "missile":
+			e["position_precedente"] = e.position
 			if cible:
 				e.direction = e.position.direction_to(cible.position)
 			e.position += e.direction * VITESSE_MISSILE * delta
@@ -822,6 +823,9 @@ func touche(e: Dictionary, cible: Kart) -> bool:
 	if e.type == "bras":
 		var point := kart(e.source).to_local(cible.position)
 		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
+	if e.type == "missile":
+		return preload("res://partie/balayage.gd").croise(e.get("position_precedente", e.position),
+			e.position, cible.position, cible.position, CONTACT)
 	return cible.position.distance_to(e.position) <= (e.get("pose_sol", {}).get("rayon", RAYON_FLAQUE) if e.type == "flaque" else CONTACT)
 
 func impact(e: Dictionary, id: int) -> void:
