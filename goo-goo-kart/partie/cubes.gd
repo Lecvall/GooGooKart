@@ -2,7 +2,9 @@ extends Node3D
 
 const CUBE := preload("res://partie/cube_bonus.tscn")
 const RAYON := 1.4
-const RETOUR_MS := 10000
+# Deux joueurs : 10 s ; six : 3,33 s ; huit : 3 s.
+static func delai_retour_ms(joueurs: int) -> int:
+	return clampi(roundi(10000.0 * 2.0 / maxi(2, joueurs)), 3000, 10000)
 
 var cubes: Dictionary[StringName, Node3D] = {}
 var retours: Dictionary[StringName, int] = {}
@@ -49,7 +51,7 @@ func _physics_process(_delta: float) -> void:
 			if kart.global_position.distance_squared_to(centre) > RAYON * RAYON:
 				continue
 			if combat.donner_arme(int(str(kart.name))):
-				retours[nom] = maintenant + RETOUR_MS
+				retours[nom] = maintenant + delai_retour_ms(combat.etats.size())
 				afficher.rpc(nom, false, true)
 				break
 

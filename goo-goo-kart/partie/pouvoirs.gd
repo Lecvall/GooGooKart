@@ -8,14 +8,14 @@ signal caca_ecrase(position_impact: Vector3) # Accroche audio spatiale.
 
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
-const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
+const DUREES := {"boost":2.0, "popups":2.5, "bouclier":9.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
-	"faaah":3.0, "lawin":5.0, "brulure":3.0, "mortier":0.9, "caca":1.6}
+	"faaah":3.0, "lawin":5.0, "brulure":5.0, "mortier":0.9, "caca":1.6}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
-const NOMBRE_SBIRES := 4
+const NOMBRE_SBIRES := 6
 const VITESSE_SBIRE := 14.0
 const HAUTEUR_SBIRE := 0.65
 const RAYON_SBIRE := 1.35
@@ -29,13 +29,13 @@ const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
 const CONTACT := 2.1
-const RAYON_FLAQUE := 2.5
+const RAYON_FLAQUE := 3.0
 const DISTANCE_MINE := 8.0
 const DEPOT := 2.2
 const LONGUEUR_BRAS := 7.0
 const EXTENSION := 0.5
 const VITESSE_MISSILE := 18.0
-const DEGATS := {"mine":25, "carbo":35, "drone":12, "sbire":15}
+const DEGATS := {"mine":35, "carbo":45, "drone":12, "sbire":22, "bras":35}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
 const HAUTEUR_DEPOT := 12.0
 const IMPULSION_BOISSON := 4.0
@@ -54,19 +54,22 @@ const COUPS_REVEIL := 10
 # Crâne FAAAH : le kart bondit très haut, et son atterrissage frappe tout autour.
 const SAUT_FAAAH := 18.0
 const RAYON_FAAAH := 7.0
-const DEGATS_FAAAH := 40
+const DEGATS_FAAAH := 50
 const POUSSEE_FAAAH := 6.0
 const VIOLET_FAAAH := Color("#9b3dff")
 # Sauce Lawin : le pilote crache du feu devant lui. Le jet s'élargit avec la distance.
 const PORTEE_LAWIN := 8.0
 const LARGEUR_LAWIN := 0.9
 const OUVERTURE_LAWIN := 0.27 # Élargissement par mètre, de chaque côté.
-const DEGATS_LAWIN := 8
+const DEGATS_LAWIN := 12
 const INTERVALLE_LAWIN := 0.4
 const POUSSEE_LAWIN := 2.0
 # Touché par le jet, l'adversaire prend feu : il continue de brûler après en être sorti (DUREES.brulure).
-const DEGATS_BRULURE := 5
-const INTERVALLE_BRULURE := 0.5
+const DEGATS_BRULURE := 10
+const TICKS_BRULURE := 3
+const INTERVALLE_BRULURE := 5.0 / TICKS_BRULURE
+const DEGATS_FRAISES := 55
+const DEGATS_CACA := 120
 # Caca boudin : un mortier envoie trois boules dans le ciel, qui retombent devant le lanceur.
 # Une boule par ligne : distance devant le kart, décalage sur le côté, durée du vol.
 const BOULES_CACA := [Vector3(10, 0, 1.3), Vector3(16, 2.5, 1.6), Vector3(22, -2.5, 1.9)]
@@ -205,7 +208,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 				return
 			var cible: int = autres.pick_random()
 			if vulnerable(cible):
-				ajouter("drone", id, cible, kart(cible).position)
+				ajouter("drone", id, cible, kart(cible).position, Vector3.ZERO, duree_drone(combat.etats.size()))
 	if get_parent().journal:
 		print("Pouvoir activé ", type)
 	var perso: String = pilotes[id]
@@ -263,10 +266,16 @@ func vulnerable(id: int) -> bool:
 			return false
 	return true
 
+# Entre 4 s à deux joueurs et 12 s à huit joueurs, durée figée au lancement.
+static func duree_drone(joueurs: int) -> float:
+	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
+
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
+				if type == "brulure":
+					return # Le feu continu ne décale ni ne multiplie les trois ticks.
 				retirer.rpc(n)
 	numero += 1
 	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction)
@@ -304,7 +313,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"drone":"margeniol", "carbo":"carbo", "sbire":"vinaigre", "onde":"dj_alpinus"}.get(type, "")
 	var lanceur := kart(source)
 	if not emprunt.is_empty() and source != multiplayer.get_unique_id() and lanceur and lanceur.skin and lanceur.skin.nom == "Aléatoire":
-		# Une seule icône pour les quatre sbires d'une salve.
+		# Une seule icône pour les six sbires d'une salve.
 		var salve_annoncee := type == "sbire" and effets.keys().any(
 			func(cle): return cle != n and effets[cle].type == "sbire" and effets[cle].source == source)
 		if not salve_annoncee:
@@ -459,7 +468,7 @@ func _physics_process(delta: float) -> void:
 			if e.type == "caca":
 				retomber_caca(n, e)
 				continue
-			if e.type == "drone" and e.age >= e.salve:
+			if e.type == "brulure" or (e.type == "drone" and e.age >= e.salve):
 				simuler(n, e)
 			if effets.has(n):
 				retirer.rpc(n)
@@ -508,9 +517,9 @@ func simuler(n: int, e: Dictionary) -> void:
 				retirer.rpc(n)
 				if lanceur and victime and get_parent().journal:
 					print(victime.get_node("Pseudo").text, " ramené près de ", lanceur.get_node("Pseudo").text)
-				# Ramené au contact du lanceur : la confiture de fraise est mortelle.
+				# Ramené au contact du lanceur : la confiture de fraise inflige un coup puissant.
 				if lanceur and victime and vulnerable(e.cible):
-					combat.blesser(e.cible, e.source, combat.etats[e.cible].pv, "confituré")
+					combat.blesser(e.cible, e.source, DEGATS_FRAISES, "confituré")
 		"faaah":
 			# Le kart doit d'abord quitter le sol : sa position arrive du client avec un peu de retard.
 			if kart(e.cible) and not pose(kart(e.cible)):
@@ -528,12 +537,12 @@ func simuler(n: int, e: Dictionary) -> void:
 				e.touches[autre] = e.age + INTERVALLE_LAWIN
 				if vulnerable(autre):
 					combat.blesser(autre, e.source, DEGATS_LAWIN, "grillé", -cracheur.global_basis.z * POUSSEE_LAWIN)
-					# Chaque nouvelle touche rallume la brûlure pour toute sa durée.
+					# Une brûlure en cours conserve ses trois ticks, même dans le jet.
 					if combat.etats[autre].pv > 0:
 						ajouter("brulure", e.source, autre, kart(autre).position)
 		"brulure":
-			if e.age >= e.get("prochaine_brulure", INTERVALLE_BRULURE):
-				e["prochaine_brulure"] = e.age + INTERVALLE_BRULURE
+			while e.get("ticks_brulure", 0) < TICKS_BRULURE and e.age + 0.00001 >= (e.get("ticks_brulure", 0) + 1) * INTERVALLE_BRULURE:
+				e["ticks_brulure"] = e.get("ticks_brulure", 0) + 1
 				if vulnerable(e.cible):
 					if get_parent().journal:
 						print("Brûlure sur ", kart(e.cible).get_node("Pseudo").text)
@@ -649,7 +658,7 @@ func retomber_caca(n: int, e: Dictionary) -> void:
 		ecart.y = 0
 		var dehors := ecart.normalized() if ecart.length() > .1 else Vector3.FORWARD
 		# Une boule reçue sur la tête élimine d'un coup.
-		combat.blesser(autre, e.source, combat.etats[autre].pv, "caca-boudiné", dehors * POUSSEE_CACA + Vector3.UP * 4)
+		combat.blesser(autre, e.source, DEGATS_CACA, "caca-boudiné", dehors * POUSSEE_CACA + Vector3.UP * 4)
 
 @rpc("authority", "call_local", "reliable")
 func impact_caca(centre: Vector3) -> void:
@@ -780,8 +789,7 @@ func impact(e: Dictionary, id: int) -> void:
 			combat.blesser(id, e.source, combat.etats[id].pv, "gazé")
 		"carbo", "bras":
 			ajouter("paralyse", e.source, id, pos, Vector3.ZERO, PARALYSIE[e.type])
-			if e.type == "carbo":
-				combat.blesser(id, e.source, DEGATS.carbo, "renversé")
+			combat.blesser(id, e.source, DEGATS[e.type], "renversé" if e.type == "carbo" else "frappé")
 		"flaque": ajouter("commandes_folles", e.source, id, pos)
 		"missile": ajouter("ordres_remy", e.source, id, pos)
 
