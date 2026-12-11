@@ -30,6 +30,7 @@ LITTERAL = re.compile(
 )
 CHEMIN_POLICE = r'"res://([^"\n]+\.(?:ttf|otf|woff2?|tres))"'
 RESSOURCE_POLICE = re.compile(r'^\[gd_resource type="Font\w*"')
+ID_RESSOURCE = r'ExtResource\("([^"]+)"\)'
 
 
 def sources(projet):
@@ -53,6 +54,8 @@ def chaines(contenu):
             chaine,
             flags=re.DOTALL,
         )
+        if any(0xD800 <= ord(c) <= 0xDFFF for c in valeur):
+            valeur = valeur.encode("utf-16", "surrogatepass").decode("utf-16", "surrogatepass")
         yield valeur, contenu.count("\n", 0, match.start()) + 1
 
 
@@ -69,7 +72,17 @@ def verifier(projet):
     def couverture(chemin):
         if chemin.suffix == ".tres":
             definition = (projet / chemin).read_text(encoding="utf-8")
-            return set().union(*(couverture(Path(p)) for p in re.findall(CHEMIN_POLICE, definition)))
+            ressources = {
+                identifiant: Path(fichier)
+                for fichier, identifiant in re.findall(
+                    r'^\[ext_resource[^\n]*path=' + CHEMIN_POLICE + r' id="([^"]+)"\]',
+                    definition,
+                    re.MULTILINE,
+                )
+            }
+            proprietes = re.findall(r"^(?:base_font|fallbacks)\s*=\s*(.+)$", definition, re.MULTILINE)
+            ids = re.findall(ID_RESSOURCE, "\n".join(proprietes))
+            return set().union(*(couverture(ressources[i]) for i in ids))
         with TTFont(projet / chemin) as police:
             glyphes = set(police.getBestCmap())
         importation = (projet / chemin.with_suffix(chemin.suffix + ".import")).read_text()
