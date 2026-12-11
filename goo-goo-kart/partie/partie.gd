@@ -28,6 +28,7 @@ var phase_publiee := false
 var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
 var maximum := _option_entier("--joueurs-max", 8, 8)
+var pilotes_uniques := "--pilotes-uniques" in OS.get_cmdline_user_args()
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
 var musique: AudioStreamPlayer
 var hud: CanvasLayer
@@ -51,7 +52,7 @@ func _publier_statut(chemin: String) -> void:
 	var bots_presents := _bots().size()
 	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
 		"arene":"" if course else ARENES.nom(arene_id), "arenes_disponibles":arenes_disponibles,
-		"joueurs":places.size() - bots_presents, "bots":bots_presents, "max":maximum, "etat":etat,
+		"joueurs":places.size() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
 		"version":1, "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -305,6 +306,16 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	if not Reseau.AUTH.verifier(secret):
 		refuser.rpc_id(id, "Mot de passe incorrect.")
 		return
+	if pilotes_uniques:
+		var choix := String(PILOTES.id(pilote if PILOTES.valide(pilote) else 0))
+		if choix in _pilotes_pris():
+			refuser.rpc_id(id, "Ce pilote est déjà pris, choisissez-en un autre.")
+			return
+		for bot in _bots():
+			if $Pouvoirs.pilotes[bot] == choix:
+				# Le bot cède son pilote, un autre bot prend la place restée libre.
+				_depart(bot)
+				remplir_bots.call_deferred(nombre_bots)
 	if course:
 		charger_course.rpc_id(id,course.chemin)
 	elif arene_id != ARENES.DEFAUT:
@@ -315,6 +326,14 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 		_depart(_bots().back())
 	if not _inscrire_kart(id, pseudo.strip_edges().left(24), pilote):
 		refuser.rpc_id(id)
+
+## Pilotes joués par des humains : les bots, eux, cèdent le leur.
+func _pilotes_pris() -> Array[String]:
+	var pris: Array[String] = []
+	for id: int in places:
+		if id > 0:
+			pris.append($Pouvoirs.pilotes[id])
+	return pris
 
 func _bots() -> Array[int]:
 	var ids: Array[int] = []

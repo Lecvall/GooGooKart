@@ -264,8 +264,11 @@ difficile). Les bots occupent les places libres et les libèrent à l’arrivée
 des humains. Seuls les humains maintiennent le salon ouvert. L’officiel a
 zéro bot par défaut, réglable avec `SALONS_BOTS_OFFICIEL`. Le catalogue
 d’arènes du pack officiel fournit au lobby les identifiants autorisés.
-L’API accepte `arene` (identifiant), `bots` et `bots_niveau`, puis publie
-le nom de l’arène, `arene_id`, le nombre de bots demandé et `bots_presents`.
+L’option « Pilotes uniques », désactivée par défaut, réserve chaque pilote à un
+seul joueur. Un bot cède le sien à l’humain qui le choisit.
+L’API accepte `arene` (identifiant), `bots`, `bots_niveau` et `pilotes_uniques`,
+puis publie le nom de l’arène, `arene_id`, le nombre de bots demandé,
+`bots_presents` et `pilotes_pris`.
 Déployer depuis une copie propre avec `bash outils/deployer_pi.sh`.
 
 [Consulter les mesures du Pi et les captures de validation](captures/salons/LISEZMOI.md).

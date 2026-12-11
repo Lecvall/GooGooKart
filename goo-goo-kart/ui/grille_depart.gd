@@ -7,6 +7,7 @@ const NIVEAUX := ["facile", "normal", "difficile"]
 var arene_id: String = ARENES.DEFAUT
 var bots := 0
 var niveau := 1
+var pilotes_uniques := false
 var police_titre := load("res://ui/polices/titre.tres")
 var police_texte := load("res://ui/polices/texte.tres")
 const CITRON := Color("#d6ff4b")
@@ -44,6 +45,7 @@ var nom_serveur := ""
 var mot_de_passe := ""
 var boutons_places: Label
 var bouton_niveau: Button
+var bouton_uniques: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
 var dernier_geste := 0
@@ -51,6 +53,8 @@ const ACTIONS := {"accelerer": "Accélérer", "freiner": "Freiner", "gauche": "G
 	"deraper": "Déraper", "objet": "Objet", "googoo_time": "GooGoo Time", "retour": "Replacer le kart",
 	"tableau_scores": "Scores"}
 var boutons_actions := {}
+## Cartes de l'écran « Choisir un pilote » et leur badge « Pris ».
+var badges_pris: Array[Panel] = []
 ## Action dont on attend la nouvelle touche ; vide le reste du temps.
 var capture := ""
 
@@ -436,18 +440,21 @@ func _remplir_liste() -> void:
 		lignes.get_child(0).grab_focus()
 
 func actualiser() -> void:
-	if ecran == "liste" and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
+	if ecran in ["liste", "pilotes"] and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
 		requete.request(API + "?t=" + str(Time.get_unix_time_from_system()))
 
 func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: PackedByteArray) -> void:
-	if ecran != "liste" or modal:
+	if ecran not in ["liste", "pilotes"] or modal:
 		return
 	var donnees = JSON.parse_string(corps.get_string_from_utf8()) if not corps.is_empty() else null
 	if resultat == HTTPRequest.RESULT_SUCCESS and code == 200 and donnees is Array:
 		if liste_connue != donnees:
 			liste_connue = donnees
-			_remplir_liste()
-	else:
+			if ecran == "liste":
+				_remplir_liste()
+			else:
+				_marquer_pilotes()
+	elif ecran == "liste":
 		message.text = "Annuaire indisponible."
 
 func _creer() -> void:
@@ -457,7 +464,8 @@ func _creer() -> void:
 	var envoi := HTTPRequest.new()
 	add_child(envoi)
 	envoi.timeout = 10
-	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,"mot_de_passe":mot_de_passe}
+	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,
+		"pilotes_uniques":pilotes_uniques,"mot_de_passe":mot_de_passe}
 	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
 	if erreur == OK:
 		var reponse: Array = await envoi.request_completed
@@ -477,36 +485,39 @@ func _creer() -> void:
 func creation(revenir_arene := false) -> void:
 	_ouvrir("creation")
 	var p := _entete("Créer un serveur")
-	_texte(p,"Nom du serveur",22,14,258,42,23,CREME,true)
-	var nom := _champ(p,nom_serveur,"Chez Knacki",278,14,380)
+	_texte(p,"Nom du serveur",22,10,258,42,23,CREME,true)
+	var nom := _champ(p,nom_serveur,"Chez Knacki",278,10,380)
 	nom.max_length = 28
 	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
-	_texte(p,"Mot de passe",22,62,253,42,23,CREME,true)
-	var secret := _champ(p,mot_de_passe,"facultatif",278,62,380,true)
+	_texte(p,"Mot de passe",22,55,253,42,23,CREME,true)
+	var secret := _champ(p,mot_de_passe,"facultatif",278,55,380,true)
 	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,110,246,42,23,CREME,true)
-	_texte(p,"Bataille",278,110,120,42,23,CITRON,true)
-	_texte(p,"🔒 Course    🔒 Embrouilles",404,110,253,42,16)
-	_texte(p,"Arène",22,158,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,158,380,42,choix_arene,24)
-	_texte(p,"Joueurs max",22,206,231,42,23,CREME,true)
-	_bouton(p,"‹",278,206,72,42,_places.bind(-1),28)
-	boutons_places = _texte(p,"",350,206,236,42,25,CITRON,true)
+	_texte(p,"Mode de jeu",22,100,246,42,23,CREME,true)
+	_texte(p,"Bataille",278,100,120,42,23,CITRON,true)
+	_texte(p,"🔒 Course    🔒 Embrouilles",404,100,253,42,16)
+	_texte(p,"Arène",22,145,250,42,23,CREME,true)
+	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,145,380,42,choix_arene,24)
+	_texte(p,"Joueurs max",22,190,231,42,23,CREME,true)
+	_bouton(p,"‹",278,190,72,42,_places.bind(-1),28)
+	boutons_places = _texte(p,"",350,190,236,42,25,CITRON,true)
 	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(p,"›",586,206,72,42,_places.bind(1),28)
-	_texte(p,"Bots",22,254,231,42,23,CREME,true)
-	var nombre := _texte(p,str(bots),350,254,236,42,25,CITRON,true)
+	_bouton(p,"›",586,190,72,42,_places.bind(1),28)
+	_texte(p,"Bots",22,235,231,42,23,CREME,true)
+	var nombre := _texte(p,str(bots),350,235,236,42,25,CITRON,true)
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
 		bots = clampi(bots + delta, 0, 7)
 		nombre.text = str(bots)
-	_bouton(p,"‹",278,254,72,42,changer_bots.bind(-1),28)
-	_bouton(p,"›",586,254,72,42,changer_bots.bind(1),28)
-	_texte(p,"Niveau des bots",22,302,250,42,23,CREME,true)
-	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,302,380,42,_changer_niveau,22)
-	aide_places = _texte(p,"",24,350,635,35,18)
+	_bouton(p,"‹",278,235,72,42,changer_bots.bind(-1),28)
+	_bouton(p,"›",586,235,72,42,changer_bots.bind(1),28)
+	_texte(p,"Niveau des bots",22,280,250,42,23,CREME,true)
+	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,280,380,42,_changer_niveau,22)
+	_texte(p,"Pilotes uniques",22,325,250,42,23,CREME,true)
+	bouton_uniques = _bouton(p,"",278,325,380,42,_changer_uniques,22)
+	aide_places = _texte(p,"",24,365,635,28,18)
 	_places(0)
+	_afficher_uniques()
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer",810,592,300,44,_creer)
@@ -566,6 +577,7 @@ func _valider_arene(id: String) -> void:
 func choix_pilote(adresse := "") -> void:
 	adresse_en_attente = adresse
 	_ouvrir("pilotes")
+	badges_pris.clear()
 	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
 	var presentation := _panneau(page, 12, 24, 349, 535, SOMBRE)
@@ -608,6 +620,10 @@ func choix_pilote(adresse := "") -> void:
 		etiquette.text = fiche.get("nom_court", fiche.nom)
 		_ajuster(etiquette, 132)
 		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var badge := _panneau(bouton, 66, 12, 76, 25, SOMBRE)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_texte(badge, "Pris", 0, 0, 76, 25, 16, CREME, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badges_pris.append(badge)
 		bouton.focus_entered.connect(func():
 			grand.texture = portrait.texture
 			grand.scale = Vector2.ONE * 0.88
@@ -628,8 +644,26 @@ func choix_pilote(adresse := "") -> void:
 	_bouton(page, "Ⓑ   Retour", 28, 592, 170, 44, _retour_pilotes)
 	_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
 	bouton_initial.grab_focus()
+	_marquer_pilotes()
+	if selection.get("pilotes_uniques", false):
+		actualiser()
+		horloge.start(5)
+
+func _pilote_pris(indice: int) -> bool:
+	return selection.get("pilotes_uniques", false) and String(PILOTES.id(indice)) in selection.get("pilotes_pris", [])
+
+func _marquer_pilotes() -> void:
+	for entree: Dictionary in liste_connue:
+		if entree.get("adresse", "") == adresse_en_attente:
+			selection = entree
+	for i in badges_pris.size():
+		badges_pris[i].visible = _pilote_pris(i)
+		var carte: Button = badges_pris[i].get_parent()
+		carte.theme_type_variation = &"CarteBloquee" if _pilote_pris(i) else &"Carte"
 
 func _valider_pilote(indice: int) -> void:
+	if _pilote_pris(indice):
+		return
 	pilote = indice
 	prefs.set_value("profil", "pilote", pilote)
 	prefs.save("user://pilote.cfg")
@@ -651,6 +685,14 @@ func _retour_pilotes() -> void:
 func _changer_niveau() -> void:
 	niveau = (niveau + 1) % NIVEAUX.size()
 	bouton_niveau.text = NIVEAUX[niveau].capitalize() + "   ›"
+
+func _changer_uniques() -> void:
+	pilotes_uniques = not pilotes_uniques
+	_afficher_uniques()
+	aide_places.text = "Un pilote ne peut être choisi que par un seul joueur." if pilotes_uniques else "Plusieurs joueurs peuvent choisir le même pilote."
+
+func _afficher_uniques() -> void:
+	bouton_uniques.text = ("Oui" if pilotes_uniques else "Non") + "   ›"
 
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
