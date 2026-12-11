@@ -29,6 +29,11 @@ const FEUILLE := Color("#3f9b3a")
 const TIGE := Color("#6b4423")
 const CRANE := Color("#8a3cf0")
 const CRANE_OMBRE := Color("#3a1066")
+const FEU := Color("#ff7a1a")
+const FEU_COEUR := Color("#ffd23f")
+## Jet de la Sauce Lawin : blanc chaud à la bouche, rouge puis fumée au bout.
+const FEU_DEGRADE := [[0.0, Color("#fff6c8")], [.15, Color("#ffd23f")], [.45, Color("#ff7a1a")],
+	[.75, Color("#d22a16", .85)], [1.0, Color("#3a1a1a", 0)]]
 const ROUGE := Color("#ff2d2d")
 const DUREE_LASER := .4
 const BOUCHE_LASER := Vector3(0,-.42,-.3) # Entre les deux canons du drone.
@@ -191,6 +196,25 @@ func _ready() -> void:
 			etiquette("FAAAAH", CRANE.lightened(.35), .95)
 			texte.font_size = 64
 			fumee(Vector3(0,-.5,0), Vector3.DOWN, CRANE, 12)
+		"lawin":
+			# Petit feu grognon au-dessus du kart, comme sur l'icône : il lance un regard noir.
+			var feu := Node3D.new()
+			add_child(feu)
+			pieces.append(feu)
+			forme("bulle", FEU, Vector3.ZERO, Vector3(.66,.62,.55), feu)
+			forme("cone", FEU, Vector3(-.02,.5,0), Vector3(.48,.75,.42), feu).rotation.z = .12
+			for signe in [-1, 1]:
+				forme("cone", FEU, Vector3(signe * .25,.32,0), Vector3(.28,.55,.26), feu).rotation.z = -signe * .6
+			# Cœur jaune de la flamme, sur le devant de la grande langue.
+			forme("cone", FEU_COEUR, Vector3(-.01,.42,-.1), Vector3(.28,.48,.26), feu).rotation.z = .12
+			for signe in [-1, 1]:
+				forme("bulle", LAIT, Vector3(signe * .12,.03,-.27), Vector3(.15,.1,.06), feu)
+				# Les deux pupilles regardent de côté.
+				forme("bulle", SOMBRE, Vector3(signe * .12 + .035,.02,-.3), Vector3.ONE * .055, feu)
+				# Sourcils froncés en V.
+				forme("boite", SOMBRE, Vector3(signe * .12,.1,-.3), Vector3(.2,.045,.04), feu).rotation.z = signe * .5
+			forme("boite", SOMBRE, Vector3(0,-.14,-.27), Vector3(.12,.03,.03), feu)
+			pieces.append(jet_de_feu())
 		"onde", "brouille":
 			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
@@ -243,6 +267,12 @@ func configurer(parametres: Dictionary) -> void:
 	couleur = parametres.get("couleur", couleur)
 
 func fin() -> void:
+	if type == "lawin":
+		# Les dernières flammes finissent leur course.
+		pieces[0].hide()
+		(pieces[1] as CPUParticles3D).emitting = false
+		fondu = .5
+		return
 	if type == "carbo" and not points.is_empty():
 		fondu = .42
 		for enfant: Node in get_children():
@@ -310,6 +340,22 @@ func animer(parametres: Dictionary) -> void:
 			pieces[1].rotation.x = -.55 * cri - .12 * sin(age * 30)
 			texte.scale = Vector3.ONE * (.6 + .5 * cri + .12 * sin(age * 25))
 			texte.position.y = .95 + .2 * cri
+		"lawin":
+			var allume := minf(1, age / .25)
+			var feu := pieces[0]
+			feu.position.y = 2.4 + .1 * sin(age * 7)
+			var camera := get_viewport().get_camera_3d()
+			var regard := camera.global_position if camera else global_position + global_basis.z
+			regard.y = feu.global_position.y
+			if regard.distance_squared_to(feu.global_position) > .01:
+				feu.look_at(regard)
+			feu.scale = Vector3(1, 1 + .1 * sin(age * 23), 1) * (.3 + .7 * ease(allume, .4))
+			# Le feu sort de la bouche du pilote, quelle que soit sa taille.
+			if is_instance_valid(porteur):
+				var rig := porteur.get_node_or_null("KartRig")
+				var tete: Node3D = rig.get("tete") if rig else null
+				if tete:
+					pieces[1].position = to_local(tete.global_position) + Vector3(0,-.08,-.3)
 		"onde":
 			if not parametres.has("rayon_onde"):
 				return
@@ -505,6 +551,13 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			anneau.rings = 40 if genre == "anneau_son" else 24
 			anneau.ring_segments = 6
 			mesh = anneau
+		"cone":
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0
+			cone.bottom_radius = .5
+			cone.height = 1
+			cone.radial_segments = 16
+			mesh = cone
 		"disque", "cylindre":
 			var disque := CylinderMesh.new()
 			disque.height = 1
@@ -553,6 +606,43 @@ func nuage(genre: String, teinte: Color, nombre: int) -> MultiMeshInstance3D:
 
 func instance(lot: MultiMeshInstance3D, numero: int, lieu: Vector3, taille: Vector3, angle := 0.0) -> void:
 	lot.multimesh.set_instance_transform(numero, Transform3D(Basis(Vector3.UP, angle).scaled(taille), lieu))
+
+## Jet de la Sauce Lawin, attaché au kart : il pivote avec lui, comme la zone de dégâts du serveur.
+func jet_de_feu() -> CPUParticles3D:
+	var boule := SphereMesh.new()
+	boule.radial_segments = 8
+	boule.rings = 4
+	boule.radius = .5
+	boule.height = 1
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.vertex_color_use_as_albedo = true
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	boule.material = matiere
+	var p := CPUParticles3D.new()
+	p.mesh = boule
+	p.local_coords = true
+	p.position = Vector3(0,1.1,-.6)
+	p.amount = 90
+	p.lifetime = .5
+	p.direction = Vector3.FORWARD
+	p.spread = 11
+	p.initial_velocity_min = 13
+	p.initial_velocity_max = 17
+	p.gravity = Vector3.UP * 3
+	p.scale_amount_min = 1.1
+	p.scale_amount_max = 1.7
+	p.scale_amount_curve = Curve.new()
+	p.scale_amount_curve.add_point(Vector2(0, .22))
+	p.scale_amount_curve.add_point(Vector2(.5, .9))
+	p.scale_amount_curve.add_point(Vector2(1, 1))
+	p.color_ramp = Gradient.new()
+	p.color_ramp.offsets = PackedFloat32Array(FEU_DEGRADE.map(func(point): return point[0]))
+	p.color_ramp.colors = PackedColorArray(FEU_DEGRADE.map(func(point): return point[1]))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	p.emitting = true
+	return p
 
 func fumee(lieu: Vector3, direction: Vector3, teinte: Color, nombre: int) -> void:
 	var p := CPUParticles3D.new()

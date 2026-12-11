@@ -12,6 +12,7 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 | Confiture de fraises | `confiture_fraises` pour le pot, `fraises_elastique` sur le kart ramené. `actualiser` y reçoit le kart `lanceur`. |
 | Confiture de pommes | `confiture_pommes` pour le pot, `pommes_evanoui` au-dessus du kart et `pommes_ecran` chez la victime |
 | Crâne FAAAH | `crane_faaah` au-dessus du kart pendant le saut. L’atterrissage réutilise `knacki_explosion` en violet (`couleur`). |
+| Sauce Lawin | `sauce_lawin` : jet de flammes depuis la tête du pilote (`porteur`) et petit feu grognon au-dessus du kart |
 | GooGoo | `googoo_flaque`, `googoo_spirale` |
 | Aléatoire | `aleatoire_tirage`, `aleatoire_hud` |
 | Hmigo | `hmigo_bras`, `paralysie` |
