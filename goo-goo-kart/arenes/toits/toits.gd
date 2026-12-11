@@ -42,3 +42,12 @@ func _ready() -> void:
     camera.look_at(Vector3.ZERO)
     await RenderingServer.frame_post_draw
     vue.queue_free()
+
+## Les bots ne sautent pas d'un toit à l'autre. Pour quitter une terrasse nord,
+## ils visent sa passerelle au lieu de foncer tout droit dans le vide.
+func contourner(depart: Vector3, arrivee: Vector3) -> Vector3:
+    var cote := signf(depart.x)
+    if depart.y < 3.5 or depart.z > -14. or (arrivee.z < -14. and arrivee.x * cote > 6.):
+        return arrivee
+    var entree := absf(depart.x * cote - 27.) < 4.
+    return Vector3(cote * 27., 4., -10. if entree else -18.)

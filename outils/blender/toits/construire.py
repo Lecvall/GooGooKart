@@ -123,6 +123,12 @@ def garde(x,z,X,Z,y,couleur):
         boite(Xp,y+.81,Zp,1.25,1.62,1.25,"cadre",.12,fond=False)
         boite(Xp,y+1.74,Zp,1.28,.32,1.28,"cyan",.16)
 
+# Deux couloirs de saut relient les terrasses nord, un par sens de circulation
+# (on roule à droite). Chacun a son tremplin ; en face, une ouverture plus large
+# laisse se poser 3,40 m plus bas, après 4 m de vide.
+COULOIRS = {-1: -21.6, 1: -31.4}
+LEVRE, PIED, MONTEE, DEMI_TREMPLIN, DEMI_RECEPTION = -2, 8.5, 3.4, 4, 4.8
+
 def toiture(x,z,l,p,y,arriere):
     chanfrein = 2 if arriere else 5
     contour=rect(x,z,l,p,chanfrein)
@@ -162,6 +168,13 @@ def toiture(x,z,l,p,y,arriere):
                 garde(gauche, b, debut, b, y, "rose")
                 gauche = fin
             garde(gauche, b, droite, b, y, "rose")
+        elif arriere and i == (2 if x < 0 else 6):
+            cote = 1 if x > 0 else -1
+            debut, fin = sorted((b, d))
+            for centre, demi in sorted([(COULOIRS[cote], DEMI_TREMPLIN), (COULOIRS[-cote], DEMI_RECEPTION)]):
+                garde(a, debut, a, centre-demi, y, "rose")
+                debut = centre+demi
+            garde(a, debut, a, fin, y, "rose")
         else:
             garde(a, b, c, d, y, "rose")
 
@@ -188,6 +201,27 @@ for s in [-1,1]:
         x=centre(z)
         pts=[(x-2,z+.8),(x,z-.85),(x+2,z+.8),(x+2,z+1.55),(x,z),(x-2,z+1.55)]
         surface(pts,lambda x,z:pente(x,z)+.035,"cyan")
+
+    # Tremplin en porte-à-faux. La pente part avant les bandes de danger.
+    zc = COULOIRS[s]
+
+    def elan(x,z):
+        return 4+(PIED-s*x)*MONTEE/(PIED-LEVRE)
+
+    def troncon(a,b,u,v):
+        return rect(s*(a+b)/2,zc+(u+v)/2,b-a,v-u)
+
+    solide("Tremplin",troncon(LEVRE,PIED,-DEMI_TREMPLIN,DEMI_TREMPLIN),elan,.8,"acier",dessus="ardoise")
+    for u,v in [(-DEMI_TREMPLIN,-DEMI_TREMPLIN+.65),(DEMI_TREMPLIN-.65,DEMI_TREMPLIN)]:
+        solide("Garde",troncon(LEVRE,6.6,u,v),lambda x,z:elan(x,z)+1.1,1.13,"acier",
+               contour_visuel=troncon(LEVRE-.035,6.6,u-.035,v+.035),fond=False)
+        surface(troncon(LEVRE-.035,6.6,u-.035,v+.035),lambda x,z:elan(x,z)+1.135,"rose")
+    for u in [-2.9,2.9]:
+        prisme(troncon(-.4,6.4,u-.35,u+.35),lambda x,z:6.15-(s*x+.4)*.97,.6,"cadre")
+    surface(troncon(LEVRE+.05,LEVRE+.55,-3.3,3.3),lambda x,z:elan(x,z)+.035,"ambre")
+    for x,hauteur,mat in [(s*d,elan,"ambre") for d in (6.9,4.6,2.3,0)]+[(s*d,lambda x,z:4,"clair") for d in (18,15,12)]:
+        pts=[(-2,.8),(0,-.85),(2,.8),(2,1.55),(0,0),(-2,1.55)]
+        surface([(x+s*v,zc-s*u) for u,v in pts],lambda x,z:hauteur(x,z)+.035,mat)
 exporte("Terrasses")
 
 def ventilation(x,y,z,l):
@@ -426,7 +460,8 @@ bpy.ops.export_scene.gltf(filepath=str(racine/"assets/arenes/toits/metropole.glb
 scene = ['[gd_scene format=3]',
     '[ext_resource type="PackedScene" path="res://assets/arenes/toits/metropole.glb" id="1"]',
     '[ext_resource type="Script" path="res://arenes/toits/toits.gd" id="3"]',
-    '[ext_resource type="Shader" path="res://arenes/toits/nuit.gdshader" id="2"]',
+    '[ext_resource type="Shader" path="res://arenes/toits/nuit.gdshader" id="2"]\n'
+    '[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]',
     '[sub_resource type="ShaderMaterial" id="Atmosphere"]\nshader = ExtResource("2")',
     '[sub_resource type="Sky" id="Ciel"]\nradiance_size = 0\nsky_material = SubResource("Atmosphere")',
     '''[sub_resource type="Environment" id="Nuit"]
@@ -457,8 +492,14 @@ for i,(nom,_) in enumerate(formes):
 for groupe,nom,points in [
     ('points_reapparition','Depart',[(-36,4,-30),(-18,4,-20),(18,4,-30),(36,4,-20),(-25,0,8),(25,0,8),(-28,0,32),(28,0,32)]),
     ('points_cubes','Cube',[(-26,4,-29),(-29,4,-18),(26,4,-27),(23.5,2,-5),(5,0,8),(-6,0,25)]),
-    ('emplacements_venerarbre','Arbre',[(-16,4,-29),(36,4,-27),(3,0,30)])]:
+    ('emplacements_venerarbre','Arbre',[(-40,4,-35),(36,4,-27),(3,0,30)])]:
     for i,(x,y,z) in enumerate(points):
         h=y+(.62 if nom=='Cube' else .09)
         scene.append(f'[node name="{nom}{i+1}" type="Marker3D" parent="." groups=["{groupe}"]]\nposition = Vector3({x}, {h}, {z})\nrotation = Vector3(0, {math.atan2(x,z):.6f}, 0)')
+scene.append('''[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(9, 23.9, 114)
+rotation = Vector3(0, -3.0628, 0)
+scale = Vector3(2, 2, 2)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor sur une tour au sud"''')
 (racine/'arenes/toits/toits.tscn').write_text('\n\n'.join(scene)+'\n')
