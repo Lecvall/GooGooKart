@@ -15,6 +15,8 @@ ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = int(os.getenv("SALONS_DELAI", "300"))
 NIVEAUX = ("facile", "normal", "difficile")
+# Mêmes identifiants que combat.gd (IDS).
+OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes")
 BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
 URL = "wss://googookart.davidtom.ovh/ws"
 salons = {}
@@ -22,7 +24,7 @@ creations = {}
 verrou = threading.Lock()
 
 
-def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_uniques=False):
+def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_uniques=False, objets=OBJETS):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -33,10 +35,10 @@ def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_u
     processus = subprocess.Popen([RACINE / "godot", "--headless", "--audio-driver", "Dummy",
         "--main-pack", RACINE / "goo.pck", "--", "--serveur", "--statut", statut,
         "--joueurs-max", str(maximum), "--arene", arene, "--bots", str(bots), "--bots-niveau", niveau,
-        *(["--pilotes-uniques"] if pilotes_uniques else [])], env=env)
+        "--objets", ",".join(objets), *(["--pilotes-uniques"] if pilotes_uniques else [])], env=env)
     entree = dict(nom=nom, adresse=URL if officiel else f"{URL}/{port}", mode="Bataille",
                   arene=nom_arene, arene_id=arene, max=maximum, mot_de_passe=bool(secret), bots=bots, bots_niveau=niveau,
-                  pilotes_uniques=pilotes_uniques)
+                  pilotes_uniques=pilotes_uniques, objets=list(objets))
     salons[port] = dict(entree=entree, statut=statut, processus=processus, vide=time.monotonic())
     return entree
 
@@ -105,6 +107,7 @@ class API(BaseHTTPRequestHandler):
             nom, maximum, secret = d["nom"].strip(), d["max"], d.get("mot_de_passe", "")
             bots, niveau = d.get("bots", 0), d.get("bots_niveau", "normal")
             pilotes_uniques = d.get("pilotes_uniques", False)
+            objets = d.get("objets", list(OBJETS))
             arene = d["arene"]
             # Les anciens clients envoient le libellé de la seule arène disponible.
             if arene == "Arène d’essai":
@@ -114,6 +117,7 @@ class API(BaseHTTPRequestHandler):
             if (type(maximum) is not int or not 2 <= maximum <= 8 or d["mode"] != "Bataille"
                     or type(bots) is not int or not 0 <= bots <= 7 or niveau not in NIVEAUX
                     or type(pilotes_uniques) is not bool
+                    or type(objets) is not list or not objets or not set(objets) <= set(OBJETS)
                     or not isinstance(arene, str) or not isinstance(secret, str) or len(secret) > 128):
                 raise ValueError()
         except (ValueError, KeyError, TypeError, AttributeError):
@@ -137,7 +141,8 @@ class API(BaseHTTPRequestHandler):
             if len(salons) >= LIMITE:
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
-            entree = lancer(port, nom, maximum, secret, arene, arenes[arene], bots, niveau, pilotes_uniques)
+            entree = lancer(port, nom, maximum, secret, arene, arenes[arene], bots, niveau, pilotes_uniques,
+                            [o for o in OBJETS if o in objets])
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 
