@@ -21,6 +21,16 @@ signal modele_change(modele: Node3D)
 @export_group("Écrasement")
 @export var ecrasement_saut := 0.18
 @export var ecrasement_atterrissage := 0.012
+@export_group("Danse")
+## Déhanchés par seconde : un balancement à gauche puis à droite.
+@export var tempo_danse := 1.0
+@export var roulis_danse := 13.0
+@export var lacet_danse := 9.0
+@export var pilote_danse := 18.0
+@export var tete_danse := 12.0
+
+## Pilote touché par DJ Alpinus : la caisse se déhanche en rythme.
+var danse := false
 
 var kart: Kart
 var modele: Node3D
@@ -37,6 +47,9 @@ var _lacet := 0.0
 var _rotation_roues := 0.0
 var _vitesse_precedente := 0.0
 var _ressorts := {}
+var _danse := 0.0
+var _temps_danse := 0.0
+var _tete_repos := 0.0
 
 
 func _ready() -> void:
@@ -71,6 +84,7 @@ func charger_skin(skin: KartSkin) -> void:
 	corps = modele.get_node_or_null("Body")
 	pilote = modele.get_node_or_null("Body/Driver")
 	tete = modele.get_node_or_null("Body/Driver/Head")
+	_tete_repos = tete.rotation.x if tete else 0.0
 	roues.clear()
 	maillages_roues.clear()
 	for nom in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
@@ -109,7 +123,13 @@ func _physics_process(delta: float) -> void:
 	else:
 		cible_lacet = -clampf(kart.vitesse_laterale * 0.04, -0.3, 0.3)
 	_lacet = lerp_angle(_lacet, cible_lacet, 1.0 - exp(-9.0 * delta))
-	basis = Basis(inclinaison) * Basis(Vector3.UP, _lacet)
+
+	# La danse monte et retombe en douceur, et repart toujours du centre.
+	_danse = move_toward(_danse, 1.0 if danse else 0.0, 4.0 * delta)
+	_temps_danse = _temps_danse + delta if _danse > 0.0 else 0.0
+	var balancement := sin(_temps_danse * TAU * tempo_danse) * _danse
+	var hochement := sin(_temps_danse * TAU * tempo_danse * 2.0) * _danse
+	basis = Basis(inclinaison) * Basis(Vector3.UP, _lacet + balancement * deg_to_rad(lacet_danse))
 
 	# Roulis (la caisse part vers l'extérieur) et tangage (le nez se lève à l'accélération).
 	var acceleration := (vitesse - _vitesse_precedente) / maxf(delta, 0.0001)
@@ -124,8 +144,9 @@ func _physics_process(delta: float) -> void:
 	var ecrasement := _ressort("ecrasement", 0.0, delta, 1.6)
 
 	if corps:
-		corps.rotation = Vector3(tangage, 0.0, roulis)
-		var e := clampf(ecrasement * 0.1, -0.35, 0.35)
+		corps.rotation = Vector3(tangage, 0.0, roulis + balancement * deg_to_rad(roulis_danse))
+		# La caisse s'écrase un peu à chaque temps, au bout du déhanché.
+		var e := clampf(ecrasement * 0.1, -0.35, 0.35) + absf(balancement) * 0.07
 		corps.scale = Vector3(1.0 + e * 0.6, 1.0 - e, 1.0 + e * 0.6)
 
 	# Roues : rotation selon la distance parcourue, braquage et contre-braquage en dérapage.
@@ -146,8 +167,11 @@ func _physics_process(delta: float) -> void:
 		regard = kart.sens_derapage * 1.2
 	if tete:
 		tete.rotation.y = lerp_angle(tete.rotation.y, -regard * deg_to_rad(tete_virage), 1.0 - exp(-8.0 * delta))
+		tete.rotation.x = _tete_repos + hochement * deg_to_rad(tete_danse)
 	if pilote:
-		pilote.rotation.z = lerp_angle(pilote.rotation.z, -regard * deg_to_rad(penche_pilote), 1.0 - exp(-8.0 * delta))
+		# Le buste part à contretemps de la caisse.
+		var penche := -regard * deg_to_rad(penche_pilote) - balancement * deg_to_rad(pilote_danse)
+		pilote.rotation.z = lerp_angle(pilote.rotation.z, penche, 1.0 - exp(-8.0 * delta))
 
 
 func _ressort(nom: String, cible: float, delta: float, souplesse := 1.0) -> float:

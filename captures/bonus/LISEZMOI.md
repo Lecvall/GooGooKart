@@ -6,7 +6,7 @@ Le serveur conserve les PV, les recharges, les pièges, les contacts, les porteu
 
 Vinaigre lance quatre sbires à 14 m/s pendant 6 s. Chaque sbire inflige 15 PV et une impulsion de 3 à sa cible en Bataille, avec 1 s entre deux contacts sur le même kart. En Course, le contact réduit la vitesse maximale à 55 % pendant 1 s. Le serveur publie les positions à 10 Hz. Le bot lance les sbires dès que deux adversaires roulent.
 
-L’onde de DJ atteint 14 m en 0,6 s et brouille pendant 6 s. Le serveur bloque le tir manuel et tire dans un sens aléatoire après 0,5 à 4 s, à partir de l’impact ou du ramassage. Si la victime ramasse un objet moins de 0,5 s avant la fin de l’effet, elle le garde. Le bot active l’onde à moins de 12 m d’un adversaire.
+L’onde de DJ atteint 14 m en 0,6 s et brouille pendant 6 s. La victime danse : le serveur refuse ses tirs, et elle garde son objet jusqu’à la fin de l’effet. Le bot active l’onde à moins de 12 m d’un adversaire.
 
 Le signal `impact_sbire(position_impact)` permet de jouer un son spatial au rebond ou au contact. Chez la victime, `effet_declenche("brouille", id)` permet de jouer le son de l’onde. Aucun fichier audio n’est requis.
 

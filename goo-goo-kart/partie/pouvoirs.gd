@@ -21,8 +21,6 @@ const INTERVALLE_SYNC_SBIRE := 0.1
 const POUSSEE_SBIRE := 3.0
 const VITESSE_RALENTIE := 0.55
 const RAYON_ONDE := 14.0
-const TIR_BROUILLE_MIN := 0.5
-const TIR_BROUILLE_MAX := 4.0
 const ORDRES := ["À GAUCHE !", "FREINE !", "SAUTE !", "TOUT DROIT !"]
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
@@ -257,7 +255,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":DUREES.onde - duree if type == "onde" else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
-		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "tir_force":0.0}
+		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		# Le sens se lit avant le turbo, qui modifie la vitesse.
 		var sens := kart(cible).sens_turbo()
@@ -461,7 +459,6 @@ func _physics_process(delta: float) -> void:
 func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
 		"onde": propager_onde(e)
-		"brouille": simuler_brouillage(e)
 		"elastique":
 			var lanceur := kart(e.source)
 			var victime := kart(e.cible)
@@ -522,23 +519,6 @@ func propager_onde(e: Dictionary) -> void:
 		e.touches[autre] = true
 		if vulnerable(autre):
 			ajouter("brouille", e.source, autre, pos)
-
-func armer_tir_brouille(id: int) -> void:
-	for e: Dictionary in effets.values():
-		if e.type == "brouille" and e.cible == id:
-			# Laisser un tick au serveur pour exécuter le tir avant le retrait.
-			var maximum := minf(TIR_BROUILLE_MAX, e.restant - 1.0 / Engine.physics_ticks_per_second)
-			e.tir_force = e.age + randf_range(TIR_BROUILLE_MIN, maximum) if maximum >= TIR_BROUILLE_MIN else INF
-			return
-
-func simuler_brouillage(e: Dictionary) -> void:
-	if combat.etats.get(e.cible, {}).get("arme", "").is_empty():
-		e.tir_force = 0.0
-	elif e.tir_force == 0.0:
-		armer_tir_brouille(e.cible)
-	elif e.age >= e.tir_force:
-		e.tir_force = 0.0
-		combat.tir_brouille(e.cible, randf() < 0.5)
 
 func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 	var depart: Vector3 = e.position

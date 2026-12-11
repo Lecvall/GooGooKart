@@ -165,7 +165,7 @@ Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s po
 | Margeniol-Gardenwarfer II | Drone transférable par contact, 12 PV toutes les 2 s pendant 12 s |
 | Carbo-man | Ventre-glisse de 4 s, paralysie de 2 s et 35 PV par adversaire touché |
 | Vinaigre Balzamik | Quatre sbires rebondissent pendant 6 s et font perdre 15 PV par contact en Bataille ou ralentissent en Course |
-| DJ Alpinus | Une onde atteint 14 m en 0,6 s et brouille pendant 6 s. L’objet du kart touché se déclenche au hasard |
+| DJ Alpinus | Une onde atteint 14 m en 0,6 s et fait danser pendant 6 s. Le kart touché ne peut pas tirer |
 
 ### 4.6 Partie et HUD
 - Durée : **3 minutes**.

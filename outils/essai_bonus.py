@@ -105,12 +105,11 @@ def essai(cas, captures, distance_photo):
             lignes = paires[0][0].read_text().splitlines()
             debut = lignes.index("Effet brouille sur B")
             refus = lignes.index("Tir refusé pendant le brouillage")
-            tir = lignes.index("Tir brouillé de B")
             fin = lignes.index("Fin du brouillage sur B")
-            assert debut < refus < tir < fin, lignes
+            assert debut < refus < fin, lignes
             assert lignes.count("Tir refusé pendant le brouillage") == 1, lignes
-            assert lignes.count("Tir brouillé de B") == 1, lignes
-            assert "Roquette créée par B" in lignes, lignes
+            # Le pilote qui danse garde son objet : rien ne part à sa place.
+            assert "Roquette créée par B" not in lignes[debut:fin], lignes
             assert all("Effet brouille sur C" not in j.read_text() for j, _ in paires)
         if captures and cas in IMAGES:
             for type_effet in IMAGES[cas]:

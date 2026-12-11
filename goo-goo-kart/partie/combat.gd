@@ -98,7 +98,6 @@ func donner_arme(id: int) -> bool:
 		etat.arme = args[option + 1]
 	else:
 		etat.arme = ARMES[indice]
-	pouvoirs.armer_tir_brouille(id)
 	publier(id)
 	return true
 
@@ -144,18 +143,13 @@ func demander_tir(kart: Kart) -> void:
 func tirer(direction: Vector3) -> void:
 	_tirer(multiplayer.get_remote_sender_id(), direction)
 
-func tir_brouille(id: int, arriere: bool) -> void:
-	var kart := karts.get_node_or_null(str(id)) as Kart
-	if kart:
-		var direction := kart.global_basis.z if arriere else -kart.global_basis.z
-		_tirer(id, direction, true)
-
-func _tirer(id: int, direction: Vector3, force := false) -> void:
+func _tirer(id: int, direction: Vector3) -> void:
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
 		return
-	if not force and pouvoirs.actif(id, "brouille"):
+	# Le pilote touché par DJ Alpinus danse : il ne peut pas tirer.
+	if pouvoirs.actif(id, "brouille"):
 		if journal:
 			print("Tir refusé pendant le brouillage")
 		return
@@ -172,13 +166,11 @@ func _tirer(id: int, direction: Vector3, force := false) -> void:
 	# En roulant, les arrondis déforment peu à peu l'orientation du kart :
 	# exiger une longueur de 1 bloquait l'objet jusqu'à la réapparition.
 	direction = direction.normalized()
-	if force and journal:
-		print("Tir brouillé de ", kart.get_node("Pseudo").text)
 	var arme: String = e.arme
 	e.arme = ""
 	publier(id)
 	if arme != ARMES[0]:
-		pouvoirs.objet(id, arme, -1.0 if force and direction.dot(kart.global_basis.z) < 0 else 1.0, direction)
+		pouvoirs.objet(id, arme, 1.0, direction)
 		return
 	numero += 1
 	creer_roquette.rpc(numero, id, kart.position + Vector3.UP * 0.42, direction)
@@ -195,7 +187,11 @@ func _physics_process(delta: float) -> void:
 		var id := int(str(kart.name))
 		if etats.has(id):
 			var restant := int(etats[id].protection) - Time.get_ticks_msec()
-			kart.get_node("KartRig").visible = not pouvoirs.actif(id, "carbo") and (restant <= 0 or (restant / 120) % 2 == 0)
+			var pivot := kart.get_node("KartRig") as Node3D
+			pivot.visible = not pouvoirs.actif(id, "carbo") and (restant <= 0 or (restant / 120) % 2 == 0)
+			# Le serveur dédié retire le script du pivot : seuls les clients font danser le modèle.
+			if pivot is KartRig:
+				(pivot as KartRig).danse = pouvoirs.actif(id, "brouille")
 	if tir_auto and karts.get_child_count() == 2:
 		var id := multiplayer.get_unique_id()
 		var kart := karts.get_node_or_null(str(id)) as Kart
@@ -320,8 +316,9 @@ func retour_degats(kart: Kart, perte: int, mort: bool) -> void:
 	if mort:
 		pouvoirs.formes.lancer(self, "elimination", kart.position + Vector3.UP * .32,
 			{"temporaire": true, "duree": .68, "rayon": 2.8})
-	if kart.is_multiplayer_authority():
-		dernier_coup_local = Time.get_ticks_msec()
+	# En local, les bots appartiennent aussi à notre pair : seul notre kart fait rougir l'écran.
+	if int(str(kart.name)) == multiplayer.get_unique_id():
+		dernier_coup_local = -1000 if mort else Time.get_ticks_msec()
 		secouer_camera(kart, .24 if mort else .19)
 
 func secouer_camera(kart: Kart, force: float) -> void:
