@@ -76,8 +76,25 @@ func _ajouter(teinte: String, mesh: PrimitiveMesh, repere: Transform3D) -> void:
 		lot[2].append(debut + indice)
 
 
+## Les pilotes peuvent fondre toutes leurs teintes en une seule surface (voir _fondre_palette).
+## Le décor des menus garde une surface par teinte, car il retouche chaque matériau.
+func _palette() -> bool:
+	return false
+
+
 ## `teintes` donne la couleur de chaque matériau, `rugosites` ceux qui ne sont pas mats.
 func _fondre(parent: Node3D, teintes: Dictionary, rugosites := {}) -> void:
+	var mesh := _fondre_palette(teintes, rugosites) if _palette() else _fondre_teintes(teintes, rugosites)
+	_lots.clear()
+	var cle: String = get_script().resource_path
+	if not _sculptures.has(cle):
+		_sculptures[cle] = {}
+	_sculptures[cle][&"buste" if parent == self else &"tete"] = mesh
+	_poser(parent, mesh)
+
+
+## Une surface et un matériau par teinte.
+func _fondre_teintes(teintes: Dictionary, rugosites: Dictionary) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for teinte: String in _lots:
 		var tableaux := []
@@ -91,12 +108,53 @@ func _fondre(parent: Node3D, teintes: Dictionary, rugosites := {}) -> void:
 		mat.roughness = rugosites.get(teinte, 0.6)
 		mat.albedo_color = Color(teintes[teinte])
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-	_lots.clear()
-	var cle: String = get_script().resource_path
-	if not _sculptures.has(cle):
-		_sculptures[cle] = {}
-	_sculptures[cle][&"buste" if parent == self else &"tete"] = mesh
-	_poser(parent, mesh)
+	return mesh
+
+
+## Une seule surface, donc un seul appel de dessin par passe : chaque sommet lit sa couleur
+## et sa rugosité dans un texel d'une palette sans filtrage. Le rendu reste celui d'un
+## matériau uni par teinte. Les niveaux de détail allègent le pilote vu de loin.
+func _fondre_palette(teintes: Dictionary, rugosites: Dictionary) -> ArrayMesh:
+	var noms: Array = _lots.keys()
+	var palette := Image.create_empty(noms.size(), 1, false, Image.FORMAT_RGBA8)
+	var sommets := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for i in noms.size():
+		var couleur := Color(teintes[noms[i]])
+		couleur.a = rugosites.get(noms[i], 0.6)
+		palette.set_pixel(i, 0, couleur)
+		var lot: Array = _lots[noms[i]]
+		var debut := sommets.size()
+		sommets.append_array(lot[0])
+		normales.append_array(lot[1])
+		var texel := Vector2((i + 0.5) / noms.size(), 0.5)
+		for j in (lot[0] as PackedVector3Array).size():
+			uv.append(texel)
+		for indice: int in lot[2]:
+			indices.append(debut + indice)
+	var tableaux := []
+	tableaux.resize(Mesh.ARRAY_MAX)
+	tableaux[Mesh.ARRAY_VERTEX] = sommets
+	tableaux[Mesh.ARRAY_NORMAL] = normales
+	tableaux[Mesh.ARRAY_TEX_UV] = uv
+	tableaux[Mesh.ARRAY_INDEX] = indices
+	var brut := ImporterMesh.new()
+	brut.add_surface(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	brut.generate_lods(60.0, 0.0, [])
+	var mesh := brut.get_mesh()
+	var texture := ImageTexture.create_from_image(palette)
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "Palette"
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_texture = texture
+	mat.roughness = 1.0
+	mat.roughness_texture = texture
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	mesh.surface_set_material(0, mat)
+	return mesh
+
 
 func _poser(parent: Node3D, mesh: ArrayMesh) -> void:
 	var mi := MeshInstance3D.new()

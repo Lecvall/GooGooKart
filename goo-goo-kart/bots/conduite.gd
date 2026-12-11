@@ -10,6 +10,7 @@ const ANGLE_TIR := [0.28, 0.18, 0.11]
 @onready var pouvoirs := partie.get_node("Pouvoirs")
 @onready var cubes := partie.get_node("Cubes")
 @onready var id := int(str(kart.name))
+var rayon_obstacle := PhysicsRayQueryParameters3D.new()
 var niveau := 1
 var etat := Etat.CUBE
 var decision := randf_range(0, 0.1)
@@ -21,6 +22,7 @@ var recul := 0.0
 var tentatives := 0
 
 func _ready() -> void:
+	rayon_obstacle.collision_mask = 1
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--bots-niveau")
 	if i >= 0 and i + 1 < args.size():
@@ -74,9 +76,9 @@ func lire(delta: float) -> void:
 		point_temoin = kart.position
 
 func obstacle(vers: Vector3) -> bool:
-	var origine := kart.global_position + Vector3.UP * 0.6
-	var rayon := PhysicsRayQueryParameters3D.create(origine, vers + Vector3.UP * 0.6, 1)
-	return not kart.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
+	rayon_obstacle.from = kart.global_position + Vector3.UP * 0.6
+	rayon_obstacle.to = vers + Vector3.UP * 0.6
+	return not kart.get_world_3d().direct_space_state.intersect_ray(rayon_obstacle).is_empty()
 
 func decider() -> void:
 	var cible: Kart
@@ -94,6 +96,9 @@ func decider() -> void:
 			derriere = true
 		var pv: int = combat.etats.get(int(str(autre.name)), {}).get("pv", 100)
 		var valeur := distance + pv * niveau * 0.07
+		# Un obstacle peut seulement augmenter le coût de cette cible.
+		if valeur >= score:
+			continue
 		if niveau > 0 and obstacle(autre.position):
 			valeur += 15 * niveau
 		if valeur < score:

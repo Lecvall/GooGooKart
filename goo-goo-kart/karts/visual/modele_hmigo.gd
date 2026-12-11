@@ -7,6 +7,10 @@ const TEINTES := {"Noir": "16151a", "Peau": "f3bd98", "Blanc": "ffffff", "Vert":
 	"Brun": "b8551f", "Bouche": "5a2320"}
 
 
+func _palette() -> bool:
+	return true
+
+
 func _sculpter(tete: Node3D) -> void:
 	_buste()
 	_fondre(self, TEINTES)

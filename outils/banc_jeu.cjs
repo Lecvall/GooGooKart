@@ -5,11 +5,23 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const executer = promisify(execFile);
-const [mode, secondes = "60", web] = process.argv.slice(2);
-const projet = path.resolve(__dirname, "../goo-goo-kart");
+// Options : --arenes essai,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..3  --resolution 1920x1080
+// --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
+// --projet /copie/du/projet (natif)  --moteur "--audio-driver Dummy" (arguments moteur)  --profil /chemin/base (profil CPU Chromium)
+const positionnels = [], options = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (a === "--sans-effets") options.sansEffets = true;
+  else if (a === "--derapage") options.derapage = true;
+  else if (a.startsWith("--")) options[a.slice(2)] = process.argv[++i];
+  else positionnels.push(a);
+}
+const [mode, secondes = "60", web] = positionnels;
+const projet = path.resolve(options.projet || path.join(__dirname, "../goo-goo-kart"));
 if (!["natif", "web"].includes(mode) || !(Number(secondes) > 0) || (mode === "web" && !web))
-  throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web]");
-const arènes = ["essai", "docks", "mine"];
+  throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web] [options]");
+const arènes = (options.arenes || "essai,docks,mine,toits,lac").split(",");
+const [largeur, hauteur] = (options.resolution || "900x540").split("x").map(Number);
 async function mesure() {
   let serveur, navigateur;
   try {
@@ -32,22 +44,30 @@ async function mesure() {
       });
     }
     for (const arene of arènes) {
+      const moteur = options.moteur ? options.moteur.split(" ") : [];
       const args = ["--solo", "--arene", arene, "--bots", "7", "--banc-jeu", secondes];
+      if (options.sansEffets) args.push("--banc-sans-effets");
+      if (options.derapage) args.push("--banc-derapage");
+      if (options.qualite) args.push("--qualite", options.qualite);
+      if (options.variante) args.push("--banc-variante", options.variante);
       let ligne;
       let raf;
       if (mode === "web") {
-        const page = await navigateur.newPage({viewport:{width:900,height:540}});
+        const page = await navigateur.newPage({viewport:{width:largeur,height:hauteur}});
         await page.addInitScript(() => {
           window.horodatagesBanc = [];
           window.traitementsBanc = new Map();
           window.programmesBanc = [];
+          let imageCourante = null;
           const rafNatif = window.requestAnimationFrame.bind(window);
           window.requestAnimationFrame = callback => rafNatif(t => {
             const debut = performance.now();
+            imageCourante = t;
             try { callback(t); }
             finally {
               const duree = performance.now() - debut;
               window.traitementsBanc.set(t, (window.traitementsBanc.get(t) || 0) + duree);
+              imageCourante = null;
             }
           });
           for (const nom of ["linkProgram","getProgramParameter","getShaderParameter"]) {
@@ -56,7 +76,7 @@ async function mesure() {
               const debut = performance.now();
               const retour = originale.apply(this, args);
               const duree = performance.now() - debut;
-              if (duree > 5) window.programmesBanc.push({t:debut, nom, duree});
+              if (duree > 5) window.programmesBanc.push({t:debut, image:imageCourante, nom, duree});
               return retour;
             };
           }
@@ -66,14 +86,31 @@ async function mesure() {
           }
           requestAnimationFrame(relever);
         });
+        if (Number(options["cpu-lent"]) > 1) {
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send("Emulation.setCPUThrottlingRate", {rate:Number(options["cpu-lent"])});
+        }
         page.on("pageerror", e => console.error("Erreur navigateur", e.message));
         page.on("console", m => {
           if (/Using Device:|OpenGL API|SCRIPT ERROR|WebGL.*unavailable/i.test(m.text()))
             console.error(m.text());
         });
+        if (options.profil) {
+          // Profil CPU (JS + WebAssembly) de 15 s, 5 s après l'entrée en partie.
+          const cdp = await page.context().newCDPSession(page);
+          page.waitForEvent("console", {predicate:m=>m.text()==="BANC_JEU_DEBUT", timeout:300000}).then(async () => {
+            await new Promise(r => setTimeout(r, 5000));
+            await cdp.send("Profiler.enable");
+            await cdp.send("Profiler.setSamplingInterval", {interval:200});
+            await cdp.send("Profiler.start");
+            await new Promise(r => setTimeout(r, 15000));
+            const {profile} = await cdp.send("Profiler.stop");
+            fs.writeFileSync(options.profil.replace(/(\.cpuprofile)?$/, "-"+arene+".cpuprofile"), JSON.stringify(profile));
+          }).catch(e => console.error("Profil impossible", e.message));
+        }
         const resultat = page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
           timeout:(Number(secondes)+90)*1000});
-        await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify(["--", ...args])));
+        await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify([...moteur, "--", ...args])));
         ligne = (await resultat).text();
         raf = await page.evaluate(duree => {
           const gl = document.querySelector("canvas")?.getContext("webgl2");
@@ -83,16 +120,29 @@ async function mesure() {
           const t = window.horodatagesBanc.filter(x => x >= limite);
           const actifs = t.map(x=>window.traitementsBanc.get(x) || 0).sort((a,b)=>a-b);
           const blocages = window.programmesBanc.filter(x=>x.t>=limite);
-          const dt = t.slice(1).map((x,i) => x-t[i]).sort((a,b)=>a-b);
-          return {renderer, traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
-            traitement_max:actifs.at(-1), blocages_programmes:blocages, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
+          const programmesParImage = new Map();
+          for (const appel of blocages) {
+            programmesParImage.set(appel.image, (programmesParImage.get(appel.image) || 0) + appel.duree);
+          }
+          const intervalles = t.slice(0, -1).map((image, i) => ({
+            s:(image-limite)/1000, ms:t[i+1]-image,
+            actif:window.traitementsBanc.get(image) || 0,
+            programmes:programmesParImage.get(image) || 0,
+          })).sort((a,b)=>b.ms-a.ms);
+          const accrocs = intervalles.filter(x=>x.ms>50).slice(0, 20);
+          const dt = intervalles.map(x=>x.ms).reverse();
+          return {renderer, traitement_moy:actifs.reduce((a,b)=>a+b,0)/actifs.length,
+            traitement_p50:actifs[Math.ceil(.5*actifs.length)-1],
+            traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
+            traitement_p99:actifs[Math.ceil(.99*actifs.length)-1],
+            traitement_max:actifs.at(-1), blocages_programmes:blocages, accrocs, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
             p99:dt[Math.ceil(.99*dt.length)-1], max:dt.at(-1),
             sup33:dt.filter(x=>x>33).length, sup50:dt.filter(x=>x>50).length};
         }, Number(secondes));
         await page.close();
       } else {
         const {stdout, stderr} = await executer("godot", ["--path",projet,
-          "--display-driver","x11","--disable-vsync","--resolution","900x540","--max-fps","60","--audio-driver","Dummy","--",...args],
+          "--display-driver","x11","--disable-vsync","--resolution",largeur+"x"+hauteur,"--max-fps",options["max-fps"] ?? "60","--audio-driver","Dummy",...moteur,"--",...args],
           {timeout:(Number(secondes)+60)*1000,maxBuffer:4*1024*1024});
         const erreurs = stderr.split("\n").filter(l=>/SCRIPT ERROR|^ERROR:/.test(l));
         for (const e of erreurs) {
@@ -101,7 +151,7 @@ async function mesure() {
         }
         ligne = stdout.split("\n").find(l=>l.startsWith("BANC_JEU "));
       }
-      console.log(JSON.stringify({mode,raf,...JSON.parse(ligne.slice(9))}));
+      console.log(JSON.stringify({mode,options,raf,...JSON.parse(ligne.slice(9))}));
     }
   } finally {
     if (navigateur) await navigateur.close();
