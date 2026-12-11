@@ -5,6 +5,7 @@
 [ext_resource type="Shader" path="res://arenes/lac/patinoire.gdshader" id="3"]
 
 [ext_resource type="Texture2D" path="res://assets/arenes/lac/glace.webp" id="4"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ciel_mat"]
 sky_top_color = Color(0.13, 0.51, 0.91, 1)
@@ -536,3 +537,10 @@ rotation = Vector3(0, 0.891383, 0)
 [node name="Souche4" type="Marker3D" parent="." groups=["emplacements_venerarbre"]]
 position = Vector3(-26, 0, 22)
 rotation = Vector3(0, -0.868539, 0)
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(62, 0.8, -37)
+rotation = Vector3(0, -1.0328, 0)
+scale = Vector3(2, 2, 2)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor parmi les sapins du nord-est"

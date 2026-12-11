@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://assets/arenes/mine/wagonnet.glb" id="wagonnet"]
 
 [ext_resource type="PackedScene" path="res://assets/arenes/mine/rhinoceros.glb" id="rhino"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
 
 [sub_resource type="Shader" id="Horizon"]
 code = "shader_type sky;
@@ -502,3 +503,10 @@ position = Vector3(-48, 1.87, -24.580645)
 [node name="Balise7_11" type="CollisionShape3D" parent="Massifs"]
 shape = SubResource("Balise")
 position = Vector3(-48, 1.87, 18.967742)
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(48, 12.2, 67)
+rotation = Vector3(0, -2.5199, 0)
+scale = Vector3(1.6, 1.6, 1.6)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor sur la falaise du sud-est"

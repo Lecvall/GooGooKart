@@ -9,6 +9,7 @@
 [ext_resource type="Shader" path="res://arenes/docks/mer.gdshader" id="Mer"]
 
 [ext_resource type="Shader" path="res://arenes/docks/ciel.gdshader" id="CielShader"]
+[ext_resource type="Script" path="res://arenes/arbre_meme.gd" id="arbre"]
 
 [sub_resource type="ShaderMaterial" id="Eau"]
 shader = ExtResource("Mer")
@@ -507,3 +508,10 @@ position = Vector3(31, 0.625, 39)
 
 [node name="Collision" type="CollisionShape3D" parent="SudEst"]
 shape = SubResource("SudEst")
+
+[node name="ArbreMeme" type="Node3D" parent="."]
+position = Vector3(141, 0.2, 55)
+rotation = Vector3(0, -1.9427, 0)
+scale = Vector3(2.5, 2.5, 2.5)
+script = ExtResource("arbre")
+metadata/audit_exception = "Vénérarbre de décor sur l’îlot du sud-est"
