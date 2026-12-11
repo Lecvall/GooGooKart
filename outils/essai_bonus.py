@@ -1,5 +1,6 @@
 """Scénarios WebSocket. Avec --captures, un client rend chaque effet sous Xvfb."""
 import argparse
+import re
 from pathlib import Path
 from essai_reseau import attendre, instances
 
@@ -12,6 +13,7 @@ CAS = {
     "fraises": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B"]),
     "fraises_zone": (0, "Confiture de fraises", ["Effet pot_fraises", "Effet elastique sur B", "Effet elastique sur C"]),
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
+    "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 60"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
@@ -29,7 +31,7 @@ IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
           "boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
           "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
-          "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"]}
+          "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"], "crane":["faaah"]}
 
 
 def essai(cas, captures, distance_photo):
@@ -75,6 +77,11 @@ def essai(cas, captures, distance_photo):
             attendre(paires[0][0], "PV B 0", paires[0][1])
         if cas == "pommes":
             attendre(paires[0][0], "Réveil de B", paires[0][1])
+        if cas == "crane":
+            # Le saut retombe vraiment, avant le délai de secours de 3 s.
+            vol = float(re.search(r"Crâne FAAAH retombé après ([\d.]+) s", paires[0][0].read_text())[1])
+            assert 0.8 < vol < 2.5, vol
+            print(f"Vol du crâne : {vol:.2f} s", flush=True)
         if cas == "bouclier":
             assert "Coup annulé par le bouclier" in paires[0][0].read_text()
             assert all("Effet ordres_remy sur A" not in j.read_text() for j, _ in paires)

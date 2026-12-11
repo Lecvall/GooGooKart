@@ -10,7 +10,8 @@ const EFFETS := {"boost": "prouteur", "popups": "popups", "bouclier": "bouclier"
 	"ecran_pixelise": "glitch", "flaque": "flaque", "commandes_folles": "fou", "bras": "bras",
 	"paralyse": "paralyse", "missile": "missile", "drone": "drone", "salve": "salve",
 	"carbo": "carbo", "sbire": "sbire", "onde": "onde", "brouille": "brouille", "ralenti_sbire": "couic",
-	"pot_fraises": "pot", "pot_pommes": "pot", "elastique": "elastique", "evanoui": "ronfle"}
+	"pot_fraises": "pot", "pot_pommes": "pot", "elastique": "elastique", "evanoui": "ronfle",
+	"faaah": "faaah"}
 
 var partie: Node
 var karts := {}  # kart -> état à l'image précédente
@@ -35,6 +36,7 @@ func _ready() -> void:
 	pouvoirs.effet_declenche.connect(_effet)
 	pouvoirs.impact_sbire.connect(func(point: Vector3): Sons.jouer_en("rebond", point))
 	pouvoirs.pot_casse.connect(func(point: Vector3): Sons.jouer_en("splatch", point))
+	pouvoirs.atterrissage_faaah.connect(func(point: Vector3): Sons.jouer_en("explosion", point, 4.0))
 	combat.explosion.connect(func(centre: Vector3): Sons.jouer_en("explosion", centre, 4.0))
 	combat.elimination.connect(_elimination)
 

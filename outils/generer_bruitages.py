@@ -302,6 +302,21 @@ def ronfle():
 
 
 @son
+def faaah():
+    """Crâne FAAAH : un « F » soufflé, puis un « AAAAH » crié qui monte, tremble et s'effondre."""
+    f = souffle(0.17, 7000, 2600) * enveloppe(int(0.17 * SR), 0.04, 0.03)
+    duree = 1.45
+    t = axe(duree)
+    u = t / duree
+    hauteur = (55 + 9 * np.minimum(1, u / 0.1) ** 0.7 - 11 * np.clip((u - 0.5) / 0.5, 0, 1) ** 1.6
+               + 0.6 * np.sin(2 * np.pi * 6 * t) * np.minimum(1, u * 4))
+    ah = formants(hz(hauteur), [(820, 110, 1.0), (1280, 160, 0.75), (2750, 320, 0.3)], 30)
+    rauque = filtre(bruit(duree), [700, 3200], "bandpass", 1) * (0.08 + 0.3 * u ** 2)
+    cri = (ah / np.abs(ah).max() + rauque) * enveloppe(len(t), 0.03, 0.4)
+    return suite((0, f, 0.45), (0.12, cri, 1.0))
+
+
+@son
 def glitch():
     pas = 0.045
     morceaux = []

@@ -1,7 +1,7 @@
 ## Scénographie facultative. Chaque action emprunte le même RPC qu'en jeu.
 extends Node
 
-const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "fraises_zone", "pommes"]
+const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "fraises_zone", "pommes", "crane"]
 var scenario: String
 var capture: String
 var declenche := false

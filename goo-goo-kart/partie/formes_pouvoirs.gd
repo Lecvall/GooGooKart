@@ -27,6 +27,7 @@ const SCENES := {
 	"pot_pommes": preload("res://effets/confiture_pommes.tscn"),
 	"elastique": preload("res://effets/fraises_elastique.tscn"),
 	"evanoui": preload("res://effets/pommes_evanoui.tscn"),
+	"faaah": preload("res://effets/crane_faaah.tscn"),
 }
 const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
@@ -100,6 +101,8 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 			direction.y = 0
 			if not direction.is_zero_approx():
 				v.rotation.y = atan2(-direction.x, -direction.z)
+		"faaah":
+			v.position.y += 2.3
 		"drone":
 			v.position.y += 2.7 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):
