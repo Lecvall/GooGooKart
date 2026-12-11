@@ -238,7 +238,7 @@ func _connecte() -> void:
 
 ## Retire l’écran de chargement quand la partie peut se dessiner sans compiler de shader.
 func _reveler_partie() -> void:
-	if OS.has_feature("web") and partie.arene_id in ["docks", "mine"]:
+	if OS.has_feature("web") and partie.arene_id in ["docks", "mine", "palais"]:
 		# Termine la transition audio et le retrait du viewport temporaire
 		# derrière le chargement, puis dessine avec la caméra du joueur.
 		if fondu_musique and fondu_musique.is_running():

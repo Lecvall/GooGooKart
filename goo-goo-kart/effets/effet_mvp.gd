@@ -58,7 +58,8 @@ func _ready() -> void:
 			var materiau := objet.get_active_material(0)
 			if materiau and materiau.resource_name == "Émail peint":
 				objet.material_override = PEINTURE
-		objet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if type != "carbo":
+			objet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match type:
 		"knacki":
 			fumee(Vector3(0,-1.05,0), Vector3.DOWN, Color("#dad1e9"), 13)
@@ -118,11 +119,13 @@ func _ready() -> void:
 			gouttes = nuage("boite", OR, 10)
 			gouttes.reparent(laser)
 		"carbo":
-			fumee(Vector3(0,.18,.55), Vector3(.12,.22,1), SAUCE, 13)
-			traines = nuage("disque", SAUCE, 20)
+			traines = nuage("disque", Color("#f4e3b5"), 20)
+			traines.material_override = preload("res://assets/pilotes/carbo/trainee.tres")
 			traines.top_level = true
 			traines.global_transform = Transform3D.IDENTITY
 			traines.multimesh.visible_instance_count = 0
+			gouttes = $Lardons
+			gouttes.reparent(traines, false)
 		"explosion", "elimination", "eclatement", "transfert", "reapparition":
 			var teinte: Color = {"explosion":SAUCE, "elimination":ROSE, "eclatement":BLEU,
 				"transfert":Color("#ff6456"), "reapparition":BLEU}[type]
@@ -389,6 +392,7 @@ func animer(parametres: Dictionary) -> void:
 				if points.size() > 20:
 					points.resize(20)
 				traines.multimesh.visible_instance_count = points.size()
+				gouttes.multimesh.visible_instance_count = points.size() * 2
 			sauce(1)
 		"explosion", "elimination", "eclatement", "transfert", "reapparition":
 			var onde := maxf(.06, rayon * 2.0 * ease(minf(1, t * 1.7), .38))
@@ -435,8 +439,18 @@ func etirer(depart: Vector3, arrivee: Vector3) -> void:
 
 func sauce(opacite: float) -> void:
 	for i in points.size():
-		var largeur := .88 * (1.0 - i / 21.0) * opacite
+		var largeur := .66 * (1.0 - i / 21.0) * opacite
 		instance(traines, i, points[i], Vector3(largeur,.035,largeur * 1.28))
+		# La position du dépôt fixe le tirage pendant toute sa vie.
+		var graine := hash(points[i])
+		var angle := (graine & 255) * TAU / 256.0
+		for j in 2:
+			var sens := angle + j * 2.8
+			var rayon := largeur * (.16 + ((graine >> (8 + 4*j)) & 15) * .007)
+			var decalage := Vector3(cos(sens)*rayon, .017, sin(sens)*rayon)
+			var taille := sqrt(largeur) * (.18 + .003 * ((graine >> (12 + 4*j)) & 15))
+			instance(gouttes, i*2+j, points[i]+decalage+Vector3.UP*taille*.16,
+				Vector3(1,.38,.66)*taille, sens + ((graine >> 16) & 7)*.4)
 
 func salve() -> void:
 	laser_restant = DUREE_LASER

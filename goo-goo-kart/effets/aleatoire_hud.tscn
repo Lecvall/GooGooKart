@@ -8,3 +8,4 @@ offset_bottom = 55.0
 mouse_filter = 2
 script = ExtResource("1")
 type = "tirage"
+teinte = Color(0.8471, 0.8471, 0.8471, 1)

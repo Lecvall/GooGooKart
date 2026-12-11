@@ -1,4 +1,4 @@
-## godot --path goo-goo-kart --script ../outils/blender/vinaigre/capturer.gd -- studio|jeu|menu
+## godot --path goo-goo-kart --script ../outils/blender/vinaigre/capturer.gd -- studio|jeu|menu [dossier]
 extends SceneTree
 
 const PILOTES := preload("res://karts/pilotes.gd")
@@ -10,7 +10,10 @@ func _initialize() -> void:
 
 func executer() -> void:
 	cible = root
-	match OS.get_cmdline_user_args()[0]:
+	var arguments := OS.get_cmdline_user_args()
+	if arguments.size() > 1:
+		dossier = arguments[1]
+	match arguments[0]:
 		"studio": await studio()
 		"jeu": await jeu()
 		"menu": await menu()
@@ -45,7 +48,7 @@ func studio() -> void:
 	var camera := Camera3D.new()
 	camera.environment = env
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 1.94
+	camera.size = 2.16
 	vue.add_child(camera)
 	for valeurs in [[-48, 158, 0.78], [-25, 30, 0.30]]:
 		var lampe := DirectionalLight3D.new()
@@ -56,12 +59,13 @@ func studio() -> void:
 		lampe.directional_shadow_max_distance = 8.0
 		vue.add_child(lampe)
 	var centre := Vector3(0, .716, -.03)
-	for angle: Array in [["trois-quarts", Vector3(1.58, .92, -3.4)], ["face", Vector3(0,.65,-4)], ["dos",Vector3(1.0,1.05,4)]]:
+	for angle: Array in [["trois-quarts", Vector3(2.5, 1.26, -3.4)], ["face", Vector3(0,.65,-4)], ["dos",Vector3(1.0,1.05,4)], ["cote", Vector3(4, .45, 0)]]:
 		camera.position = centre + angle[1]
 		camera.look_at(centre)
 		await photo(angle[0])
 	vue.transparent_bg = true
-	modele.get_node("Body/Carrosserie").hide()
+	for chemin in ["Body/Carrosserie", "WheelFL", "WheelFR", "WheelRL", "WheelRR", "Chenilles"]:
+		modele.get_node(chemin).hide()
 	camera.size = 1.05
 	centre = Vector3(0,1.016,.06)
 	camera.position = centre + Vector3(1.25,.38,-4)
@@ -76,6 +80,27 @@ func jeu() -> void:
 	rig.charger_skin(PILOTES.skin(5))
 	for repere in ["Body/ExhaustL","Body/ExhaustR","SparkRL","SparkRR"]:
 		assert(rig.modele.get_node(repere).get_child_count() > 0)
+	var remy := preload("res://karts/kart.tscn").instantiate() as Kart
+	remy.skin = PILOTES.skin(3)
+	remy.add_child(KartInput.new())
+	remy.transform = kart.transform.translated_local(Vector3(-2.05, 0, -.30))
+	terrain.add_child(remy)
+	var poursuite := root.get_camera_3d()
+	for tick in 30:
+		await physics_frame
+	var camera := Camera3D.new()
+	terrain.add_child(camera)
+	var centre := kart.global_position.lerp(remy.global_position, .5) + Vector3.UP * .62
+	camera.position = centre + kart.basis * Vector3(3.1, 1.65, -4.4)
+	camera.look_at(centre)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 2.65
+	camera.make_current()
+	await photo("comparaison-remy")
+	camera.queue_free()
+	remy.queue_free()
+	await process_frame
+	poursuite.make_current()
 	Input.action_press("p1_accelerer")
 	for tick in 78:
 		await physics_frame

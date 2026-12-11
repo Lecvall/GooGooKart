@@ -74,7 +74,7 @@ func _effets(delta: float) -> void:
 	tirage_visuel.position = (taille * Vector2(1, .55) - taille_tirage) / 2
 	if pouvoirs.debut_tirage != dernier_tirage:
 		dernier_tirage = pouvoirs.debut_tirage
-		tirage_visuel.call("jouer", pouvoirs.tirage_affiche, Color("#dcb8ff"))
+		tirage_visuel.call("jouer", pouvoirs.tirage_affiche, Color(Pilotes.fiche_par_id(&"aleatoire").casque))
 	if Time.get_ticks_msec() - dernier_tirage > 1750:
 		tirage_visuel.hide()
 	var age_coup: float = (Time.get_ticks_msec() - partie.get_node("Combat").dernier_coup_local) / 1000.0

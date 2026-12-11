@@ -94,3 +94,18 @@ Le test contrôle le sol tous les mètres, les gardes tous les deux mètres, les
 Tracer le contour de Toits autour des plateformes réellement conduisibles et vérifier les raccords du plateau de départ aux passerelles. Déclarer les sorties vers le vide et tester leur replacement depuis une trajectoire roulante. Fixer la hauteur des rayons autour des planchers des toits.
 
 Pour Lac, inclure la glace dans le contour et donner aux îlots, rives, rochers et gardes leurs volumes propres. Sonder les transitions glace/berge. Si la glace modifie l’adhérence, mesurer son rayon séparément avant de retenir la même largeur de couloir que sur route sèche.
+
+### Palais d'injustice
+
+Le disque au nord du tapis marque le coup du juge. Le saut part du milieu de l'estrade. Ses deux côtés descendent vers le marbre, et une rampe latérale relie le box du jury au disque. Le pupitre arrondi se trouve au bout du tapis rouge. Les quatre bancs du public laissent 8,8 m entre les deux rangées, avec un cube à chaque extrémité de l’allée transversale.
+
+Le plan des volumes se trouve dans `outils/blender/palais/plan.py`. Depuis la racine du dépôt, `blender -b --python outils/blender/palais/modeliser.py` reconstruit les maillages et `volumes.tscn`. Les repères de jeu et les sondes d'audit sont dans `palais.tscn`. Le moteur de combat applique les dégâts du marteau sur le serveur. Les clients animent le même mouvement d'après le temps restant.
+
+```sh
+godot --headless --audio-driver Dummy --path goo-goo-kart --fixed-fps 60 -s res://tests/essai_arenes.gd -- palais
+godot --headless --audio-driver Dummy --path goo-goo-kart --fixed-fps 60 -s res://tests/essai_palais.gd
+python3 outils/essai_arenes_reseau.py palais
+godot --audio-driver Dummy --path goo-goo-kart --resolution 1280x720 -s "$PWD/outils/blender/palais/capturer.gd" -- /tmp/rendus-palais
+```
+
+[Mesures de circulation, de combat et de rendu](../../captures/arenes/palais/mesures.md)
