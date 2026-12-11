@@ -41,6 +41,8 @@ signal tombe
 var vitesse_avant := 0.0
 ## Glisse latérale (m/s, positive vers la droite).
 var vitesse_laterale := 0.0
+## Sinus de la pente descendue dans l'axe du kart (0 sur le plat, en montée ou en l'air).
+var descente := 0.0
 ## Volant lissé, de -1 à 1.
 var volant := 0.0
 var au_sol := false
@@ -208,10 +210,14 @@ func _physics_process(delta: float) -> void:
 	var haut := normale_sol
 	var plan := velocity.slide(haut)
 	var vertical := velocity - plan
+	if au_sol:
+		# Au sol, un changement de pente (haut ou bas d'une descente) oriente la vitesse sans la réduire.
+		plan = plan.normalized() * velocity.length()
 	var avant := (-global_basis.z).slide(haut).normalized()
 	var droite := avant.cross(haut).normalized()
 	vitesse_avant = plan.dot(avant)
 	vitesse_laterale = plan.dot(droite)
+	descente = maxf(-avant.y, 0.0) if au_sol else 0.0
 
 	if commandes.derapage_appui and au_sol and not derape and not bloque:
 		# L'impulsion verticale ne pousse pas de côté sur un dévers.
@@ -243,6 +249,11 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3(traction.x, velocity.y, traction.z)
 	var vitesse_avant_choc := velocity
 	move_and_slide()
+	# Au sol, Godot aplatit une vitesse qui descend (velocity.slide(UP)) : en pente,
+	# le kart perdrait cos² de sa vitesse à chaque frame. On la recolle au plan où elle
+	# a été construite (la normale de Godot reste celle du plat tant qu'on est sur l'arête).
+	if au_sol and is_on_floor() and vitesse_avant_choc.y < 0.0 and haut.y > 0.01:
+		velocity.y = -(velocity.x * haut.x + velocity.z * haut.z) / haut.y
 	# Dans un creux on accompagne le sol. En sortant d'une rampe en montée,
 	# la vitesse tangente doit emmener le kart au-dessus de la lèvre.
 	if au_sol and not is_on_floor():
@@ -269,6 +280,9 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 		vmax *= stats.turbo_multiplicateur
 	elif hors_piste or zones_lentes > 0:
 		vmax *= stats.hors_piste
+	# En descente, la pente pousse le kart et relève son plafond.
+	vmax *= 1.0 + stats.bonus_descente * descente
+	var pousse_pente := stats.gravite_pente * descente if vitesse_avant >= 0.0 else 0.0
 
 	# Le turbo force les commandes dans le sens de conduite, sans jamais freiner le kart.
 	var sens := sens_turbo() if turbo_actif() and ordre < 0 else 0
@@ -287,7 +301,7 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 			var acc := stats.acceleration * minf(poussee, sqrt(1.0 - r))
 			if turbo_actif():
 				acc += stats.turbo_acceleration
-			vitesse_avant = minf(vitesse_avant + acc * delta, cible)
+			vitesse_avant = minf(vitesse_avant + (acc + pousse_pente) * delta, cible)
 		else:
 			var retour := stats.retour_survitesse * (2.5 if hors_piste else 1.0)
 			vitesse_avant = move_toward(vitesse_avant, cible, retour * delta)
@@ -301,7 +315,12 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 			vitesse_avant = move_toward(vitesse_avant, -stats.vitesse_arriere * frein,
 					stats.acceleration * 0.7 * delta)
 	else:
-		vitesse_avant = move_toward(vitesse_avant, 0.0, stats.frein_moteur * delta)
+		# Sans gaz, la pente compense le frein moteur, et une pente raide fait même rouler le kart.
+		var pente_nette := pousse_pente - stats.frein_moteur
+		if pente_nette < 0.0:
+			vitesse_avant = move_toward(vitesse_avant, 0.0, -pente_nette * delta)
+		elif vitesse_avant < vmax:
+			vitesse_avant = minf(vitesse_avant + pente_nette * delta, vmax)
 		if vitesse_avant > vmax:
 			vitesse_avant = move_toward(vitesse_avant, vmax, stats.retour_survitesse * delta)
 

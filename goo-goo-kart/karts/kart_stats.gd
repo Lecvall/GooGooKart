@@ -84,6 +84,10 @@ extends Resource
 @export_range(0.0, 15.0, 0.1) var saut := 6.4
 ## Contrôle de la direction après un tremplin ou en chute (fraction). Le petit saut conserve son cap.
 @export_range(0.0, 1.0, 0.01) var controle_air := 0.35
+## Poussée d'une descente, en m/s² pour une pente verticale (proportionnelle au sinus de la pente).
+@export_range(0.0, 80.0, 0.5) var gravite_pente := 20.0
+## Vitesse max gagnée en descente, en fraction par unité de sinus (0,6 : +18 % à 17°, +30 % à 30°).
+@export_range(0.0, 2.0, 0.05) var bonus_descente := 0.6
 
 @export_group("Caméra de poursuite")
 ## Distance derrière le kart à l'arrêt, en mètres.
