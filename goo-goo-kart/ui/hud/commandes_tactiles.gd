@@ -10,9 +10,8 @@ const RAYON_SOCLE := 54.0
 const COURSE_LEVIER := 35.0
 const ZONE_MORTE := 0.13
 const NOMS := {
-	"p1_accelerer": "Gaz", "p1_freiner": "Frein",
 	"p1_deraper": "Déraper", "p1_objet": "Objet", "googoo_time": "Pouvoir",
-	"p1_tableau_scores": "Scores", "menu": "Menu", "reprendre": "Reprendre",
+	"p1_tableau_scores": "Scores", "menu": "Pause", "reprendre": "Reprendre",
 	"replacer": "Replacer le kart", "quitter": "Quitter la partie"
 }
 
@@ -22,6 +21,7 @@ var centre_joystick := Vector2.ZERO
 var levier := Vector2.ZERO
 var doigt_joystick := -1
 var direction_tenue: StringName
+var traction_tenue: StringName
 var echelle := 1.0
 var menu_ouvert := false
 var solo := false
@@ -64,15 +64,13 @@ func _adapter() -> void:
 			zones.replacer = Rect2(x/2-110, y/2+12, 220, 48)
 		zones.quitter = Rect2(x/2-110, y/2+(66 if not fin else 12), 220, 48)
 	else:
-		zones.menu = Rect2(x-242, y-71, 74, 59)
+		zones.menu = Rect2(x/2+106, 8, 36, 32)
 		if not fin:
 			centre_joystick = Vector2(70, y-68)
 			zones.p1_tableau_scores = Rect2(138, y-59, 66, 47)
-			zones.googoo_time = Rect2(x-242, y-126, 74, 49)
-			zones.p1_objet = Rect2(x-162, y-126, 68, 49)
-			zones.p1_deraper = Rect2(x-88, y-126, 76, 49)
-			zones.p1_freiner = Rect2(x-162, y-71, 68, 59)
-			zones.p1_accelerer = Rect2(x-88, y-71, 76, 59)
+			zones.googoo_time = Rect2(x-222, y-94, 92, 78)
+			zones.p1_objet = Rect2(x-116, y-116, 104, 100)
+			zones.p1_deraper = Rect2(x-116, y-208, 104, 78)
 	queue_redraw()
 
 func afficher_fin(valeur: bool) -> void:
@@ -94,14 +92,18 @@ func _draw() -> void:
 		var rect: Rect2 = zones[action]
 		var actif := action in doigts.values()
 		var couleur := CITRON if actif else Color("#163f38c9")
-		var bord := CITRON if action == "p1_accelerer" or actif else Color("#b2e0caba")
+		var bord := CITRON if action == "p1_objet" or actif else Color("#b2e0caba")
 		var style := StyleBoxFlat.new()
 		style.bg_color = couleur
 		style.border_color = bord
 		style.set_border_width_all(2)
 		style.set_corner_radius_all(16)
 		draw_style_box(style, rect)
-		var taille := 20 if action == "p1_accelerer" or menu_ouvert else 15
+		if action == "menu":
+			for dx in [-5, 3]:
+				draw_rect(Rect2(rect.get_center() + Vector2(dx, -6), Vector2(3, 12)), Color("#fff4d7"))
+			continue
+		var taille := 20 if action == "p1_objet" or menu_ouvert else 15
 		var ligne := rect.get_center().y + (POLICE.get_ascent(taille)-POLICE.get_descent(taille))/2
 		draw_string(POLICE, Vector2(rect.position.x, ligne), NOMS[action], HORIZONTAL_ALIGNMENT_CENTER,
 			rect.size.x, taille, Color("#173934") if actif else Color("#fff4d7"))
@@ -111,6 +113,7 @@ func _dessiner_joystick() -> void:
 	draw_circle(centre_joystick, RAYON_SOCLE, Color("#163f38af"), true, -1, true)
 	draw_arc(centre_joystick, RAYON_SOCLE, 0, TAU, 72, bord, 2, true)
 	draw_line(centre_joystick-Vector2(45, 0), centre_joystick+Vector2(45, 0), Color("#b2e0ca73"), 3, true)
+	draw_line(centre_joystick-Vector2(0, 45), centre_joystick+Vector2(0, 45), Color("#b2e0ca73"), 3, true)
 	var poignee := centre_joystick + levier * COURSE_LEVIER
 	var couleur := CITRON if doigt_joystick >= 0 else Color("#c8e7dd")
 	draw_circle(poignee, 21, Color("#163f38"), true, -1, true)
@@ -128,6 +131,16 @@ func _orienter(deplacement: Vector2) -> void:
 	direction_tenue = action
 	if not action.is_empty():
 		Input.action_press(action, force)
+	# La physique existante freine puis recule avec p1_freiner.
+	var traction := clampf(inverse_lerp(ZONE_MORTE, 1, absf(levier.y)), 0, 1)
+	var action_traction: StringName = &""
+	if traction > 0:
+		action_traction = &"p1_accelerer" if levier.y < 0 else &"p1_freiner"
+	if traction_tenue != action_traction and not traction_tenue.is_empty():
+		Input.action_release(traction_tenue)
+	traction_tenue = action_traction
+	if not action_traction.is_empty():
+		Input.action_press(action_traction, traction)
 	queue_redraw()
 
 func _zone(point: Vector2) -> String:
