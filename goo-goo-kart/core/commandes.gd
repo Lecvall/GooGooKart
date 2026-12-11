@@ -12,17 +12,19 @@ const CLAVIER := {
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
 	"tableau_scores": [KEY_TAB],
+	"quitter": [KEY_ESCAPE],
 }
 
-# Manette Xbox : Back et Select désignent le même bouton.
+# Manette Xbox. Back et Select désignent le même bouton.
 const BOUTONS := {
 	"accelerer": [JOY_BUTTON_A],
 	"freiner": [JOY_BUTTON_B, JOY_BUTTON_X],
 	"deraper": [JOY_BUTTON_RIGHT_SHOULDER],
 	"googoo_time": [JOY_BUTTON_Y],
 	"objet": [JOY_BUTTON_LEFT_SHOULDER],
-	"retour": [JOY_BUTTON_BACK],
+	"retour": [JOY_BUTTON_RIGHT_STICK],
 	"tableau_scores": [JOY_BUTTON_BACK],
+	"quitter": [JOY_BUTTON_START],
 }
 
 

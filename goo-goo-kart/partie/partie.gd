@@ -378,7 +378,6 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 		kart.commandes = PlayerKartInput.new()
-		kart.commandes.en_reseau = true
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
 		camera.cible = kart
