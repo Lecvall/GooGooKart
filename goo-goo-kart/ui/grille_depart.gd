@@ -647,7 +647,9 @@ func choix_pilote(adresse := "") -> void:
 		var choisir := _consulter_pilote.bind(i) if tactile else _valider_pilote.bind(i)
 		var bouton := _bouton(panneau, "", x, y, 154, 174, choisir)
 		var portrait := TextureRect.new()
-		portrait.texture = load(PILOTES.portrait(i))
+		portrait.texture = preload("res://ui/portrait_aleatoire.gd").texture() if fiche.id == &"aleatoire" else load(PILOTES.portrait(i))
+		if fiche.id == &"aleatoire":
+			portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -666,6 +668,7 @@ func choix_pilote(adresse := "") -> void:
 			if tactile and is_instance_valid(confirmer_pilote):
 				confirmer_pilote.disabled = _pilote_pris(i)
 			grand.texture = portrait.texture
+			grand.texture_filter = portrait.texture_filter
 			grand.scale = Vector2.ONE * 0.88
 			grand.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
 				grand, "scale", Vector2.ONE, 0.22)
