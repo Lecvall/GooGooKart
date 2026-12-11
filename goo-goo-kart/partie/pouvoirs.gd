@@ -5,7 +5,7 @@ signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour cha
 
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
-const DUREES := {"boost":2.0, "popups":4.0, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
+const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0}
 const NOMBRE_SBIRES := 4

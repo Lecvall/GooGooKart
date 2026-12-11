@@ -8,7 +8,7 @@ const CAPACITE_FIL := 5
 const DUREE_LIGNE := 4.0
 const COLONNES := 3
 
-const INTERVALLE_POPUP := 0.16
+const INTERVALLE_POPUP := 0.1
 # L'écran est découpé en GRILLE_POPUPS² cases, une par fenêtre.
 const GRILLE_POPUPS := 5
 const NB_POPUPS := GRILLE_POPUPS * GRILLE_POPUPS
