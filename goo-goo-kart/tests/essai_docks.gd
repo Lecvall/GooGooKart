@@ -35,16 +35,16 @@ func essayer() -> void:
 		quit(1)
 		return
 	# Suit le profil du tablier depuis le quai jusque sur le plateau à +2 m.
-	for i in 24:
+	for i in 17:
 		var z := -1.0 - i
-		var rayon := PhysicsRayQueryParameters3D.create(Vector3(-60, 3, z), Vector3(-60, -1, z))
+		var rayon := PhysicsRayQueryParameters3D.create(Vector3(-38, 3, z), Vector3(-38, -1, z))
 		var touche := espace.intersect_ray(rayon)
-		if touche.is_empty() or absf(touche.position.y - clampf((-3-z)/9.0, 0, 2)) > 0.04:
+		if touche.is_empty() or absf(touche.position.y - clampf((-3.0 - z * 56.0 / 39.0) / 9.0, 0, 2)) > 0.04:
 			push_error("Rupture sur le tablier à z=" + str(z))
 			quit(1)
 			return
 	var temoin := load("res://karts/kart.tscn").instantiate() as Kart
-	temoin.position = Vector3(-39.1, 0.01, 28.9)
+	temoin.position = Vector3(-24.7, 0.01, 20.13)
 	root.add_child(temoin)
 	temoin.set_physics_process(false)
 	var seches := temoin.stats

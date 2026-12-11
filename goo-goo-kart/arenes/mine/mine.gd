@@ -1,6 +1,6 @@
 extends Node3D
 
-const DEMI_TRAJET := 79.0
+const DEMI_TRAJET := 52.0
 const VITESSE_WAGON := 8.0
 
 var dernier_choc := {}

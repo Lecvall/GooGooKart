@@ -25,13 +25,13 @@ var equipe := false
 static func depart(cas: String, place: int) -> Transform3D:
 	var p := Vector3(0,.08,12)
 	if cas in ["vinaigre", "aleatoire_vinaigre"]:
-		# Couloir sud de l'arène d'essai : le sbire atteint C une fois,
-		# puis expire avant d'y revenir depuis le mur est.
-		p = Vector3(0, .08, 39)
+		# C est proche du mur : le retour du sbire touche pendant
+		# le délai de protection entre deux contacts.
+		p = Vector3(0, .08, 29)
 		if place == 1:
 			p.z -= 4
 		elif place == 2:
-			p.x = 60
+			p.x = 44.5
 		return Transform3D(Basis.IDENTITY, p)
 	if cas in ["dj_alpinus", "aleatoire_dj"]:
 		p.x += [0.0, 5.0, 17.0][place] if place < 3 else 17.0 + place

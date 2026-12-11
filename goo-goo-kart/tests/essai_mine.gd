@@ -26,19 +26,19 @@ func verifier() -> void:
 		if not physique.intersect_shape(requete).is_empty() or physique.intersect_ray(sol).is_empty():
 			push_error("Départ obstrué ou sans sol : " + point.name)
 			valide = false
-	for x in [-50.0, 50.0]:
-		for z in [-9.0, -22.0, -33.0, -36.0]:
+	for x in [-31.578947, 31.578947]:
+		for z in [-6.0, -15.0, -23.0, -25.0]:
 			var rayon := PhysicsRayQueryParameters3D.create(Vector3(x, 6, z), Vector3(x, -1, z))
 			var contact := physique.intersect_ray(rayon)
-			var hauteur := clampf((-10.0 - z) / 6.0, 0, 4)
+			var hauteur := clampf((-10.0 - z * 56.0 / 39.0) / 6.0, 0, 4)
 			if contact.is_empty() or absf(contact.position.y - hauteur) > .08:
 				push_error("Rampe interrompue en (%s, %s)" % [x, z])
 				valide = false
 	# Même couche et même requête que la caméra de poursuite. Les quatre lisses
 	# doivent repousser la caméra et laisser le couloir central du kart ouvert.
-	for x in [-50.0, 50.0]:
-		for z in [-12.0, -22.0, -31.0]:
-			var h: float = (-10.0 - z) / 6.0 + .84
+	for x in [-31.578947, 31.578947]:
+		for z in [-9.0, -15.0, -21.0]:
+			var h: float = (-10.0 - z * 56.0 / 39.0) / 6.0 + .84
 			for cote in [-1.0, 1.0]:
 				var origine := Vector3(x, h, z)
 				var rayon := PhysicsRayQueryParameters3D.create(origine, origine + Vector3.RIGHT * cote * 6.0, 1)

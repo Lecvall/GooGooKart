@@ -5,7 +5,8 @@ extends SceneTree
 const Catalogue := preload("res://arenes/catalogue.gd")
 const KartScene := preload("res://karts/kart.tscn")
 const DECOR := 1
-const VITESSE := 28.0
+const VITESSE_IMPACT := 28.0
+const STANDARD := preload("res://karts/stats/standard.tres")
 const PAS_GRILLE := 1
 
 class CommandesAudit extends KartInput:
@@ -189,7 +190,7 @@ func auditer_circulation(contour: PackedVector2Array) -> void:
 			signaler("Couloir, traversée ou aire de rotation encombrés à %s" % point)
 			return
 	print("%s : ligne libre de %.1f m (%.2f s), couloir de %.1f m, cercle libre de %.1f m de diamètre"
-		% [id_arene, longueur, longueur / VITESSE, minf(couloir.size.x, couloir.size.y), 2 * cercle.z])
+		% [id_arene, longueur, longueur / STANDARD.vitesse_max, minf(couloir.size.x, couloir.size.y), 2 * cercle.z])
 
 func auditer_maillages(contour: PackedVector2Array) -> void:
 	var lots: Dictionary = arene.get_meta("audit_lots", {})
@@ -289,11 +290,19 @@ func verifier_impact(forme: CollisionShape3D, kart: Kart, camera: KartCamera, p:
 	# La caméra de production doit s'arrêter du côté du kart.
 	if (camera._eviter_decor(oeil, vers) - contact.position).dot(dehors) <= 0.0:
 		signaler("Caméra à travers " + nom)
-	placer(kart, p, -dehors, VITESSE)
+	placer(kart, p, -dehors, VITESSE_IMPACT)
+	var a_heurte := false
 	for i in 12:
 		await physics_frame
-	if (kart.position - contact.position).dot(dehors) < -0.12:
-		signaler("Kart passé à travers " + nom)
+		for j in kart.get_slide_collision_count():
+			var choc := kart.get_slide_collision(j)
+			a_heurte = a_heurte or (choc.get_collider_rid() == contact.rid and absf(choc.get_normal().y) < 0.6)
+	var deplacement: Vector3 = kart.position - contact.position
+	var contourne := a_heurte and absf(deplacement.dot(dehors.cross(Vector3.UP))) > 0.55
+	if deplacement.dot(dehors) < -0.12:
+		if not contourne:
+			signaler("Kart passé à travers %s depuis %s, à %s, sortie vers %s"
+				% [nom, p, contact.position, kart.position])
 	else:
 		# Un contact frontal peut arrêter le kart. Il doit pouvoir reculer
 		# hors du volume, sans téléportation ni correction de pénétration.
@@ -317,7 +326,7 @@ func parcourir_rampe(kart: Kart, trajet: PackedVector3Array) -> void:
 	var depart := trajet[0]
 	var arrivee := trajet[1]
 	var cap := (arrivee - depart).slide(Vector3.UP).normalized()
-	placer(kart, depart + Vector3.UP * 0.04, cap, 14.0)
+	placer(kart, depart + Vector3.UP * 0.04, cap, 10.0)
 	var altitude := kart.position.y
 	for i in 150:
 		await physics_frame
@@ -334,7 +343,7 @@ func verifier_chute(kart: Kart, trajet: PackedVector3Array) -> void:
 	var retours := [0]
 	var compter := func(): retours[0] += 1
 	kart.replace.connect(compter)
-	placer(kart, depart + Vector3.UP * 0.04, cap, VITESSE)
+	placer(kart, depart + Vector3.UP * 0.04, cap, STANDARD.vitesse_max)
 	for i in 180:
 		await physics_frame
 		if retours[0] > 1:

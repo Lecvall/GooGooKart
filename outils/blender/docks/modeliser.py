@@ -78,7 +78,20 @@ def exporter(nom):
     teintes.clear()
 
 
+# Emprise du quai et centres des groupes. Les conteneurs et accessoires
+# gardent leurs propres dimensions.
+SX, SZ = 48 / 76, 39 / 56
+
+def reposer(debut, fx, fz):
+    sommets[debut:] = [(fx(x), -fz(-nord), h) for x, nord, h in sommets[debut:]]
+
+
 def conteneur(x,y,z,l,p,c):
+    centres = {-27: (-30, -27), -12: (-32, -12), -34: (20, -34),
+               11: (26, 11), 26: (30, 26), 28: (-60, 28)}
+    cx, cz = centres.get(z, (0, 0))
+    x += cx * (SX - 1)
+    z += cz * (SZ - 1)
     h = 2.85
     boite(x,y+h/2,z,l,h,p,c)
     for signe in (-1,1):
@@ -106,6 +119,7 @@ def conteneur(x,y,z,l,p,c):
 
 
 # Dalles jointoyées et bord du quai.
+debut_quai = len(sommets)
 boite(0,-1.7,0,152,3.34,112,"766f68")
 for ligne in range(8):
     for colonne in range(11):
@@ -118,10 +132,6 @@ for z in (-56,56):
     for x in range(-74,76,4):
         boite(x,-1.1,z,3.93,2.2,.45,"ac9982")
         boite(x,.014,z*.98,3.35,.025,.31,or_)
-        # L'ouverture sud correspond à la passe sans garde-corps.
-        if z < 0 or not -4 < x < 20:
-            tige((x,.03,z),(x,1.15,z),.14,soleil,6)
-            tige((x-2,.94,z),(x+2,.94,z),.11,soleil,6)
         if x%16==6:
             for i in range(10):
                 a,b=i*math.tau/10,(i+1)*math.tau/10
@@ -156,10 +166,20 @@ for z in (-56.25,56.25):
             for k in range(8):
                 parement([bord[k-1],bord[k],avant[k],avant[k-1]],
                          "c2c3b9" if k in (6,7) else "777f82")
-for x in (-76,76):
-    for z in range(-56,56,7):
+reposer(debut_quai, lambda x: x*SX, lambda z: z*SZ)
+for z, segments in [(-39,[(-48,48)]),(39,[(-48,-6),(14,48)])]:
+    for debut, fin in segments:
+        nombre = math.ceil((fin-debut)/4)
+        for i in range(nombre):
+            x = debut+(fin-debut)*i/nombre
+            suivant = debut+(fin-debut)*(i+1)/nombre
+            tige((x,.03,z),(x,1.15,z),.14,soleil,6)
+            tige((x,.94,z),(suivant,.94,z),.11,soleil,6)
+for x in (-48,48):
+    for i in range(12):
+        z=-39+6.5*i
         tige((x,0,z),(x,1.1,z),.15,or_,6)
-        tige((x,.94,z),(x,.94,z+7),.11,soleil,6)
+        tige((x,.94,z),(x,.94,z+6.5),.11,soleil,6)
 for x,z,l,p,c in [(-30,-27,18,5,bleu),(-32,-12,15,4.6,rouille),(20,-34,14,5,or_),
                     (26,11,16,5.6,bleu),(30,26,13,4.8,bleu),(-60,28,7,4,rouille)]:
     conteneur(x,0,z,l,p,c)
@@ -167,7 +187,8 @@ conteneur(-29,2.85,-27,14,4.8,rouge)
 conteneur(-35,2.85,-12,8,4.5,or_)
 conteneur(27,2.85,11,12,5,or_)
 conteneur(30,2.85,26,10,4.5,rouge)
-# La pente raccorde le quai à z=-3 au plateau à z=-21.
+# Le tablier rejoint le sommet du plateau, sans lèvre.
+debut_rampe = len(sommets)
 boite(-60,1,-29,9,2,16,bleu)
 boite(-60,.94,-12,9,.12,18,"566371",-1/9)
 for x in (-64.25,-55.75):
@@ -177,9 +198,11 @@ for z in (-17,-12,-7):
         pts=[(-60,z-1),(-60+signe*2,z+.5),(-60+signe*2,z+1.4),(-60,z-.1)]
         coords=[(x,1.02-(zz+12)/9,zz) for x,zz in pts]
         face(coords if signe<0 else coords[::-1],soleil)
+reposer(debut_rampe, lambda x: x+22, lambda z: z*SZ)
 # Cuves, bornes d'amarrage et accessoires de manutention.
-for x in range(-68,69,17):
-    for z in (-53,53):
+for position in range(-68,69,17):
+    x = position * SX
+    for z in (-53*SZ,53*SZ):
         tige((x,0,z),(x,.24,z),.95,acier)
         tige((x,.24,z),(x,.85,z),.48,or_)
         tige((x,.85,z),(x,1.08,z),.73,soleil,14,.82)
@@ -192,6 +215,7 @@ for rayon in (13.7,14.05,15.2,15.55):
         face([(-2+r*math.cos(t),.009,3+.70*r*math.sin(t))
               for r,t in [(rayon,a),(rayon,b),(rayon+.09,b),(rayon+.09,a)]],"94867d")
 # Baraque de manutention derrière le plateau.
+debut_bureau = len(sommets)
 boite(-60.0,3.55,-35,8.35,3.1,3.7,"247f9e")
 boite(-60.0,5.16,-35,9.15,.42,4.52,"dec68f")
 for xx in (-62.6,-60.7,-57.6):
@@ -199,8 +223,10 @@ for xx in (-62.6,-60.7,-57.6):
         tige((xx,4.11,zz-.13),(xx,4.11,zz),rayon,c,16)
 tige((-62,5.25,-35),(-62,6.65,-35),.23,rouille)
 tige((-62,6.55,-35),(-62,6.79,-35),.36,or_)
+reposer(debut_bureau, lambda x: x+22, lambda z: z+35*(1-SZ))
 # Flaques aux contours irréguliers et reflets du ciel.
 for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
+    x, z = x*SX, z*SZ
     bord=[]
     for i in range(36):
         a=-i*math.tau/36
@@ -212,6 +238,7 @@ for x,z,rx,rz in [(-39.1,28.9,6,3.4),(6.8,35.7,5.1,2.7)]:
         xx,zz=x+random.uniform(-.6,.6)*rx,z+random.uniform(-.65,.65)*rz
         boite(xx,.026,zz,random.uniform(.25,1.2),.01,.07,"c5c6b6")
 # Couronne de sécurité, socle et tour de grue.
+debut_grue = len(sommets)
 for i in range(36):
     a,b=i*math.tau/36,(i+.72)*math.tau/36
     face([(57+r*math.cos(t),.012,-27+r*math.sin(t)) for r,t in
@@ -232,20 +259,23 @@ for i in range(24):
     for inner,outer,c in [(8.2,9.3,soleil),(9.3,9.6,acier)]:
         face([(57+r*math.cos(t),.028,-27+r*math.sin(t)) for r,t in
               [(inner,a),(inner,a+.20),(outer,a+.25),(outer,a+.05)]],c)
+reposer(debut_grue, lambda x: x-20, lambda z: z+8)
 # Îlot affleurant : la tondeuse et les karts peuvent traverser la pelouse.
 for rayon,y,c in [(4.25,.04,"d4ac7d"),(3.92,.055,"698834"),(3.35,.067,"7f9e3f")]:
-    tige((-52.7,y-.012,37.4),(-52.7,y,37.4),rayon,c,26)
+    tige((-52.7*SX,y-.012,37.4*SZ),(-52.7*SX,y,37.4*SZ),rayon,c,26)
 for _ in range(115):
     a=random.random()*math.tau
     r=3.8*math.sqrt(random.random())
-    x,z=-52.7+r*math.cos(a),37.4+r*math.sin(a)
+    x,z=-52.7*SX+r*math.cos(a),37.4*SZ+r*math.sin(a)
     face([(x-.09,.074,z),(x,.16,z+.035),(x+.09,.074,z)],random.choice(["a9b94e","647c31"]))
 # Réseau de tuyaux de la capitainerie, avec coudes et colliers.
+debut_tuyaux = len(sommets)
 for yy in (3.4,3.85):
     tige((-64.25,yy,-32.98),(-59.2,yy,-32.98),.16,or_)
     tige((-59.2,yy,-32.98),(-59.2,yy+1.25,-32.98),.16,or_)
     for xx in (-63.7,-61.5,-59.5):
         tige((xx,yy,-32.98),(xx+.12,yy,-32.98),.21,acier)
+reposer(debut_tuyaux, lambda x: x+22, lambda z: z+35*(1-SZ))
 # Un troisième conteneur sur la pile du fond.
 conteneur(-29,5.7,-27,8,4.35,or_)
 exporter("quai")
@@ -282,7 +312,7 @@ for cote in (-1,1):
         x=-45+i*.5
         zz=cote*(33.2+.49*math.sin(x*.72)+.26*math.sin(x*1.71))
         face([(x,-3.55,zz),(x+.7,-3.55,zz+.12),(x+1.05,-3.55,zz+.33),(x+.1,-3.55,zz+.18)],"f1eee0")
-sommets[:] = [(x, nord + 24 if nord >= 0 else nord - 24, h) for x, nord, h in sommets]
+sommets[:] = [(x, nord + 7 if nord >= 0 else nord - 7, h) for x, nord, h in sommets]
 exporter("rade")
 # Partie tournante en coordonnées locales.
 boite(1.1,1.85,0,4.8,3.3,3.7,"dfcb35")

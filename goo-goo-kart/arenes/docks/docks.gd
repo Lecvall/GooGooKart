@@ -1,6 +1,7 @@
 extends Node3D
 
 # Les karts joueurs simulent leur conduite chez le propriétaire, les bots sur le serveur.
+const ECHELLE_PLAN := Vector2(48.0 / 76.0, 39.0 / 56.0)
 const FLAQUES := [Vector2(-39.1, 28.9), Vector2(6.8, 35.7)]
 const RAYONS := [Vector2(6, 3.4), Vector2(5.1, 2.7)]
 const BARIL := preload("res://assets/arenes/docks/baril.glb")
@@ -18,7 +19,7 @@ func _ready() -> void:
 		zone.collision_layer = 0
 		zone.collision_mask = 0xffffffff
 		add_child(zone)
-		zone.position = Vector3(FLAQUES[i].x, 0.16, FLAQUES[i].y)
+		zone.position = Vector3(FLAQUES[i].x * ECHELLE_PLAN.x, 0.16, FLAQUES[i].y * ECHELLE_PLAN.y)
 		var collision := CollisionShape3D.new()
 		var forme := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()
@@ -33,17 +34,17 @@ func _ready() -> void:
 		zone.body_exited.connect(_secher)
 	set_process(DisplayServer.get_name() != "headless")
 	_instancier_accessoires(BARIL, [
-		Vector2(-45.2, -9), Vector2(-48.1, -9.35), Vector2(-46.8, -11.8),
-		Vector2(42.67, 24.14), Vector2(45.48, 24.9), Vector2(43.69, 27.2),
-		Vector2(4.76, -29.58), Vector2(3.91, -32.38)], Vector2(0.85, 1.94))
+		Vector2(-31.0, -5.8), Vector2(-34.2, -6.45), Vector2(-32.8, -9.1),
+		Vector2(26.4, 17.0), Vector2(29.2, 17.75), Vector2(27.4, 20.05),
+		Vector2(3.43, -19.3), Vector2(2.58, -22.1)], Vector2(0.85, 1.94))
 	# Le placement des Jersey suit les corps de la scène.
 	var jersey: Array[Vector2] = []
 	for corps in [$Defense0, $Defense1, $Defense2, $Glissiere0, $Glissiere1]:
 		jersey.append(Vector2(corps.position.x, corps.position.z))
 	_instancier_accessoires(JERSEY, jersey)
-	_instancier_accessoires(PLOT, [Vector2(-46.58, -6.46), Vector2(-23.8, -8.16),
-		Vector2(14.79, 29.58), Vector2(33.83, 29.58), Vector2(-68, 5.1),
-		Vector2(-51, 5.1)], Vector2(0.39, 1.24))
+	_instancier_accessoires(PLOT, [Vector2(-30, -3.4), Vector2(-13, -2.7),
+		Vector2(7, 21), Vector2(21.9, 20.6), Vector2(-44, 3.6),
+		Vector2(-32, 3.6)], Vector2(0.39, 1.24))
 	if is_processing():
 		_prechauffer()
 

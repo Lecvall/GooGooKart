@@ -68,13 +68,14 @@ def exporter(nom):
     sommets.clear(); faces.clear(); teintes.clear()
 
 # Déforme uniquement les surfaces de terrain et les structures longues.
-SX, SZ = 76 / 41, 56 / 31
+SX, SZ = 48 / 41, 39 / 31
+GX, GZ = 48 / 76, 39 / 56
 
 def dilater(debut, fx, fz):
     sommets[debut:] = [(fx(x), -fz(-nord), h) for x, nord, h in sommets[debut:]]
 
 def galerie(z):
-    return -34 + (z + 18) * 1.45
+    return (-34 + (z + 18) * 1.45) * GZ
 
 # Dalles de basalte : cellules de Voronoï découpées sur le contour octogonal.
 contour=[(-34,-31),(34,-31),(41,-23),(41,22),(33,30),(-33,30),(-41,22),(-41,-23)]
@@ -152,9 +153,9 @@ for i,(x,z) in enumerate(contour):
             px,pz,_=point(j/n,.02)
             poutre((px*.967,pz*.967,.035),(px*.988+.36,pz*.988,.035),.75,'efae39',.012)
 # Rails des wagonnets et portiques aux entrées.
-for x in range(-87,88,4): boite(x,0,.015,.6,3.8,.11,'634551')
-for z in [-1.23,1.23]: boite(0,z,.13,175,.20,.12,'b8a2a3')
-for x in [-79.8,79.8]:
+for x in range(-60,61,3): boite(x,0,.015,.6,3.8,.11,'634551')
+for z in [-1.23,1.23]: boite(0,z,.13,122,.20,.12,'b8a2a3')
+for x in [-51.8,51.8]:
     for z in [-2.7,2.7]:
         boite(x,z,-1,1,1,5.3,'775044'); lampe(x,z,4.35)
     boite(x,0,4,.9,6.6,.72,'9e6953')
@@ -174,8 +175,9 @@ for z in [-29,-18.6]:
     boite(0,z,3.34,66,.58,.5,'795044')
 for i in range(83): boite(-32.8+i*.8,-25.5,8.42,.79,9,.14,random.choice(['80627c','725770','96757c']))
 for i in range(82): boite(-32.6+i*.8,-24,3.96,.785,12,.065,random.choice(['a27c6d','956d61','ad8676']))
-dilater(debut_galerie, lambda x: x*1.65, galerie)
-for x in [-50,50]:
+dilater(debut_galerie, lambda x: x*1.65*GX, galerie)
+for x in [-50*GX,50*GX]:
+    debut_rampe = len(sommets)
     for i in range(26):
         z=-34+(i+.5)*24/26
         a,b=z-12/26,z+12/26
@@ -193,6 +195,7 @@ for x in [-50,50]:
         h=(-10-z)/6+.10
         for signe in [-1,1]:
             poutre((x+signe*1.6,z+.85,h-.14),(x,z-.55,h+.09),.52,'ffc447',.035)
+    dilater(debut_rampe, lambda x: x, lambda z: z*GZ)
 # Quatre îlots de colonnes prismatiques.
 for x,z in [(-12,-10),(13,-10),(-23,13),(20,15)]:
     for j in range(8):
@@ -209,7 +212,7 @@ for sens in [-1,1]:
         for a,b in zip(trajet,trajet[1:]): poutre(a,b,.43,couleur,.18)
 debut_stocks = len(sommets)
 for x in [-14,-4,6,16]:
-    x *= 1.65
+    x *= 1.65*GX
     for dx in [-1.4,1.4]:
         for dz in [-.91,.91]: roche(x+dx,-19.85+dz,4.04,.43,.65,'382e36',8)
     for j in range(3):
@@ -240,7 +243,7 @@ for x in range(-32,33,8):
 for x in range(-32,32,8):
     for h in [4.57,5.25]:
         poutre((x,-29,h),(x+8,-29,h),.37,'9f6946')
-dilater(debut_galerie, lambda x: x*1.65, galerie)
+dilater(debut_galerie, lambda x: x*1.65*GX, galerie)
 exporter('basaltes')
 # Wagon à benne évasée, roues cerclées, chargement de cristaux ardents.
 def ellipsoide(x,z,h,rx,rz,rh,c):
