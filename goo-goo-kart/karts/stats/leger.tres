@@ -17,5 +17,6 @@ derapage_neutre = 56.0
 derapage_serre = 95.0
 derapage_glisse = 0.05
 gravite = 56.0
+gravite_chute = 28.0
 saut = 6.3
 poids = 0.7

@@ -76,8 +76,10 @@ extends Resource
 @export_group("Sol et air")
 ## Facteur de vitesse max hors piste (herbe, sable).
 @export_range(0.1, 1.0, 0.01) var hors_piste := 0.55
-## Gravité en m/s² (plus que la vraie pour un kart qui colle au sol).
+## Gravité du petit saut en m/s² (plus que la vraie pour un dérapage nerveux).
 @export_range(5.0, 80.0, 0.5) var gravite := 60.0
+## Gravité après un tremplin ou en chute, m/s². Plus bas = le kart plane et garde son élan plus loin.
+@export_range(5.0, 80.0, 0.5) var gravite_chute := 30.0
 ## Vitesse verticale du saut de dérapage, m/s.
 @export_range(0.0, 15.0, 0.1) var saut := 6.4
 ## Contrôle de la direction après un tremplin ou en chute (fraction). Le petit saut conserve son cap.

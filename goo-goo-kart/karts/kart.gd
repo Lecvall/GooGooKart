@@ -220,7 +220,9 @@ func _physics_process(delta: float) -> void:
 	if au_sol:
 		vertical = Vector3.ZERO
 	else:
-		vertical += Vector3.DOWN * stats.gravite * delta
+		# Le petit saut retombe sec, sauf s'il finit dans le vide : c'est alors une chute.
+		var petit_saut := _saut_en_cours and vertical.y > -stats.saut
+		vertical += Vector3.DOWN * (stats.gravite if petit_saut else stats.gravite_chute) * delta
 	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
 
 	if traction != Vector3.ZERO:
