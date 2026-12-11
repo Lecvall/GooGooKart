@@ -1,10 +1,12 @@
 extends Node3D
-## Assemblage des formes provisoires. Chaque scène peut remplacer cet assemblage.
+## Animation des modèles et assemblage des particules. Chaque scène peut remplacer cet assemblage.
 
 @export var type: String
 @export var couleur := Color.WHITE
 @export var rayon := 1.0
 @export var duree := 0.6
+
+const POLICE := preload("res://ui/polices/texte.tres")
 
 const BLEU := Color("#63cafc")
 const ROSE := Color("#ff7799")
@@ -13,7 +15,9 @@ const SAUCE := Color("#e66c23")
 const SOMBRE := Color("#28223d")
 const OR := Color("#ffd451")
 const LAIT := Color("#fff4d3")
+const PEINTURE := preload("res://effets/peinture.tres")
 const BOUCLIER := preload("res://effets/bouclier.gdshader")
+const ONDE := preload("res://effets/onde.gdshader")
 const GLITCH := preload("res://effets/mine.gdshader")
 const ICONES := {"googoo":"◉", "hmigo":"✦", "remy":"♨", "margeniol":"⌖", "carbo":"➤",
 	"vinaigre":"◆", "dj_alpinus":"♫"}
@@ -36,46 +40,39 @@ var hauteur_onde := 0.0
 var fondu := -1.0
 
 func _ready() -> void:
+	for objet: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if objet.mesh and objet.mesh.get_surface_count() == 1:
+			var materiau := objet.get_active_material(0)
+			if materiau and materiau.resource_name == "Émail peint":
+				objet.material_override = PEINTURE
+		objet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match type:
 		"knacki":
-			forme("capsule", ROSE, Vector3.ZERO, Vector3(.38, 1.42, .38))
-			for signe in [-1, 1]:
-				forme("bague", Color("#aa3055"), Vector3(0, signe * .48, 0), Vector3(.3, .035, .3))
-			fumee(Vector3(0,-.55,0), Vector3.DOWN, Color("#dad1e9"), 13)
+			fumee(Vector3(0,-1.05,0), Vector3.DOWN, Color("#dad1e9"), 13)
 		"boost":
-			fumee(Vector3(0,.35,1), Vector3(.14,.28,1), Color("#94c532"), 22)
+			fumee(Vector3(.66,1.38,1.1), Vector3(.14,.28,1), Color("#94c532"), 22)
 			gouttes = nuage("bague", VERT, 9)
 			traines = nuage("boite", Color("#e2ff94"), 6)
 		"bouclier":
 			forme("bouclier", BLEU, Vector3(0,.82,0), Vector3(2.85, 2.45, 3.45))
 			forme("bague", BLEU, Vector3(0,.14,0), Vector3(2.45,.07,2.85))
 		"mine":
-			pieces.append(forme("glitch", ROSE, Vector3(0,.46,0), Vector3.ONE * .71))
-			forme("bague", Color("#75fff4"), Vector3(0,.05,0), Vector3(1,.05,1))
+			pieces.append($Modele)
+			var panneau := forme("glitch", ROSE, Vector3(0,.71,0), Vector3(.31,.14,.31), $Modele)
+			panneau.rotation.y = PI / 4
 		"flaque":
-			pieces.append(forme("disque", Color("#78a725"), Vector3(0,.034,0), Vector3(4.7,.045,4.0)))
-			forme("disque", Color("#b7dc29"), Vector3(.19,.058,-.12), Vector3(3.35,.032,2.85))
-			for i in 4:
-				var p := Vector3(cos(i * TAU / 4) * 1.82,.041,sin(i * TAU / 4) * 1.42)
-				forme("disque", Color("#78a725"), p, Vector3(1.25,.04,1.58))
+			pieces.append($Modele)
 			gouttes = nuage("bulle", VERT, 10)
 		"commandes_folles":
 			gouttes = nuage("bulle", VERT, 13)
 			traines = nuage("bulle", Color("#e3ef43"), 10)
 		"bras":
-			for signe in [-1, 1]:
-				var bras := Node3D.new()
-				add_child(bras)
-				pieces.append(bras)
-				forme("capsule", BLEU, Vector3.ZERO, Vector3(.53,1,.55), bras).rotation.z = PI / 2
-				forme("capsule", Color("#ffcd98"), Vector3.ZERO, Vector3(.43,1,.45), bras).rotation.z = PI / 2
-				forme("bulle", Color("#ffdfae"), Vector3.ZERO, Vector3(.61,.59,.56), bras)
-				forme("bulle", Color("#ffdfae"), Vector3.ZERO, Vector3(.29,.38,.31), bras)
 			etiquette("HMIGOOOO", BLEU, 2.4)
 		"paralyse":
 			forme("bague", OR, Vector3(0,.14,0), Vector3(2.25,.08,2.55))
 			for i in 3:
 				var etoile := Label3D.new()
+				etoile.font = POLICE
 				etoile.text = "★"
 				etoile.modulate = OR
 				etoile.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -91,21 +88,11 @@ func _ready() -> void:
 			if type == "missile":
 				fumee(Vector3(0,.55,.55), Vector3.BACK, Color("#f6c093"), 12)
 		"drone":
-			forme("boite", Color("#526548"), Vector3.ZERO, Vector3(.88,.4,.7))
-			forme("bulle", Color("#ff4337"), Vector3(0,.23,0), Vector3.ONE * .29)
-			forme("boite", SOMBRE, Vector3.ZERO, Vector3(1.9,.12,.17))
-			for signe in [-1, 1]:
-				forme("bague", Color("#aebba0"), Vector3(signe * .91,.17,0), Vector3(.8,.09,.8))
-				pieces.append(forme("boite", SOMBRE, Vector3(signe * .91,.16,0), Vector3(.7,.055,.12)))
+			for i in 4:
+				pieces.append(get_node("Rotor%d" % i))
 			traines = nuage("boite", Color("#ff7350"), 3)
 			traines.hide()
 		"carbo":
-			forme("bulle", SAUCE, Vector3(0,.32,.11), Vector3(1.02,.52,1.48))
-			forme("bulle", Color("#ffb169"), Vector3(0,.48,-.64), Vector3(.79,.71,.83))
-			forme("bulle", SOMBRE, Vector3(0,.57,-.9), Vector3(.62,.27,.39))
-			for signe in [-1, 1]:
-				forme("capsule", SAUCE, Vector3(signe * .47,.27,-.63), Vector3(.28,.92,.28)).rotation.x = PI / 2
-				forme("capsule", Color("#774020"), Vector3(signe * .29,.25,.83), Vector3(.32,.85,.35)).rotation.x = PI / 2
 			fumee(Vector3(0,.18,.55), Vector3(.12,.22,1), SAUCE, 13)
 			traines = nuage("disque", SAUCE, 20)
 			traines.top_level = true
@@ -118,30 +105,18 @@ func _ready() -> void:
 			pieces.append(forme("bulle", teinte, Vector3.ZERO, Vector3.ONE))
 			if type == "explosion":
 				pieces.append(forme("bulle", LAIT, Vector3.ZERO, Vector3.ONE))
-			gouttes = nuage("boite" if type != "explosion" else "bulle", teinte, 14)
+			var fragment := "eclat" if type == "eclatement" else "boite"
+			gouttes = nuage("bulle" if type == "explosion" else fragment, teinte, 14)
 		"degats": etiquette("−100", Color("#ff5f64"), 1.45)
 		"aleatoire": etiquette("◉", Color("#dcb8ff"), 2.12)
 		"sbire":
-			var tortue := Node3D.new()
-			add_child(tortue)
-			pieces.append(tortue)
-			forme("bulle", Color("#173e38"), Vector3(0,-.12,0), Vector3(.82,.55,1.12), tortue)
-			forme("bulle", Color("#409642"), Vector3(0,.1,.16), Vector3(.95,.62,.94), tortue)
-			forme("disque", Color("#8bd45a"), Vector3(0,.36,.19), Vector3(.43,.11,.44), tortue)
-			forme("bulle", Color("#9fc65c"), Vector3(0,.16,-.49), Vector3(.49,.43,.48), tortue)
-			for signe in [-1, 1]:
-				forme("bulle", Color("#234857"), Vector3(signe * .38,-.16,-.21), Vector3(.27,.29,.71), tortue)
-				for bande in [-.045, .045]:
-					forme("boite", LAIT, Vector3(signe * .38 + bande,-.02,-.22), Vector3(.032,.015,.42), tortue)
-				forme("bulle", SOMBRE, Vector3(signe * .11,.2,-.69), Vector3.ONE * .081, tortue)
-			forme("disque", SOMBRE, Vector3(0,.37,-.5), Vector3(.66,.068,.59), tortue)
-			forme("disque", Color("#374054"), Vector3(0,.47,-.5), Vector3(.42,.22,.38), tortue)
-			forme("disque", Color("#daab59"), Vector3(0,.4,-.5), Vector3(.44,.07,.4), tortue)
+			pieces.append($Modele)
 		"onde", "brouille":
 			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
 			for i in (6 if type == "onde" else 3):
 				var note := Label3D.new()
+				note.font = POLICE
 				note.text = "♪" if i % 2 == 0 else "♫"
 				note.modulate = MENTHE if i % 2 == 0 else VIOLET
 				note.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -238,8 +213,8 @@ func animer(parametres: Dictionary) -> void:
 			if not visible:
 				age_visible = age
 			var approche := clampf((age - age_visible) / .23, 0, 1)
-			pieces[0].rotation = Vector3(sin(age * 3) * .19, age * 2.1, cos(age * 4) * .2)
-			pieces[0].scale = Vector3(.71 + (1 - approche) * cos(age * 76) * .34, .71 * maxf(.1, approche), .71)
+			pieces[0].rotation.y = .16 * sin(age * 3)
+			pieces[0].scale = Vector3(1 + (1 - approche) * cos(age * 76) * .34, maxf(.1, approche), 1)
 		"flaque":
 			pieces[0].rotation.y = sin(age * 2) * .06
 			for i in 10:
@@ -260,14 +235,13 @@ func animer(parametres: Dictionary) -> void:
 			var longueur := maxf(.8, float(parametres.longueur))
 			for i in 2:
 				var signe := -1 if i == 0 else 1
-				var bras := pieces[i]
-				bras.position.y = .86
-				for j in 2:
-					var segment := bras.get_child(j) as Node3D
-					segment.position = Vector3(signe * longueur * (.25 + j * .43),.06 * j,0)
-					segment.scale.y = longueur * .53
-				bras.get_child(2).position = Vector3(signe * (longueur - .24),.06,0)
-				bras.get_child(3).position = Vector3(signe * (longueur - .26),.17,-.2)
+				var manche: Node3D = $MancheG if i == 0 else $MancheD
+				var gant: Node3D = $GantG if i == 0 else $GantD
+				manche.rotation.y = PI if i == 0 else 0.0
+				manche.position.y = .86
+				manche.scale.x = longueur - .16
+				gant.rotation.y = manche.rotation.y
+				gant.position = Vector3(signe * (longueur - .16), .86, 0)
 			texte.scale = Vector3(1.0 + .48 * sin(minf(age, .9) * 8), 1.0 + .22 * sin(age * 12), 1)
 		"paralyse":
 			for i in 3:
@@ -276,8 +250,8 @@ func animer(parametres: Dictionary) -> void:
 		"ordres_remy":
 			pieces[0].position = Vector3(.54, 1.35 + sin(age * 12) * .10, .51)
 		"drone":
-			pieces[0].rotation.y = age * 33
-			pieces[1].rotation.y = -age * 33
+			for i in 4:
+				pieces[i].rotation.y = age * (33 if i in [0,3] else -33)
 		"carbo":
 			if parametres.is_empty():
 				return
@@ -324,13 +298,14 @@ func sauce(opacite: float) -> void:
 func salve() -> void:
 	traines.show()
 	for i in 3:
-		instance(traines, i, Vector3((i - 1) * .2,-.81,0), Vector3(.05,1.3,.05))
+		instance(traines, i, Vector3((i - 1) * .2,-.81,0), Vector3(.088,1.4,.088))
 	var flash := create_tween()
 	flash.tween_interval(.13)
 	flash.tween_callback(traines.hide)
 
 func etiquette(contenu: String, teinte: Color, hauteur: float) -> void:
 	texte = Label3D.new()
+	texte.font = POLICE
 	texte.text = contenu
 	texte.font_size = 56
 	texte.outline_size = 14
@@ -346,6 +321,10 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 		return maillages[cle]
 	var mesh: PrimitiveMesh
 	match genre:
+		"eclat":
+			var prisme := PrismMesh.new()
+			prisme.size = Vector3(1.3,1.6,.24)
+			mesh = prisme
 		"capsule":
 			var capsule := CapsuleMesh.new()
 			capsule.radial_segments = 12
@@ -370,9 +349,9 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			sph.rings = 12 if genre == "bouclier" else 6
 			mesh = sph
 		_: mesh = BoxMesh.new()
-	if genre in ["bouclier","glitch"]:
+	if genre in ["bouclier","glitch","anneau_son"]:
 		var shader := ShaderMaterial.new()
-		shader.shader = BOUCLIER if genre == "bouclier" else GLITCH
+		shader.shader = {"bouclier": BOUCLIER, "glitch": GLITCH, "anneau_son": ONDE}[genre]
 		shader.set_shader_parameter("teinte", teinte)
 		mesh.material = shader
 	else:
@@ -419,7 +398,7 @@ func fumee(lieu: Vector3, direction: Vector3, teinte: Color, nombre: int) -> voi
 	p.initial_velocity_min = .7
 	p.initial_velocity_max = 2.4
 	p.scale_amount_min = .19
-	p.scale_amount_max = 1.05 if type == "boost" else .37
+	p.scale_amount_max = 1.36 if type == "boost" else .37
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.scale_amount_curve = Curve.new()
 	p.scale_amount_curve.add_point(Vector2(0, .35))

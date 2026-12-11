@@ -1,7 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
+
+[ext_resource type="PackedScene" path="res://assets/effets/flaque/flaque.glb" id="flaque"]
 
 [node name="googoo_flaque" type="Node3D"]
 script = ExtResource("1")
 type = "flaque"
+
+[node name="Modele" parent="." instance=ExtResource("flaque")]

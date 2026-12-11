@@ -2,6 +2,10 @@
 ## Les formes sont fondues en un maillage par matériau pour limiter les appels de dessin.
 extends Node3D
 
+## Le menu et les karts réutilisent les mêmes surfaces. Chaque pilote garde
+## ses propres nœuds animés et ses éventuelles surcharges de matériaux.
+static var _sculptures := {}
+
 ## Tableaux de sommets en cours d'assemblage, par teinte.
 var _lots := {}
 
@@ -11,7 +15,12 @@ func _init() -> void:
 	tete.name = "Head"
 	tete.position.y = 0.42
 	add_child(tete)
-	_sculpter(tete)
+	var cle: String = get_script().resource_path
+	if not _sculptures.has(cle):
+		_sculpter(tete)
+		return
+	_poser(self, _sculptures[cle][&"buste"])
+	_poser(tete, _sculptures[cle][&"tete"])
 
 
 ## À redéfinir : assembler les formes, puis les fondre dans le pilote et dans sa tête.
@@ -82,6 +91,13 @@ func _fondre(parent: Node3D, teintes: Dictionary, rugosites := {}) -> void:
 		mat.albedo_color = Color(teintes[teinte])
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 	_lots.clear()
+	var cle: String = get_script().resource_path
+	if not _sculptures.has(cle):
+		_sculptures[cle] = {}
+	_sculptures[cle][&"buste" if parent == self else &"tete"] = mesh
+	_poser(parent, mesh)
+
+func _poser(parent: Node3D, mesh: ArrayMesh) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	parent.add_child(mi)
