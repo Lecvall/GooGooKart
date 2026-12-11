@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 RACINE = Path.cwd()
 ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
-DELAI = int(os.getenv("SALONS_DELAI", "300"))
+DELAI = 120  # Deux minutes consécutives sans joueur humain.
 NIVEAUX = ("facile", "normal", "difficile")
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca")
@@ -58,19 +58,36 @@ def etat(salon):
     return dict(joueurs=0, etat="demarrage", bots_presents=0)
 
 
+def surveiller_salons():
+    """Effectue une passe ; appelé sous verrou pour protéger les ports réservés."""
+    maintenant = time.monotonic()
+    for port, salon in list(salons.items()):
+        processus = salon["processus"]
+        if processus.poll() is not None:
+            del salons[port]
+            if port == 9080:
+                lancer_officiel()
+        elif etat(salon)["joueurs"]:
+            salon["vide"] = None
+        elif port != 9080:
+            if salon["vide"] is None:
+                salon["vide"] = maintenant
+            if maintenant - salon["vide"] >= DELAI:
+                processus.terminate()
+                try:
+                    processus.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    processus.kill()
+                    processus.wait()
+                # Le processus est récolté avant de rendre son port disponible.
+                salon["statut"].unlink(missing_ok=True)
+                del salons[port]
+
+
 def surveiller():
     while True:
         with verrou:
-            for port, salon in list(salons.items()):
-                processus = salon["processus"]
-                if processus.poll() is not None:
-                    del salons[port]
-                    if port == 9080:
-                        lancer_officiel()
-                elif etat(salon)["joueurs"]:
-                    salon["vide"] = time.monotonic()
-                elif port != 9080 and time.monotonic() - salon["vide"] > DELAI:
-                    processus.terminate()
+            surveiller_salons()
         time.sleep(1)
 
 

@@ -50,7 +50,7 @@ L’empreinte salée est transmise au processus dans son environnement.
 
 Depuis une copie propre, `bash outils/deployer_pi.sh` importe et exporte le jeu,
 transfère les packs, installe le lobby et vérifie que l’officiel publie son état.
-Le service accepte `SALONS_MAX` et `SALONS_DELAI` dans une surcharge systemd
+Le service accepte `SALONS_MAX` (fermeture des salons vides après 120 secondes) dans une surcharge systemd
 utilisateur. Le plafond de six inclut l’officiel. Le délai par défaut est 300 s.
 
 Pour reproduire, ouvrir le site, créer deux salons de deux places dont un
