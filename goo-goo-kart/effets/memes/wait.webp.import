@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kmcf6fi2j254"
-path="res://.godot/imported/bitume.webp-a3e7574b1f4ade8649752aa233a77ca0.ctex"
+uid="uid://cufj2k2hsfm2r"
+path="res://.godot/imported/wait.webp-8ab51e51551f7b2f7058e942b4ab4022.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/theme/bitume.webp"
-dest_files=["res://.godot/imported/bitume.webp-a3e7574b1f4ade8649752aa233a77ca0.ctex"]
+source_file="res://effets/memes/wait.webp"
+dest_files=["res://.godot/imported/wait.webp-8ab51e51551f7b2f7058e942b4ab4022.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

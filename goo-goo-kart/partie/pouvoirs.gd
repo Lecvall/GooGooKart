@@ -200,7 +200,8 @@ func objet(id: int, arme: String, cote_mine := 1.0) -> void:
 					ajouter("popups", id, autre, kart(autre).position)
 
 func actif(id: int, type: String) -> bool:
-	for e: Dictionary in effets.values():
+	for n: int in effets:
+		var e: Dictionary = effets[n]
 		if e.type == type and e.cible == id:
 			return true
 	return false
@@ -345,11 +346,20 @@ func _physics_process(delta: float) -> void:
 		if not pilote.is_multiplayer_authority():
 			continue
 		var id := int(str(pilote.name))
-		pilote.facteur_glisse = VITESSE_CARBO if actif(id, "carbo") else 1.0
-		if actif(id, "ralenti_sbire"):
-			pilote.facteur_glisse *= VITESSE_RALENTIE
-		pilote.paralyse = actif(id, "paralyse")
-		pilote.inverse = actif(id, "commandes_folles")
+		var carbo := false
+		var ralenti := false
+		pilote.paralyse = false
+		pilote.inverse = false
+		for n: int in effets:
+			var effet: Dictionary = effets[n]
+			if effet.cible != id:
+				continue
+			match effet.type:
+				"carbo": carbo = true
+				"ralenti_sbire": ralenti = true
+				"paralyse": pilote.paralyse = true
+				"commandes_folles": pilote.inverse = true
+		pilote.facteur_glisse = (VITESSE_CARBO if carbo else 1.0) * (VITESSE_RALENTIE if ralenti else 1.0)
 		pilote.ordre = -1
 	for n: int in effets.keys():
 		if not effets.has(n):

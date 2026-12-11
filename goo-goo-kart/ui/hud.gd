@@ -9,12 +9,17 @@ const DUREE_LIGNE := 4.0
 const COLONNES := 3
 
 const INTERVALLE_POPUP := 0.16
-const NB_POPUPS := 25
+# L'écran est découpé en GRILLE_POPUPS² cases, une par fenêtre.
+const GRILLE_POPUPS := 5
+const NB_POPUPS := GRILLE_POPUPS * GRILLE_POPUPS
 const POPUP := preload("res://effets/popup.tscn")
+const FENETRE := preload("res://effets/ecran_mvp.gd")
 const PIXEL := preload("res://effets/mine_ecran.tscn")
 const TIRAGE := preload("res://effets/aleatoire_hud.tscn")
 const FLASH := preload("res://effets/kart_flash.tscn")
 var rectangles: Array[Control] = []
+var cases_popups: Array = range(NB_POPUPS)
+var memes := FENETRE.MEMES.duplicate()
 var age_popups := 0.0
 var pixel: Control
 var tirage_visuel: Control
@@ -34,15 +39,11 @@ func _ready() -> void:
 	flash = FLASH.instantiate()
 	tirage_visuel = TIRAGE.instantiate()
 	zone_popups.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	zone_popups.clip_contents = true
 	for effet: Control in [pixel, flash, zone_popups, tirage_visuel]:
 		$Interface.add_child(effet)
 		$Interface.move_child(effet, $Interface/Grille.get_index())
 		effet.hide()
-	zone_popups.anchor_left = .05
-	zone_popups.anchor_right = .95
-	zone_popups.anchor_top = .46
-	zone_popups.anchor_bottom = .78
+	zone_popups.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	zone_popups.show()
 	for i in NB_POPUPS:
 		var rect: Control = POPUP.instantiate()
@@ -71,14 +72,24 @@ func _effets(delta: float) -> void:
 	flash.modulate.a = 1 - clampf(age_coup / .27, 0, 1)
 
 	if pouvoirs.actif(id, "popups"):
+		if age_popups == 0:
+			cases_popups.shuffle()
+			memes.shuffle()
 		age_popups += delta
 		var espace := zone_popups.size - Vector2(28, 24)
 		for i in mini(NB_POPUPS, 1 + floori(age_popups / INTERVALLE_POPUP)):
 			var rect := rectangles[i]
 			if rect.visible:
 				continue
-			rect.size = espace * Vector2(randf_range(.24,.56),randf_range(.40,.81))
-			rect.position = Vector2(14,12) + (espace - rect.size) * Vector2(randf(),randf())
+			# Chaque fenêtre garde les proportions de son mème.
+			var meme: Texture2D = memes[i % memes.size()]
+			var cote := sqrt(espace.x * espace.y) * randf_range(.2,.3)
+			var racine := sqrt(meme.get_width() / float(meme.get_height()))
+			rect.set("image", meme)
+			rect.size = Vector2(cote * racine, cote / racine + FENETRE.BANDEAU)
+			var numero: int = cases_popups[i]
+			var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
+			rect.position = Vector2(14,12) + (espace - rect.size) * (case_popup + Vector2(randf(),randf())) / GRILLE_POPUPS
 			rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
 			rect.pivot_offset = rect.size / 2
 			rect.scale = Vector2.ONE * .71
@@ -95,7 +106,7 @@ var dernier_titre := ""
 var tableau_final_affiche := false
 
 func _input(evenement: InputEvent) -> void:
-	if evenement is InputEventKey and evenement.pressed and not evenement.echo and evenement.keycode == KEY_ESCAPE:
+	if evenement.is_action_pressed("p1_quitter"):
 		get_viewport().set_input_as_handled()
 		quitter.emit()
 

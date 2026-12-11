@@ -157,7 +157,7 @@ course 929 16.8 0
 
 La fusion avec `mvp` à `ecf9e01` conserve le classement, le fil d’éliminations, les échéances et les annonces du HUD. Le cartouche de Rémy apparaît puis tremble à chaque nouvel ordre. Rémy reste perché sur le kart dans la scène 3D.
 
-La mine et le flash affectent la vue derrière les cartes. Les pop-ups restent dans une bande à mi-hauteur, le tirage et le brouillage dans la zone centrale haute. Les captures de la [salve](apres/popups.png), de la [mine](apres/ecran_pixelise.png), de [Rémy](apres/ordres_remy.png) et du [HUD Course](apres/course.png) montrent ces dispositions et la lisibilité des cartes. L’essai Course confirme aussi qu’une fenêtre de pop-up apparaît chez un pilote ciblé.
+La mine et le flash affectent la vue derrière les cartes. Les pop-ups se répartissent sur tout l’écran, sous les cartes, le tirage et le brouillage dans la zone centrale haute. Les captures de la [salve](apres/popups.png), de la [mine](apres/ecran_pixelise.png), de [Rémy](apres/ordres_remy.png) et du [HUD Course](apres/course.png) montrent ces dispositions et la lisibilité des cartes. L’essai Course confirme aussi qu’une fenêtre de pop-up apparaît chez un pilote ciblé.
 
 L’import et le démarrage headless sont passés. Les quatre scripts Godot, dont l’essai des Docks, et les essais réseau, combat, cubes, partie, bonus et Course sont passés. Les seize scénarios de bonus ont été terminés par lots. L’essai des Docks a vérifié la rampe, la fin de la perte d’adhérence, les huit départs et les six cubes.
 

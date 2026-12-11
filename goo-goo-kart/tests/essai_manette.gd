@@ -42,6 +42,29 @@ func _essayer() -> void:
 		if pouvoirs.numero != appareil + 1:
 			erreurs.append("Manette %d : le bouton Y n’a pas lancé la flaque" % appareil)
 
+	for action in root.get_node("Commandes").CLAVIER:
+		var nom := "googoo_time" if action == "googoo_time" else "p1_" + String(action)
+		if not InputMap.action_get_events(nom).any(func(e): return e is InputEventJoypadButton or e is InputEventJoypadMotion):
+			erreurs.append("Aucune touche de manette pour %s" % nom)
+	var retours := 0
+	var quitte := [false]
+	partie.quitter.connect(func(): quitte[0] = true)
+	_bouton(0, JOY_BUTTON_BACK, true)
+	_bouton(0, JOY_BUTTON_RIGHT_STICK, true)
+	_bouton(0, JOY_BUTTON_START, true)
+	Input.flush_buffered_events()
+	for tick in 2:
+		await physics_frame
+		retours += int(commandes.retour_appui)
+	if retours != 1:
+		erreurs.append("R3 n’a pas replacé le kart")
+	if not Input.is_action_pressed("p1_tableau_scores"):
+		erreurs.append("Back n’a pas ouvert le tableau des scores")
+	if not quitte[0]:
+		erreurs.append("Start n’a pas quitté la partie")
+	for bouton in [JOY_BUTTON_BACK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_START]:
+		_bouton(0, bouton, false)
+
 	for enfant in partie.get_children():
 		if enfant is AudioStreamPlayer:
 			enfant.stop()
@@ -51,7 +74,7 @@ func _essayer() -> void:
 	for message in erreurs:
 		printerr(message)
 	if erreurs.is_empty():
-		print("OK : Y, A, RB et LB sur les manettes 0, 1 et 2")
+		print("OK : Y, A, RB et LB sur les manettes 0, 1 et 2 ; R3, Back et Start")
 	quit(0 if erreurs.is_empty() else 1)
 
 
