@@ -1,6 +1,9 @@
 ## GooGoo roule sur place derrière les menus : c’est la route qui défile sous ses roues.
 extends SubViewportContainer
 
+## Émis quand tout a été dessiné une fois : les animations ne seront plus figées par les shaders.
+signal prete
+
 const PILOTES := preload("res://karts/pilotes.gd")
 const OMBRE := preload("res://ui/vitrine/ombre.tscn")
 const VOMI := Color("4cc93a")
@@ -23,13 +26,16 @@ var elan := 0.0
 var distance := 0.0
 var temps := 0.0
 var animation: Tween
+var chaude := false
 
 func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vue.own_world_3d = true
 	vue.handle_input_locally = false
-	vue.msaa_3d = Viewport.MSAA_2X
+	# Sur navigateur, l’anticrénelage coûte plus de la moitié du rendu de la vitrine.
+	if not OS.has_feature("web"):
+		vue.msaa_3d = Viewport.MSAA_2X
 	add_child(vue)
 	# Tout bouge à chaque image : lissée entre deux pas de physique, la route repartirait
 	# en arrière au moment de boucler. Le réglage ne se transmet qu’une fois la vue en place.
@@ -54,6 +60,19 @@ func _ready() -> void:
 	camera.position += camera.basis.z * 20.0
 	resized.connect(_cadrer)
 	_cadrer()
+	_prechauffer()
+
+## Le premier dessin compile les shaders et fige l’image jusqu’à une seconde sur navigateur.
+## On le fait sous le voile du menu, flammes comprises, avant toute animation.
+func _prechauffer() -> void:
+	kart.show()
+	elan = 1.0
+	for image in 4:
+		await RenderingServer.frame_post_draw
+	kart.hide()
+	elan = 0.0
+	chaude = true
+	prete.emit()
 
 ## La mascotte tient la vedette de tous les menus, quel que soit le pilote choisi.
 func _poser_googoo() -> void:
@@ -120,6 +139,8 @@ func _billes(couleur: Color, rayon: float, nombre: int, duree: float) -> GPUPart
 ## Change de plan sur un coup d’accélérateur. Sans `present`, GooGoo file hors champ ; à son
 ## retour, il rattrape la caméra par l’arrière.
 func montrer(accueil: bool, present: bool) -> void:
+	if not chaude:
+		await prete
 	var debut := animation == null
 	if animation:
 		animation.kill()

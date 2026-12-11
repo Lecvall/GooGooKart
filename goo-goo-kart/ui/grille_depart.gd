@@ -70,12 +70,22 @@ func _ready() -> void:
 	horloge.timeout.connect(actualiser)
 	resized.connect(_adapter)
 	_adapter()
+	var voile := ColorRect.new()
+	voile.color = SOMBRE
+	add_child(voile)
+	voile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	accueil()
+	await vitrine.prete
+	voile.mouse_filter = MOUSE_FILTER_IGNORE
+	var lever := voile.create_tween()
+	lever.tween_property(voile, "modulate:a", 0.0, 0.25)
+	lever.tween_callback(voile.queue_free)
 	_precharger()
 
 ## Une image par tour : les charger toutes à l’ouverture d’un écran figerait la route.
+## On attend aussi la fin des animations d’arrivée.
 func _precharger() -> void:
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1.5).timeout
 	for i in PILOTES.FICHES.size():
 		images.append(load(PILOTES.portrait(i)))
 		await get_tree().process_frame
@@ -211,6 +221,8 @@ func _ouvrir(nom: String) -> void:
 
 ## Les éléments arrivent du bord l’un après l’autre. La barre du bas reste en place entre deux écrans.
 func _entrer(nouvelle: Control, sens: int, premier: bool) -> void:
+	if not vitrine.chaude:
+		await vitrine.prete
 	if nouvelle != page:
 		return
 	if glissade:

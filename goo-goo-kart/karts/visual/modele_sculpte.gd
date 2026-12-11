@@ -16,7 +16,8 @@ func _init() -> void:
 	tete.position.y = 0.42
 	add_child(tete)
 	var cle: String = get_script().resource_path
-	if not _sculptures.has(cle):
+	# Le circuit des menus n’a pas de tête et retouche ses matériaux : il se sculpte à chaque fois.
+	if not _sculptures.get(cle, {}).has(&"tete"):
 		_sculpter(tete)
 		return
 	_poser(self, _sculptures[cle][&"buste"])
