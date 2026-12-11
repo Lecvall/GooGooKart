@@ -78,6 +78,7 @@ var _point_retour: Transform3D
 var _minuteur_retour := 0.0
 var _sur_glace := false
 var _chute_signalee := false
+var _rayon_sol := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -88,6 +89,7 @@ func _ready() -> void:
 			if enfant is KartInput:
 				commandes = enfant
 				break
+	_rayon_sol.exclude = [get_rid()]
 	floor_snap_length = distance_sonde + 0.05
 	floor_max_angle = deg_to_rad(55.0)
 	floor_stop_on_slope = true
@@ -393,13 +395,18 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 ## jointures de maillage, et donne la normale et la surface (groupe « hors_piste »).
 func _sonder_sol() -> void:
 	_sur_glace = false
+	if not au_sol and not is_on_floor():
+		normale_sol = Vector3.UP
+		hors_piste = false
+		return
 	var haut := global_basis.y
-	var requete := PhysicsRayQueryParameters3D.create(
-			global_position + haut * 0.5, global_position - haut * distance_sonde, collision_mask, [get_rid()])
-	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	_rayon_sol.from = global_position + haut * 0.5
+	_rayon_sol.to = global_position - haut * distance_sonde
+	_rayon_sol.collision_mask = collision_mask
+	var touche := get_world_3d().direct_space_state.intersect_ray(_rayon_sol)
 	# La sonde prolonge un contact existant sur une jointure. Une fois en l'air,
 	# seul le contact de move_and_slide() peut faire atterrir le kart.
-	if not is_on_floor() and (not au_sol or touche.is_empty()):
+	if not is_on_floor() and touche.is_empty():
 		au_sol = false
 		normale_sol = Vector3.UP
 		hors_piste = false

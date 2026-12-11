@@ -23,23 +23,29 @@ var recharge_en_cours := false
 var ordre := -1
 var recul := 0.0
 var course_vue := {}
+var temps_moteur := 0.0
+@onready var concurrents := partie.get_node("Karts")
 @onready var moi := multiplayer.get_unique_id()
 @onready var pouvoirs := partie.get_node("Pouvoirs")
 @onready var combat := partie.get_node("Combat")
 
 func _ready() -> void:
+	concurrents.child_exiting_tree.connect(func(kart: Node): karts.erase(kart))
 	pouvoirs.effet_declenche.connect(_effet)
 	pouvoirs.impact_sbire.connect(func(point: Vector3): Sons.jouer_en("rebond", point))
 	combat.explosion.connect(func(centre: Vector3): Sons.jouer_en("explosion", centre, 4.0))
 	combat.elimination.connect(_elimination)
 
 func _process(delta: float) -> void:
-	for kart: Kart in partie.get_node("Karts").get_children():
+	temps_moteur += delta
+	var intervalle := 0.0
+	if temps_moteur >= 0.05:
+		intervalle = temps_moteur
+		temps_moteur = 0.0
+	for i in concurrents.get_child_count():
+		var kart := concurrents.get_child(i) as Kart
 		if kart.is_node_ready():
-			_kart(kart, delta)
-	for kart in karts.keys():
-		if not is_instance_valid(kart):
-			karts.erase(kart)
+			_kart(kart, delta, intervalle)
 	_vies()
 	_armes()
 	_deroule()
@@ -79,15 +85,16 @@ func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
 	kart.add_child(lecteur)
 	return lecteur
 
-func _kart(kart: Kart, delta: float) -> void:
+func _kart(kart: Kart, delta: float, intervalle: float) -> void:
 	var e: Dictionary = karts[kart] if karts.has(kart) else _suivre(kart)
 	var vivant := kart.visible
 	var turbo := kart.turbo_actif()
 	var derape := kart.derape and kart.au_sol and vivant
 	if e.moteur.playing != vivant:
 		e.moteur.playing = vivant
-	var regime := 0.75 + 0.85 * clampf(absf(kart.ratio_vitesse()), 0.0, 1.6) + (0.25 if turbo else 0.0)
-	e.moteur.pitch_scale = lerpf(e.moteur.pitch_scale, regime, 1.0 - exp(-8.0 * delta))
+	if intervalle > 0.0:
+		var regime := 0.75 + 0.85 * clampf(absf(kart.ratio_vitesse()), 0.0, 1.6) + (0.25 if turbo else 0.0)
+		e.moteur.pitch_scale = lerpf(e.moteur.pitch_scale, regime, 1.0 - exp(-8.0 * intervalle))
 	if e.crissement.playing != derape:
 		e.crissement.playing = derape
 	if derape:
@@ -130,6 +137,8 @@ func _vies() -> void:
 	for id: int in combat.etats:
 		var etat: Dictionary = combat.etats[id]
 		var avant: Dictionary = vies.get(id, etat)
+		if vies.has(id) and etat.pv == avant.pv and etat.arme == avant.arme:
+			continue
 		vies[id] = {"pv": etat.pv, "arme": etat.arme}
 		var kart := pouvoirs.kart(id) as Kart
 		if not kart:

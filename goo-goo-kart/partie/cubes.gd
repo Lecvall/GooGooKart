@@ -44,8 +44,9 @@ func _physics_process(_delta: float) -> void:
 				continue
 			retours.erase(nom)
 			afficher.rpc(nom, true)
+		var centre := cubes[nom].global_position
 		for kart: Kart in pilotes:
-			if kart.global_position.distance_squared_to(cubes[nom].global_position) > RAYON * RAYON:
+			if kart.global_position.distance_squared_to(centre) > RAYON * RAYON:
 				continue
 			if combat.donner_arme(int(str(kart.name))):
 				retours[nom] = maintenant + RETOUR_MS
