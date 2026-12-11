@@ -11,7 +11,7 @@ const DUREES := {"boost":2.0, "popups":2.5, "bouclier":6.0, "mine":30.0, "ecran_
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
-	"faaah":3.0}
+	"faaah":3.0, "lawin":5.0}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 4
@@ -56,6 +56,13 @@ const RAYON_FAAAH := 7.0
 const DEGATS_FAAAH := 40
 const POUSSEE_FAAAH := 6.0
 const VIOLET_FAAAH := Color("#9b3dff")
+# Sauce Lawin : le pilote crache du feu devant lui. Le jet s'élargit avec la distance.
+const PORTEE_LAWIN := 8.0
+const LARGEUR_LAWIN := 0.9
+const OUVERTURE_LAWIN := 0.27 # Élargissement par mètre, de chaque côté.
+const DEGATS_LAWIN := 8
+const INTERVALLE_LAWIN := 0.4
+const POUSSEE_LAWIN := 2.0
 const VISUELS := preload("res://partie/formes_pouvoirs.gd")
 
 @onready var combat := $"../Combat"
@@ -212,6 +219,7 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Crâne FAAAH": ajouter("faaah", id, id, k.position)
+		"Sauce Lawin": ajouter("lawin", id, id, k.position)
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -490,6 +498,17 @@ func simuler(n: int, e: Dictionary) -> void:
 				e["envol"] = true
 			elif e.get("envol", false):
 				ecraser(n, e)
+		"lawin":
+			var cracheur := kart(e.source)
+			if not cracheur:
+				return
+			for autre in adversaires(e.source):
+				if e.age < e.touches.get(autre, 0.0) or not dans_le_feu(cracheur, kart(autre)):
+					continue
+				# Chaque adversaire brûle par à-coups, tant qu'il reste dans le jet.
+				e.touches[autre] = e.age + INTERVALLE_LAWIN
+				if vulnerable(autre):
+					combat.blesser(autre, e.source, DEGATS_LAWIN, "grillé", -cracheur.global_basis.z * POUSSEE_LAWIN)
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE
@@ -527,6 +546,17 @@ func simuler(n: int, e: Dictionary) -> void:
 				if e.type in ["mine","missile"]:
 					retirer.rpc(n)
 					break
+
+## Sauce Lawin : la cible est devant le cracheur, dans le jet qui s'élargit, sans mur entre eux.
+func dans_le_feu(cracheur: Kart, cible: Kart) -> bool:
+	var ecart := cracheur.to_local(cible.position)
+	var devant := -ecart.z
+	if devant < 0.3 or devant > PORTEE_LAWIN or absf(ecart.y) > 2.5:
+		return false
+	if absf(ecart.x) > LARGEUR_LAWIN + devant * OUVERTURE_LAWIN:
+		return false
+	var mur := PhysicsRayQueryParameters3D.create(cracheur.position + Vector3.UP * .8, cible.position + Vector3.UP * .8, 1)
+	return get_world_3d().direct_space_state.intersect_ray(mur).is_empty()
 
 ## Le serveur ne simule pas les karts des clients : il cherche le sol juste sous leur position.
 func pose(k: Kart) -> bool:

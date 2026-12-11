@@ -11,7 +11,7 @@ const EFFETS := {"boost": "prouteur", "popups": "popups", "bouclier": "bouclier"
 	"paralyse": "paralyse", "missile": "missile", "drone": "drone", "salve": "salve",
 	"carbo": "carbo", "sbire": "sbire", "onde": "onde", "brouille": "brouille", "ralenti_sbire": "couic",
 	"pot_fraises": "pot", "pot_pommes": "pot", "elastique": "elastique", "evanoui": "ronfle",
-	"faaah": "faaah"}
+	"faaah": "faaah", "lawin": "lawin"}
 
 var partie: Node
 var karts := {}  # kart -> état à l'image précédente

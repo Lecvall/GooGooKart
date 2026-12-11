@@ -16,7 +16,7 @@ LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = int(os.getenv("SALONS_DELAI", "300"))
 NIVEAUX = ("facile", "normal", "difficile")
 # Mêmes identifiants que combat.gd (IDS).
-OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane")
+OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin")
 BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
 URL = "wss://googookart.davidtom.ovh/ws"
 salons = {}
