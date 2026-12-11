@@ -413,10 +413,13 @@ func _apparition(kart: Node) -> void:
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
 		var musique := AudioStreamPlayer.new()
-		musique.stream = load("res://ui/musique/partie.ogg")
+		musique.stream = load(ARENES.musique(arene_id))
 		musique.volume_db = -9.0
 		add_child(musique)
 		musique.play()
+		var bruitages := preload("res://partie/bruitages.gd").new()
+		bruitages.partie = self
+		add_child(bruitages)
 		if "--pilote-course" in OS.get_cmdline_user_args():
 			var essai := preload("res://modes/course/pilote_essai.gd").new()
 			essai.partie = self

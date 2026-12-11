@@ -1,0 +1,229 @@
+## Bruitages d'une partie : regarde l'état du jeu et joue les sons, sans jamais le modifier.
+## Les karts des autres joueurs n'émettent aucun signal chez nous : on compare donc leur état
+## d'une image à l'autre. Créé chez les joueurs seulement, avec le HUD.
+extends Node
+
+const MOTEUR_DB := -17.0
+const CRISSEMENT_DB := -15.0
+## Sons joués à la création d'un effet de pouvoirs.gd.
+const EFFETS := {"boost": "prouteur", "popups": "popups", "bouclier": "bouclier", "mine": "mine",
+	"ecran_pixelise": "glitch", "flaque": "flaque", "commandes_folles": "fou", "bras": "bras",
+	"paralyse": "paralyse", "missile": "missile", "drone": "drone", "salve": "salve",
+	"carbo": "carbo", "sbire": "sbire", "onde": "onde", "brouille": "brouille", "ralenti_sbire": "couic"}
+
+var partie: Node
+var karts := {}  # kart -> état à l'image précédente
+var vies := {}  # id -> {pv, arme}
+var roquettes := {}
+var boucliers := {}  # numéro d'effet -> durée restante
+var phase := ""
+var seconde := 0
+var pret_a := 0
+var recharge_en_cours := false
+var ordre := -1
+var recul := 0.0
+var course_vue := {}
+@onready var moi := multiplayer.get_unique_id()
+@onready var pouvoirs := partie.get_node("Pouvoirs")
+@onready var combat := partie.get_node("Combat")
+
+func _ready() -> void:
+	pouvoirs.effet_declenche.connect(_effet)
+	pouvoirs.impact_sbire.connect(func(point: Vector3): Sons.jouer_en("rebond", point))
+	combat.explosion.connect(func(centre: Vector3): Sons.jouer_en("explosion", centre, 4.0))
+	combat.elimination.connect(_elimination)
+
+func _process(delta: float) -> void:
+	for kart: Kart in partie.get_node("Karts").get_children():
+		if kart.is_node_ready():
+			_kart(kart, delta)
+	for kart in karts.keys():
+		if not is_instance_valid(kart):
+			karts.erase(kart)
+	_vies()
+	_armes()
+	_deroule()
+	_mon_kart(delta)
+
+func _local(kart: Kart) -> bool:
+	return str(kart.name) == str(moi)
+
+## Au casque pour notre kart, dans l'arène (et un peu moins fort) pour les autres.
+func _sur(kart: Kart, nom: String, volume := 0.0, hauteur := 1.0) -> void:
+	if _local(kart):
+		Sons.jouer(nom, volume, hauteur)
+	else:
+		Sons.jouer_en(nom, kart.global_position, volume - 3.0, hauteur)
+
+# --------------------------------------------------------------------- karts
+
+func _suivre(kart: Kart) -> Dictionary:
+	var e := {"sol": true, "air": 0.0, "derape": false, "palier": 0, "turbo": false,
+		"moteur": _boucle(kart, "moteur", MOTEUR_DB), "crissement": _boucle(kart, "crissement", CRISSEMENT_DB)}
+	e.moteur.play()
+	karts[kart] = e
+	kart.saut.connect(func(): _sur(kart, "boip", -3.0))
+	kart.replace.connect(func(): _sur(kart, "plop", -2.0))
+	kart.choc.connect(func(force: float, _normale: Vector3): _choc(kart, force))
+	return e
+
+func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
+	var lecteur := AudioStreamPlayer3D.new()
+	lecteur.stream = Sons.flux(nom)
+	lecteur.stream.loop = true
+	lecteur.volume_db = volume if _local(kart) else volume - 4.0
+	lecteur.unit_size = 6.0
+	lecteur.max_distance = 40.0
+	kart.add_child(lecteur)
+	return lecteur
+
+func _kart(kart: Kart, delta: float) -> void:
+	var e: Dictionary = karts[kart] if karts.has(kart) else _suivre(kart)
+	var vivant := kart.visible
+	var turbo := kart.turbo_actif()
+	var derape := kart.derape and kart.au_sol and vivant
+	if e.moteur.playing != vivant:
+		e.moteur.playing = vivant
+	var regime := 0.75 + 0.85 * clampf(absf(kart.ratio_vitesse()), 0.0, 1.6) + (0.25 if turbo else 0.0)
+	e.moteur.pitch_scale = lerpf(e.moteur.pitch_scale, regime, 1.0 - exp(-8.0 * delta))
+	if e.crissement.playing != derape:
+		e.crissement.playing = derape
+	if derape:
+		e.crissement.pitch_scale = 0.9 + 0.12 * kart.palier
+	if turbo and not e.turbo and vivant:
+		_sur(kart, "turbo")
+	if kart.palier > e.palier:
+		_sur(kart, "palier", -2.0, 0.85 + 0.2 * kart.palier)
+	if kart.au_sol and not e.sol and e.air > 0.3 and vivant:
+		_sur(kart, "atterrissage", -4.0)
+	e.air = 0.0 if kart.au_sol else e.air + delta
+	e.sol = kart.au_sol
+	e.palier = kart.palier
+	e.turbo = turbo
+
+func _choc(kart: Kart, force: float) -> void:
+	if force < 3.0:
+		return
+	var nom := "bonk"
+	for autre: Kart in partie.get_node("Karts").get_children():
+		if autre != kart and autre.global_position.distance_to(kart.global_position) < 2.2:
+			nom = "couic"
+	_sur(kart, nom, clampf(force - 10.0, -8.0, 0.0))
+
+func _mon_kart(delta: float) -> void:
+	var kart := pouvoirs.kart(moi) as Kart
+	if not kart:
+		return
+	if kart.ordre >= 0 and kart.ordre != ordre:
+		Sons.jouer("ordre")
+	ordre = kart.ordre
+	recul = recul - delta if kart.vitesse_avant < -1.5 and kart.au_sol else 0.0
+	if recul < 0.0:
+		Sons.jouer("recul", -8.0)
+		recul = 0.55
+
+# -------------------------------------------------------------------- combat
+
+func _vies() -> void:
+	for id: int in combat.etats:
+		var etat: Dictionary = combat.etats[id]
+		var avant: Dictionary = vies.get(id, etat)
+		vies[id] = {"pv": etat.pv, "arme": etat.arme}
+		var kart := pouvoirs.kart(id) as Kart
+		if not kart:
+			continue
+		if etat.pv <= 0 and avant.pv > 0:
+			_sur(kart, "mort_moi" if id == moi else "mort")
+		elif etat.pv < avant.pv:
+			_sur(kart, ["ouille", "aie"].pick_random())
+		if avant.arme.is_empty() and not etat.arme.is_empty():
+			_sur(kart, "ramassage", 0.0 if id == moi else -6.0)
+
+func _armes() -> void:
+	for n: int in combat.roquettes:
+		if not roquettes.has(n):
+			var r: Dictionary = combat.roquettes[n]
+			if r.tireur == moi:
+				Sons.jouer("tir")
+			else:
+				Sons.jouer_en("tir", r.visuel.global_position)
+	roquettes = combat.roquettes.duplicate()
+	# Un bouclier qui disparaît avant l'heure vient d'encaisser un coup.
+	for n: int in boucliers:
+		var b: Dictionary = boucliers[n]
+		if not pouvoirs.effets.has(n) and b.restant > 0.2 and partie.phase == "en_cours":
+			_sur_effet("bouclier_casse", b)
+	boucliers.clear()
+	for n: int in pouvoirs.effets:
+		var e: Dictionary = pouvoirs.effets[n]
+		if e.type == "bouclier":
+			boucliers[n] = {"restant": e.restant, "cible": e.cible, "source": e.source, "position": e.position}
+
+func _effet(type: String, cible: int) -> void:
+	if not EFFETS.has(type):
+		return
+	if type == "salve":
+		var kart := pouvoirs.kart(cible) as Kart
+		if kart:
+			_sur(kart, EFFETS.salve)
+		return
+	# pouvoirs.gd range l'effet juste avant de l'annoncer.
+	_sur_effet(EFFETS[type], pouvoirs.effets.values().back())
+
+func _sur_effet(nom: String, e: Dictionary) -> void:
+	if moi in [e.source, e.cible]:
+		Sons.jouer(nom)
+	else:
+		Sons.jouer_en(nom, e.position, -3.0)
+
+func _elimination(tireur: int, victime: int, _verbe: String) -> void:
+	if tireur == moi and victime != moi:
+		Sons.jouer("elimination")
+
+# ---------------------------------------------------------- déroulé de partie
+
+func _deroule() -> void:
+	if partie.phase != phase:
+		# Rien à la première image : on vient d'arriver dans une partie déjà lancée.
+		if not phase.is_empty():
+			if partie.phase == "en_cours":
+				Sons.jouer("depart")
+			elif partie.phase == "scores":
+				Sons.jouer("victoire" if _gagne() else "defaite", 2.0)
+		phase = partie.phase
+	var restant := ceili(partie._temps_restant_ms() / 1000.0)
+	if restant != seconde and restant > 0:
+		if phase == "depart":
+			Sons.jouer("compte")
+		elif phase == "en_cours" and not partie.course and restant <= 10:
+			Sons.jouer("tic", 0.0, 1.3 if restant <= 3 else 1.0)
+	seconde = restant
+	var fin_recharge: int = pouvoirs.recharge.get(moi, 0)
+	if fin_recharge > pret_a and pouvoirs.secondes_recharge(moi) > 1:
+		Sons.jouer("gougou", 2.0)
+		recharge_en_cours = true
+	elif recharge_en_cours and pouvoirs.secondes_recharge(moi) == 0:
+		Sons.jouer("pret")
+		recharge_en_cours = false
+	pret_a = fin_recharge
+	if partie.course:
+		_course()
+
+func _gagne() -> bool:
+	for ligne: Dictionary in partie.resultat.get("lignes", []):
+		if ligne.get("id") == moi:
+			return ligne.get("gagnant", ligne.get("temps", 0) > 0 and ligne == partie.resultat.lignes[0])
+	return false
+
+func _course() -> void:
+	for ligne: Dictionary in partie.course.lignes:
+		if ligne.id != moi:
+			continue
+		if phase == "en_cours" and not course_vue.is_empty():
+			if ligne.temps and not course_vue.temps:
+				Sons.jouer("elimination")
+			elif ligne.tour > course_vue.tour:
+				Sons.jouer("tour")
+			elif ligne.inverse and not course_vue.inverse:
+				Sons.jouer("recul", 0.0, 0.7)
+		course_vue = ligne

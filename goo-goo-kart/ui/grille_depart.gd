@@ -40,6 +40,7 @@ var boutons_places: Label
 var bouton_niveau: Button
 var aide_places: Label
 var prefs := ConfigFile.new()
+var dernier_geste := 0
 
 func _ready() -> void:
 	theme = load("res://ui/theme/grille_depart.tres")
@@ -132,13 +133,25 @@ func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, ac
 		var type := n.theme_type_variation if n.theme_type_variation != &"" else &"Button"
 		n.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", type)))
 	n.focus_exited.connect(func(): n.remove_theme_stylebox_override("normal"))
+	n.focus_entered.connect(_son_survol)
+	n.mouse_entered.connect(_son_survol)
 	if action.is_valid():
+		n.pressed.connect(_son_bouton.bind("menu_retour" if valeur.begins_with("Ⓑ") else "menu_valider"))
 		n.pressed.connect(action)
 	else:
 		n.disabled = true
 		n.focus_mode = Control.FOCUS_NONE
 	_placer(n,parent,x,y,l,h)
 	return n
+
+## Seul un geste du joueur fait du bruit : une page qui s’ouvre donne aussi le focus.
+func _son_survol() -> void:
+	if Time.get_ticks_msec() - dernier_geste < 100:
+		Sons.jouer("menu_survol", -6.0)
+
+func _son_bouton(nom: String) -> void:
+	dernier_geste = 0
+	Sons.jouer(nom)
 
 func _champ(parent: Control, valeur: String, indice: String, x: int, y: int, l: int, secret := false) -> LineEdit:
 	var n := LineEdit.new()
@@ -572,6 +585,7 @@ func _fermer_modal() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	dernier_geste = Time.get_ticks_msec()
 	if occupe:
 		get_viewport().set_input_as_handled()
 		return
@@ -595,6 +609,8 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if (pad and pad.button_index == JOY_BUTTON_B) or (touche and touche.keycode == KEY_ESCAPE):
+		if modal or ecran != "accueil":
+			_son_bouton("menu_retour")
 		if modal:
 			_fermer_modal()
 		elif ecran == "pilotes":
