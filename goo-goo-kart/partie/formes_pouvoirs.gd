@@ -29,7 +29,11 @@ const SCENES := {
 	"evanoui": preload("res://effets/pommes_evanoui.tscn"),
 	"faaah": preload("res://effets/crane_faaah.tscn"),
 	"lawin": preload("res://effets/sauce_lawin.tscn"),
+	"mortier": preload("res://effets/caca_mortier.tscn"),
+	"caca": preload("res://effets/caca_boule.tscn"),
 }
+## Sommet de la cloche des boules de caca, au-dessus du plus haut de ses deux bouts.
+const HAUTEUR_CACA := 12.0
 const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
 	preload("res://effets/mine_ecran.tscn"),
@@ -104,6 +108,11 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 				v.rotation.y = atan2(-direction.x, -direction.z)
 		"faaah":
 			v.position.y += 2.3
+		"caca":
+			# Le vol est connu d'avance : chacun le recalcule sans message du serveur.
+			var u := clampf(e.age / maxf(.01, e.age + e.restant), 0, 1)
+			var sommet := maxf(0, e.direction.y) + HAUTEUR_CACA
+			v.position = e.position + e.direction * u + Vector3.UP * 4 * sommet * u * (1 - u)
 		"drone":
 			v.position.y += 2.7 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):

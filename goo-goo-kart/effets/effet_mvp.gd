@@ -35,6 +35,9 @@ const FEU_COEUR := Color("#ffd23f")
 const FEU_DEGRADE := [[0.0, Color("#fff6c8")], [.15, Color("#ffd23f")], [.45, Color("#ff7a1a")],
 	[.75, Color("#d22a16", .85)], [1.0, Color("#3a1a1a", 0)]]
 const ROUGE := Color("#ff2d2d")
+const CACA := Color("#7a4a1e")
+const CACA_CLAIR := Color("#a8682c")
+const OLIVE := Color("#55612a")
 const DUREE_LASER := .4
 const BOUCHE_LASER := Vector3(0,-.42,-.3) # Entre les deux canons du drone.
 const IMPACT_LASER := Vector3(0,-2.1,-.45)
@@ -215,6 +218,41 @@ func _ready() -> void:
 				forme("boite", SOMBRE, Vector3(signe * .12,.1,-.3), Vector3(.2,.045,.04), feu).rotation.z = signe * .5
 			forme("boite", SOMBRE, Vector3(0,-.14,-.27), Vector3(.12,.03,.03), feu)
 			pieces.append(jet_de_feu())
+		"caca":
+			# Boule de caca en tortillon, avec des yeux. Origine au centre de la boule.
+			var boule := Node3D.new()
+			add_child(boule)
+			pieces.append(boule)
+			forme("bulle", CACA, Vector3(0,-.25,0), Vector3(1.0,.5,1.0), boule)
+			forme("bulle", CACA_CLAIR, Vector3(0,.02,0), Vector3(.78,.42,.78), boule)
+			forme("bulle", CACA, Vector3(0,.26,0), Vector3(.54,.34,.54), boule)
+			forme("bulle", CACA_CLAIR, Vector3(.02,.45,0), Vector3(.26,.24,.26), boule)
+			forme("capsule", CACA, Vector3(.1,.58,0), Vector3(.1,.2,.1), boule).rotation.z = -.8
+			for signe in [-1, 1]:
+				forme("bulle", LAIT, Vector3(signe * .15,.08,-.33), Vector3(.2,.22,.13), boule)
+				forme("bulle", SOMBRE, Vector3(signe * .14,.07,-.4), Vector3.ONE * .09, boule)
+			forme("bulle", SOMBRE, Vector3(0,-.19,-.46), Vector3(.3,.07,.08), boule)
+			# Cible au sol, qui se resserre jusqu'à la chute : le temps d'esquiver.
+			var cible_sol := forme("bague", CACA_CLAIR, Vector3.ZERO, Vector3.ONE)
+			cible_sol.top_level = true
+			pieces.append(cible_sol)
+			gouttes = nuage("bulle", SOMBRE, 3)
+			fumee(Vector3(0,-.2,0), Vector3.UP, CACA, 10)
+		"mortier":
+			# Mortier posé à l'arrière du kart, bouche vers l'avant et le ciel.
+			var tube := Node3D.new()
+			add_child(tube)
+			pieces.append(tube)
+			tube.position = Vector3(0,.95,.75)
+			tube.rotation.x = -.45
+			forme("boite", OLIVE.darkened(.3), Vector3(0,-.05,0), Vector3(.75,.12,.75), tube)
+			forme("cylindre", OLIVE, Vector3(0,.45,0), Vector3(.42,.9,.42), tube)
+			forme("cylindre", OLIVE.darkened(.4), Vector3(0,.88,0), Vector3(.52,.1,.52), tube)
+			forme("cylindre", SOMBRE, Vector3(0,.91,0), Vector3(.32,.06,.32), tube)
+			for i in 4:
+				var bouffee := forme("bulle", Color("#d9cbb5"), Vector3(0,.95,0), Vector3.ZERO, tube)
+				pieces.append(bouffee)
+			etiquette("CACA BOUDIN !", CACA_CLAIR.lightened(.35), 2.5)
 		"onde", "brouille":
 			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
 			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
@@ -356,6 +394,30 @@ func animer(parametres: Dictionary) -> void:
 				var tete: Node3D = rig.get("tete") if rig else null
 				if tete:
 					pieces[1].position = to_local(tete.global_position) + Vector3(0,-.08,-.3)
+		"caca":
+			# La boule regarde la caméra en se dandinant, comme le crâne FAAAH.
+			var camera := get_viewport().get_camera_3d()
+			var regard := camera.global_position if camera else global_position + global_basis.z
+			regard.y = pieces[0].global_position.y
+			if regard.distance_squared_to(pieces[0].global_position) > .01:
+				pieces[0].look_at(regard)
+			pieces[0].rotate_object_local(Vector3.BACK, .25 * sin(age * 9))
+			pieces[0].scale = Vector3.ONE * 1.3 * (1 + .07 * sin(age * 17))
+			var cercle := rayon * 2 * (1.15 - .25 * t) * (1 + .04 * sin(age * 20))
+			pieces[1].global_transform = Transform3D(Basis.from_scale(Vector3(cercle,.06,cercle)),
+				cible_transfert + Vector3.UP * .12)
+			for i in 3:
+				var angle := age * (7 + i) + i * TAU / 3
+				instance(gouttes, i, Vector3(cos(angle) * .95, .3 + .25 * sin(age * 11 + i), sin(angle) * .95), Vector3.ONE * .08)
+		"mortier":
+			var recul := exp(-age * 9)
+			pieces[0].scale = Vector3(1 + .25 * recul, 1 - .3 * recul, 1 + .25 * recul) * minf(1, age / .06 + .4)
+			var nuage_t := minf(1, age / .55)
+			for i in 4:
+				pieces[i + 1].position = Vector3(sin(i * 2.1) * .2 * nuage_t, .95 + nuage_t * (.5 + i * .3), cos(i * 2.1) * .2 * nuage_t)
+				pieces[i + 1].scale = Vector3.ONE * (.3 + .6 * nuage_t) * (1 - nuage_t)
+			texte.scale = Vector3.ONE * (.6 + .5 * minf(1, age / .15) + .1 * sin(age * 25))
+			texte.modulate.a = 1.0 - smoothstep(.75, 1, t)
 		"onde":
 			if not parametres.has("rayon_onde"):
 				return

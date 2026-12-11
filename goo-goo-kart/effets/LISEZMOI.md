@@ -13,6 +13,7 @@ Chaque ligne désigne une ou plusieurs scènes indépendantes dans ce dossier. P
 | Confiture de pommes | `confiture_pommes` pour le pot, `pommes_evanoui` au-dessus du kart et `pommes_ecran` chez la victime |
 | Crâne FAAAH | `crane_faaah` au-dessus du kart pendant le saut. L’atterrissage réutilise `knacki_explosion` en violet (`couleur`). |
 | Sauce Lawin | `sauce_lawin` : jet de flammes depuis la tête du pilote (`porteur`) et petit feu grognon au-dessus du kart |
+| Caca boudin | `caca_mortier` sur le kart au tir, `caca_boule` pour chaque boule (avec la cible au sol, qui reçoit le point de chute `destination`). L’impact réutilise `knacki_explosion` en marron. |
 | GooGoo | `googoo_flaque`, `googoo_spirale` |
 | Aléatoire | `aleatoire_tirage`, `aleatoire_hud` |
 | Hmigo | `hmigo_bras`, `paralysie` |

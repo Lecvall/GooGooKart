@@ -1,6 +1,7 @@
 """Scénarios WebSocket. Avec --captures, un client rend chaque effet sous Xvfb."""
 import argparse
 import re
+import time
 from pathlib import Path
 from essai_reseau import attendre, instances
 
@@ -15,6 +16,7 @@ CAS = {
     "pommes": (0, "Confiture de pommes", ["Effet pot_pommes", "Effet evanoui sur B"]),
     "crane": (0, "Crâne FAAAH", ["Effet faaah sur A", "Atterrissage FAAAH", "PV B 60"]),
     "lawin": (0, "Sauce Lawin", ["Effet lawin sur A", "PV B 92", "PV B 84", "PV B 76"]),
+    "caca": (0, "Caca boudin", ["Effet mortier sur A", "Effet caca sur terrain", "Caca boudin écrasé", "PV B 70"]),
     "manette": (0, "", ["Effet flaque sur A"]),
     "flaque": (0, "", ["Effet flaque sur A", "Effet commandes_folles sur B"]),
     "aleatoire": (1, "", ["Tirage annoncé", "Pouvoir activé"]),
@@ -33,7 +35,7 @@ IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
           "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
           "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"], "crane":["faaah"],
-          "lawin":["lawin"]}
+          "lawin":["lawin"], "caca":["mortier", "caca"]}
 
 
 def essai(cas, captures, distance_photo):
@@ -88,6 +90,16 @@ def essai(cas, captures, distance_photo):
             # B, juste devant A, brûle par à-coups et jamais deux fois de suite sans attendre.
             lignes = paires[0][0].read_text().splitlines()
             assert not any(t.startswith("PV A ") for t in lignes), lignes
+        if cas == "caca":
+            # Trois boules retombent l'une après l'autre ; seule la deuxième touche B.
+            for journal, proc in paires:
+                for _ in range(50):
+                    if journal.read_text().count("Caca boudin écrasé") == 3:
+                        break
+                    time.sleep(0.1)
+                assert journal.read_text().count("Caca boudin écrasé") == 3, journal.read_text()
+            serveur = paires[0][0].read_text()
+            assert serveur.count("PV B ") == 1 and "PV A " not in serveur, serveur
         if cas == "bouclier":
             assert "Coup annulé par le bouclier" in paires[0][0].read_text()
             assert all("Effet ordres_remy sur A" not in j.read_text() for j, _ in paires)
