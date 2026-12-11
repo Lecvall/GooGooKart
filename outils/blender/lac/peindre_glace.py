@@ -41,4 +41,4 @@ for i in range(80):
     rayon=r.uniform(1,3)
     dessin.line([(x-rayon,y),(x+rayon,y)],fill=(243,255,255,151))
     dessin.line([(x,y-rayon),(x,y+rayon)],fill=(243,255,255,145))
-fond.save(Path(__file__).resolve().parents[3]/"goo-goo-kart/assets/arenes/lac/glace.webp",quality=89)
+fond.resize((512, 384), Image.Resampling.LANCZOS).save(Path(__file__).resolve().parents[3]/"goo-goo-kart/assets/arenes/lac/glace.webp",quality=89)

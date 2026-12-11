@@ -35,8 +35,14 @@ roughness = 0.94
 shader = ExtResource("3")
 shader_parameter/peinture = ExtResource("4")
 
-[sub_resource type="ConvexPolygonShape3D" id="zone"]
-points = PackedVector3Array(%ZONE%)
+[sub_resource type="BoxShape3D" id="approche_bloc"]
+size = Vector3(9.8, 3.8, 5.6)
+
+[sub_resource type="BoxShape3D" id="bassin"]
+size = Vector3(32, 0.6, 24)
+
+[sub_resource type="BoxShape3D" id="eau"]
+size = Vector3(32, 0.8, 24)
 
 %FORMES%
 
@@ -44,6 +50,19 @@ points = PackedVector3Array(%ZONE%)
 script = ExtResource("2")
 palette = SubResource("palette")
 glace = SubResource("glace")
+metadata/audit_contour = PackedVector2Array(%CONTOUR%)
+metadata/audit_altitudes = Vector2(-1.6, 6)
+metadata/audit_circulation = {
+"traversee": PackedVector2Array(-42, -17, 42, -17),
+"couloir": Rect2(-38, -22, 76, 8),
+"rotation": Vector3(35, 0, 10)
+}
+metadata/audit_rampes = [PackedVector3Array(0, 0, -25, 0, 1.2, -34.5), PackedVector3Array(0, 0, 25, 0, 1.2, 34.5)]
+metadata/audit_chutes = [PackedVector3Array(0, 0, -17, 0, -1.4, 0), PackedVector3Array(0, 0, 17, 0, -1.4, 0)]
+metadata/audit_lots = {
+%LOTS%
+}
+
 
 [node name="Atmosphere" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
@@ -58,10 +77,18 @@ light_energy = 0.66
 
 [node name="Relief" type="StaticBody3D" parent="."]
 
-[node name="SurfaceGelee" type="Area3D" parent="."]
+[node name="Blocs" type="Node3D" parent="."]
+
+[node name="FondBassin" type="StaticBody3D" parent="."]
+position = Vector3(0, -1.75, 0)
+
+[node name="Fond" type="CollisionShape3D" parent="FondBassin"]
+shape = SubResource("bassin")
+
+[node name="Eau" type="Area3D" parent="."]
+position = Vector3(0, -1.42, 0)
 collision_layer = 0
 collision_mask = 2
 
-[node name="Limite" type="CollisionShape3D" parent="SurfaceGelee"]
-shape = SubResource("zone")
-
+[node name="Surface" type="CollisionShape3D" parent="Eau"]
+shape = SubResource("eau")

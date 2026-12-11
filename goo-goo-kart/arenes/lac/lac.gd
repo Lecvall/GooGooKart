@@ -3,31 +3,77 @@ extends Node3D
 @export var palette: StandardMaterial3D
 @export var glace: ShaderMaterial
 
-# Chaque pilote possède ses propres réglages pendant sa traversée de la glace.
-var reglages := {}
+const VITESSE_RUPTURE := 10.0
+
+var blocs_brises := 0
 
 
 func _ready() -> void:
-	$Paysage/CirqueAlpin.material_override = palette
-	$Paysage/Patinoire.material_override = glace
-	$SurfaceGelee.body_entered.connect(_entrer)
-	$SurfaceGelee.body_exited.connect(_sortir)
+	for surface: MeshInstance3D in $Paysage.get_children():
+		surface.material_override = glace if surface.name == &"Patinoire" else palette
+		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	$Eau.body_entered.connect(_replacer_kart)
+	for i in $Blocs.get_child_count():
+		var declencheur := $Blocs.get_child(i).get_node("Declencheur") as Area3D
+		declencheur.monitoring = multiplayer.is_server()
+		if declencheur.monitoring:
+			declencheur.body_entered.connect(_heurter_bloc.bind(i, declencheur))
 	if DisplayServer.get_name() != "headless":
 		_prechauffer()
 
 
-func _entrer(corps: Node3D) -> void:
-	if corps is Kart and corps.stats != null and not reglages.has(corps):
-		reglages[corps] = corps.stats
-		corps.stats = corps.stats.duplicate()
-		corps.stats.adherence *= 0.32
-		corps.stats.derapage_adherence *= 0.65
+func _replacer_kart(corps: Node3D) -> void:
+	if corps is Kart and corps.is_multiplayer_authority() and corps.visible:
+		corps.replacer.call_deferred()
 
 
-func _sortir(corps: Node3D) -> void:
-	if reglages.has(corps):
-		corps.stats = reglages[corps]
-		reglages.erase(corps)
+func _heurter_bloc(corps: Node3D, indice: int, declencheur: Area3D) -> void:
+	if not corps is Kart or not corps.visible or blocs_brises & (1 << indice):
+		return
+	var rayon := declencheur.global_position - corps.global_position
+	rayon.y = 0.0
+	if corps.velocity.dot(rayon.normalized()) >= VITESSE_RUPTURE:
+		_briser_bloc.call_deferred(indice)
+
+
+func _briser_bloc(indice: int) -> void:
+	var masque := blocs_brises | (1 << indice)
+	if masque == blocs_brises:
+		return
+	_diffuser_blocs(masque)
+
+
+func reinitialiser_decor() -> void:
+	if blocs_brises:
+		_diffuser_blocs(0)
+
+
+func _diffuser_blocs(masque: int) -> void:
+	appliquer_blocs_brises(masque)
+	var partie := get_parent()
+	if not partie.has_node("Karts"):
+		return
+	for id in multiplayer.get_peers():
+		if partie.get_node("Karts").has_node(str(id)):
+			appliquer_blocs_brises.rpc_id(id, masque)
+
+
+func synchroniser_decor(id: int) -> void:
+	if blocs_brises:
+		appliquer_blocs_brises.rpc_id(id, blocs_brises)
+
+
+@rpc("authority", "reliable")
+func appliquer_blocs_brises(masque: int) -> void:
+	var changements := masque ^ blocs_brises
+	blocs_brises = masque
+	for i in $Blocs.get_child_count():
+		if changements & (1 << i):
+			var brise := (masque & (1 << i)) != 0
+			var bloc := $Blocs.get_child(i) as StaticBody3D
+			bloc.collision_layer = 0 if brise else 1
+			bloc.get_node("Declencheur").monitoring = not brise and multiplayer.is_server()
+			$Paysage.get_node(NodePath(bloc.name)).visible = not brise
 
 
 func _prechauffer() -> void:
