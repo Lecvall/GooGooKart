@@ -74,6 +74,8 @@ func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
 	lecteur.volume_db = volume if _local(kart) else volume - 4.0
 	lecteur.unit_size = 6.0
 	lecteur.max_distance = 40.0
+	# Aucune Area3D ne détourne le son : inutile de les chercher à chaque tick physique.
+	lecteur.area_mask = 0
 	kart.add_child(lecteur)
 	return lecteur
 

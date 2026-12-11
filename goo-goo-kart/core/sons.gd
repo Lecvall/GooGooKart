@@ -27,6 +27,8 @@ func jouer_en(nom: String, position: Vector3, volume := 0.0, hauteur := 1.0) -> 
 		var lecteur := AudioStreamPlayer3D.new()
 		lecteur.position = position
 		lecteur.unit_size = 10.0
+		# Aucune Area3D ne détourne le son : inutile de les chercher à chaque tick physique.
+		lecteur.area_mask = 0
 		_lancer(lecteur, nom, volume, hauteur)
 
 func _libre(nom: String) -> bool:
