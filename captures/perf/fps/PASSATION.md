@@ -112,3 +112,13 @@ Le PC était partagé avec d'autres workers pendant les mesures : bruit possible
   et compte les karts concernés. Le scénario de dérapage normal compte les ticks où
   le pilote local dérape au sol. La variante sans particules masque les émetteurs CPU
   et GPU, y compris ceux créés après le début du banc.
+- Le profil Chromium de l'export initial de la branche, sur 15 s établies, attribue au
+  pont WebGL 17,4 % du temps d'échantillonnage sur Essai et 19,2 % sur Docks. L'appel natif
+  `getParameter` sous `blitOffscreenFramebuffer` en représente à lui seul 13–14 % du total.
+  Le pont audio représente 12,4 à 13,4 %, surtout `setVolume` et `_syncPlaybackRate`.
+  Ces parts incluent le temps d'attente et recoupent les chronos moteur. Elles se relèvent
+  avec `outils/profil_web.py` sur les profils `~/.cache/googookart/audit-fps/avant-profil-*.cpuprofile`.
+- `ui/menu.gd::_preparer_rendu` déclenche déjà les étincelles, un éclat de palier, la
+  poussière et le turbo dans un SubViewport. Un accroc au premier dérapage peut encore
+  dépendre de la variante de rendu en arène. L'attribution demande une trace du premier
+  affichage en partie.
