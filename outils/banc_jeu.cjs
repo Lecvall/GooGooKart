@@ -1,0 +1,111 @@
+// Exécuter avec nice -n 10. Pour Chromium, exporter d'abord le projet Web.
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const executer = promisify(execFile);
+const [mode, secondes = "60", web] = process.argv.slice(2);
+const projet = path.resolve(__dirname, "../goo-goo-kart");
+if (!["natif", "web"].includes(mode) || !(Number(secondes) > 0) || (mode === "web" && !web))
+  throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web]");
+const arènes = ["essai", "docks", "mine"];
+async function mesure() {
+  let serveur, navigateur;
+  try {
+    if (mode === "web") {
+      serveur = http.createServer((req, res) => {
+        const nom = path.basename(new URL(req.url, "http://localhost").pathname) || "index.html";
+        const fichier = path.join(web, nom);
+        if (!fs.statSync(fichier, {throwIfNoEntry:false})?.isFile()) return res.writeHead(404).end();
+        const types = {".wasm":"application/wasm", ".js":"application/javascript", ".html":"text/html"};
+        res.setHeader("Content-Type", types[path.extname(nom)] || "application/octet-stream");
+        if (nom === "index.html")
+          res.end(fs.readFileSync(fichier,"utf8").replace('"args":[]',
+            '"args":JSON.parse(new URLSearchParams(location.search).get("args"))'));
+        else fs.createReadStream(fichier).pipe(res);
+      });
+      await new Promise(resolve => serveur.listen(0, "127.0.0.1", resolve));
+      navigateur = await require("playwright").chromium.launch({
+        headless:true, executablePath:process.env.DOCKS_CHROMIUM,
+        args:["--use-gl=angle","--use-angle=gl","--disable-background-timer-throttling"],
+      });
+    }
+    for (const arene of arènes) {
+      const args = ["--solo", "--arene", arene, "--bots", "7", "--banc-jeu", secondes];
+      let ligne;
+      let raf;
+      if (mode === "web") {
+        const page = await navigateur.newPage({viewport:{width:900,height:540}});
+        await page.addInitScript(() => {
+          window.horodatagesBanc = [];
+          window.traitementsBanc = new Map();
+          window.programmesBanc = [];
+          const rafNatif = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = callback => rafNatif(t => {
+            const debut = performance.now();
+            try { callback(t); }
+            finally {
+              const duree = performance.now() - debut;
+              window.traitementsBanc.set(t, (window.traitementsBanc.get(t) || 0) + duree);
+            }
+          });
+          for (const nom of ["linkProgram","getProgramParameter","getShaderParameter"]) {
+            const originale = WebGL2RenderingContext.prototype[nom];
+            WebGL2RenderingContext.prototype[nom] = function(...args) {
+              const debut = performance.now();
+              const retour = originale.apply(this, args);
+              const duree = performance.now() - debut;
+              if (duree > 5) window.programmesBanc.push({t:debut, nom, duree});
+              return retour;
+            };
+          }
+          function relever(t) {
+            window.horodatagesBanc.push(t);
+            requestAnimationFrame(relever);
+          }
+          requestAnimationFrame(relever);
+        });
+        page.on("pageerror", e => console.error("Erreur navigateur", e.message));
+        page.on("console", m => {
+          if (/Using Device:|OpenGL API|SCRIPT ERROR|WebGL.*unavailable/i.test(m.text()))
+            console.error(m.text());
+        });
+        const resultat = page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
+          timeout:(Number(secondes)+90)*1000});
+        await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify(["--", ...args])));
+        ligne = (await resultat).text();
+        raf = await page.evaluate(duree => {
+          const gl = document.querySelector("canvas")?.getContext("webgl2");
+          const info = gl?.getExtension("WEBGL_debug_renderer_info");
+          const renderer = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+          const limite = performance.now() - 1000*duree;
+          const t = window.horodatagesBanc.filter(x => x >= limite);
+          const actifs = t.map(x=>window.traitementsBanc.get(x) || 0).sort((a,b)=>a-b);
+          const blocages = window.programmesBanc.filter(x=>x.t>=limite);
+          const dt = t.slice(1).map((x,i) => x-t[i]).sort((a,b)=>a-b);
+          return {renderer, traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
+            traitement_max:actifs.at(-1), blocages_programmes:blocages, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
+            p99:dt[Math.ceil(.99*dt.length)-1], max:dt.at(-1),
+            sup33:dt.filter(x=>x>33).length, sup50:dt.filter(x=>x>50).length};
+        }, Number(secondes));
+        await page.close();
+      } else {
+        const {stdout, stderr} = await executer("godot", ["--path",projet,
+          "--display-driver","x11","--disable-vsync","--resolution","900x540","--max-fps","60","--audio-driver","Dummy","--",...args],
+          {timeout:(Number(secondes)+60)*1000,maxBuffer:4*1024*1024});
+        const erreurs = stderr.split("\n").filter(l=>/SCRIPT ERROR|^ERROR:/.test(l));
+        for (const e of erreurs) {
+          if (!/^ERROR: \d+ resources still in use at exit/.test(e)) throw Error(stderr);
+          console.error(e);
+        }
+        ligne = stdout.split("\n").find(l=>l.startsWith("BANC_JEU "));
+      }
+      console.log(JSON.stringify({mode,raf,...JSON.parse(ligne.slice(9))}));
+    }
+  } finally {
+    if (navigateur) await navigateur.close();
+    if (serveur) serveur.close();
+  }
+}
+mesure().catch(e=>{ console.error(e); process.exitCode=1; });
