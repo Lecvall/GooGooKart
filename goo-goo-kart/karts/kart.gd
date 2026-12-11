@@ -74,6 +74,7 @@ var _saut_en_cours := false
 var _taux_lacet := 0.0
 var _point_retour: Transform3D
 var _minuteur_retour := 0.0
+var _sur_glace := false
 
 
 func _ready() -> void:
@@ -277,6 +278,8 @@ func _adherer(delta: float) -> void:
 	var adherence := stats.derapage_adherence if derape else stats.adherence
 	if not au_sol:
 		adherence *= 0.15
+	elif _sur_glace:
+		adherence *= 0.92 if derape else 0.85
 	var cible := 0.0
 	if derape:
 		cible = -sens_derapage * stats.derapage_glisse * vitesse_avant
@@ -383,6 +386,7 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 ## Sonde le sol par un rayon sous le kart : plus stable que is_on_floor() sur les
 ## jointures de maillage, et donne la normale et la surface (groupe « hors_piste »).
 func _sonder_sol() -> void:
+	_sur_glace = false
 	var haut := global_basis.y
 	var requete := PhysicsRayQueryParameters3D.create(
 			global_position + haut * 0.5, global_position - haut * distance_sonde, collision_mask, [get_rid()])
@@ -403,6 +407,7 @@ func _sonder_sol() -> void:
 	normale_sol = n if n.dot(Vector3.UP) > cos(floor_max_angle) else Vector3.UP
 	var sol: Object = touche.collider
 	hors_piste = sol is Node and (sol as Node).is_in_group("hors_piste")
+	_sur_glace = sol is Node and (sol as Node).is_in_group("sol_glace")
 
 
 func _surveiller_retour(delta: float) -> void:
