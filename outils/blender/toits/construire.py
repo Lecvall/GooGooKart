@@ -197,9 +197,10 @@ for s in [-1,1]:
         solide("Garde",bande(u,v),lambda x,z:pente(x,z)+1.55,1.58,"acier",
                contour_visuel=bande(u-.035,v+.035),fond=False)
         surface(bande(u-.035,v+.035),lambda x,z:pente(x,z)+1.585,"cyan")
+    # On monte par l'est et on redescend vers la plateforme principale par l'ouest.
     for z in range(-12,3,3):
         x=centre(z)
-        pts=[(x-2,z+.8),(x,z-.85),(x+2,z+.8),(x+2,z+1.55),(x,z),(x-2,z+1.55)]
+        pts=[(x+s*u,z+.35+s*v) for u,v in [(-2,.45),(0,-1.2),(2,.45),(2,1.2),(0,-.35),(-2,1.2)]]
         surface(pts,lambda x,z:pente(x,z)+.035,"cyan")
 
     # Tremplin en porte-à-faux. La pente part avant les bandes de danger.
@@ -338,7 +339,7 @@ for x,z in [(-30,33),(28,29),(1,36),(-3,13)]:
 for s in [-1,1]:
     for z in [6,9,12]:
         x=s*(20-(z-4)*.26)
-        pts=[(x-1.4,z+.55),(x,z-.54),(x+1.4,z+.55),(x+1.4,z+1.03),(x,z-.06),(x-1.4,z+1.03)]
+        pts=[(x+s*u,z+.245+s*v) for u,v in [(-1.4,.305),(0,-.785),(1.4,.305),(1.4,.785),(0,-.305),(-1.4,.785)]]
         surface(pts,lambda u,v:.035,"clair")
 
 # Panneaux publicitaires à cartouche lumineux, satellites et logotypes.
