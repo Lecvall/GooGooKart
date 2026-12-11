@@ -1,7 +1,7 @@
 ## Scénographie facultative. Chaque action emprunte le même RPC qu'en jeu.
 extends Node
 
-const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "pommes"]
+const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "fraises_zone", "pommes"]
 var scenario: String
 var capture: String
 var declenche := false
@@ -41,6 +41,10 @@ static func depart(cas: String, place: int) -> Transform3D:
 	if place > 0:
 		match cas:
 			"knacki", "fraises": p.z -= 20
+			"fraises_zone":
+				# C est hors de la trajectoire du pot, mais dans l'éclaboussure.
+				p.z -= 20
+				p.x += (place - 1) * 2.8
 			"flaque": p.z += 3
 			"missile": p.z -= 12
 			"missile_arriere": p.z += 5
