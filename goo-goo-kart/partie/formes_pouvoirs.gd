@@ -34,7 +34,7 @@ const SCENES := {
 	"caca": preload("res://effets/caca_boule.tscn"),
 }
 ## Sommet de la cloche des boules de caca, au-dessus du plus haut de ses deux bouts.
-const HAUTEUR_CACA := 12.0
+const HAUTEUR_CACA := 6.0
 const BROUILLAGE_ECRAN := preload("res://effets/dj_brouille_ecran.tscn")
 const ECRANS := [
 	preload("res://effets/mine_ecran.tscn"),
@@ -43,6 +43,12 @@ const ECRANS := [
 	preload("res://effets/kart_flash.tscn"),
 	preload("res://effets/pommes_ecran.tscn"),
 ]
+
+static func position_caca(depart: Vector3, destination: Vector3, u: float) -> Vector3:
+	var trajet := destination - depart
+	var hauteur := clampf(Vector2(trajet.x, trajet.z).length() * .3, 2, HAUTEUR_CACA)
+	var sommet := maxf(0, trajet.y) + hauteur
+	return depart + trajet * u + Vector3.UP * 4 * sommet * u * (1 - u)
 
 func creer(type: String) -> Node3D:
 	if not SCENES.has(type):
@@ -89,7 +95,13 @@ func flash_salve(drone: Node3D) -> void:
 func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_mine: float, rayon_onde := 0.0, lanceur: Kart = null) -> void:
 	var v: Node3D = e.visuel
 	v.position = e.position
-	if cible:
+	if e.type in ["mine", "flaque"]:
+		var surface: Dictionary = e.get("pose_sol", {})
+		v.basis = preload("res://partie/pose_sol.gd").orientation(surface.get("normale", Vector3.UP))
+		if e.type == "flaque":
+			var taille: float = surface.get("rayon", 2.5) / 2.5
+			v.scale = Vector3(taille, 1, taille)
+	elif cible:
 		v.rotation.y = cible.rotation.y
 	match e.type:
 		"sbire":
@@ -112,8 +124,7 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 		"caca":
 			# Le vol est connu d'avance : chacun le recalcule sans message du serveur.
 			var u := clampf(e.age / maxf(.01, e.age + e.restant), 0, 1)
-			var sommet := maxf(0, e.direction.y) + HAUTEUR_CACA
-			v.position = e.position + e.direction * u + Vector3.UP * 4 * sommet * u * (1 - u)
+			v.position = position_caca(e.position, e.position + e.direction, u)
 		"drone":
 			v.position.y += 2.7 + .14 * sin(e.age * 6)
 	if v.has_method("actualiser"):

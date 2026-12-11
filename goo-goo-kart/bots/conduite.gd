@@ -121,13 +121,13 @@ func decider() -> void:
 			"Salve de pop-ups": objet_appui = true
 			"Crâne FAAAH": objet_appui = proche < pouvoirs.RAYON_FAAAH * 0.8
 			"Sauce Lawin": objet_appui = absf(relatif.x) < 1.5 and relatif.z < 0 and -relatif.z < pouvoirs.PORTEE_LAWIN * 0.8 and not obstacle(but)
-			"Caca boudin": objet_appui = relatif.z < -6 and relatif.z > -26 and absf(relatif.x) < 6
+			"Caca boudin": objet_appui = relatif.z < -pouvoirs.PORTEE_CACA_MIN and relatif.z > -pouvoirs.PORTEE_CACA_MAX and absf(relatif.x) < 6 and not obstacle(but)
 		var type: String = pouvoirs.prochain.get(id, "")
 		var portee_ok := true
 		match type:
 			"hmigo", "carbo": portee_ok = proche < 7
 			"vinaigre": portee_ok = adversaires >= 2
-			"dj_alpinus": portee_ok = proche < 12
+			"dj_alpinus": portee_ok = proche < pouvoirs.RAYON_ONDE * .85
 		if pouvoirs.secondes_recharge(id) == 0 and portee_ok:
 			pouvoirs.activer_pour(id, relatif.z > 0)
 	if etat == Etat.CUBE:

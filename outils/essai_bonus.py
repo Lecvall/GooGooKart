@@ -96,7 +96,7 @@ def essai(cas, captures, distance_photo):
             assert all(lignes[i + 1].startswith("PV B ") for i in brulures), lignes
             print(f"B a brûlé {len(brulures)} fois après sa sortie du jet", flush=True)
         if cas == "caca":
-            # Trois boules retombent l'une après l'autre ; seule la deuxième touche B.
+            # Trois boules chargées retombent dans la zone annoncée.
             for journal, proc in paires:
                 for _ in range(50):
                     if journal.read_text().count("Caca boudin écrasé") == 3:
@@ -138,8 +138,10 @@ def essai(cas, captures, distance_photo):
             fin = lignes.index("Fin du brouillage sur B")
             assert debut < refus < fin, lignes
             assert lignes.count("Tir refusé pendant le brouillage") == 1, lignes
-            # Le pilote qui danse garde son objet : rien ne part à sa place.
-            assert "Roquette créée par B" not in lignes[debut:fin], lignes
+            # L'appui manuel est refusé, puis le serveur déclenche l'objet pendant la danse.
+            tir_force = lignes.index("Roquette créée par B")
+            assert refus < tir_force < fin, lignes
+            assert lignes.count("PV B 80") == 1, lignes
             assert all("Effet brouille sur C" not in j.read_text() for j, _ in paires)
         if captures and cas in IMAGES:
             for type_effet in IMAGES[cas]:

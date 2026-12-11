@@ -137,7 +137,9 @@ func _ready() -> void:
 		"explosion", "elimination", "eclatement", "transfert", "reapparition":
 			var teinte: Color = {"explosion":SAUCE, "elimination":ROSE, "eclatement":BLEU,
 				"transfert":Color("#ff6456"), "reapparition":BLEU}[type]
-			pieces.append(forme("bague", teinte, Vector3.ZERO, Vector3.ONE))
+			var cercle := preload("res://effets/zone_sol.gd").new(teinte if couleur == Color.WHITE else couleur)
+			add_child(cercle)
+			pieces.append(cercle)
 			pieces.append(forme("bulle", teinte, Vector3.ZERO, Vector3.ONE))
 			if type == "explosion":
 				pieces.append(forme("bulle", LAIT, Vector3.ZERO, Vector3.ONE))
@@ -252,7 +254,8 @@ func _ready() -> void:
 				forme("bulle", SOMBRE, Vector3(signe * .14,.07,-.4), Vector3.ONE * .09, boule)
 			forme("bulle", SOMBRE, Vector3(0,-.19,-.46), Vector3(.3,.07,.08), boule)
 			# Cible au sol, qui se resserre jusqu'à la chute : le temps d'esquiver.
-			var cible_sol := forme("bague", CACA_CLAIR, Vector3.ZERO, Vector3.ONE)
+			var cible_sol := preload("res://effets/zone_sol.gd").new(CACA_CLAIR)
+			add_child(cible_sol)
 			cible_sol.top_level = true
 			pieces.append(cible_sol)
 			gouttes = nuage("bulle", SOMBRE, 3)
@@ -273,8 +276,13 @@ func _ready() -> void:
 				pieces.append(bouffee)
 			etiquette("CACA BOUDIN !", CACA_CLAIR.lightened(.35), 2.5)
 		"onde", "brouille":
-			pieces.append(forme("anneau_son", MENTHE, Vector3.ZERO, Vector3.ONE))
-			pieces.append(forme("anneau_son", VIOLET, Vector3.ZERO, Vector3.ONE))
+			for teinte in [MENTHE, VIOLET]:
+				if type == "onde":
+					var cercle := preload("res://effets/zone_sol.gd").new(teinte)
+					add_child(cercle)
+					pieces.append(cercle)
+				else:
+					pieces.append(forme("anneau_son", teinte, Vector3.ZERO, Vector3.ONE))
 			for i in (6 if type == "onde" else 3):
 				var note := Label3D.new()
 				note.font = POLICE
@@ -423,9 +431,9 @@ func animer(parametres: Dictionary) -> void:
 				pieces[0].look_at(regard)
 			pieces[0].rotate_object_local(Vector3.BACK, .25 * sin(age * 9))
 			pieces[0].scale = Vector3.ONE * 1.3 * (1 + .07 * sin(age * 17))
-			var cercle := rayon * 2 * (1.15 - .25 * t) * (1 + .04 * sin(age * 20))
-			pieces[1].global_transform = Transform3D(Basis.from_scale(Vector3(cercle,.06,cercle)),
-				cible_transfert + Vector3.UP * .12)
+			if age >= prochain_point:
+				prochain_point = age + .1
+				pieces[1].call("actualiser", cible_transfert, rayon * (1.15 - .25 * t))
 			for i in 3:
 				var angle := age * (7 + i) + i * TAU / 3
 				instance(gouttes, i, Vector3(cos(angle) * .95, .3 + .25 * sin(age * 11 + i), sin(angle) * .95), Vector3.ONE * .08)
@@ -442,8 +450,10 @@ func animer(parametres: Dictionary) -> void:
 			if not parametres.has("rayon_onde"):
 				return
 			var portee := maxf(.01, float(parametres.rayon_onde))
-			pieces[0].scale = Vector3(portee * 2, .52, portee * 2)
-			pieces[1].scale = Vector3(portee * 1.68, .32, portee * 1.68)
+			if age >= prochain_point:
+				prochain_point = age + .05
+				pieces[0].call("actualiser", global_position, portee)
+				pieces[1].call("actualiser", global_position, portee * .84)
 			for i in 6:
 				var angle := i * TAU / 6 + .2 + age
 				pieces[i + 2].position = Vector3(sin(angle) * portee * .91,
@@ -524,8 +534,9 @@ func animer(parametres: Dictionary) -> void:
 			sauce(1)
 		"explosion", "elimination", "eclatement", "transfert", "reapparition":
 			var onde := maxf(.06, rayon * 2.0 * ease(minf(1, t * 1.7), .38))
-			pieces[0].position.y = hauteur_onde
-			pieces[0].scale = Vector3(onde,.045 * (1 - t),onde)
+			if age >= prochain_point:
+				prochain_point = age + .05
+				pieces[0].call("actualiser", global_position + Vector3.UP * hauteur_onde, onde / 2)
 			pieces[0].visible = t < .93
 			var boule := maxf(.02, rayon * (.12 + 2.4 * t) * (1.0 - t))
 			pieces[1].scale = Vector3.ONE * boule

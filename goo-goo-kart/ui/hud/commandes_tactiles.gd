@@ -143,6 +143,7 @@ func _commande(action: String, appui: bool) -> void:
 		Input.action_press(action)
 	else:
 		Input.action_release(action)
+	# L'état reste pressé jusqu'au retrait du dernier doigt : le mortier charge aussi au tactile.
 	# Le pouvoir écoute les événements, la conduite lit l'état dans PlayerKartInput.
 	var ev := InputEventAction.new()
 	ev.action = action

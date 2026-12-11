@@ -10,7 +10,7 @@ const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
 const DUREES := {"boost":2.0, "popups":2.5, "bouclier":9.0, "mine":30.0, "ecran_pixelise":3.0,
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
-	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":6.0, "ralenti_sbire":1.0,
+	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":7.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
 	"faaah":3.0, "lawin":5.0, "brulure":5.0, "mortier":0.9, "caca":1.6}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
@@ -23,7 +23,9 @@ const INTERVALLE_CONTACT_SBIRE := 1.0
 const INTERVALLE_SYNC_SBIRE := 0.1
 const POUSSEE_SBIRE := 3.0
 const VITESSE_RALENTIE := 0.55
-const RAYON_ONDE := 14.0
+const RAYON_ONDE := 18.0
+const DEGATS_ONDE := 20
+const POUSSEE_ONDE := 3.0
 const ORDRES := ["À GAUCHE !", "FREINE !", "SAUTE !", "TOUT DROIT !"]
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
@@ -37,7 +39,8 @@ const EXTENSION := 0.5
 const VITESSE_MISSILE := 18.0
 const DEGATS := {"mine":35, "carbo":45, "drone":12, "sbire":22, "bras":35}
 const PARALYSIE := {"bras":2.5, "carbo":2.0}
-const HAUTEUR_DEPOT := 12.0
+const POSE_SOL := preload("res://partie/pose_sol.gd")
+const RAYON_MINE := .85 # Le modèle atteint .80 m de rayon.
 const IMPULSION_BOISSON := 4.0
 const VITESSE_CARBO := 1.65
 # Chaque pot de confiture, et l'effet subi par le kart qui le reçoit.
@@ -71,8 +74,11 @@ const INTERVALLE_BRULURE := 5.0 / TICKS_BRULURE
 const DEGATS_FRAISES := 55
 const DEGATS_CACA := 120
 # Caca boudin : un mortier envoie trois boules dans le ciel, qui retombent devant le lanceur.
-# Une boule par ligne : distance devant le kart, décalage sur le côté, durée du vol.
-const BOULES_CACA := [Vector3(10, 0, 1.3), Vector3(16, 2.5, 1.6), Vector3(22, -2.5, 1.9)]
+# Distance relative à la visée, décalage sur le côté, durée du vol.
+const BOULES_CACA := [Vector3(-1.5, 0, 1.3), Vector3(0, 1.2, 1.6), Vector3(1.5, -1.2, 1.9)]
+const PORTEE_CACA_MIN := 4.0
+const PORTEE_CACA_MAX := 18.0
+const CHARGE_CACA := 1.2
 const HAUTEUR_MORTIER := 1.2
 const RAYON_CACA := 4.0
 const POUSSEE_CACA := 4.0
@@ -112,7 +118,7 @@ func inscrire(id: int, indice: int) -> void:
 		return
 	for n: int in effets:
 		var e: Dictionary = effets[n]
-		creer.rpc_id(id, n, e.type, e.source, e.cible, e.position, e.restant, e.direction)
+		creer.rpc_id(id, n, e.type, e.source, e.cible, e.position, e.restant, e.direction, e.get("pose_sol", {}))
 		if e.ordre >= 0:
 			ordonner.rpc_id(id, n, e.ordre)
 
@@ -180,7 +186,9 @@ func activer_pour(id: int, arriere: bool) -> void:
 	var k := kart(id)
 	var dir := k.global_basis.z if arriere else -k.global_basis.z
 	match type:
-		"googoo": ajouter("flaque", id, id, point_depot(k))
+		"googoo":
+			if not deposer("flaque", id):
+				return
 		"hmigo": ajouter("bras", id, id, k.position)
 		"carbo": ajouter("carbo", id, id, k.position)
 		"vinaigre":
@@ -218,23 +226,42 @@ func activer_pour(id: int, arriere: bool) -> void:
 	if id > 0:
 		fiche.rpc_id(id, perso, prochain[id], secondes)
 
-func point_depot(k: Kart, cote := 1.0) -> Vector3:
-	var origine := k.position + k.basis.z * DEPOT * cote + Vector3.UP
-	var sol := PhysicsRayQueryParameters3D.create(origine, origine + Vector3.DOWN * HAUTEUR_DEPOT, 1)
-	var impact := get_world_3d().direct_space_state.intersect_ray(sol)
-	return impact.get("position", k.position)
+func depot(k: Kart, type: String, cote := 1.0) -> Dictionary:
+	var espace := get_world_3d().direct_space_state
+	# Refuser la pose en vol, même si le rayon trouverait un étage plus bas.
+	if not pose(k):
+		return {}
+	var arriere := Vector3(k.global_basis.z.x, 0, k.global_basis.z.z).normalized() * signf(cote)
+	for distance in [DEPOT, 1.8, 1.4, 1.3]:
+		var point: Vector3 = k.position + arriere * distance
+		var resultat := POSE_SOL.plaque(espace, point, RAYON_FLAQUE if type == "flaque" else RAYON_MINE, type == "flaque", 1.15 if type == "flaque" else 1.0)
+		if resultat.is_empty():
+			continue
+		var passage := PhysicsRayQueryParameters3D.create(k.position + Vector3.UP * .65, resultat.position + resultat.normale * .65, 1)
+		passage.hit_from_inside = true
+		if not espace.intersect_ray(passage).is_empty():
+			continue
+		return resultat
+	return {}
 
-func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD) -> void:
+func deposer(type: String, id: int, cote := 1.0) -> bool:
+	var surface := depot(kart(id), type, cote)
+	if surface.is_empty():
+		return false
+	ajouter(type, id, id, surface.position, Vector3.ZERO, -1, surface)
+	return true
+
+func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD, charge := 0.0) -> bool:
 	var k := kart(id)
 	match arme:
 		"Eau gazeuse à prouts": ajouter("boost", id, id, k.position)
 		"Bouclier": ajouter("bouclier", id, id, k.position)
-		"Mine glitch": ajouter("mine", id, id, point_depot(k, cote_mine))
+		"Mine glitch": return deposer("mine", id, cote_mine)
 		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
 		"Crâne FAAAH": ajouter("faaah", id, id, k.position)
 		"Sauce Lawin": ajouter("lawin", id, id, k.position)
-		"Caca boudin": tirer_mortier(id, direction)
+		"Caca boudin": tirer_mortier(id, direction, charge)
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -245,6 +272,7 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
 				if not actif(autre, "popups") and vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
+	return true
 
 func actif(id: int, type: String) -> bool:
 	for n: int in effets:
@@ -270,7 +298,7 @@ func vulnerable(id: int) -> bool:
 static func duree_drone(joueurs: int) -> float:
 	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
 
-func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0) -> void:
+func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
@@ -278,22 +306,23 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 					return # Le feu continu ne décale ni ne multiplie les trois ticks.
 				retirer.rpc(n)
 	numero += 1
-	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction)
+	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction, surface)
 	if type == "ordres_remy":
 		ordonner.rpc(numero, randi_range(0, ORDRES.size()-1))
 
 @rpc("authority", "call_local", "reliable")
-func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3) -> void:
+func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3, surface: Dictionary = {}) -> void:
 	if effets.has(n):
 		return
 	var visuel := formes.lancer(self, type, pos, {"duree": duree, "destination": pos + direction,
-		"rayon": {"flaque": RAYON_FLAQUE, "caca": RAYON_CACA}.get(type, 1.0)})
+		"rayon": surface.get("rayon", {"flaque": RAYON_FLAQUE, "caca": RAYON_CACA}.get(type, 1.0)),
+		"orientation": POSE_SOL.orientation(surface.get("normale", Vector3.UP))})
 	if visuel and type == "mine":
 		visuel.hide()
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":DUREES.onde - duree if type == "onde" else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
-		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE}
+		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "pose_sol":surface}
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		# Le sens se lit avant le turbo, qui modifie la vitesse.
 		var sens := kart(cible).sens_turbo()
@@ -510,6 +539,12 @@ func _physics_process(delta: float) -> void:
 func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
 		"onde": propager_onde(e)
+		"brouille":
+			if e.age >= e.salve:
+				e.salve += INTERVALLE_SALVE
+				if not combat.etats.get(e.cible, {}).get("arme", "").is_empty():
+					# Le serveur seul déclenche l'objet et choisit sa direction et sa portée.
+					combat._tirer(e.cible, Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU), randf(), true)
 		"elastique":
 			var lanceur := kart(e.source)
 			var victime := kart(e.cible)
@@ -629,23 +664,31 @@ func impact_faaah(centre: Vector3) -> void:
 
 ## Caca boudin : trois tirs en cloche, qui tombent devant le kart l'un après l'autre.
 ## La position d'un tir est son départ ; sa direction mène au point de chute, au sol.
-func tirer_mortier(id: int, direction: Vector3) -> void:
-	var k := kart(id)
+func cibles_mortier(k: Kart, direction: Vector3, charge: float) -> Array[Vector3]:
 	var avant := Vector3(direction.x, 0, direction.z).normalized()
 	if avant.is_zero_approx():
 		avant = -k.global_basis.z
 	var cote := avant.cross(Vector3.UP)
-	# Lancées en roulant, les boules tombent toujours devant le kart, pas sur lui.
-	var elan := maxf(0, k.velocity.dot(avant))
+	var portee := lerpf(PORTEE_CACA_MIN, PORTEE_CACA_MAX, clampf(charge, 0, 1))
+	var destinations: Array[Vector3] = []
+	for boule: Vector3 in BOULES_CACA:
+		var distance := clampf(portee + boule.x, PORTEE_CACA_MIN, PORTEE_CACA_MAX)
+		# Le plafond porte aussi sur les tirs latéraux.
+		var devant := sqrt(maxf(0, distance * distance - boule.y * boule.y))
+		var chute := k.position + avant * devant + cote * boule.y
+		var contact := POSE_SOL.sonder(get_world_3d().direct_space_state, chute, 8, 30)
+		if not contact.is_empty():
+			chute = contact.position
+		destinations.append(chute)
+	return destinations
+
+func tirer_mortier(id: int, direction: Vector3, charge := 0.0) -> void:
+	var k := kart(id)
 	var depart := k.position + Vector3.UP * HAUTEUR_MORTIER
 	ajouter("mortier", id, id, k.position)
-	for boule: Vector3 in BOULES_CACA:
-		var chute := k.position + avant * (boule.x + elan * boule.z) + cote * boule.y
-		var sol := get_world_3d().direct_space_state.intersect_ray(
-			PhysicsRayQueryParameters3D.create(chute + Vector3.UP * 8, chute + Vector3.DOWN * 30, 1))
-		if not sol.is_empty():
-			chute = sol.position
-		ajouter("caca", id, 0, depart, chute - depart, boule.z)
+	var destinations := cibles_mortier(k, direction, charge)
+	for i in BOULES_CACA.size():
+		ajouter("caca", id, 0, depart, destinations[i] - depart, BOULES_CACA[i].z)
 
 func retomber_caca(n: int, e: Dictionary) -> void:
 	var centre: Vector3 = e.position + e.direction
@@ -682,7 +725,10 @@ func propager_onde(e: Dictionary) -> void:
 			continue
 		e.touches[autre] = true
 		if vulnerable(autre):
-			ajouter("brouille", e.source, autre, pos)
+			var dehors := Vector3(pos.x - e.position.x, 0, pos.z - e.position.z).normalized()
+			combat.blesser(autre, e.source, DEGATS_ONDE, "sonorisé", dehors * POUSSEE_ONDE + Vector3.UP)
+			if combat.etats[autre].pv > 0:
+				ajouter("brouille", e.source, autre, pos)
 
 func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 	var depart: Vector3 = e.position
@@ -776,7 +822,7 @@ func touche(e: Dictionary, cible: Kart) -> bool:
 	if e.type == "bras":
 		var point := kart(e.source).to_local(cible.position)
 		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
-	return cible.position.distance_to(e.position) <= (RAYON_FLAQUE if e.type == "flaque" else CONTACT)
+	return cible.position.distance_to(e.position) <= (e.get("pose_sol", {}).get("rayon", RAYON_FLAQUE) if e.type == "flaque" else CONTACT)
 
 func impact(e: Dictionary, id: int) -> void:
 	var pos := kart(id).position
