@@ -14,7 +14,9 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, size.x, 66), Color("#132d3d", .94))
 	draw_rect(Rect2(0, size.y - 46, size.x, 46), Color("#132d3d", .94))
 	var titre := "FRAPPE AÉRIENNE   |   %d / 3 MISSILES   |   %d s" % [e.pose_sol.get("missiles", 3), ceili(e.restant)]
-	draw_string(police, Vector2(25, 41), titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#d0f9ff"))
+	# Réserver à droite la place du bouton tactile Pause, même sur petit écran.
+	var taille_titre := mini(25, floori(25 * maxf(1, size.x - 125) / police.get_string_size(titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x))
+	draw_string(police, Vector2(25, 41), titre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille_titre, Color("#d0f9ff"))
 	draw_string(police, Vector2(25, size.y - 17), "Clic / Tap : tirer    |    Stick : viser + bouton objet : tirer", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 	var point: Vector2 = frappe.curseur
 	draw_arc(point, 19, 0, TAU, 48, Color("#102835"), 6, true)

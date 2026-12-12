@@ -27,6 +27,7 @@ var menu_ouvert := false
 var solo := false
 var fin := false
 var replacement_en_cours := false
+var visee_aerienne := false
 
 static func disponible() -> bool:
 	if OS.has_feature("web"):
@@ -64,8 +65,8 @@ func _adapter() -> void:
 			zones.replacer = Rect2(x/2-110, y/2+12, 220, 48)
 		zones.quitter = Rect2(x/2-110, y/2+(66 if not fin else 12), 220, 48)
 	else:
-		zones.menu = Rect2(x/2+106, 8, 36, 32)
-		if not fin:
+		zones.menu = Rect2(x-48 if visee_aerienne else x/2+106, 8, 36, 32)
+		if not fin and not visee_aerienne:
 			centre_joystick = Vector2(70, y-68)
 			zones.p1_tableau_scores = Rect2(138, y-59, 66, 47)
 			zones.googoo_time = Rect2(x-222, y-94, 92, 78)
@@ -78,6 +79,11 @@ func afficher_fin(valeur: bool) -> void:
 		fin = valeur
 		_adapter()
 
+func afficher_visee(valeur: bool) -> void:
+	if visee_aerienne != valeur:
+		visee_aerienne = valeur
+		_adapter()
+
 func _draw() -> void:
 	if echelle <= 0:
 		return
@@ -86,7 +92,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size/echelle), Color("#09251fea"))
 		var titre := "Pause" if solo else "Menu de partie"
 		draw_string(POLICE, Vector2(0, size.y/echelle/2-60), titre, HORIZONTAL_ALIGNMENT_CENTER, size.x/echelle, 28, CITRON)
-	elif not fin:
+	elif not fin and not visee_aerienne:
 		_dessiner_joystick()
 	for action: String in zones:
 		var rect: Rect2 = zones[action]
@@ -205,7 +211,7 @@ func _input(ev: InputEvent) -> void:
 			_orienter(Vector2.ZERO)
 		get_viewport().set_input_as_handled()
 		return
-	if ev is InputEventScreenTouch and ev.pressed and not ev.canceled and not menu_ouvert and not fin:
+	if ev is InputEventScreenTouch and ev.pressed and not ev.canceled and not menu_ouvert and not fin and not visee_aerienne:
 		if point.distance_to(centre_joystick) <= RAYON_SOCLE + 5:
 			if doigt_joystick < 0:
 				doigt_joystick = ev.index

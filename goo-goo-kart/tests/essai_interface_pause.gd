@@ -67,6 +67,69 @@ func essayer() -> void:
 	assert(not paused)
 	menu.basculer(false)
 	partie.solo = true
+	var pouvoirs = partie.get_node("Pouvoirs")
+	pouvoirs.ajouter("frappe", 1, 1, pouvoirs.kart(1).position)
+	var frappe = pouvoirs.frappe
+	# Le rendu est désactivé en headless : recréer le calque local pour tester la pause.
+	if not is_instance_valid(frappe.camera):
+		frappe.camera = Camera3D.new()
+		frappe.add_child(frappe.camera)
+		frappe.couche = CanvasLayer.new()
+		frappe.couche.layer = 1
+		frappe.add_child(frappe.couche)
+		frappe.ecran = preload("res://ui/hud/visee_aerienne.gd").new()
+		frappe.ecran.frappe = frappe
+		frappe.couche.add_child(frappe.ecran)
+		frappe.ecran.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frappe.set_physics_process(false)
+	await process_frame
+	hud._effets(0)
+	assert(touches.visible and touches.zones.size() == 1 and touches.zones.has("menu"), "La pause tactile doit rester disponible pendant la visée.")
+	assert(frappe.couche.layer < hud.layer, "Le bouton Pause doit apparaître au-dessus du bandeau de visée.")
+	frappe.demande = true
+	root.push_input(echap, true)
+	assert(menu.visible and paused and not frappe.couche.visible and not frappe.demande)
+	root.push_input(start, true)
+	assert(not menu.visible and not paused and frappe.couche.visible and not frappe.demande)
+	# Un toucher de Pause ne doit jamais devenir un tir, même en multijoueur.
+	partie.solo = false
+	for appui in [true, false]:
+		var tactile := InputEventScreenTouch.new()
+		tactile.index = 9
+		tactile.position = touches.get_global_transform_with_canvas() * (touches.zones.menu.get_center() * touches.echelle)
+		tactile.pressed = appui
+		root.push_input(tactile, true)
+	assert(menu.visible and not paused and not frappe.demande and not frappe.couche.visible)
+	await process_frame
+	assert(not touches.visible)
+	var clic := InputEventMouseButton.new()
+	clic.button_index = MOUSE_BUTTON_LEFT
+	clic.position = Vector2(15, 100)
+	clic.pressed = true
+	root.push_input(clic, true)
+	assert(not frappe.demande)
+	menu.basculer(false)
+	await process_frame
+	root.push_input(clic, true)
+	assert(frappe.demande, "Le clic doit reprendre la visée après le menu.")
+	frappe.demande = false
+	var tir := InputEventJoypadButton.new()
+	tir.button_index = JOY_BUTTON_LEFT_SHOULDER
+	tir.pressed = true
+	root.push_input(tir, true)
+	assert(frappe.demande, "Le bouton objet doit tirer après le menu.")
+	frappe.demande = false
+	var toucher := InputEventScreenTouch.new()
+	toucher.index = 7
+	toucher.position = Vector2(200, 200)
+	toucher.pressed = true
+	root.push_input(toucher, true)
+	assert(frappe.demande, "Un toucher hors Pause doit viser.")
+	pouvoirs.retirer(frappe.numero_local)
+	frappe.set_physics_process(true)
+	await process_frame
+	assert(touches.visible and touches.zones.has("p1_objet"))
+	partie.solo = true
 	var event := InputEventKey.new()
 	event.physical_keycode = KEY_P
 	commandes.changer("objet", event)
@@ -77,7 +140,6 @@ func essayer() -> void:
 	commandes.charger_reglages()
 	assert(is_equal_approx(AudioServer.get_bus_volume_linear(0), .35))
 	assert(InputMap.action_get_events("p1_objet").any(func(ev): return ev is InputEventKey and ev.physical_keycode == KEY_P))
-	var pouvoirs = partie.get_node("Pouvoirs")
 	pouvoirs.ajouter("popups", 1, 1, Vector3.ZERO)
 	await create_timer(.6).timeout
 	assert(hud.rectangles[0].visible and not hud.rectangles[15].visible)

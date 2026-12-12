@@ -92,9 +92,8 @@ func _effets(delta: float) -> void:
 	var id := multiplayer.get_unique_id()
 	$Interface/Grille.visible = not pouvoirs.actif(id, "frappe")
 	if touches:
-		if touches.visible and pouvoirs.actif(id, "frappe"):
-			touches._relacher()
-		touches.visible = not pouvoirs.actif(id, "frappe")
+		touches.afficher_visee(pouvoirs.actif(id, "frappe"))
+		touches.visible = not pause_menu.visible
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""

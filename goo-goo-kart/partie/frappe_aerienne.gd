@@ -66,7 +66,8 @@ func ouvrir(n: int) -> void:
 	camera.make_current()
 	curseur = taille * .5
 	couche = CanvasLayer.new()
-	couche.layer = 15
+	# Le bouton tactile et le menu du HUD doivent rester au-dessus de la visée.
+	couche.layer = 1
 	add_child(couche)
 	ecran = preload("res://ui/hud/visee_aerienne.gd").new()
 	ecran.frappe = self
@@ -94,11 +95,21 @@ func _exit_tree() -> void:
 	if numero_local:
 		fermer(multiplayer.get_unique_id())
 
-func _input(evenement: InputEvent) -> void:
+func suspendre_visee(ouvert: bool) -> void:
+	# Aucun clic du menu, ni tir en attente, ne doit devenir un missile à la reprise.
+	demande = false
+	if is_instance_valid(couche):
+		couche.visible = not ouvert
+
+func menu_ouvert() -> bool:
+	var hud: Node = pouvoirs.get_parent().get("hud")
+	return hud != null and hud.pause_menu.visible
+
+func _unhandled_input(evenement: InputEvent) -> void:
 	if not numero_local or get_tree().paused:
 		return
-	var hud: Node = pouvoirs.get_parent().get("hud")
-	if hud and hud.pause_menu.visible:
+	# Le HUD, les boutons et la pause tactile traitent leurs entrées en premier.
+	if menu_ouvert():
 		return
 	if evenement is InputEventMouseMotion:
 		curseur = evenement.position
@@ -115,7 +126,7 @@ func _input(evenement: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(camera) or get_tree().paused:
+	if not is_instance_valid(camera) or get_tree().paused or menu_ouvert():
 		return
 	var taille := get_viewport().get_visible_rect().size
 	for appareil in Input.get_connected_joypads():
@@ -132,6 +143,8 @@ func _physics_process(_delta: float) -> void:
 	if not demande or not is_instance_valid(camera):
 		return
 	demande = false
+	if get_tree().paused or menu_ouvert():
+		return
 	if delai_local > 0:
 		return
 	var taille := get_viewport().get_visible_rect().size

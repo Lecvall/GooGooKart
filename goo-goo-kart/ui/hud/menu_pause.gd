@@ -99,6 +99,7 @@ func bouton(texte: String, rappel: Callable) -> Button:
 
 func basculer(ouvert: bool) -> void:
 	visible = ouvert
+	hud.partie.get_node("Pouvoirs").frappe.suspendre_visee(ouvert)
 	hud.partie.menu_tactile(ouvert)
 	if hud.touches:
 		hud.touches.visible = not ouvert
