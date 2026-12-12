@@ -56,7 +56,15 @@ func _ready() -> void:
 	etiquette_arbre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiquette_arbre.add_theme_font_size_override("font_size", 16)
 	etiquette_arbre.add_theme_color_override("font_color", Color("d5ed85"))
-	colonne.add_child(etiquette_arbre)
+	var ligne := HBoxContainer.new()
+	colonne.add_child(ligne)
+	var icone := TextureRect.new()
+	icone.texture = preload("res://ui/hud/venerarbre.png")
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.custom_minimum_size = Vector2(42, 42)
+	ligne.add_child(icone)
+	ligne.add_child(etiquette_arbre)
 	jauge_arbre.max_value = 15
 	jauge_arbre.show_percentage = false
 	jauge_arbre.custom_minimum_size = Vector2(180, 7)
@@ -334,7 +342,7 @@ func _actualiser_arbre() -> void:
 	panneau_arbre.visible = actif or charge or gestionnaire.arbre_visible
 	jauge_arbre.visible = actif
 	jauge_arbre.value = gestionnaire.secondes_restantes(id) if actif else 0
-	etiquette_arbre.text = "♣ Vénérarbre"
+	etiquette_arbre.text = "Vénérarbre"
 	if actif:
 		etiquette_arbre.text += " · %.1f s" % jauge_arbre.value
 	elif charge:

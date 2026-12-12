@@ -113,3 +113,10 @@ pendant la transformation. Sans charge, seule la direction et la distance
 d'un arbre disponible apparaissent. La mention « emplacement vide » est supprimée.
 Validation : import éditeur Godot sans erreur de script. Les captures en jeu
 aux deux résolutions restent à effectuer pour confirmer les collisions visuelles.
+
+L'icône définitive est un rendu transparent du modèle `arbre_meme.glb`, produit
+par `tests/rendre_icone_venerarbre.gd`. Le script ciblé
+`tests/capturer_hud_venerarbre.gd` photographie la charge en kart et le pouvoir
+à pied aux deux résolutions, avec commandes tactiles en 844×390.
+Les quatre captures ont été inspectées : panneau entièrement dans l'écran,
+sans chevauchement avec les autres panneaux ni la zone centrale de visée.
