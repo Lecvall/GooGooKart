@@ -60,7 +60,7 @@ var aide_places: Label
 var prefs := ConfigFile.new()
 var dernier_geste := 0
 const ACTIONS := {"accelerer": "Accélérer", "freiner": "Freiner", "gauche": "Gauche", "droite": "Droite",
-	"deraper": "Déraper", "objet": "Objet", "googoo_time": "GooGoo Time", "retour": "Replacer le kart",
+	"deraper": "Déraper", "objet": "Objet", "googoo_time": "GooGoo Time", "venerarbre": "Vénérarbre", "retour": "Replacer le kart",
 	"tableau_scores": "Scores"}
 var boutons_actions := {}
 ## Cartes de l'écran « Choisir un pilote » et leur badge « Pris ».

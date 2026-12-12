@@ -29,6 +29,18 @@ func _ready() -> void:
 
 
 func _tomber_a_l_eau(corps: Node3D) -> void:
+	if not corps is Kart:
+		# À pied, seule la vraie position du personnage peut déclencher la noyade.
+		var arbre := get_parent().get_node_or_null("Venerarbre")
+		if multiplayer.is_server() and arbre and corps in arbre.personnages.values():
+			var id: int = arbre.personnages.find_key(corps)
+			var volume := $Eau/Surface as CollisionShape3D
+			var forme := volume.shape as BoxShape3D
+			if AABB(-forme.size / 2, forme.size).grow(1.0).has_point(volume.to_local(corps.global_position)):
+				get_node("../Combat").blesser(id, id, 100, "noyé")
+		return
+	if corps.get_meta("venerarbre_actif", false):
+		return
 	if not corps is Kart or not corps.visible or (not multiplayer.is_server() and not corps.is_multiplayer_authority()):
 		return
 	# La liste de l'Area3D peut encore contenir le kart pendant le pas de sa

@@ -139,6 +139,9 @@ func decider() -> void:
 				if cout < meilleur:
 					but = cube.position
 					meilleur = cout
+	var venerarbre := partie.get_node("Venerarbre")
+	if venerarbre.arbre_visible and not venerarbre.possede(id):
+		but = venerarbre.position_arbre
 	var arene := partie.get_node("Arene")
 	if arene.has_method("contourner"):
 		but = arene.contourner(kart.position, but)

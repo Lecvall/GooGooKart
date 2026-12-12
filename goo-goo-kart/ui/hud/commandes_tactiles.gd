@@ -12,9 +12,15 @@ const ZONE_MORTE := 0.13
 const NOMS := {
 	"p1_deraper": "Déraper", "p1_objet": "Objet", "googoo_time": "Pouvoir",
 	"p1_tableau_scores": "Scores", "menu": "Pause", "reprendre": "Reprendre",
+	"p1_venerarbre": "Vénérarbre", "tir": "Tirer", "vise": "Viser",
 	"replacer": "Replacer le kart", "quitter": "Quitter la partie"
 }
 
+var a_pied := false
+var charge_arbre := false
+var marche := Vector2.ZERO
+var regard := Vector2.ZERO
+var doigt_visee := -1
 var zones := {}
 var doigts := {}
 var centre_joystick := Vector2.ZERO
@@ -72,6 +78,14 @@ func _adapter() -> void:
 			zones.googoo_time = Rect2(x-222, y-94, 92, 78)
 			zones.p1_objet = Rect2(x-116, y-116, 104, 100)
 			zones.p1_deraper = Rect2(x-116, y-208, 104, 78)
+			if a_pied:
+				zones.erase("p1_objet")
+				zones.erase("p1_deraper")
+				zones.erase("googoo_time")
+				zones.tir = Rect2(x-116, y-116, 104, 100)
+				zones.vise = Rect2(x-116, y-208, 104, 78)
+			if charge_arbre:
+				zones.p1_venerarbre = Rect2(x-330, y-94, 100, 78)
 	queue_redraw()
 
 func afficher_fin(valeur: bool) -> void:
@@ -127,6 +141,11 @@ func _dessiner_joystick() -> void:
 	draw_circle(poignee, 6, Color("#397260"), true, -1, true)
 
 func _orienter(deplacement: Vector2) -> void:
+	if a_pied:
+		levier = (deplacement / COURSE_LEVIER).limit_length()
+		marche = levier
+		queue_redraw()
+		return
 	levier = (deplacement / COURSE_LEVIER).limit_length(1.0)
 	var force := clampf(inverse_lerp(ZONE_MORTE, 1, absf(levier.x)), 0, 1)
 	var action: StringName = &""
@@ -184,6 +203,9 @@ func _affecter(index: int, action: String) -> void:
 	queue_redraw()
 
 func _relacher() -> void:
+	marche = Vector2.ZERO
+	regard = Vector2.ZERO
+	doigt_visee = -1
 	if doigt_joystick >= 0:
 		doigt_joystick = -1
 		_orienter(Vector2.ZERO)
@@ -218,7 +240,18 @@ func _input(ev: InputEvent) -> void:
 				_orienter(point - centre_joystick)
 			get_viewport().set_input_as_handled()
 			return
+	if ev.index == doigt_visee:
+		if ev is InputEventScreenDrag:
+			regard += ev.relative
+		else:
+			doigt_visee = -1
+		get_viewport().set_input_as_handled()
+		return
 	var action := _zone(point)
+	if a_pied and not fin and not menu_ouvert and action.is_empty() and ev is InputEventScreenTouch and ev.pressed and not ev.canceled:
+		doigt_visee = ev.index
+		get_viewport().set_input_as_handled()
+		return
 	var avant: String = doigts.get(ev.index, "")
 	if ev is InputEventScreenDrag:
 		if not avant.is_empty() and not zones[avant].grow(7).has_point(point):
@@ -249,3 +282,14 @@ func _replacer() -> void:
 	await get_tree().physics_frame
 	_commande("p1_retour", false)
 	replacement_en_cours = false
+
+func configurer_arbre(actif: bool, charge: bool) -> void:
+	if a_pied != actif or charge_arbre != charge:
+		_relacher()
+		a_pied = actif
+		charge_arbre = charge
+		_adapter()
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or get_tree().paused:
+		_relacher()

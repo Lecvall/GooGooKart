@@ -1,6 +1,8 @@
 ## Menu commun aux commandes tactiles, au clavier et à la manette.
 extends Control
 
+# Même catalogue de commandes que les paramètres de l’accueil.
+const ACTIONS := preload("res://ui/grille_depart.gd").ACTIONS
 const SAPIN := Color("#12382e")
 const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
@@ -168,8 +170,8 @@ func options() -> void:
 			AudioServer.set_bus_volume_linear(index, valeur)
 			Commandes.sauver_reglages())
 	legende("Commandes", liste)
-	for action: String in preload("res://ui/grille_depart.gd").ACTIONS:
-		var b := bouton(preload("res://ui/grille_depart.gd").ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)
+	for action: String in ACTIONS:
+		var b := bouton(ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)
 		b.add_theme_font_size_override("font_size", 20)
 		b.custom_minimum_size.y = 54
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -180,6 +180,8 @@ func activer(arriere: bool) -> void:
 	activer_pour(multiplayer.get_remote_sender_id(), arriere)
 
 func activer_pour(id: int, arriere: bool) -> void:
+	if get_parent().get_node("Venerarbre").est_actif(id):
+		return
 	if not multiplayer.is_server() or get_parent().phase != "en_cours":
 		return
 	if get_parent().course and not get_parent().course.actif(id):
@@ -215,7 +217,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 			var cible := 0
 			var distance := INF
 			for autre in adversaires(id):
-				var trajet := kart(autre).position - k.position
+				var trajet := position_cible(autre) - k.position
 				if trajet.dot(dir) > 0 and trajet.length_squared() < distance:
 					distance = trajet.length_squared()
 					cible = autre
@@ -315,7 +317,7 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 			for autre in cibles_devant(id):
 				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
 				if accepte_popups(autre) and vulnerable(autre):
-					ajouter("popups", id, autre, kart(autre).position)
+					ajouter("popups", id, autre, position_cible(autre))
 	return true
 
 func actif(id: int, type: String) -> bool:
@@ -583,7 +585,7 @@ func _physics_process(delta: float) -> void:
 		if e.type == "missile":
 			e["position_precedente"] = e.position
 			if cible:
-				e.direction = e.position.direction_to(cible.position)
+				e.direction = e.position.direction_to(position_cible(int(str(cible.name)), cible.position))
 			e.position += e.direction * VITESSE_MISSILE * delta
 		elif POTS.has(e.type):
 			if multiplayer.is_server():
@@ -593,7 +595,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				e.position += e.direction * VITESSE_POT * delta
 		elif cible and e.type not in ["flaque","mine","frappe"]:
-			e.position = cible.position
+			e.position = position_cible(int(str(cible.name)), cible.position)
 		if e.type == "sbire":
 			if multiplayer.is_server():
 				deplacer_sbire(n, e, delta)
@@ -647,7 +649,7 @@ func simuler(n: int, e: Dictionary) -> void:
 					combat.blesser(autre, e.source, DEGATS_LAWIN, "grillé", -cracheur.global_basis.z * POUSSEE_LAWIN)
 					# Une brûlure en cours conserve ses trois ticks, même dans le jet.
 					if combat.etats[autre].pv > 0:
-						ajouter("brulure", e.source, autre, kart(autre).position)
+						ajouter("brulure", e.source, autre, position_cible(autre))
 		"brulure":
 			while e.get("ticks_brulure", 0) < TICKS_BRULURE and e.age + 0.00001 >= (e.get("ticks_brulure", 0) + 1) * INTERVALLE_BRULURE:
 				e["ticks_brulure"] = e.get("ticks_brulure", 0) + 1
@@ -667,7 +669,7 @@ func simuler(n: int, e: Dictionary) -> void:
 					combat.blesser(e.cible, e.source, DEGATS.drone, "mitraillé")
 			if effets.has(n) and e.age >= e.transfert:
 				for autre in adversaires(e.cible):
-					if kart(autre).position.distance_to(e.position) > CONTACT:
+					if position_cible(autre).distance_to(e.position) > CONTACT:
 						e.touches.erase(autre)
 						continue
 					if not e.touches.has(autre):
@@ -697,13 +699,13 @@ func simuler(n: int, e: Dictionary) -> void:
 
 ## Sauce Lawin : la cible est devant le cracheur, dans le jet qui s'élargit, sans mur entre eux.
 func dans_le_feu(cracheur: Kart, cible: Kart) -> bool:
-	var ecart := cracheur.to_local(cible.position)
+	var ecart := cracheur.to_local(position_cible(int(str(cible.name)), cible.position))
 	var devant := -ecart.z
 	if devant < 0.3 or devant > PORTEE_LAWIN or absf(ecart.y) > 2.5:
 		return false
 	if absf(ecart.x) > LARGEUR_LAWIN + devant * OUVERTURE_LAWIN:
 		return false
-	var mur := PhysicsRayQueryParameters3D.create(cracheur.position + Vector3.UP * .8, cible.position + Vector3.UP * .8, 1)
+	var mur := PhysicsRayQueryParameters3D.create(cracheur.position + Vector3.UP * .8, position_cible(int(str(cible.name)), cible.position) + Vector3.UP * .8, 1)
 	return get_world_3d().direct_space_state.intersect_ray(mur).is_empty()
 
 ## Le serveur ne simule pas les karts des clients : il cherche le sol juste sous leur position.
@@ -719,7 +721,7 @@ func ecraser(n: int, e: Dictionary) -> void:
 	if get_parent().journal:
 		print("Crâne FAAAH retombé après %.2f s" % e.age)
 	for autre in adversaires(e.source):
-		var ecart := kart(autre).position - centre
+		var ecart := position_cible(autre) - centre
 		if ecart.length() > RAYON_FAAAH or not vulnerable(autre):
 			continue
 		ecart.y = 0
@@ -770,7 +772,7 @@ func retomber_caca(n: int, e: Dictionary) -> void:
 	retirer.rpc(n)
 	impact_caca.rpc(centre)
 	for autre in adversaires(e.source):
-		var ecart := kart(autre).position - centre
+		var ecart := position_cible(autre) - centre
 		if ecart.length() > RAYON_CACA or not vulnerable(autre):
 			continue
 		ecart.y = 0
@@ -795,7 +797,7 @@ func rayon_onde(age: float) -> float:
 func propager_onde(e: Dictionary) -> void:
 	var rayon := rayon_onde(e.age)
 	for autre in adversaires(e.source):
-		var pos := kart(autre).position
+		var pos := position_cible(autre)
 		if e.touches.has(autre) or Vector2(pos.x - e.position.x, pos.z - e.position.z).length() > rayon:
 			continue
 		e.touches[autre] = true
@@ -835,7 +837,7 @@ func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 		e.sync += INTERVALLE_SYNC_SBIRE
 		position_sbire.rpc(n, fin, e.direction)
 	for autre in adversaires(e.source):
-		var point := kart(autre).position + Vector3.UP * HAUTEUR_SBIRE
+		var point := position_cible(autre) + Vector3.UP * HAUTEUR_SBIRE
 		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_SBIRE:
 			continue
 		if e.age < e.touches.get(autre, 0.0):
@@ -857,7 +859,7 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 		fin = mur.position
 	e.position = fin
 	for autre in adversaires(e.source):
-		var point := kart(autre).position + Vector3.UP * HAUTEUR_POT
+		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
 		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_POT:
 			continue
 		e.position = point
@@ -868,7 +870,7 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 
 func eclabousser(n: int, e: Dictionary) -> void:
 	for autre in adversaires(e.source):
-		var point := kart(autre).position + Vector3.UP * HAUTEUR_POT
+		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
 		if point.distance_to(e.position) <= RAYON_ECLABOUSSURE and vulnerable(autre):
 			ajouter(POTS[e.type], e.source, autre, point)
 	retirer.rpc(n)
@@ -895,15 +897,15 @@ func son_impact_sbire(pos: Vector3) -> void:
 
 func touche(e: Dictionary, cible: Kart) -> bool:
 	if e.type == "bras":
-		var point := kart(e.source).to_local(cible.position)
+		var point := kart(e.source).to_local(position_cible(int(str(cible.name)), cible.position))
 		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
 	if e.type == "missile":
 		return preload("res://partie/balayage.gd").croise(e.get("position_precedente", e.position),
-			e.position, cible.position, cible.position, CONTACT)
-	return cible.position.distance_to(e.position) <= (e.get("pose_sol", {}).get("rayon", RAYON_FLAQUE) if e.type == "flaque" else CONTACT)
+			e.position, position_cible(int(str(cible.name)), cible.position), position_cible(int(str(cible.name)), cible.position), CONTACT)
+	return position_cible(int(str(cible.name)), cible.position).distance_to(e.position) <= (e.get("pose_sol", {}).get("rayon", RAYON_FLAQUE) if e.type == "flaque" else CONTACT)
 
 func impact(e: Dictionary, id: int) -> void:
-	var pos := kart(id).position
+	var pos := position_cible(id)
 	match e.type:
 		"mine":
 			ajouter("ecran_pixelise", e.source, id, pos)
@@ -940,3 +942,8 @@ func cibles_devant(id: int) -> Array[int]:
 	if get_parent().course:
 		autres = autres.filter(func(autre): return get_parent().course.devant(id, autre))
 	return autres
+
+func position_cible(id: int, position_defaut := Vector3.ZERO) -> Vector3:
+	# Les essais de géométrie utilisent également Pouvoirs sans scène de partie.
+	var gestionnaire := get_parent().get_node_or_null("Venerarbre") if get_parent() else null
+	return gestionnaire.cible(id) if gestionnaire else position_defaut

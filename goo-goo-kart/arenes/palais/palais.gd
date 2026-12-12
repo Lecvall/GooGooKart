@@ -132,7 +132,7 @@ func _frapper() -> void:
 	combat.effet.rpc(DISQUE+Vector3.UP*.4)
 	for kart: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(kart.name))
-		var ecart := (kart.position-DISQUE).slide(Vector3.UP)
+		var ecart: Vector3 = (combat.pouvoirs.position_cible(id)-DISQUE).slide(Vector3.UP)
 		var perte := degats(ecart.length())
 		if perte > 0 and combat.pouvoirs.vulnerable(id):
 			combat.blesser(id,id,perte,"condamné",ecart.normalized()*6+Vector3.UP*4)

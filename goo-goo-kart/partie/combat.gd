@@ -133,7 +133,9 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 				{"temporaire": true, "duree": .55, "rayon": 1.65})
 		kart.visible = etat.pv > 0
 		kart.collision_layer = 2 if kart.visible else 0
-		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority())
+		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority() and not kart.get_meta("venerarbre_actif", false))
+		if kart.get_meta("venerarbre_actif", false):
+			kart.collision_layer = 0
 	var arme: String = "aucune" if etat.arme.is_empty() else etat.arme
 	if kart and journal:
 		print("État %s PV=%d éliminations=%d morts=%d arme=%s" % [kart.get_node("Pseudo").text,
@@ -211,6 +213,8 @@ func tirer(direction: Vector3) -> void:
 	_tirer(multiplayer.get_remote_sender_id(), direction)
 
 func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) -> void:
+	if get_parent().get_node("Venerarbre").est_actif(id):
+		return
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
@@ -311,7 +315,7 @@ func _physics_process(delta: float) -> void:
 			for cible: Kart in karts.get_children():
 				if not cible.visible or (cible == tireur and r.age < 0.1):
 					continue
-				var centre := cible.position + Vector3.UP * 0.42
+				var centre: Vector3 = get_parent().get_node("Venerarbre").cible(int(str(cible.name))) + Vector3.UP * 0.42
 				var avant: Vector3 = positions_precedentes.get(cible.name, centre)
 				var touche := Balayage.croise(visuel.position, bout, avant, centre, 0.42 + RAYON_PROJECTILE)
 				var contact := centre
@@ -334,7 +338,7 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		positions_precedentes.clear()
 		for kart: Kart in karts.get_children():
-			var centre := kart.position + Vector3.UP * 0.42
+			var centre: Vector3 = get_parent().get_node("Venerarbre").cible(int(str(kart.name))) + Vector3.UP * 0.42
 			positions_precedentes[kart.name] = centre
 			var histoire: Array = historiques.get_or_add(kart.name, [])
 			histoire.append([Engine.get_physics_frames() / float(Engine.physics_ticks_per_second), centre])
@@ -368,7 +372,7 @@ func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 		var id := int(str(kart.name))
 		if not etats.has(id):
 			continue
-		var perte := degats(centre.distance_to(kart.position + Vector3.UP * 0.42))
+		var perte := degats(centre.distance_to(get_parent().get_node("Venerarbre").cible(id) + Vector3.UP * 0.42))
 		if perte > 0 and not touches.has(id):
 			# Le bouclier et la protection absorbent aussi toute la salve.
 			touches[id] = true
@@ -383,6 +387,7 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 	e.pv = maxi(0, e.pv - perte)
 	print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 	if e.pv == 0:
+		get_parent().get_node("Venerarbre").terminer(id)
 		charges.erase(id)
 		pouvoirs.nettoyer(id, true)
 		e.arme = ""
@@ -402,7 +407,7 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 			if etats.has(tireur):
 				annoncer.rpc(tireur, id, verbe)
 		reapparition(id, manche)
-	elif poussee != Vector3.ZERO:
+	elif poussee != Vector3.ZERO and not get_parent().get_node("Venerarbre").est_actif(id):
 		if kart.is_multiplayer_authority():
 			kart.pousser(poussee)
 		else:

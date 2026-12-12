@@ -30,6 +30,8 @@ func reinitialiser(point: Transform3D) -> void:
 	reception = 0
 
 func _recevoir() -> void:
+	if kart.get_meta("venerarbre_actif", false):
+		return
 	if multiplayer.is_server() and kart.frappe_immobile:
 		cible = kart.transform
 		return
@@ -45,6 +47,8 @@ func _recevoir() -> void:
 		kart.transform = cible
 
 func _physics_process(delta: float) -> void:
+	if kart.get_meta("venerarbre_actif", false):
+		return
 	if is_multiplayer_authority():
 		# Un pas physique à 60 Hz limite les fréquences effectives à ses diviseurs.
 		# Réserver un état par pas aux boosts, compenser par 20 Hz à faible vitesse.

@@ -217,6 +217,7 @@ func _physics_process(_delta: float) -> void:
 
 func _commencer() -> void:
 	$Pouvoirs.vider()
+	$Venerarbre.reinitialiser()
 	$Combat.reinitialiser()
 	for id: int in places:
 		$Pouvoirs.preparer(id)
@@ -456,6 +457,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Pouvoirs.inscrire(id, pilote)
 			if id > 0:
 				$Cubes.synchroniser(id)
+				$Venerarbre.recevoir.rpc_id(id, $Venerarbre.charges, $Venerarbre.actifs, $Venerarbre.position_arbre, $Venerarbre.arbre_visible, $Venerarbre.revision)
 				recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
 			return true
 		break
@@ -511,6 +513,10 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	if serveur:
+		$Venerarbre.terminer(id)
+		$Venerarbre.charges.erase(id)
+		$Venerarbre.historiques.erase(id)
 	inscriptions_en_attente.erase(id)
 	if course:
 		course.depart(id)

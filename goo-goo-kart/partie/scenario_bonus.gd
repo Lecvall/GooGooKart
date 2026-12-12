@@ -208,6 +208,20 @@ func _physics_process(delta: float) -> void:
 func equiper_kart() -> void:
 	if equipe:
 		return
+	if scenario == "venerarbre":
+		var arbre := partie.get_node("Venerarbre")
+		for joueur: Kart in partie.get_node("Karts").get_children():
+			var id := int(str(joueur.name))
+			if id <= 0:
+				continue
+			if arbre.possede(id):
+				combat.teleporter.rpc(id, Transform3D(Basis.IDENTITY, Vector3(0, .08, 12)))
+				equipe = true
+				print("Vénérarbre prêt pour le contrôle navigateur")
+			elif arbre.arbre_visible:
+				combat.teleporter.rpc(id, Transform3D(Basis.IDENTITY, arbre.position_arbre))
+			return
+		return
 	for k: Kart in partie.get_node("Karts").get_children():
 		var id := int(str(k.name))
 		var pseudo: String = k.get_node("Pseudo").text

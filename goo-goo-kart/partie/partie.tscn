@@ -8,6 +8,8 @@
 
 [ext_resource type="Script" path="res://partie/pouvoirs.gd" id="5"]
 
+[ext_resource type="Script" path="res://partie/venerarbre.gd" id="6"]
+
 [node name="Partie" type="Node3D"]
 script = ExtResource("1")
 
@@ -26,3 +28,6 @@ script = ExtResource("4")
 
 [node name="Pouvoirs" type="Node3D" parent="."]
 script = ExtResource("5")
+
+[node name="Venerarbre" type="Node3D" parent="."]
+script = ExtResource("6")

@@ -1,0 +1,351 @@
+extends Node3D
+
+signal tir_effectue(id: int)
+
+const Personnage := preload("res://partie/personnage_venerarbre.gd")
+const Balayage := preload("res://partie/balayage.gd")
+const PILOTES := preload("res://karts/pilotes.gd")
+const DUREE := 15.0
+const RETOUR := 60.0
+const DEGATS := 8
+const CADENCE := 0.1
+var charges: Dictionary = {}
+var actifs: Dictionary = {}
+var personnages: Dictionary = {}
+var position_arbre := Vector3.ZERO
+var arbre_visible := false
+var retour := 0.0
+var dernier_spot: Node3D
+var historiques: Dictionary = {}
+var horloge := 0.0
+var publication := 0.0
+var revision := 0
+var visuel_arbre: Node3D
+var controle: Node
+@onready var partie := get_parent()
+@onready var combat := partie.get_node("Combat")
+@onready var karts := partie.get_node("Karts")
+
+func _ready() -> void:
+	add_to_group("venerarbre")
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("dedicated_server") and ResourceLoader.exists("res://effets/apparition_venerarbre.gd"):
+		visuel_arbre = load("res://effets/apparition_venerarbre.gd").new()
+		add_child(visuel_arbre)
+
+func possede(id: int) -> bool:
+	return charges.get(id, false)
+
+func est_actif(id: int) -> bool:
+	return actifs.has(id)
+
+func secondes_restantes(id: int) -> float:
+	return maxf(0, actifs.get(id, {}).get("restant", 0.0))
+
+func cible(id: int) -> Vector3:
+	if personnages.has(id):
+		return personnages[id].position
+	var kart = karts.get_node_or_null(str(id))
+	return kart.position if kart else Vector3.ZERO
+
+func vivant(id: int) -> bool:
+	return combat.etats.get(id, {}).get("pv", 0) > 0
+
+func choisir_arbre() -> void:
+	var spots := get_tree().get_nodes_in_group("emplacements_venerarbre")
+	if spots.size() > 1:
+		spots.erase(dernier_spot)
+	if spots.is_empty():
+		return
+	dernier_spot = spots.pick_random()
+	position_arbre = dernier_spot.global_position
+	arbre_visible = true
+	publier()
+
+func collecter(id: int) -> bool:
+	if not arbre_visible or possede(id) or est_actif(id) or not vivant(id):
+		return false
+	charges[id] = true
+	arbre_visible = false
+	retour = RETOUR
+	publier()
+	return true
+
+func demander_activation() -> void:
+	if multiplayer.is_server():
+		activer(multiplayer.get_unique_id())
+	else:
+		activation.rpc_id(1)
+
+@rpc("any_peer", "reliable")
+func activation() -> void:
+	if multiplayer.is_server():
+		activer(multiplayer.get_remote_sender_id())
+
+func activer(id: int) -> void:
+	if not multiplayer.is_server() or partie.course or partie.phase != "en_cours" or not possede(id) or not vivant(id) or est_actif(id):
+		return
+	var kart = karts.get_node_or_null(str(id))
+	if not kart:
+		return
+	# Compatible avec les karts immobilisés par une frappe aérienne.
+	if "frappe_immobile" in kart and kart.get("frappe_immobile"):
+		return
+	var depart := emplacement_pieton(kart)
+	if not depart.is_finite():
+		return
+	charges.erase(id)
+	combat.annuler_visee()
+	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "prochain_tir": horloge, "entree": -1.0}
+	publier()
+
+func emplacement_pieton(kart: Kart) -> Vector3:
+	var espace := get_world_3d().direct_space_state
+	var capsule := CapsuleShape3D.new()
+	capsule.height = 1.75
+	capsule.radius = 0.35
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = capsule
+	requete.collision_mask = 1
+	for cote: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var point: Vector3 = kart.position + kart.basis * cote * 1.5
+		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP, point + Vector3.DOWN * 2, 1))
+		if sol.is_empty() or sol.normal.y < 0.6:
+			continue
+		point = sol.position + Vector3.UP * 0.05
+		requete.transform.origin = point + Vector3.UP * 0.875
+		if not espace.intersect_shape(requete, 1).is_empty():
+			continue
+		# Aucun mur entre le kart et le départ retenu.
+		var mur := espace.intersect_ray(PhysicsRayQueryParameters3D.create(kart.position + Vector3.UP * 0.9, point + Vector3.UP * 0.9, 1))
+		if mur.is_empty():
+			return point
+	return Vector3.INF
+
+func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
+	if multiplayer.is_server():
+		commander(multiplayer.get_unique_id(), marche, lacet, tangage, tir, vise)
+	else:
+		entree.rpc_id(1, marche, lacet, tangage, tir, vise)
+
+@rpc("any_peer", "unreliable_ordered")
+func entree(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
+	if multiplayer.is_server():
+		commander(multiplayer.get_remote_sender_id(), marche, lacet, tangage, tir, vise)
+
+func commander(id: int, marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
+	if not est_actif(id) or not marche.is_finite() or not is_finite(lacet) or not is_finite(tangage):
+		return
+	var e: Dictionary = actifs[id]
+	if horloge - e.entree < 0.025:
+		return
+	e.entree = horloge
+	e.marche = marche.limit_length()
+	e.lacet = wrapf(lacet, -PI, PI)
+	e.tangage = clampf(tangage, -1.45, 1.45)
+	e.tir = tir
+	e.vise = vise
+
+func terminer(id: int) -> void:
+	if not est_actif(id):
+		return
+	var parking: Transform3D = actifs[id].parking
+	actifs.erase(id)
+	if karts.has_node(str(id)):
+		combat.teleporter.rpc(id, parking)
+	publier()
+
+func reinitialiser() -> void:
+	for id: int in actifs.keys():
+		terminer(id)
+	charges.clear()
+	historiques.clear()
+	arbre_visible = false
+	retour = 0
+	publier()
+
+func publier() -> void:
+	revision += 1
+	recevoir.rpc(charges, actifs, position_arbre, arbre_visible, revision)
+
+@rpc("authority", "call_local", "reliable")
+func recevoir(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bool, version := 0) -> void:
+	if version < revision:
+		return
+	revision = version
+	appliquer(stock, etats, arbre, present)
+
+@rpc("authority", "unreliable_ordered")
+func mouvement(etats: Dictionary, version: int) -> void:
+	if version != revision:
+		return
+	appliquer(charges, etats, position_arbre, arbre_visible)
+
+func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bool) -> void:
+	charges = stock
+	actifs = etats
+	position_arbre = arbre
+	arbre_visible = present
+	for id: int in personnages.keys():
+		if not actifs.has(id):
+			personnages[id].queue_free()
+			personnages.erase(id)
+	for id: int in actifs:
+		if not personnages.has(id):
+			var p := Personnage.new()
+			p.name = "Pilote" + str(id)
+			add_child(p)
+			personnages[id] = p
+			var kart = karts.get_node_or_null(str(id))
+			if p.visuel.has_method("configurer") and kart:
+				var pilote: StringName = partie.get_node("Pouvoirs").pilotes.get(id, &"googoo")
+				var indice := 0
+				for i in PILOTES.FICHES.size():
+					if PILOTES.FICHES[i].id == pilote:
+						indice = i
+				p.visuel.configurer(indice, kart.couleur)
+		personnages[id].position = actifs[id].position
+		personnages[id].lacet = actifs[id].lacet
+		personnages[id].tangage = actifs[id].tangage
+	for kart: Kart in karts.get_children():
+		var id := int(str(kart.name))
+		var avant: bool = kart.get_meta("venerarbre_actif", false)
+		var pilote_assis := kart.get_node_or_null("KartRig/Modele/Body/Driver") as Node3D
+		# Le modèle est choisi dynamiquement par KartRig.
+		var rig := kart.get_node_or_null("KartRig")
+		if rig is KartRig and rig.modele:
+			pilote_assis = rig.modele.get_node_or_null("Body/Driver") as Node3D
+		if pilote_assis:
+			pilote_assis.visible = not est_actif(id)
+		if avant != est_actif(id) and DisplayServer.get_name() != "headless" and not OS.has_feature("dedicated_server"):
+			partie.get_node("Pouvoirs").formes.lancer(self, "reapparition", cible(id), {"temporaire": true, "duree": 0.4, "rayon": 1.0})
+		kart.set_meta("venerarbre_actif", est_actif(id))
+		if est_actif(id):
+			kart.transform = actifs[id].parking
+			kart.velocity = Vector3.ZERO
+			kart.collision_layer = 0
+			kart.set_physics_process(false)
+		else:
+			kart.collision_layer = 2 if vivant(id) else 0
+			kart.set_physics_process(vivant(id) and kart.is_multiplayer_authority())
+
+func tirer(id: int) -> void:
+	var e: Dictionary = actifs[id]
+	if horloge + 0.00001 < e.prochain_tir:
+		return
+	e.prochain_tir = horloge + CADENCE
+	var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
+	var direction := Basis.from_euler(Vector3(e.tangage + randf_range(-0.006, 0.006), e.lacet + randf_range(-0.006, 0.006), 0)) * Vector3.FORWARD
+	var fin := origine + direction * 80
+	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, fin, 1))
+	fin = mur.get("position", fin)
+	var victime := 0
+	var distance := origine.distance_to(fin)
+	for autre: int in combat.etats:
+		if autre == id or not vivant(autre):
+			continue
+		var centre := cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42)
+		var histoire: Array = historiques.get(autre, [])
+		for pose: Array in histoire:
+			if pose[0] <= horloge - 0.08:
+				centre = cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42) + (pose[1] - cible(autre)).limit_length(2.0)
+		var touche := Balayage.croise(origine, fin, centre, centre, 0.55)
+		if est_actif(autre):
+			# Capsule verticale identique au corps physique : un tir horizontal
+			# à hauteur de tête doit toucher un pilote debout sur le même sol.
+			var extremites := Geometry3D.get_closest_points_between_segments(origine, fin,
+				centre + Vector3.DOWN * 0.55, centre + Vector3.UP * 0.5)
+			touche = extremites[0].distance_to(extremites[1]) <= 0.35
+		if touche and origine.distance_to(centre) < distance:
+			victime = autre
+			distance = origine.distance_to(centre)
+			fin = Geometry3D.get_closest_point_to_segment(centre, origine, fin)
+	if victime != 0 and partie.get_node("Pouvoirs").vulnerable(victime):
+		combat.blesser(victime, id, DEGATS, "vénérarbré")
+	coup.rpc(id, origine, fin, victime != 0 or not mur.is_empty())
+
+@rpc("authority", "call_local", "unreliable")
+func coup(id: int, origine: Vector3, fin: Vector3, impact: bool) -> void:
+	tir_effectue.emit(id)
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("dedicated_server") and ResourceLoader.exists("res://effets/tir_venerarbre.gd"):
+		var effet = load("res://effets/tir_venerarbre.gd").new()
+		add_child(effet)
+		effet.configurer(origine, fin, impact)
+	if personnages.has(id) and personnages[id].fusil and personnages[id].fusil.has_method("tirer"):
+		personnages[id].fusil.tirer()
+	if personnages.has(id) and personnages[id].visuel.has_method("tirer"):
+		personnages[id].visuel.tirer()
+
+func _physics_process(delta: float) -> void:
+	if DisplayServer.get_name() != "headless" and not controle and ResourceLoader.exists("res://ui/venerarbre_controles.gd"):
+		controle = load("res://ui/venerarbre_controles.gd").new()
+		add_child(controle)
+		if controle.has_method("configurer"):
+			controle.configurer(self)
+	if visuel_arbre:
+		visuel_arbre.position = position_arbre
+		visuel_arbre.afficher(arbre_visible)
+	for id: int in personnages:
+		var p = personnages[id]
+		p.rotation.y = p.lacet
+		if p.visuel.has_method("animer"):
+			var vitesse: float = p.velocity.length() if multiplayer.is_server() else actifs[id].marche.length() * 6.0
+			p.visuel.animer(vitesse, actifs[id].vise, delta)
+	if not multiplayer.is_server():
+		return
+	if partie.course or partie.phase != "en_cours":
+		if arbre_visible or not actifs.is_empty() or not charges.is_empty():
+			reinitialiser()
+		return
+	horloge += delta
+	if not arbre_visible:
+		retour -= delta
+		if retour <= 0:
+			choisir_arbre()
+	for kart: Kart in karts.get_children():
+		var id := int(str(kart.name))
+		if arbre_visible and kart.position.distance_to(position_arbre) < 2.5:
+			collecter(id)
+		if id < 0 and possede(id):
+			activer(id)
+	for id: int in actifs.keys():
+		if not vivant(id) or not karts.has_node(str(id)):
+			terminer(id)
+			continue
+		var e: Dictionary = actifs[id]
+		e.restant -= delta
+		if e.restant <= 0:
+			terminer(id)
+			continue
+		if id < 0:
+			var proche := INF
+			for autre: int in combat.etats:
+				if autre == id or not vivant(autre):
+					continue
+				var trajet: Vector3 = cible(autre) + Vector3.UP * 0.6 - personnages[id].position - Vector3.UP * 1.55
+				if trajet.length() < proche:
+					proche = trajet.length()
+					e.lacet = atan2(-trajet.x, -trajet.z)
+					e.tangage = atan2(trajet.y, Vector2(trajet.x, trajet.z).length())
+					e.marche = Vector2(0, -1) if proche > 12 else Vector2.ZERO
+					e.tir = true
+		elif horloge - e.entree > 0.25:
+			e.marche = Vector2.ZERO
+			e.tir = false
+		var p = personnages[id]
+		p.lacet = e.lacet
+		p.tangage = e.tangage
+		p.avancer(e.marche, delta)
+		e.position = p.position
+		if p.position.y < -25:
+			combat.blesser(id, id, 100, "jeté dans le vide")
+		elif e.tir:
+			tirer(id)
+	for id: int in combat.etats:
+		var histoire: Array = historiques.get_or_add(id, [])
+		histoire.append([horloge, cible(id)])
+		if histoire.size() > 16:
+			histoire.pop_front()
+	publication += delta
+	if publication >= 0.05:
+		publication = 0
+		mouvement.rpc(actifs, revision)

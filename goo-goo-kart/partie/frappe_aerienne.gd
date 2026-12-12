@@ -214,16 +214,15 @@ func simuler(_n: int, e: Dictionary) -> void:
 	if e.cible < 0 and e.age >= e.get("prochain_tir", .45):
 		var autres: Array[int] = pouvoirs.adversaires(e.source)
 		if not autres.is_empty():
-			var cible: Kart = pouvoirs.kart(autres.pick_random())
-			tirer_pour(e.source, cible.position)
+			tirer_pour(e.source, pouvoirs.position_cible(autres.pick_random()))
 
 func exploser(n: int, e: Dictionary) -> void:
 	var centre: Vector3 = e.position + e.direction
 	pouvoirs.retirer.rpc(n)
 	impact.rpc(centre)
 	for autre in pouvoirs.adversaires(e.source):
-		var k: Kart = pouvoirs.kart(autre)
-		var ecart := k.position - centre
+		var position_cible: Vector3 = pouvoirs.position_cible(autre)
+		var ecart := position_cible - centre
 		# Une autre hauteur d'étage ne reçoit pas l'explosion du toit.
 		if absf(ecart.y) > 2.5:
 			continue
@@ -231,7 +230,7 @@ func exploser(n: int, e: Dictionary) -> void:
 		var blessure := degats(distance)
 		if blessure <= 0:
 			continue
-		var mur := PhysicsRayQueryParameters3D.create(centre + Vector3.UP * .45, k.position + Vector3.UP * .45, 1)
+		var mur := PhysicsRayQueryParameters3D.create(centre + Vector3.UP * .45, position_cible + Vector3.UP * .45, 1)
 		if not pouvoirs.get_world_3d().direct_space_state.intersect_ray(mur).is_empty():
 			continue
 		if pouvoirs.vulnerable(autre):
