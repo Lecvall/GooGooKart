@@ -16,10 +16,10 @@ var positions_precedentes := {}
 var historiques := {}
 const MORTS_DECOR := ["noyé", "jeté dans le vide"]
 const ARMES := ["Knacki froide", "Eau gazeuse à prouts", "Salve de pop-ups", "Bouclier", "Mine glitch",
-	"Confiture de fraises", "Confiture de pommes", "Crâne FAAAH", "Sauce Lawin", "Caca boudin"]
-const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+	"Confiture de fraises", "Confiture de pommes", "Crâne FAAAH", "Sauce Lawin", "Caca boudin", "Drone de combat"]
+const POIDS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ## Identifiants courts des ARMES, dans le même ordre : options du serveur et icônes du HUD.
-const IDS := ["knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca"]
+const IDS := ["knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone"]
 ## Objets que les cubes peuvent donner, choisis à la création du serveur (tous par défaut).
 var objets := _objets_autorises()
 var hasard := RandomNumberGenerator.new()
@@ -214,6 +214,8 @@ func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) 
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
 	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
+		return
+	if pouvoirs.actif(id, "frappe"):
 		return
 	# Le pilote touché par DJ Alpinus danse : il ne peut pas tirer.
 	if pouvoirs.actif(id, "brouille") and not force_dj:

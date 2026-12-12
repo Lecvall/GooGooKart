@@ -1,0 +1,168 @@
+## Essai ciblé du vrai chemin serveur : frappe, refus, dégâts, bots et objet drone.
+extends SceneTree
+
+const COMBAT := preload("res://partie/combat.gd")
+const POUVOIRS := preload("res://partie/pouvoirs.gd")
+const FRAPPE := preload("res://partie/frappe_aerienne.gd")
+var partie: Node3D
+var combat: Node3D
+var pouvoirs: Node3D
+var karts: Node3D
+var valide := true
+
+class PartieEssai extends Node3D:
+	var phase := "en_cours"
+	var course = null
+	var hud = null
+	var journal := false
+	var scenario := ""
+
+func _initialize() -> void:
+	verifier.call_deferred()
+
+func exiger(condition: bool, texte: String) -> void:
+	if not condition:
+		push_error(texte)
+		valide = false
+
+func pilote(id: int, pos: Vector3) -> Kart:
+	var k := preload("res://karts/kart_reseau.tscn").instantiate() as Kart
+	k.name = str(id)
+	karts.add_child(k)
+	k.position = pos
+	k.get_node("Pseudo").text = "Essai" + str(id)
+	k.set_physics_process(false)
+	combat.etats[id] = combat._etat_initial()
+	return k
+
+func sol_ou_mur(pos: Vector3, taille: Vector3) -> void:
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = taille
+	forme.shape = boite
+	corps.add_child(forme)
+	partie.add_child(corps)
+	corps.position = pos
+
+func effets(type: String) -> Array:
+	return pouvoirs.effets.values().filter(func(e): return e.type == type)
+
+func debut(id: int) -> Dictionary:
+	pouvoirs.vider()
+	pouvoirs.pilotes[id] = "margeniol"
+	pouvoirs.prochain[id] = "margeniol"
+	pouvoirs.recharge[id] = 0
+	pouvoirs.activer_pour(id, false)
+	return effets("frappe")[0]
+
+func exploser_bouteilles() -> void:
+	for n: int in pouvoirs.effets.keys():
+		if pouvoirs.effets.has(n) and pouvoirs.effets[n].type == "bouteille":
+			pouvoirs.frappe.exploser(n, pouvoirs.effets[n])
+
+func verifier() -> void:
+	partie = PartieEssai.new()
+	karts = Node3D.new()
+	karts.name = "Karts"
+	partie.add_child(karts)
+	combat = COMBAT.new()
+	combat.name = "Combat"
+	partie.add_child(combat)
+	pouvoirs = POUVOIRS.new()
+	pouvoirs.name = "Pouvoirs"
+	partie.add_child(pouvoirs)
+	root.add_child(partie)
+	combat.set_physics_process(false)
+	pouvoirs.set_physics_process(false)
+	pouvoirs.frappe.set_physics_process(false)
+	var arene := Node3D.new()
+	arene.name = "Arene"
+	arene.set_meta("audit_contour", PackedVector2Array([Vector2(-48,-39), Vector2(48,-39), Vector2(48,39), Vector2(-48,39)]))
+	partie.add_child(arene)
+	sol_ou_mur(Vector3(0,-.5,0), Vector3(90,1,70))
+	var a := pilote(1, Vector3(-10,.08,0))
+	var b := pilote(2, Vector3(0,.08,0))
+	var c := pilote(3, Vector3(2,.08,0))
+	pilote(4, Vector3(7,.08,0))
+	await physics_frame
+	await physics_frame
+
+	exiger(FRAPPE.degats(0) == 35 and FRAPPE.degats(2) == 18 and FRAPPE.degats(4) == 0, "Dégâts de 35 à 0 sur 4 m.")
+	var e := debut(1)
+	exiger(a.frappe_immobile and effets("drone").is_empty(), "Margeniol immobilise son kart sans créer de drone.")
+	a.velocity = Vector3(5,0,9)
+	a._physics_process(.1)
+	exiger(a.velocity == Vector3.ZERO and a.position.is_equal_approx(e.position), "La visée arrête le kart.")
+	a.set_multiplayer_authority(2)
+	var sync: MultiplayerSynchronizer = a.get_node("Synchronisation")
+	sync.cible = Transform3D(Basis.IDENTITY, Vector3(30,0,20))
+	sync._recevoir()
+	exiger(a.position.is_equal_approx(e.position) and sync.cible.origin.is_equal_approx(e.position), "Le serveur ignore les positions envoyées pendant la visée.")
+	a.set_multiplayer_authority(1)
+	combat.etats[1].arme = "Knacki froide"
+	combat._tirer(1, Vector3.FORWARD)
+	exiger(combat.etats[1].arme == "Knacki froide" and combat.roquettes.is_empty(), "Impossible de tirer un objet pendant la visée.")
+	pouvoirs.frappe.tirer_pour(2, Vector3.ZERO)
+	pouvoirs.frappe.tirer_pour(1, Vector3(NAN,0,0))
+	pouvoirs.frappe.tirer_pour(1, Vector3(10000,0,0))
+	pouvoirs.frappe.tirer_pour(1, Vector3(46,0,0))
+	exiger(effets("bouteille").is_empty(), "Refuser un autre joueur, NaN, le hors arène et le vide sans consommer de munition.")
+	pouvoirs.frappe.tirer_pour(1, Vector3(0,10000,0))
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	exiger(effets("bouteille").size() == 1 and e.pose_sol.missiles == 2, "La cadence refuse les doublons.")
+	var bouteille: Dictionary = effets("bouteille")[0]
+	exiger((bouteille.position + bouteille.direction).is_equal_approx(Vector3.ZERO), "L'altitude d'impact vient du serveur.")
+	pouvoirs.ajouter("bouclier", 3, 3, c.position)
+	exploser_bouteilles()
+	exiger(combat.etats[2].pv == 65 and combat.etats[3].pv == 100 and not pouvoirs.actif(3,"bouclier"), "35 dégâts au centre, bouclier absorbé.")
+	exiger(combat.etats[1].pv == 100 and combat.etats[4].pv == 100, "Préserver le lanceur et les joueurs hors rayon.")
+	e.age = .49
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	exiger(effets("bouteille").is_empty(), "La cadence reste à 0,5 s.")
+	e.age = .5
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	exploser_bouteilles()
+	exiger(combat.etats[3].pv == 82, "Dégâts dégressifs à 2 m.")
+	e.age = 1.0
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	exiger(not a.frappe_immobile and not pouvoirs.actif(1,"frappe"), "Le troisième tir rend immédiatement la conduite.")
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	exiger(effets("bouteille").size() == 1, "Aucun quatrième missile.")
+	pouvoirs.vider()
+
+	debut(1)
+	pouvoirs._physics_process(8.01)
+	exiger(not a.frappe_immobile and effets("frappe").is_empty(), "La visée expire après 8 s sans tir.")
+	debut(1)
+	pouvoirs.nettoyer(1, true)
+	exiger(not a.frappe_immobile and effets("frappe").is_empty(), "Une mort restaure la conduite et la caméra.")
+
+	sol_ou_mur(Vector3(1,1,0), Vector3(.2,2,5))
+	await physics_frame
+	await physics_frame
+	debut(1)
+	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
+	var pv: int = combat.etats[3].pv
+	exploser_bouteilles()
+	exiger(combat.etats[3].pv == pv, "Un mur arrête les dégâts de zone.")
+	pouvoirs.vider()
+
+	var bot := pilote(-1, Vector3(-20,.08,0))
+	e = debut(-1)
+	for i in 3:
+		e.age = .5 + i * .5
+		pouvoirs.frappe.simuler(0, e)
+	exiger(effets("bouteille").size() == 3 and not bot.frappe_immobile, "Les bots choisissent trois cibles adverses.")
+	pouvoirs.vider()
+	combat.etats[1].arme = ""
+	combat.objets.assign(["drone"])
+	exiger(combat.donner_arme(1) and combat.etats[1].arme == "Drone de combat", "Un cube limité au drone donne le nouvel objet.")
+	combat._tirer(1, Vector3.FORWARD)
+	exiger(combat.etats[1].arme.is_empty() and effets("drone").size() == 1, "L'objet drone est consommé et crée le drone existant.")
+	var drone: Dictionary = effets("drone")[0]
+	exiger(is_equal_approx(drone.restant, POUVOIRS.duree_drone(5)), "Le drone conserve sa durée selon le nombre de joueurs.")
+	pouvoirs.vider()
+	partie.free()
+	print("Margeniol : frappe serveur, cadence, protections, bots, arrêt et objet drone validés")
+	quit(0 if valide else 1)

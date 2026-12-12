@@ -76,6 +76,8 @@ var dernier_ordre := -1
 var turbo_restant := 0.0
 ## Empêche de conduire (compte à rebours, fin de course).
 var bloque := false
+## Visée aérienne : arrêt temporaire décidé par le serveur.
+var frappe_immobile := false
 
 # Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
 var _delai_derapage := -1.0
@@ -169,6 +171,12 @@ func replacer() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if frappe_immobile:
+		velocity = Vector3.ZERO
+		vitesse_avant = 0.0
+		vitesse_laterale = 0.0
+		turbo_restant = 0.0
+		return
 	if commandes == null or course_bloquee:
 		return
 	commandes.lire(delta)

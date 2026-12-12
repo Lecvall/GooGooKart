@@ -12,7 +12,7 @@ const DUREES := {"boost":2.0, "popups":2.5, "bouclier":9.0, "mine":30.0, "ecran_
 	"flaque":10.0, "commandes_folles":3.0, "bras":1.2, "missile":5.0, "ordres_remy":6.0,
 	"drone":12.0, "carbo":4.0, "sbire":6.0, "onde":0.6, "brouille":7.0, "ralenti_sbire":1.0,
 	"pot_fraises":1.5, "pot_pommes":1.5, "elastique":2.0, "evanoui":5.0,
-	"faaah":3.0, "lawin":5.0, "brulure":5.0, "mortier":0.9, "caca":1.6}
+	"faaah":3.0, "lawin":5.0, "brulure":5.0, "mortier":0.9, "caca":1.6, "frappe":8.0, "bouteille":0.9}
 # Délai laissé au message de retrait du serveur avant qu'un client retire seul un effet expiré.
 const MARGE_RETRAIT := 0.5
 const NOMBRE_SBIRES := 6
@@ -104,8 +104,12 @@ var debut_tirage := 0
 var indicateur_brouille: CanvasLayer
 var appui_googoo_time := false
 var visee_arriere := false
+var frappe: Node
 
 func _ready() -> void:
+	frappe = preload("res://partie/frappe_aerienne.gd").new()
+	frappe.name = "FrappeAerienne"
+	add_child(frappe)
 	if DisplayServer.get_name() != "headless":
 		indicateur_brouille = formes.creer_indicateur_brouille()
 		add_child(indicateur_brouille)
@@ -216,13 +220,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 					distance = trajet.length_squared()
 					cible = autre
 			ajouter("missile", id, cible, k.position, dir)
-		"margeniol":
-			var autres := cibles_devant(id)
-			if autres.is_empty():
-				return
-			var cible: int = autres.pick_random()
-			if vulnerable(cible):
-				ajouter("drone", id, cible, kart(cible).position, Vector3.ZERO, duree_drone(combat.etats.size()))
+		"margeniol": ajouter("frappe", id, id, k.position)
 	if get_parent().journal:
 		print("Pouvoir activé ", type)
 	var perso: String = pilotes[id]
@@ -301,6 +299,13 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 		"Crâne FAAAH": ajouter("faaah", id, id, k.position)
 		"Sauce Lawin": ajouter("lawin", id, id, k.position)
 		"Caca boudin": tirer_mortier(id, direction, charge)
+		"Drone de combat":
+			var autres := cibles_devant(id)
+			if autres.is_empty():
+				return false
+			var cible: int = autres.pick_random()
+			if vulnerable(cible):
+				ajouter("drone", id, cible, kart(cible).position, Vector3.ZERO, duree_drone(combat.etats.size()))
 		"Salve de pop-ups":
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
@@ -340,7 +345,7 @@ static func duree_drone(joueurs: int) -> float:
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
 	if type == "popups" and not accepte_popups(cible):
 		return
-	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca"] and not POTS.has(type):
+	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca", "bouteille"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
 				if type == "brulure":
@@ -362,9 +367,12 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	if visuel and type == "mine":
 		visuel.hide()
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
-		"restant":duree, "age":DUREES.onde - duree if type == "onde" else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
+		"restant":duree, "age":maxf(0, DUREES[type] - duree) if type in ["onde", "bouteille"] else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
 		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "pose_sol":surface}
+	if type == "frappe" and kart(cible):
+		kart(cible).frappe_immobile = true
+		frappe.ouvrir(n)
 	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
 		# Le sens se lit avant le turbo, qui modifie la vitesse.
 		var sens := kart(cible).sens_turbo()
@@ -382,7 +390,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	if debut_jet and (type != "brouille" or cible == multiplayer.get_unique_id()):
 		effet_declenche.emit(type, cible)
 	var emprunt: String = {"flaque":"googoo", "bras":"hmigo", "missile":"remy",
-		"drone":"margeniol", "carbo":"carbo", "sbire":"vinaigre", "onde":"dj_alpinus"}.get(type, "")
+		"frappe":"margeniol", "carbo":"carbo", "sbire":"vinaigre", "onde":"dj_alpinus"}.get(type, "")
 	var lanceur := kart(source)
 	if debut_jet and not emprunt.is_empty() and source != multiplayer.get_unique_id() and lanceur and lanceur.skin and lanceur.skin.nom == "Aléatoire":
 		# Une seule icône pour les six sbires d'une salve.
@@ -413,6 +421,12 @@ func retirer(n: int) -> void:
 				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65})
 		formes.arreter(e.visuel)
 	effets.erase(n)
+	if e.type == "frappe":
+		if kart(e.cible):
+			kart(e.cible).frappe_immobile = false
+		frappe.fermer(e.cible)
+		if get_parent().journal:
+			print("Fin de la frappe aérienne")
 	if POTS.has(e.type):
 		formes.lancer(self, "eclatement", e.position,
 			{"temporaire": true, "duree": .48, "rayon": RAYON_ECLABOUSSURE, "couleur": COULEURS_POTS[e.type]})
@@ -469,7 +483,7 @@ func oublier(id: int) -> void:
 func nettoyer(id: int, mort := false) -> void:
 	for n: int in effets.keys():
 		var e: Dictionary = effets[n]
-		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire", "caca", "brulure"]
+		var persiste: bool = mort and e.type in ["sbire", "onde", "brouille", "ralenti_sbire", "caca", "bouteille", "brulure"]
 		if e.cible == id or (e.source == id and not persiste):
 			retirer.rpc(n)
 
@@ -548,6 +562,9 @@ func _physics_process(delta: float) -> void:
 				# Envol empêché ou atterrissage manqué : le crâne frappe quand même.
 				ecraser(n, e)
 				continue
+			if e.type == "bouteille":
+				frappe.exploser(n, e)
+				continue
 			if e.type == "caca":
 				retomber_caca(n, e)
 				continue
@@ -575,7 +592,7 @@ func _physics_process(delta: float) -> void:
 					continue
 			else:
 				e.position += e.direction * VITESSE_POT * delta
-		elif cible and e.type not in ["flaque","mine"]:
+		elif cible and e.type not in ["flaque","mine","frappe"]:
 			e.position = cible.position
 		if e.type == "sbire":
 			if multiplayer.is_server():
@@ -593,6 +610,7 @@ func _physics_process(delta: float) -> void:
 
 func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
+		"frappe": frappe.simuler(n, e)
 		"onde": propager_onde(e)
 		"brouille":
 			if e.age >= e.salve:
