@@ -16,6 +16,16 @@ var suspendu := false
 var silhouette: Node3D
 var silhouette_visible := true
 
+class Reticule extends Control:
+	func _draw() -> void:
+		var contour := Color("#20333d")
+		for sens: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+			draw_line(sens * 4, sens * 9, contour, 3, true)
+			draw_line(sens * 4, sens * 8, Color.IVORY, 1, true)
+		draw_circle(Vector2.ZERO, 1.4, contour, true, -1, true)
+		draw_circle(Vector2.ZERO, .8, Color.IVORY, true, -1, true)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not gestionnaire:
@@ -77,13 +87,17 @@ func _process(delta: float) -> void:
 			personnage.add_child(camera)
 			camera.position.y = float(propriete(personnage, "hauteur_vue", 1.55))
 			camera.current = true
+			var reticule := Reticule.new()
+			camera.add_child(reticule)
+			reticule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			reticule.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 			lacet = float(propriete(personnage, "lacet", 0.0))
 			tangage = float(propriete(personnage, "tangage", 0.0))
 			var chemin := "res://effets/fusil_venerarbre.gd"
 			if ResourceLoader.exists(chemin):
 				fusil = load(chemin).new()
 				camera.add_child(fusil)
-				fusil.position = Vector3(.18, -.225, -.465)
+				fusil.position = Vector3(.35, -.275, -.66)
 				fusil.configurer(true)
 			if not is_instance_valid(tactile) and not preload("res://ui/hud/commandes_tactiles.gd").disponible():
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -130,7 +144,9 @@ func _process(delta: float) -> void:
 	recul = move_toward(recul, 0, delta * .16)
 	camera.global_rotation = Vector3(tangage + recul, lacet, 0)
 	camera.fov = move_toward(camera.fov, 45.0 if vise else 75.0, delta * 180)
-	if is_instance_valid(fusil): fusil.viser(vise)
+	if is_instance_valid(fusil):
+		fusil.viser(vise)
+		fusil.marcher(marche.limit_length().length(), delta)
 	age += delta
 	if age >= .04:
 		age = 0

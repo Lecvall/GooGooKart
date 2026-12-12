@@ -63,6 +63,13 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   tenue commune. Le fusil et la balise proviennent des GLB reproductibles
   avec `blender -b -P outils/generer_venerarbre.py`. Marche, visée et tir
   animent les maillages sans modifier les règles du serveur.
+- Le lance-glands se reconstruit seul avec
+  `blender -b -P outils/blender/venerarbre/lance_glands.py`. Sa crosse
+  ajourée, son canon en calice et ses trois glands sont communs aux deux vues.
+  À la première personne, les gants encadrent la poignée et le fût en bas à
+  droite. La marche fait osciller l'arme. En visée elle se rapproche du
+  réticule central, avec un balancement réduit. Le recul et l'éclair de bouche
+  jouent également sur le modèle tenu par les autres pilotes.
 - `effets/tir_venerarbre.gd` dessine la traçante et l'impact autorisés par le
   serveur et joue un claquement synthétisé. Le serveur dédié ne charge pas
   ces maillages et sons.

@@ -12,6 +12,8 @@ var _fps := false
 var _vise := false
 var _alignement := 0.0
 var _recul := 0.0
+var _phase := 0.0
+var _amplitude := 0.0
 var _temps_eclair := 0.0
 
 
@@ -52,6 +54,12 @@ func viser(valeur: bool) -> void:
 		set_process(true)
 
 
+func marcher(intensite: float, delta: float) -> void:
+	_amplitude = move_toward(_amplitude, intensite, delta * 6.0)
+	_phase = fmod(_phase + delta * 9.0 * _amplitude, TAU)
+	_poser()
+
+
 func tirer() -> void:
 	_recul = 1.0
 	_temps_eclair = DUREE_ECLAIR
@@ -73,6 +81,11 @@ func _process(delta: float) -> void:
 
 func _poser() -> void:
 	# Le parent garde sa place dans la main ou sur le support de la caméra.
-	_arme.position = Vector3(-0.18, -0.007, -0.055) * _alignement if _fps else Vector3.ZERO
+	_arme.position = Vector3(-0.235, 0.015, -0.18) * _alignement if _fps else Vector3.ZERO
+	if _fps:
+		var amplitude := _amplitude * (1.0 - 0.78 * _alignement)
+		_arme.position.x += sin(_phase) * 0.012 * amplitude
+		_arme.position.y += cos(2 * _phase) * 0.007 * amplitude
+		_arme.rotation.y = lerpf(0.29, 0.085, _alignement)
 	_arme.position.z += _recul * (0.075 if _fps else 0.027)
 	_arme.rotation.x = _recul * (0.105 if _fps else 0.065)
