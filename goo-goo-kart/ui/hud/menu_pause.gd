@@ -143,32 +143,39 @@ func legende(texte: String, parent: Control) -> Label:
 	parent.add_child(label)
 	return label
 
+## Curseur en pourcentage, sauvegardé à chaque changement.
+func reglage(titre: String, mini: float, maxi: float, actuelle: float, appliquer: Callable) -> void:
+	var ligne := HBoxContainer.new()
+	liste.add_child(ligne)
+	var label := legende(titre, ligne)
+	label.custom_minimum_size.x = 158
+	var curseur := HSlider.new()
+	curseur.min_value = mini
+	curseur.max_value = maxi
+	curseur.step = .05
+	curseur.value = actuelle
+	curseur.custom_minimum_size = Vector2(80, 46)
+	curseur.size_flags_horizontal = SIZE_EXPAND_FILL
+	curseur.add_theme_stylebox_override("slider", boite(SAPIN, 5, 5))
+	for etat in ["grabber_area", "grabber_area_highlight"]:
+		curseur.add_theme_stylebox_override(etat, boite(Color("#79a623"), 5, 5))
+	ligne.add_child(curseur)
+	var pourcent := legende("%d %%" % roundi(curseur.value * 100), ligne)
+	pourcent.custom_minimum_size.x = 65
+	pourcent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	curseur.value_changed.connect(func(valeur):
+		pourcent.text = "%d %%" % roundi(valeur * 100)
+		appliquer.call(valeur)
+		Commandes.sauver_reglages())
+
 func options() -> void:
 	vider("Paramètres", 472, 630)
 	bouton("Retour", accueil).grab_focus()
 	for bus in ["Master", "Sons", "Musique"]:
-		var ligne := HBoxContainer.new()
-		liste.add_child(ligne)
-		var label := legende({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], ligne)
-		label.custom_minimum_size.x = 158
-		var curseur := HSlider.new()
-		curseur.max_value = 1.0
-		curseur.step = .05
 		var index := AudioServer.get_bus_index(bus)
-		curseur.value = AudioServer.get_bus_volume_linear(index)
-		curseur.custom_minimum_size = Vector2(80, 46)
-		curseur.size_flags_horizontal = SIZE_EXPAND_FILL
-		curseur.add_theme_stylebox_override("slider", boite(SAPIN, 5, 5))
-		for etat in ["grabber_area", "grabber_area_highlight"]:
-			curseur.add_theme_stylebox_override(etat, boite(Color("#79a623"), 5, 5))
-		ligne.add_child(curseur)
-		var pourcent := legende("%d %%" % roundi(curseur.value * 100), ligne)
-		pourcent.custom_minimum_size.x = 65
-		pourcent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		curseur.value_changed.connect(func(valeur):
-			pourcent.text = "%d %%" % roundi(valeur * 100)
-			AudioServer.set_bus_volume_linear(index, valeur)
-			Commandes.sauver_reglages())
+		reglage({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 0.0, 1.0,
+			AudioServer.get_bus_volume_linear(index), func(valeur): AudioServer.set_bus_volume_linear(index, valeur))
+	reglage("Souris à pied", .25, 3.0, Commandes.sensibilite_souris, func(valeur): Commandes.sensibilite_souris = valeur)
 	legende("Commandes", liste)
 	for action: String in ACTIONS:
 		var b := bouton(ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)

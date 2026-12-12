@@ -164,6 +164,7 @@ func essayer() -> void:
 			souris(true, MOUSE_BUTTON_RIGHT)
 			var regard := InputEventMouseMotion.new()
 			regard.relative = Vector2(0, -10)
+			regard.screen_relative = Vector2(0, -10)
 			controle._input(regard)
 		elif mode == "manette":
 			manette(JOY_AXIS_RIGHT_Y, -0.5)
@@ -199,6 +200,20 @@ func essayer() -> void:
 		verifier(is_equal_approx(controle.tangage, avant_tir), "Le recul ne dérive pas dans les entrées : " + mode)
 		verifier(arme_max > 0.05 and is_zero_approx(controle.fusil._arme.rotation.x), "L'arme se relève puis revient au repos : " + mode)
 	controle.tactile = null
+	# Paire de pics opposés du navigateur (recentrage du curseur verrouillé) étalée
+	# sur deux images près de la butée : la visée doit revenir au point visé.
+	souris(true, MOUSE_BUTTON_RIGHT)
+	for depart in [1.2, -1.2, 0.0]:
+		controle._process(0.25)
+		controle.tangage = depart
+		for dy in [-500.0, 500.0, 500.0, -500.0]:
+			var pic := InputEventMouseMotion.new()
+			pic.relative = Vector2(0, dy)
+			pic.screen_relative = Vector2(0, dy)
+			controle._input(pic)
+			controle._process(1.0 / 120)
+		verifier(absf(controle.tangage - depart) < 1e-4, "Pics de recentrage sans décalage depuis %.1f : %.4f" % [depart, controle.tangage])
+	souris(false, MOUSE_BUTTON_RIGHT)
 	monde.queue_free()
 	await get_tree().process_frame
 	print("Essai fluidité Vénérarbre : %d échec(s)" % echecs)

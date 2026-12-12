@@ -168,6 +168,30 @@ window.ggkMarges = () => {
 		marge('--droite') / innerWidth, marge('--bas') / innerHeight].join(',');
 };
 
+// Visée à pied : verrou en mouvement brut. Chrome (Windows, macOS) ne recentre
+// alors plus le curseur, source de pics de movementX/Y au clic. Repli sur le
+// verrou ordinaire là où l'option est refusée (Linux, anciens navigateurs).
+(function () {
+	const verrouiller = HTMLCanvasElement.prototype.requestPointerLock;
+	if (!verrouiller) return;
+	HTMLCanvasElement.prototype.requestPointerLock = function (options) {
+		const ordinaire = () => verrouiller.call(this, options);
+		let demande;
+		try {
+			demande = verrouiller.call(this, Object.assign({ unadjustedMovement: true }, options));
+		} catch (erreur) {
+			return ordinaire();
+		}
+		if (demande && typeof demande.catch === 'function') {
+			return demande.catch(erreur => {
+				if (erreur && erreur.name === 'NotSupportedError') return ordinaire();
+				throw erreur;
+			});
+		}
+		return demande;
+	};
+})();
+
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);

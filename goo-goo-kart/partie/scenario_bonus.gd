@@ -206,6 +206,11 @@ func _physics_process(delta: float) -> void:
 			return
 
 func equiper_kart() -> void:
+	if scenario == "venerarbre":
+		# Banc navigateur : la vue à pied reste active pendant toutes les mesures.
+		var arbre := partie.get_node("Venerarbre")
+		for id: int in arbre.actifs:
+			arbre.actifs[id].restant = maxf(arbre.actifs[id].restant, 5.0)
 	if equipe:
 		return
 	if scenario == "venerarbre":

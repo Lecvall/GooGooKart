@@ -131,15 +131,42 @@ Le réseau est testé sur loopback à huit clients. L'export Web et le rendu GL
 Compatibility sont validés localement ; aucune mesure sur Raspberry Pi ni
 sur téléphone physique n'est effectuée. La latence et la gigue sont injectées
 dans le banc déterministe ; le banc WebSocket reste sur loopback sans
-ralentissement réseau. La descente de visée signalée en production n'a pas
-été reproduite en headless avant correction ; le nouveau banc vérifie que
-le tir ne peut plus modifier son tangage. La marche n'inclut pas de saut et
+ralentissement réseau. La descente de visée signalée en production est reproduite
+dans le navigateur (voir « Visée souris dans le navigateur »). La marche n'inclut pas de saut et
 les bots utilisent une poursuite simple sans navigation spécifique au piéton.
-Le navigateur intégré Orca utilisé pour le contrôle n'a pas accordé le
-verrouillage de souris ; le parcours FPS et pause fonctionne et le glissement
-au clic droit reste disponible. La capture effective du pointeur reste à
-vérifier dans un navigateur externe. Les scripts des paramètres et des
+La capture du pointeur est vérifiée dans Chromium et Firefox
+fenêtrés sous Xvfb, pas sous Windows ni macOS. Les scripts des paramètres et des
 captures attendent la libération des lecteurs audio avant de se fermer.
+
+## Visée souris dans le navigateur
+
+Cause de la descente de visée au tir : le tangage était borné à ±1,35 rad à
+chaque événement de souris. Pointeur verrouillé, les navigateurs recentrent le
+curseur et émettent alors une paire de mouvements opposés (+N puis -N), le
+retour arrivant une image plus tard ; c'est le cas autour des clics (Firefox
+sous Windows, Chrome sans mouvement brut). Le lacet, non borné, revenait au
+point visé. Le premier pic du tangage était rogné par la butée, le second
+redescendait entièrement : décalage permanent vers le bas à chaque rafale.
+
+Correctif dans `ui/venerarbre_controles.gd` :
+
+| Point | Avant | Après |
+| --- | --- | --- |
+| Butée de tangage | Appliquée à chaque événement | Excès gardé 0,2 s après un saut de plus de 0,25 rad, borne à l'affichage |
+| Événement isolé plus grand que 45 % de la fenêtre | Appliqué | Ignoré (pic, pas un geste) |
+| Mouvement dans les 0,1 s suivant le verrouillage | Appliqué | Ignoré (saut vers le centre) |
+| Unité | `relative`, étiré par le viewport : 0,003 rad par px de viewport, soit 0,0035 par px CSS dans une fenêtre de 1000 px et 0,0020 en 1920×950 | `screen_relative` en px CSS : 0,0025 rad par px quelle que soit la fenêtre |
+| Réglage | Aucun | « Souris à pied » dans les paramètres, de 25 à 300 %, sauvegardé |
+| Clic gauche | Redemande la capture à chaque tir | Seulement si le pointeur est libre |
+| Coquille web | Verrou ordinaire | `unadjustedMovement` (mouvement brut, sans recentrage) avec repli |
+
+Le banc `outils/banc_visee_venerarbre_web.cjs` lance la vraie partie (serveur
+dédié local, scénario `venerarbre`) et pilote un Chromium ou un Firefox
+fenêtré avec de vraies entrées X11 (`outils/x11_entrees.py`). Il journalise le
+tangage et le lacet de la caméra à chaque image (`--mesure-visee`). Avant
+correctif, une rafale avec recentrage laissait la vue 23,4° plus bas (14,1°
+depuis 51,6° de tangage) ; après, l'écart final est nul et un balayage de
+240 px donne 240 px de visée.
 
 ## Finition du HUD
 
