@@ -1,6 +1,7 @@
 extends Node3D
 
 const CUBE := preload("res://partie/cube_bonus.tscn")
+const ECLAT := preload("res://effets/cube_eclat.tscn")
 const RAYON := 1.4
 # Deux joueurs : 10 s ; six : 3,33 s ; huit : 3 s.
 static func delai_retour_ms(joueurs: int) -> int:
@@ -62,7 +63,13 @@ func afficher(nom: StringName, disponible: bool, animer := false) -> void:
 		animations[nom].kill()
 		animations.erase(nom)
 	if animer and not multiplayer.is_server():
+		var eclat := ECLAT.instantiate() as CPUParticles3D
+		add_child(eclat)
+		eclat.global_position = cube.global_position
+		eclat.finished.connect(eclat.queue_free)
+		eclat.emitting = true
 		var tween := cube.create_tween()
+		tween.tween_property(cube, "scale", Vector3.ONE * 1.14, 0.045)
 		animations[nom] = tween
 		tween.tween_property(cube, "scale", Vector3.ONE * 0.05, 0.18)
 		tween.tween_callback(_appliquer_visibilite.bind(nom, false))

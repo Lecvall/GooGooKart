@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://effets/cube_bonus.gdshader" id="verre"]
-[ext_resource type="FontVariation" path="res://ui/polices/texte.tres" id="texte"]
 
 [sub_resource type="ShaderMaterial" id="materiau"]
 shader = ExtResource("verre")
@@ -11,17 +10,6 @@ material = SubResource("materiau")
 size = Vector3(1, 1, 1)
 
 [node name="CubeBonus" type="MeshInstance3D"]
+extra_cull_margin = 0.4
 cast_shadow = 0
 mesh = SubResource("cube")
-
-[node name="Question" type="Label3D" parent="."]
-position = Vector3(0, 0, 0)
-billboard = 1
-text = "?"
-font = ExtResource("texte")
-no_depth_test = false
-render_priority = 1
-pixel_size = 0.008
-modulate = Color(1, 0.94, 0.62, 1)
-font_size = 96
-outline_size = 16

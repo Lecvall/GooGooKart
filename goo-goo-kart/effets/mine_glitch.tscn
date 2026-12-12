@@ -1,11 +1,25 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://effets/effet_mvp.gd" id="1"]
 
-[ext_resource type="PackedScene" path="res://assets/effets/mine/mine.glb" id="mine"]
+[sub_resource type="StandardMaterial3D" id="encre"]
+albedo_color = Color(0.19, 0.13, 0.28, 1)
+
+[sub_resource type="CylinderMesh" id="socle"]
+material = SubResource("encre")
+top_radius = 0.40
+bottom_radius = 0.48
+height = 0.21
+radial_segments = 8
+rings = 0
 
 [node name="mine_glitch" type="Node3D"]
 script = ExtResource("1")
 type = "mine"
 
-[node name="Modele" parent="." instance=ExtResource("mine")]
+[node name="Modele" type="Node3D" parent="."]
+
+[node name="Socle" type="MeshInstance3D" parent="Modele"]
+position = Vector3(0, 0.12, 0)
+mesh = SubResource("socle")
+cast_shadow = 0
