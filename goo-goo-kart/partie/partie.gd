@@ -548,7 +548,10 @@ func _surveillance_apparitions() -> void:
 		var haut := Vector3(pos.x, maxf(point.origin.y, pos.y) + 0.6, pos.z)
 		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 12.0, 1))
 		var sous_sol := not sol.is_empty() and pos.y < (sol.position as Vector3).y - 0.3
-		if dehors or sous_sol or pos.y < point.origin.y - 3.0:
+		# Une réception sur un étage inférieur est valide. Le seuil relatif au
+		# départ ne sert que si aucun sol ne fournit de hauteur de référence.
+		var chute_sans_sol := sol.is_empty() and pos.y < point.origin.y - 3.0
+		if dehors or sous_sol or chute_sans_sol:
 			$Combat.teleporter.rpc(int(str(kart.name)), point)
 
 func _creer_lecteur_musique() -> void:
