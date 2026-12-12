@@ -210,9 +210,27 @@ func reinitialiser() -> void:
 
 func publier() -> void:
 	revision += 1
-	recevoir.rpc(charges, actifs, position_arbre, arbre_visible, revision)
+	appliquer(charges, actifs, position_arbre, arbre_visible)
+	for id in multiplayer.get_peers():
+		synchroniser(id)
 
-@rpc("authority", "call_local", "reliable")
+func etats_pour(id: int) -> Dictionary:
+	if not actifs.has(id):
+		return actifs
+	# Le propriétaire reçoit la pose de sa capsule et son acquittement.
+	# Les angles de regard servent seulement aux représentations distantes.
+	var etats := actifs.duplicate()
+	var local: Dictionary = actifs[id].duplicate()
+	local.erase("lacet")
+	local.erase("tangage")
+	etats[id] = local
+	return etats
+
+func synchroniser(id: int) -> void:
+	if id != multiplayer.get_unique_id():
+		recevoir.rpc_id(id, charges, etats_pour(id), position_arbre, arbre_visible, revision)
+
+@rpc("authority", "reliable")
 func recevoir(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bool, version := 0) -> void:
 	if version < revision:
 		return
@@ -255,8 +273,14 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 				p.visuel.configurer(indice, kart.couleur)
 		if nouveau or multiplayer.is_server():
 			personnages[id].position = actifs[id].position
-			personnages[id].lacet = actifs[id].lacet
-			personnages[id].tangage = actifs[id].tangage
+			if not multiplayer.is_server() and id == multiplayer.get_unique_id():
+				# Premier pas prédit, même si la physique précède la création de la caméra.
+				var parking: Transform3D = actifs[id].parking
+				personnages[id].lacet = parking.basis.get_euler().y
+				commander_local(Vector2.ZERO, personnages[id].lacet, 0.0, false, false)
+			else:
+				personnages[id].lacet = actifs[id].lacet
+				personnages[id].tangage = actifs[id].tangage
 			if nouveau:
 				personnages[id].reset_physics_interpolation()
 		if not multiplayer.is_server():
@@ -422,4 +446,7 @@ func _physics_process(delta: float) -> void:
 	publication += delta
 	if publication >= 0.05:
 		publication = 0
-		mouvement.rpc(actifs, revision)
+		if actifs.is_empty():
+			return
+		for id in multiplayer.get_peers():
+			mouvement.rpc_id(id, etats_pour(id), revision)

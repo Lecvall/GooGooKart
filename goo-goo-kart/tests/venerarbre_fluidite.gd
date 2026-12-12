@@ -161,17 +161,13 @@ func essayer() -> void:
 		controle.tactile = tactile if mode == "tactile" else null
 		controle.tangage = 0.2
 		if mode == "souris":
-			souris(true, MOUSE_BUTTON_RIGHT)
-			var regard := InputEventMouseMotion.new()
-			regard.relative = Vector2(0, -10)
-			regard.screen_relative = Vector2(0, -10)
-			controle._input(regard)
+			# Le serveur d'affichage headless ne possède pas de pointeur à verrouiller.
+			controle.viser_souris(Vector2(0, -10))
 		elif mode == "manette":
 			manette(JOY_AXIS_RIGHT_Y, -0.5)
 		else:
 			tactile.regard = Vector2(0, -10)
 		controle._process(1.0 / 120)
-		souris(false, MOUSE_BUTTON_RIGHT)
 		manette(JOY_AXIS_RIGHT_Y, 0)
 		var avant_tir: float = controle.tangage
 		verifier(avant_tir > 0.2, "Regard vers le haut : " + mode)
@@ -200,20 +196,35 @@ func essayer() -> void:
 		verifier(is_equal_approx(controle.tangage, avant_tir), "Le recul ne dérive pas dans les entrées : " + mode)
 		verifier(arme_max > 0.05 and is_zero_approx(controle.fusil._arme.rotation.x), "L'arme se relève puis revient au repos : " + mode)
 	controle.tactile = null
-	# Paire de pics opposés du navigateur (recentrage du curseur verrouillé) étalée
-	# sur deux images près de la butée : la visée doit revenir au point visé.
+	# Le clic droit zoome aussi pointeur libre, sans transformer un glisser en regard.
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	controle.lacet = 0.0
+	controle.tangage = 0.0
 	souris(true, MOUSE_BUTTON_RIGHT)
-	for depart in [1.2, -1.2, 0.0]:
-		controle._process(0.25)
-		controle.tangage = depart
-		for dy in [-500.0, 500.0, 500.0, -500.0]:
-			var pic := InputEventMouseMotion.new()
-			pic.relative = Vector2(0, dy)
-			pic.screen_relative = Vector2(0, dy)
-			controle._input(pic)
-			controle._process(1.0 / 120)
-		verifier(absf(controle.tangage - depart) < 1e-4, "Pics de recentrage sans décalage depuis %.1f : %.4f" % [depart, controle.tangage])
+	var libre := InputEventMouseMotion.new()
+	libre.screen_relative = Vector2(30, -20)
+	controle._input(libre)
+	controle._process(0.1)
+	verifier(is_zero_approx(controle.lacet) and is_zero_approx(controle.tangage) and controle.camera.fov < 75,
+		"Le zoom seul garde les angles du pointeur libre")
 	souris(false, MOUSE_BUTTON_RIGHT)
+	# Inverser le geste dès l'image qui suit la butée, pendant la même rafale.
+	var reglages := get_node_or_null("/root/Commandes")
+	if reglages:
+		reglages.sensibilite_souris = 1.0
+	var pixel_css := maxf(DisplayServer.screen_get_scale(), 1.0)
+	souris(true)
+	for sens: float in [-1.0, 1.0]:
+		controle.lacet = 0.0
+		controle.tangage = sens * 1.2
+		controle.viser_souris(Vector2(0, -160 * sens) * pixel_css)
+		controle._process(1.0 / 120)
+		verifier(is_equal_approx(controle.tangage, sens * 1.35), "Butée de tangage atteinte")
+		controle.viser_souris(Vector2(24, 40 * sens) * pixel_css)
+		controle._process(1.0 / 120)
+		verifier(is_equal_approx(controle.tangage, sens * 1.25) and is_equal_approx(controle.lacet, -0.06),
+			"Les deux axes répondent dès le retour de butée")
+	souris(false)
 	monde.queue_free()
 	await get_tree().process_frame
 	print("Essai fluidité Vénérarbre : %d échec(s)" % echecs)

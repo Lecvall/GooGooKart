@@ -3,7 +3,7 @@
 
 Une commande par ligne sur l'entrée standard :
   abs X Y        déplace le curseur à une position d'écran
-  rel DX DY      mouvement relatif (ce que voit le verrouillage du pointeur)
+  rel DX DY [N [MS]]  N pas relatifs espacés de MS millisecondes
   bouton N 1|0   appuie ou relâche le bouton N
   touche NOM 1|0 appuie ou relâche la touche X11 NOM (ex. v, Escape)
 Chaque commande répond « ok » une fois transmise au serveur X.
@@ -39,7 +39,10 @@ for ligne in sys.stdin:
     if mots[0] == "abs":
         xtst.XTestFakeMotionEvent(affichage, -1, int(mots[1]), int(mots[2]), 0)
     elif mots[0] == "rel":
-        xtst.XTestFakeRelativeMotionEvent(affichage, int(mots[1]), int(mots[2]), 0)
+        nombre = int(mots[3]) if len(mots) > 3 else 1
+        intervalle = int(mots[4]) if len(mots) > 4 else 0
+        for i in range(nombre):
+            xtst.XTestFakeRelativeMotionEvent(affichage, int(mots[1]), int(mots[2]), intervalle if i else 0)
     elif mots[0] == "bouton":
         xtst.XTestFakeButtonEvent(affichage, int(mots[1]), int(mots[2]), 0)
     elif mots[0] == "touche":

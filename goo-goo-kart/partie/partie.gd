@@ -457,7 +457,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Pouvoirs.inscrire(id, pilote)
 			if id > 0:
 				$Cubes.synchroniser(id)
-				$Venerarbre.recevoir.rpc_id(id, $Venerarbre.charges, $Venerarbre.actifs, $Venerarbre.position_arbre, $Venerarbre.arbre_visible, $Venerarbre.revision)
+				$Venerarbre.synchroniser(id)
 				recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
 			return true
 		break

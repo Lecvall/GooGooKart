@@ -37,10 +37,10 @@ Les règles des autres armes gardent leurs valeurs existantes.
 V au clavier et L3 à la manette activent la charge. L'action est modifiable
 dans les paramètres de l'accueil et de la pause. À pied, les commandes de
 direction déplacent le pilote, la souris et le stick droit orientent la vue,
-clic gauche et RT tirent, clic droit et LT visent. Le clic gauche demande
-également la capture de la souris. Si l'hôte web ne l'accorde pas, glisser en
-maintenant le clic droit permet d'orienter la vue. La pause libère la souris
-et neutralise marche et tir.
+clic gauche et RT tirent, clic droit et LT rapprochent le fusil et réduisent
+le champ de vision de 75° à 45°. Sur ordinateur, V demande le verrouillage du
+pointeur. Un clic gauche peut le reprendre après la pause. La pause libère la
+souris et neutralise marche et tir.
 
 Au tactile, le bouton Vénérarbre apparaît seulement avec une charge. À pied,
 le joystick sert à marcher ; un doigt glissé dans la zone libre oriente la
@@ -63,7 +63,10 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   d'accepter la descente. Le fusil utilise cette capsule pour toucher le
   personnage, y compris à hauteur de tête. Chaque pose acquitte le dernier
   pas simulé : le client repart de cette pose et rejoue les pas restants.
-  Les autres piétons utilisent le tampon horodaté des karts (60 à 160 ms).
+  Le propriétaire initialise son regard depuis le cap du kart garé. Le serveur
+  réserve le lacet et le tangage répliqués aux autres clients, dont les piétons
+  distants utilisent le tampon horodaté des karts (60 à 160 ms). Tous les clients
+  reçoivent les traçantes et les impacts décidés par le serveur.
 - `ui/venerarbre_controles.gd` possède seulement la caméra et les entrées
   locales. Sa caméra suit la position prédite interpolée entre deux pas
   physiques, sans interpolation supplémentaire de sa rotation. Un petit
@@ -131,42 +134,67 @@ Le réseau est testé sur loopback à huit clients. L'export Web et le rendu GL
 Compatibility sont validés localement ; aucune mesure sur Raspberry Pi ni
 sur téléphone physique n'est effectuée. La latence et la gigue sont injectées
 dans le banc déterministe ; le banc WebSocket reste sur loopback sans
-ralentissement réseau. La descente de visée signalée en production est reproduite
-dans le navigateur (voir « Visée souris dans le navigateur »). La marche n'inclut pas de saut et
-les bots utilisent une poursuite simple sans navigation spécifique au piéton.
+ralentissement réseau. La marche n'inclut pas de saut et les bots utilisent une
+poursuite simple sans navigation spécifique au piéton.
 La capture du pointeur est vérifiée dans Chromium et Firefox
 fenêtrés sous Xvfb, pas sous Windows ni macOS. Les scripts des paramètres et des
 captures attendent la libération des lecteurs audio avant de se fermer.
 
 ## Visée souris dans le navigateur
 
-Cause de la descente de visée au tir : le tangage était borné à ±1,35 rad à
-chaque événement de souris. Pointeur verrouillé, les navigateurs recentrent le
-curseur et émettent alors une paire de mouvements opposés (+N puis -N), le
-retour arrivant une image plus tard ; c'est le cas autour des clics (Firefox
-sous Windows, Chrome sans mouvement brut). Le lacet, non borné, revenait au
-point visé. Le premier pic du tangage était rogné par la butée, le second
-redescendait entièrement : décalage permanent vers le bas à chaque rafale.
+La caméra additionne les mouvements `screen_relative` du pointeur verrouillé
+à 0,0025 radian par pixel CSS. « Souris à pied » règle le gain de 25 à 300 %.
+La butée à ±1,35 radian s'applique une fois par image, après la souris, le stick
+et le tactile. Dès l'image suivante, un mouvement en sens inverse quitte la butée.
+Le clic droit commande le zoom et la position du fusil. Le tir anime le recul du
+fusil et transmet la commande au serveur.
 
-Correctif dans `ui/venerarbre_controles.gd` :
+Sur la révision `90d264b`, le code de `ui/venerarbre_controles.gd` introduit
+par `626ffc2` produisait deux défauts mesurables pendant une rafale.
 
-| Point | Avant | Après |
-| --- | --- | --- |
-| Butée de tangage | Appliquée à chaque événement | Excès gardé 0,2 s après un saut de plus de 0,25 rad, borne à l'affichage |
-| Événement isolé plus grand que 45 % de la fenêtre | Appliqué | Ignoré (pic, pas un geste) |
-| Mouvement dans les 0,1 s suivant le verrouillage | Appliqué | Ignoré (saut vers le centre) |
-| Unité | `relative`, étiré par le viewport : 0,003 rad par px de viewport, soit 0,0035 par px CSS dans une fenêtre de 1000 px et 0,0020 en 1920×950 | `screen_relative` en px CSS : 0,0025 rad par px quelle que soit la fenêtre |
-| Réglage | Aucun | « Souris à pied » dans les paramètres, de 25 à 300 %, sauvegardé |
-| Clic gauche | Redemande la capture à chaque tir | Seulement si le pointeur est libre |
-| Coquille web | Verrou ordinaire | `unadjustedMovement` (mouvement brut, sans recentrage) avec repli |
+- **Retour de butée au clic gauche.** Aux lignes 95 à 105, un déplacement
+  vertical de plus de 0,25 radian conservait l'excès pendant 0,2 s. Depuis
+  1,20 rad, 160 px vers le haut produisaient 1,60 rad en mémoire et 1,35 rad
+  à l'écran. À l'image suivante, 24 px à droite et 40 px vers le bas devaient
+  donner −0,06 rad de lacet et 1,25 rad de tangage. Chromium donnait −0,06 et
+  1,35 rad. Avec le correctif, les deux angles suivent le premier mouvement de
+  retour. Le délai était réarmé par un grand mouvement vertical.
+- **Diagonale rapide, clics droit et gauche maintenus.** Aux lignes 89 à 91,
+  dès qu'un axe dépassait 45 % de la fenêtre dans un événement reçu par Godot,
+  les deux axes étaient rejetés. Chromium a livré 64 px à droite et 336 px vers
+  le bas dans une image à 45° de champ de vision. La caméra a perdu les 48,13°
+  de tangage et les 9,17° de lacet correspondants. Le contrôleur utilise
+  désormais tous les pixels reçus dès la capture, y compris les premières 0,1 s.
 
-Le banc `outils/banc_visee_venerarbre_web.cjs` lance la vraie partie (serveur
-dédié local, scénario `venerarbre`) et pilote un Chromium ou un Firefox
-fenêtré avec de vraies entrées X11 (`outils/x11_entrees.py`). Il journalise le
-tangage et le lacet de la caméra à chaque image (`--mesure-visee`). Avant
-correctif, une rafale avec recentrage laissait la vue 23,4° plus bas (14,1°
-depuis 51,6° de tangage) ; après, l'écart final est nul et un balayage de
-240 px donne 240 px de visée.
+Le banc `outils/banc_visee_venerarbre_web.cjs` lance l'export Web de la partie
+et un serveur dédié WebSocket local. Il active le Vénérarbre avec V et envoie
+les mouvements et les boutons par X11. Pour chaque trajet, il vérifie les pixels
+et les boutons livrés au navigateur. À chaque image, il compare leur intégrale
+à l'orientation de la caméra active juste avant le rendu et compte les tirs
+confirmés par le serveur. Le témoin utilise les règles de `90d264b` et la même
+sonde de mesure. Le verrou est resté sur le canevas pendant les rafales.
+Les balayages lents à mi-hauteur suivaient déjà les deux axes dans le témoin.
+Sous Xvfb, un envoi XTest en bloc sans intervalle peut perdre des pixels avant
+leur livraison au jeu, y compris sur un canevas vide. Le banc espace les pas
+rapides de 2 ms et signale tout écart entre le trajet X11 et les événements DOM.
+
+| Navigateur sous Xvfb | Écart maximal avant, tangage / lacet | Images hors tolérance avant | Images hors tolérance après |
+| --- | --- | --- | --- |
+| Chromium 160 | 48,13° / 9,17° | 18 / 104 | 0 / 76 |
+| Firefox 162 | 48,13° / 8,02° | 13 / 133 | 0 / 124 |
+
+La tolérance vaut 0,00001 radian, soit 0,004 pixel au réglage par défaut.
+Le fichier contient les déplacements, les commandes, les tirs confirmés et les
+angles attendus et observés pour chaque image. [Mesures avant et après](../captures/perf/visee-venerarbre.csv)
+
+Pour refaire la mesure, lancer les commandes suivantes depuis la racine du dépôt. `NAVIGATEUR=firefox` sélectionne Firefox.
+
+```sh
+export_visee=$(mktemp -d)
+godot --headless --audio-driver Dummy --path goo-goo-kart --export-release Web "$export_visee/index.html"
+TRACE_VISEE=/tmp/visee.csv NODE_PATH=~/.local/share/googookart-outils/node_modules \
+  xvfb-run -a -s '-screen 0 1280x800x24' node outils/banc_visee_venerarbre_web.cjs "$export_visee"
+```
 
 ## Finition du HUD
 

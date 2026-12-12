@@ -1,11 +1,10 @@
-// Banc navigateur de la visée du Vénérarbre sur la VRAIE partie : serveur dédié
-// local, client WASM dans un Chromium fenêtré sous Xvfb. Clavier et souris passent
-// par de vrais événements X11 (outils/x11_entrees.py) : le verrouillage du pointeur
-// et les pointermove sont ceux du navigateur, pas des événements CDP simulés.
+// Partie multijoueur avec serveur dédié local et client WASM fenêtré sous Xvfb.
+// Le clavier et la souris entrent par X11 (outils/x11_entrees.py).
 // Mesure le tangage/lacet de la caméra à chaque image (--mesure-visee côté client).
 //   godot --headless --path goo-goo-kart --export-release Web <dossier>/index.html
 //   NODE_PATH=~/.local/share/googookart-outils/node_modules xvfb-run -a -s "-screen 0 1280x800x24" \
 //     node outils/banc_visee_venerarbre_web.cjs <dossier>
+// NAVIGATEUR=firefox pour Firefox. TRACE_VISEE=<fichier.csv> conserve chaque image.
 // --ozone-platform=x11 : sans lui, Chromium s'ouvre sur la session Wayland et non sur Xvfb.
 // Code 0 : le tir ne touche jamais la visée, la caméra suit la souris image par image.
 delete process.env.WAYLAND_DISPLAY;
@@ -24,7 +23,7 @@ const port = process.env.GOOGOO_PORT || "19157";
 const adresse = "ws://127.0.0.1:" + port;
 const dossier = path.resolve(process.argv[2] || "");
 const SENSIBILITE = 0.0025; // rad par px CSS attendus (ui/venerarbre_controles.gd)
-const PIC = 500; // px CSS : ordre de grandeur des pics de recentrage relevés sous Windows
+const TOLERANCE = 0.00001; // rad, soit 0,004 px à la sensibilité par défaut
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 const deg = r => (r * 180 / Math.PI).toFixed(2);
 
@@ -66,13 +65,12 @@ const enAttente = [];
 readline.createInterface({ input: x.stdout }).on("line", () => enAttente.shift()?.());
 const X = commande => new Promise(resolve => { enAttente.push(resolve); x.stdin.write(commande + "\n"); });
 
-// « Visée image <image> <tangage caméra> <lacet caméra> <tangage> <lacet> <tir> ».
-function lireImages(traces, depuis) {
-  return traces.slice(depuis).map(t => t.match(/^Visée image (\d+) (\S+) (\S+) (\S+) (\S+) (\d)/)).filter(Boolean)
-    .map(m => ({ image: +m[1], tangage: +m[2], lacet: +m[3], tir: m[6] === "1" }));
-}
-function derniere(traces) {
-  for (let i = traces.length - 1; i >= 0; i--) if (traces[i].startsWith("Visée image")) return lireImages(traces, i)[0];
+async function attendreCondition(condition, libelle) {
+  const fin = Date.now() + 5000;
+  while (!condition()) {
+    if (Date.now() >= fin) throw Error(libelle);
+    await attendre(5);
+  }
 }
 
 (async () => {
@@ -90,23 +88,43 @@ function derniere(traces) {
     const page = await navigateur.newPage({ viewport: null });
     const traces = [];
     const erreurs = [];
+    const images = [];
+    const mouvements = [];
+    const lignes = ["phase,image,dx_css,dy_css,tir,vise,fov,coups,tangage_attendu,tangage_observe,lacet_attendu,lacet_observe"];
+    let xCumule = 0, yCumule = 0, coups = 0;
     page.on("console", m => {
       const t = m.text();
       traces.push(t);
+      const champs = t.split(" ");
+      if (t.startsWith("Banc souris ")) {
+        const [dx, dy, boutons] = champs.slice(2).map(Number);
+        xCumule += dx;
+        yCumule += dy;
+        mouvements.push({ dx, dy, boutons });
+      } else if (t === "Visée coup") {
+        coups++;
+      } else if (t.startsWith("Visée image ")) {
+        const [image, tangage, lacet, tir, vise, fov, active] = champs.slice(2).map(Number);
+        images.push({ image, tangage, lacet, tir, vise, fov, active, coups, xCumule, yCumule });
+      }
       if (/SCRIPT ERROR|Parse Error|^ERROR:/i.test(t)) erreurs.push(t);
     });
     page.on("pageerror", e => erreurs.push(e.message));
     await page.addInitScript(() => {
-      window.intervalles = [];
-      let dernier;
-      const image = t => { if (dernier !== undefined && window.mesure) window.intervalles.push(t - dernier); dernier = t; requestAnimationFrame(image); };
-      requestAnimationFrame(image);
-      window.mouvements = [];
-      window.addEventListener("pointermove", e => { if (window.mesure) window.mouvements.push([e.movementX, e.movementY, e.buttons]); });
-      window.demandesVerrou = 0;
+      // Même fil que Godot. L'ordre des événements DOM et de frame_pre_draw
+      // associe les pixels réellement livrés à leur première image affichée.
+      window.addEventListener("pointermove", e => {
+        if (e.isTrusted && e.pointerType === "mouse" && document.pointerLockElement) {
+          console.log("Banc souris " + [e.movementX, e.movementY, e.buttons].join(" "));
+        }
+      }, true);
       const demander = Element.prototype.requestPointerLock;
-      Element.prototype.requestPointerLock = function (...a) { window.demandesVerrou++; console.log("Demande de verrou " + window.demandesVerrou); return demander.apply(this, a); };
+      Element.prototype.requestPointerLock = function (...args) {
+        console.log("Demande de verrou");
+        return demander.apply(this, args);
+      };
       document.addEventListener("pointerlockchange", () => console.log("Verrou pointeur " + !!document.pointerLockElement));
+      window.addEventListener("blur", () => console.log("Perte de focus"));
     });
     const args = ["--", "--rejoindre", adresse, "--pseudo", "A", "--pilote", "0", "--scenario-bonus", "venerarbre", "--journal", "--mesure-visee"];
     const enCours = page.waitForEvent("console", { predicate: m => m.text().includes("Partie reçue en_cours"), timeout: 120000 });
@@ -118,142 +136,142 @@ function derniere(traces) {
     await enCours;
     await attendreTrace(serveur, "Vénérarbre prêt pour le contrôle navigateur", 900);
     await page.waitForTimeout(1500);
-    // Centre du canevas en coordonnées d'écran X11.
-    const centre = await page.evaluate(() => {
+    await page.bringToFront();
+    // Un point dans le canevas, hors du centre de verrouillage.
+    const point = await page.evaluate(() => {
       const r = document.querySelector("canvas").getBoundingClientRect();
       const bord = (window.outerWidth - window.innerWidth) / 2;
-      return [Math.round(window.screenX + bord + r.x + r.width / 2),
+      return [Math.round(window.screenX + bord + r.x + r.width * 0.62),
         Math.round(window.screenY + window.outerHeight - window.innerHeight - bord + r.y + r.height / 2)];
     });
-    await X(`abs ${centre[0]} ${centre[1]}`);
+    await X(`abs ${point[0]} ${point[1]}`);
     // Sans gestionnaire de fenêtres, un clic donne le focus clavier au canevas.
     await X("bouton 1 1"); await attendre(60); await X("bouton 1 0");
     await page.waitForTimeout(300);
-    console.log("Focus document :", await page.evaluate(() => document.hasFocus()), "centre écran", centre);
-    await X("touche v 1"); await attendre(60); await X("touche v 0");
-    for (let i = 0; i < 30 && !traces.some(t => t.startsWith("Visée image")); i++) await page.waitForTimeout(100);
-    if (!traces.some(t => t.startsWith("Visée image"))) {
-      // Firefox sans gestionnaire de fenêtres ignore le clavier X11 : V par le pilote.
-      console.log("V transmis par Playwright");
-      await page.keyboard.press("v");
+    await page.waitForFunction(() => document.hasFocus() && document.activeElement === document.querySelector("canvas"));
+    await X("touche v 1"); await attendre(100); await X("touche v 0");
+    await attendreCondition(() => images.length > 0, "Vue à pied absente après V");
+    if (!await page.evaluate(() => !!document.pointerLockElement)) {
+      // Une activation sans verrou peut être suivie d'un clic de capture.
+      console.log("Capture par clic gauche après V");
+      await X("bouton 1 1"); await attendre(100); await X("bouton 1 0");
     }
-    for (let i = 0; i < 80 && !traces.some(t => t.startsWith("Visée image")); i++) await page.waitForTimeout(100);
-    if (!traces.some(t => t.startsWith("Visée image"))) throw Error("Vue à pied absente :\n" + traces.slice(-40).join("\n"));
-    await page.waitForTimeout(800);
-    const verrou = await page.evaluate(() => !!document.pointerLockElement);
-    console.log("Pointeur verrouillé après V :", verrou);
-    if (!verrou) echecs.push("pointeur non verrouillé après V");
-    await page.evaluate(() => window.mesure = true);
+    await page.waitForFunction(() => document.pointerLockElement === document.querySelector("canvas"));
+    await attendreCondition(() => traces.includes("Verrou pointeur true"), "Notification de verrouillage absente");
+    console.log((FIREFOX ? "Firefox " : "Chromium ") + navigateur.version() + ", pointeur verrouillé sur le canevas");
+    const debutVerrou = traces.length;
+    const derniere = () => images.at(-1);
+    let finTrajet = mouvements.length;
+    let masque = 0;
 
-    // 1. Rafales de tir, souris immobile : la visée ne doit pas bouger.
-    // Tout doit tenir dans les 15 s du Vénérarbre.
-    for (let rafale = 0; rafale < 2; rafale++) {
-      const avant = derniere(traces);
-      const depuis = traces.length;
-      await X("bouton 1 1");
-      await page.waitForTimeout(400);
-      await X("bouton 1 0");
-      await page.waitForTimeout(300);
-      const images = lireImages(traces, depuis);
-      const ecartT = Math.max(...images.map(i => Math.abs(i.tangage - avant.tangage)));
-      const ecartL = Math.max(...images.map(i => Math.abs(i.lacet - avant.lacet)));
-      const tirs = images.filter(i => i.tir).length;
-      console.log(`Rafale ${rafale + 1} : ${tirs} images en tir, tangage ${deg(avant.tangage)}° -> ${deg(images.at(-1).tangage)}°, écart max tangage ${deg(ecartT)}°, lacet ${deg(ecartL)}°`);
-      if (process.env.DETAIL) for (const t of traces.slice(depuis)) if (/^(Visée entrée|Demande de verrou|Verrou)/.test(t)) console.log("   " + t);
-      const redemandes = traces.slice(depuis).filter(t => t.startsWith("Demande de verrou")).length;
-      if (redemandes) echecs.push(`rafale ${rafale + 1} : ${redemandes} nouvelle(s) demande(s) de verrou du pointeur alors qu'il est déjà verrouillé`);
-      if (!tirs) echecs.push(`rafale ${rafale + 1} : aucun tir détecté`);
-      if (ecartT > 1e-4 || ecartL > 1e-4) echecs.push(`rafale ${rafale + 1} : la visée a bougé (tangage ${deg(ecartT)}°, lacet ${deg(ecartL)}°)`);
+    function verifierImmobile() {
+      const parasite = mouvements.slice(finTrajet).find(m => m.dx || m.dy);
+      if (parasite) throw Error("Déplacement reçu souris immobile : " + JSON.stringify(parasite));
     }
 
-    // Vise un tangage donné par petits pointermove (moins de 100 px chacun, une image
-    // chacun), corrigés d'après la mesure : vaut pour n'importe quelle sensibilité.
-    async function viser(cible) {
-      for (let essai = 0; essai < 6; essai++) {
-        const t = derniere(traces).tangage;
-        if (Math.abs(t - cible) < 0.004) return;
-        let reste = Math.round((t - cible) / SENSIBILITE);
-        while (reste) {
-          const pas = Math.max(-80, Math.min(80, reste));
-          reste -= pas;
-          await page.evaluate(async dy => {
-            window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", isPrimary: true, movementY: dy }));
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-          }, pas);
-        }
-        await page.waitForTimeout(250);
+    async function bouton(numero, appui) {
+      const bit = numero === 1 ? 1 : 2;
+      masque = appui ? masque | bit : masque & ~bit;
+      await X("bouton " + numero + " " + Number(appui));
+      await attendreCondition(() => derniere().tir === Number(!!(masque & 1))
+        && derniere().vise === Number(!!(masque & 2)), "Commande Godot absente pour le masque " + masque);
+    }
+
+    async function trajet(dx, dy, pas = 1, intervalle = 16) {
+      verifierImmobile();
+      const avant = derniere();
+      const debut = mouvements.length;
+      await X(["rel", dx, dy, pas, intervalle].join(" "));
+      // Barrière sur les pixels natifs affichés, jamais sur la rotation obtenue.
+      await attendreCondition(() => derniere().xCumule === avant.xCumule + dx * pas
+        && derniere().yCumule === avant.yCumule + dy * pas, "Déplacement X11 incomplet dans le DOM : " + [dx, dy, pas])
+        .catch(e => { throw Error(e.message + ", reçu " + JSON.stringify(mouvements.slice(debut))); });
+      for (const m of mouvements.slice(debut)) {
+        if ((m.dx || m.dy) && (m.boutons !== masque || m.dx * dy !== m.dy * dx || m.dx * dx + m.dy * dy < 0))
+          throw Error("Mouvement navigateur étranger au geste X11 : " + JSON.stringify(m));
       }
+      finTrajet = mouvements.length;
     }
 
-    // 2. Rafales pendant lesquelles le navigateur recentre le curseur verrouillé :
-    // il émet une paire de mouvements opposés (+N puis -N, cf. Mozilla 1417702, pics
-    // Chrome sous Windows), le retour arrivant dans une tâche, donc une image, plus
-    // tard. Somme nulle : la visée doit revenir exactement au point visé.
-    // Paire injectée en pointermove DOM (l'événement qu'écoute Godot 4.7) : sous X11,
-    // Chromium rogne lui-même les grands mouvements verrouillés.
-    for (const [rafale, [cible, pic]] of [[0, 500], [0.9, 200], [-0.9, -200]].entries()) {
-      await viser(cible);
-      const avant = derniere(traces);
-      const depuis = traces.length;
-      const nombre = await page.evaluate(() => window.mouvements.length);
-      await X("bouton 1 1");
-      await page.evaluate(async pic => {
-        const c = document.querySelector("canvas").getBoundingClientRect();
-        for (const dy of [-pic, pic]) {
-          window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", isPrimary: true,
-            buttons: 1, clientX: c.x + c.width / 2, clientY: c.y + c.height / 2, movementY: dy }));
-          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        }
-      }, pic);
-      await page.waitForTimeout(300);
-      await X("bouton 1 0");
-      await page.waitForTimeout(300);
-      const images = lireImages(traces, depuis);
-      if (!images.length) throw Error("Vue à pied terminée avant la fin des mesures");
-      const recus = (await page.evaluate(() => window.mouvements)).slice(nombre).map(([, my]) => my);
-      const ecart = images.at(-1).tangage - avant.tangage;
-      const extremes = Math.max(...images.map(i => Math.abs(i.tangage - avant.tangage)));
-      console.log(`Rafale avec recentrage ${rafale + 1} : movementY ${JSON.stringify(recus)} (somme ${recus.reduce((a, b) => a + b, 0)}), `
-        + `tangage ${deg(avant.tangage)}° -> ${deg(images.at(-1).tangage)}° (écart final ${deg(ecart)}°, écart max ${deg(extremes)}°)`);
-      if (Math.abs(ecart) > 1e-3) echecs.push(`rafale avec recentrage ${rafale + 1} : la visée finit décalée de ${deg(ecart)}°`);
+    async function balayage() {
+      await trajet(0, -5, 24);
+      await trajet(4, 5, 24);
+      await trajet(-4, 0, 24);
     }
-    await viser(0);
 
-    // 3. Balayages réguliers (16 ms entre deux pas) : la caméra suit chaque image.
-    for (const [nom, dx, dy, tir] of [["horizontal", 6, 0, false], ["vertical", 0, 4, false], ["en tirant", 0, -3, true]]) {
-      const avant = derniere(traces);
-      const depuis = traces.length;
-      const pas = 40;
-      const debutMouvements = await page.evaluate(() => window.mouvements.length);
-      if (tir) await X("bouton 1 1");
-      for (let i = 0; i < pas; i++) { await X(`rel ${dx} ${dy}`); await attendre(16); }
-      if (tir) await X("bouton 1 0");
-      await page.waitForTimeout(300);
-      const images = lireImages(traces, depuis);
-      const apres = images.at(-1);
-      const attenduPixels = pas * (dx || dy);
-      const obtenu = dx ? apres.lacet - avant.lacet : apres.tangage - avant.tangage;
-      const variations = [];
-      for (let i = 1; i < images.length; i++) variations.push(dx ? images[i].lacet - images[i - 1].lacet : images[i].tangage - images[i - 1].tangage);
-      const enMouvement = variations.filter(v => Math.abs(v) > 1e-6);
-      const pixelsVises = Math.abs(obtenu) / SENSIBILITE;
-      const pasMax = Math.max(...variations.map(Math.abs));
-      // Plus grand mouvement livré d'un bloc par le navigateur pendant le balayage.
-      const livres = (await page.evaluate(() => window.mouvements)).slice(debutMouvements).map(([mx, my]) => Math.abs(dx ? mx : my));
-      const blocNavigateur = Math.max(0, ...livres) * SENSIBILITE;
-      console.log(`Balayage ${nom} : ${attenduPixels} px envoyés -> ${deg(obtenu)}° (${pixelsVises.toFixed(0)} px de visée), `
-        + `${enMouvement.length} images en mouvement sur ${images.length}, plus grand pas ${deg(pasMax)}° (plus gros pointermove ${deg(blocNavigateur)}°)`);
-      if (Math.sign(obtenu) !== -Math.sign(attenduPixels) || Math.abs(pixelsVises - Math.abs(attenduPixels)) > Math.abs(attenduPixels) * 0.05)
-        echecs.push(`balayage ${nom} : ${deg(obtenu)}° pour ${attenduPixels} px (attendu ${deg(-SENSIBILITE * attenduPixels)}°)`);
-      if (pasMax > Math.max(0.05, 4 * Math.abs(obtenu) / Math.max(1, enMouvement.length), 2.2 * blocNavigateur))
-        echecs.push(`balayage ${nom} : saut de ${deg(pasMax)}° en une image (bloc navigateur ${deg(blocNavigateur)}°)`);
+    async function mesurer(nom, geste, tirAttendu) {
+      const reference = derniere();
+      const debut = images.length;
+      await geste();
+      verifierImmobile();
+      const lot = images.slice(debut);
+      if (!lot.length) throw Error("Aucune image pour " + nom);
+      let precedent = reference;
+      let tangage = reference.tangage, lacet = reference.lacet;
+      let maxT = 0, maxL = 0, ecarts = 0;
+      for (const vue of lot) {
+        const dx = vue.xCumule - precedent.xCumule, dy = vue.yCumule - precedent.yCumule;
+        tangage = Math.max(-1.35, Math.min(1.35, tangage - dy * SENSIBILITE));
+        lacet -= dx * SENSIBILITE;
+        lacet = Math.atan2(Math.sin(lacet), Math.cos(lacet));
+        const erreurT = Math.abs(vue.tangage - tangage);
+        const dl = vue.lacet - lacet;
+        const erreurL = Math.abs(Math.atan2(Math.sin(dl), Math.cos(dl)));
+        maxT = Math.max(maxT, erreurT);
+        maxL = Math.max(maxL, erreurL);
+        if (!(erreurT <= TOLERANCE && erreurL <= TOLERANCE && vue.active)) ecarts++;
+        lignes.push([nom, vue.image, dx, dy, vue.tir, vue.vise, vue.fov, vue.coups,
+          tangage, vue.tangage, lacet, vue.lacet].join(","));
+        precedent = vue;
+      }
+      const tirs = precedent.coups - reference.coups;
+      console.log(nom + " : " + lot.length + " images, " + tirs + " tirs serveur, " + ecarts
+        + " images en écart, maximum tangage " + deg(maxT) + "°, lacet " + deg(maxL) + "°");
+      if (ecarts) echecs.push(nom + " : rotation incorrecte sur " + ecarts + " images");
+      if (tirAttendu && tirs < 2) echecs.push(nom + " : moins de deux tirs confirmés par le serveur");
     }
-    const intervalles = await page.evaluate(() => window.intervalles);
-    const mouvements = await page.evaluate(() => window.mouvements);
-    const pics = mouvements.filter(([mx, my]) => Math.abs(mx) > 40 || Math.abs(my) > 40);
-    console.log(`pointermove navigateur : ${mouvements.length}, pics > 40 px : ${JSON.stringify(pics.slice(0, 8))}`);
-    intervalles.sort((a, b) => a - b);
-    console.log(`Images navigateur : ${intervalles.length}, intervalle médian ${intervalles[intervalles.length >> 1].toFixed(1)} ms`);
+
+    await mesurer("Sans tirer", balayage, false);
+    await mesurer("Tir maintenu", async () => {
+      await bouton(1, true);
+      await balayage();
+    }, true);
+    await mesurer("Retour de butée en tirant", async () => {
+      // Depuis le niveau : 480 px vers le haut, puis un geste qui atteint la butée.
+      for (let i = 0; i < 5; i++) await trajet(0, -6, 16, 3);
+      await trajet(0, -8, 20, 2);
+      await trajet(3, 5, 8, 2); // les deux axes doivent répondre dès cette image
+      await trajet(-6, 25, 4, 2);
+      for (let i = 0; i < 4; i++) await trajet(0, 10, 10, 2);
+    }, true);
+    await mesurer("Zoom pendant le tir", async () => {
+      await bouton(3, true);
+      await balayage();
+      await attendreCondition(() => derniere().fov === 45, "Le clic droit doit zoomer à 45°");
+      await bouton(1, false);
+    }, true);
+    await mesurer("Tir pendant le zoom", async () => {
+      await bouton(1, true);
+      await balayage();
+      // Un geste rapide en diagonale, puis le retour en deux temps.
+      // Les trois mouvements X11 sont rendus sur des images distinctes.
+      const dy = Math.round(await page.evaluate(() => innerHeight) * 0.60 / 16);
+      await trajet(4, dy, 16, 2);
+      await trajet(-4, -dy, 8, 2);
+      await trajet(-4, -dy, 8, 2);
+      await bouton(3, false);
+      await bouton(1, false);
+      await attendreCondition(() => derniere().fov === 75, "Retour à 75° après le zoom");
+    }, true);
+    await mesurer("Rafale immobile", async () => {
+      await bouton(1, true);
+      const debut = coups;
+      await attendreCondition(() => coups >= debut + 4, "Rafale immobile sans tirs confirmés");
+      await bouton(1, false);
+    }, true);
+    const changements = traces.slice(debutVerrou).filter(t => /^(Demande de verrou|Verrou pointeur|Perte de focus)/.test(t));
+    if (changements.length) echecs.push("Capture interrompue en jeu : " + changements.join(", "));
+    if (process.env.TRACE_VISEE) fs.writeFileSync(process.env.TRACE_VISEE, lignes.join("\n") + "\n");
     if (erreurs.length) echecs.push("erreurs : " + erreurs.join(" | "));
   } finally {
     await navigateur.close();

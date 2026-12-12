@@ -233,6 +233,11 @@ func _physics_process(delta: float) -> void:
 		v.demander_activation()
 	for id: int in v.actifs:
 		actifs_vus[id] = true
+		var etat: Dictionary = v.actifs[id]
+		if etat.has("lacet") != (id != moi) or etat.has("tangage") != (id != moi):
+			push_error("La pose reçue doit réserver les angles aux autres piétons")
+			get_tree().quit(1)
+			return
 		parkings[id] = v.actifs[id].parking
 		var pos: Vector3 = v.personnages[id].position
 		if not origines.has(id):
