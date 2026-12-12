@@ -76,6 +76,10 @@ func verifier() -> void:
 	var venerarbre := preload("res://partie/venerarbre.gd").new()
 	venerarbre.name = "Venerarbre"
 	partie.add_child(venerarbre)
+	var admin := preload("res://partie/admin.gd").new()
+	admin.name = "Admin"
+	partie.add_child(admin)
+	admin.set_process(false)
 	root.add_child(partie)
 	venerarbre.set_physics_process(false)
 	combat.set_physics_process(false)

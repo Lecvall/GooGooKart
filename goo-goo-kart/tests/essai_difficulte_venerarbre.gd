@@ -100,6 +100,26 @@ func executer() -> void:
 		verifier(cerveau.cible_id == 0 and not e.tir, "Traversée rapide sans perte")
 		cerveau.avancer(e, Vector3(0, 0, -20), -102, false, niveau, 1.0 / 60)
 		verifier(cerveau.cible_id == 0 and not e.tir, "Tir à travers un mur")
+	# Le vrai sélecteur serveur perd immédiatement un admin devenu invisible.
+	var admin = partie.get_node("Admin")
+	tireur.commandes.niveau = 1
+	mobile.position = origine + Vector3(0, 0, -20)
+	arbre.personnages[-101].position = origine
+	var etat: Dictionary = arbre.actifs[-101]
+	etat.lacet = 0.0
+	etat.tangage = 0.0
+	var cerveau := Bot.new()
+	cerveau.cible_id = -102
+	arbre.cerveaux[-101] = cerveau
+	etat.tir = true
+	admin.invisibles[-102] = true
+	arbre._physics_process(1.0 / 60)
+	verifier(cerveau.cible_id == 0 and not etat.tir, "Un bot Vénérarbre ne doit ni cibler ni tirer sur un admin invisible")
+	admin.invisibles.erase(-102)
+	# Une première observation peut être classée comme une traversée rapide.
+	arbre._physics_process(1.0 / 60)
+	arbre._physics_process(1.0 / 60)
+	verifier(cerveau.cible_id == -102 and not etat.tir, "La cible redevenue visible doit être réacquise avec le délai de réaction")
 	# Le facile collecte au contact et conserve la charge pendant quatre secondes.
 	arbre.terminer(-101)
 	tireur.set_physics_process(false)

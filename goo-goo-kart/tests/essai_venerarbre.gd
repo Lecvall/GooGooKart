@@ -40,9 +40,17 @@ func run() -> void:
 	v.retour = 0.01
 	v._physics_process(0.02)
 	verifier(v.arbre_visible and v.position_arbre != ancien, "Autre emplacement au retour")
-	# Le bot active sa charge dans le pas serveur.
+	# Le bot conserve sa charge pendant le délai de sa difficulté.
+	verifier(not v.est_actif(-101), "Pas d'activation immédiate du bot")
+	for i in 60:
+		v._physics_process(0.02)
 	verifier(v.est_actif(-101), "Activation automatique du bot")
-	verifier(v.actifs[-101].tir, "Le bot cherche un adversaire et tire")
+	if not v.est_actif(-101):
+		partie.queue_free()
+		await process_frame
+		quit(1)
+		return
+	verifier(v.cerveaux.has(-101), "Le bot utilise les décisions de sa difficulté")
 	v.commander(-101, Vector2(100, 100), 200.0, 100.0, true, true)
 	verifier(v.actifs[-101].marche.length() <= 1.001 and absf(v.actifs[-101].tangage) <= 1.45, "Entrées bornées serveur")
 	var parking: Transform3D = v.actifs[-101].parking

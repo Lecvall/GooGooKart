@@ -17,6 +17,15 @@ func verifier() -> void:
 	pouvoirs = POUVOIRS.new()
 	pouvoirs.name = "Pouvoirs"
 	partie.add_child(pouvoirs)
+	# Le vrai combat et les bots consultent ces deux gestionnaires.
+	var venerarbre := preload("res://partie/venerarbre.gd").new()
+	venerarbre.name = "Venerarbre"
+	partie.add_child(venerarbre)
+	venerarbre.set_physics_process(false)
+	var admin := preload("res://partie/admin.gd").new()
+	admin.name = "Admin"
+	partie.add_child(admin)
+	admin.set_process(false)
 	root.add_child(partie)
 	combat.set_physics_process(false)
 	pouvoirs.set_physics_process(false)
