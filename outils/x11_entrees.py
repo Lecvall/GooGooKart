@@ -10,6 +10,7 @@ Chaque commande répond « ok » une fois transmise au serveur X.
 """
 import ctypes
 import sys
+import time
 
 x11 = ctypes.CDLL("libX11.so.6")
 xtst = ctypes.CDLL("libXtst.so.6")
@@ -42,7 +43,12 @@ for ligne in sys.stdin:
         nombre = int(mots[3]) if len(mots) > 3 else 1
         intervalle = int(mots[4]) if len(mots) > 4 else 0
         for i in range(nombre):
-            xtst.XTestFakeRelativeMotionEvent(affichage, int(mots[1]), int(mots[2]), intervalle if i else 0)
+            if intervalle and i:
+                time.sleep(intervalle / 1000)
+            xtst.XTestFakeRelativeMotionEvent(affichage, int(mots[1]), int(mots[2]), 0)
+            if intervalle:
+                # Laisser le navigateur traiter ce pas et recentrer le pointeur verrouillé.
+                x11.XSync(affichage, 0)
     elif mots[0] == "bouton":
         xtst.XTestFakeButtonEvent(affichage, int(mots[1]), int(mots[2]), 0)
     elif mots[0] == "touche":

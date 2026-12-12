@@ -39,8 +39,9 @@ dans les paramètres de l'accueil et de la pause. À pied, les commandes de
 direction déplacent le pilote, la souris et le stick droit orientent la vue,
 clic gauche et RT tirent, clic droit et LT rapprochent le fusil et réduisent
 le champ de vision de 75° à 45°. Sur ordinateur, V demande le verrouillage du
-pointeur. Un clic gauche peut le reprendre après la pause. La pause libère la
-souris et neutralise marche et tir.
+pointeur. Sur le Web, après Échap, le premier clic gauche ou droit dans le
+canevas ou le bouton « Clique pour capturer la souris » reprend la capture.
+La pause libère la souris et neutralise marche et tir.
 
 Au tactile, le bouton Vénérarbre apparaît seulement avec une charge. À pied,
 le joystick sert à marcher ; un doigt glissé dans la zone libre oriente la
@@ -142,12 +143,153 @@ captures attendent la libération des lecteurs audio avant de se fermer.
 
 ## Visée souris dans le navigateur
 
-La caméra additionne les mouvements `screen_relative` du pointeur verrouillé
-à 0,0025 radian par pixel CSS. « Souris à pied » règle le gain de 25 à 300 %.
+Sur le Web, la coquille additionne les `movementX/Y` des événements `mousemove`
+du document pendant la vue à pied, lorsque le canevas détient le verrou.
+Le contrôleur lit ces pixels CSS une fois par image par `JavaScriptBridge`.
+En natif, il traite toujours les `InputEventMouseMotion.screen_relative`.
+La sensibilité de base vaut 0,0025 radian par pixel. « Souris à pied » règle le gain de 25 à 300 %.
 La butée à ±1,35 radian s'applique une fois par image, après la souris, le stick
 et le tactile. Dès l'image suivante, un mouvement en sens inverse quitte la butée.
 Le clic droit commande le zoom et la position du fusil. Le tir anime le recul du
 fusil et transmet la commande au serveur.
+
+### Mesure sur le pack publié
+
+Le témoin est le pack `index-dbac70c60b994e6f.pck` servi par le site, exécuté
+localement avec sa coquille et son moteur. Le navigateur, le serveur dédié et
+le deuxième pilote ouvrent le même pack. Le banc présente le serveur local dans
+l'annuaire. XTest clique sur Multijoueur, sur le salon, puis sur le premier
+pilote dans le navigateur fenêtré. Le scénario du serveur fournit la charge et
+prolonge sa durée. Le pilote navigateur utilise V, le tir et le zoom ordinaires.
+
+**Verrou Firefox.** Dans le pack publié, V arrive au script après la fin du
+`keydown`. Godot met la touche en file à la ligne 221 de
+`display_server_web.cpp` et appelle `process_keys()` dans `process_events()`
+à la ligne 1470. L'ancienne coquille demandait ensuite `unadjustedMovement`
+et réessayait de façon asynchrone après un refus. Firefox vérifie la présence
+d'une activation utilisateur sur chaque demande. [Traitement de la touche par Godot](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/web/display_server_web.cpp#L216-L225) · [Vidage de la file](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/web/display_server_web.cpp#L1469-L1499) · [Condition de capture dans Firefox](https://github.com/mozilla-firefox/firefox/blob/main/dom/base/PointerLockManager.cpp#L278-L289)
+
+Avec la durée d'activation Firefox du profil de test réduite de 5 000 à 20 ms,
+l'ancien export a reçu `NotSupportedError`, puis `NotAllowedError` à la
+seconde demande. Le curseur est resté libre. Avec le correctif, le gestionnaire
+du `keydown` traite la file Godot pendant le geste si le pilote possède la
+charge. La touche configurée déclenche une seule demande ordinaire et
+`document.pointerLockElement` devient le canevas. Une demande refusée ou un
+Échap affiche le bouton « Clique pour capturer la souris ». Son appui demande
+le verrou avant le relâchement. Le premier clic sur le canevas peut aussi le
+reprendre. Si le joueur maintient le bouton droit pendant cette reprise, le
+`mousedown` du bouton gauche parvient à Godot et le serveur confirme les tirs.
+
+Un second essai sert la page avec une politique CSP qui interdit le verrou.
+Sur Firefox, le pack publié a tiré onze projectiles avec le curseur libre et
+n'a proposé aucune reprise. L'export corrigé a affiché le bouton. Les déplacements
+du curseur libre et les clics ont produit zéro rotation et zéro tir. Ce cas
+exerce le refus du navigateur sans remplacer son API par un simulacre.
+
+Dans Godot 4.7.2, `library_godot_input.js` multiplie le déplacement de chaque
+`pointermove` par le rapport taille du tampon / taille CSS du canevas.
+`display_server_web.cpp` recopie les deux axes dans `screen_relative`. Le
+gestionnaire de `mousedown` du moteur donne le focus au canevas et transmet le
+bouton. [Mouvements et boutons dans le moteur Web](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/web/js/libs/library_godot_input.js#L524-L569) · [Construction de l'événement Godot](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/web/display_server_web.cpp#L327-L350)
+
+À une échelle d'écran de 80 %, le moteur multiplie chaque axe par environ 0,8.
+L'ancienne ligne 87 de `ui/venerarbre_controles.gd` divisait ensuite par
+`maxf(DisplayServer.screen_get_scale(), 1.0)`, donc par 1. Un balayage de
+120 pixels CSS vers le haut perdait 3,43° à 3,44° de tangage, y compris au
+clic gauche, au clic droit et aux deux clics maintenus. Le banc précédent
+utilisait une échelle de 100 %, écoutait le même `pointermove` que Godot et
+attendait la confirmation d'un bouton avant de commencer le geste suivant. Il
+attendait également un verrou effectif avant la première mesure, avec un clic
+gauche de rattrapage si V échouait. Un joueur dont le curseur restait libre
+sortait donc du cas mesuré.
+
+Les fractions donnent le nombre d'images dépassant 0,00001 radian d'erreur
+sur le nombre d'images du balayage à 80 % d'échelle.
+
+| Navigateur | Gauche avant | Gauche après | Droit avant | Droit après | Les deux avant | Les deux après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Firefox 162 | 14/16 | 0/16 | 11/14 | 0/15 | 13/16 | 0/20 |
+| Chromium 160 | 15/17 | 0/13 | 10/13 | 0/8 | 28/31 | 0/23 |
+
+Avec les deux boutons maintenus, 15 pixels CSS vers le haut dans une image
+doivent ajouter 0,037500 radian de tangage. Les exports publiés ont ajouté
+0,030000 dans Firefox (image 219) et 0,030028 dans Chromium (image 294).
+Les exports corrigés ont ajouté 0,037500 dans Firefox (image 248) et dans
+Chromium (image 286).
+
+Sur l'ensemble des séquences à cette échelle, les deux angles suivent le
+document sur 221 images Firefox et 232 images Chromium après correction. La
+position de la caméra du pilote immobile est constante à 0,0001 m près. Le
+tableau par image conserve aussi les essais interrompus et leur motif dans
+`fin_essai`. [Mesures de la partie Web](../captures/perf/visee-venerarbre-web.csv)
+
+Le nouveau banc enregistre séparément `mousemove`, `pointermove` et
+`pointerrawupdate`, y compris quand les boutons changent au milieu d'une
+diagonale. Il compare le déplacement X11 à celui livré au document puis
+intègre `mousemove` jusqu'à chaque `frame_pre_draw` pour retrouver les angles
+attendus. Il contrôle aussi les tirs confirmés par le serveur et le champ de
+vision. La colonne `coups` compte les confirmations reçues du serveur depuis
+le début du relevé. Une cellule vide indique une mesure indisponible. Le pack
+publié journalisait l'orientation de la caméra et les commandes.
+
+À 100 %, chaque mouvement isolé d'un pixel CSS donne 0,0025 radian sur
+l'axe correspondant. À 125 %, Firefox restitue aussi les séries de douze
+pas d'un pixel physique, chacun inférieur à un pixel CSS. Avec le clic droit
+maintenu, trois appuis de tir à souris immobile ont laissé les deux angles
+au repos sur toutes les images. Dans Firefox à 80 %, le client avait reçu
+quatre confirmations de tir à l'image 175. Le tangage et le lacet y
+valaient chacun 0,00000000 radian.
+
+Une sonde sur le contrôleur antérieur a comparé le même parcours Firefox avec
+le Control plein écran `/root/Accueil/Menu` visible puis masqué. Visible, son
+signal `gui_input` a reçu 16 événements de bouton et 42 de glisser. Masqué,
+il en a reçu zéro. Les deux parcours ont donné zéro écart entre les pixels
+et la caméra avec des tirs confirmés. Le contrôleur du Vénérarbre recevait
+déjà `_input` avant la GUI. La frappe de Margeniol utilise `_unhandled_input`
+après la GUI.
+
+Pendant les rafales, le verrou est resté sur le canevas. Les clics successifs
+et simultanés ont produit zéro nouvelle demande. Une nouvelle session de
+capture, la pause et la sortie à pied vident les déplacements en attente.
+Sur la version corrigée,
+`?mesure_visee=1` journalise dans la console du navigateur chaque déplacement
+reçu avec ses boutons, le verrou et la pose de la caméra à chaque image.
+
+Sur le pack publié, le refus de V et la perte de sensibilité ont été reproduits.
+Avec le délai d'activation Firefox par défaut à 100 %, la deuxième demande
+de V a obtenu le verrou et les 192 images du parcours ont suivi la souris.
+La bascule jusqu'aux pieds après trois balles reste à confirmer sur le poste
+du joueur. À 100 %, pendant un essai Chromium du pack corrigé avec le clic
+gauche maintenu, XTest a envoyé dix pas verticaux de 10 pixels. Les trois
+flux du navigateur ont livré 90 pixels sur 100. Le banc a signalé l'écart de
+livraison. La caméra a suivi les pixels reçus sur les 162 images enregistrées
+avant l'arrêt de cet essai. Un parcours Chromium indépendant à 100 % a
+abouti avec 227 images sans écart, y compris le premier pas d'un pixel après
+la reprise du verrou. Lorsque le joueur garde le clic droit de reprise
+enfoncé, le serveur confirme au moins trois nouveaux tirs dans chaque
+navigateur. Les 252 images du parcours Chromium et les 269 images Firefox
+restent dans la tolérance.
+
+Les essais natifs `essai_venerarbre`, `essai_venerarbre_fluidite`,
+`essai_venerarbre_tactile` et `essai_remappage_venerarbre` terminent avec
+le code 0. Le serveur et les huit clients de `essai_venerarbre_reseau.py`
+terminent aussi avec le code 0, sans erreur de script ni de RPC.
+
+Pour refaire la mesure du pack courant, lancer ces commandes depuis la racine du dépôt.
+Utiliser `NAVIGATEUR=firefox` pour Firefox, `ECHELLE=1` pour 100 % et
+`CLIC_REPRISE=3` pour reprendre le verrou avec le bouton droit. Ajouter
+`ACTIVATION_MS=20` pour le profil Firefox à activation courte ou
+`CAPTURE_INTERDITE=1` pour la page où le navigateur refuse la capture.
+
+```sh
+export_visee=$(mktemp -d)
+~/.local/bin/godot --headless --audio-driver Dummy --path goo-goo-kart --export-release Web "$export_visee/index.html"
+ECHELLE=0.8 TRACE_VISEE=/tmp/visee.csv JOURNAL_VISEE=/tmp/visee.log \
+  NODE_PATH=~/.local/share/googookart-outils/node_modules \
+  xvfb-run -a -s '-screen 0 1920x1080x24' node outils/banc_visee_venerarbre_web.cjs "$export_visee"
+```
+
+### Régression mesurée sur la révision 90d264b
 
 Sur la révision `90d264b`, le code de `ui/venerarbre_controles.gd` introduit
 par `626ffc2` produisait deux défauts mesurables pendant une rafale.
@@ -166,7 +308,7 @@ par `626ffc2` produisait deux défauts mesurables pendant une rafale.
   de tangage et les 9,17° de lacet correspondants. Le contrôleur utilise
   désormais tous les pixels reçus dès la capture, y compris les premières 0,1 s.
 
-Le banc `outils/banc_visee_venerarbre_web.cjs` lance l'export Web de la partie
+Le banc de cette révision lance l'export Web de la partie
 et un serveur dédié WebSocket local. Il active le Vénérarbre avec V et envoie
 les mouvements et les boutons par X11. Pour chaque trajet, il vérifie les pixels
 et les boutons livrés au navigateur. À chaque image, il compare leur intégrale
@@ -186,15 +328,6 @@ rapides de 2 ms et signale tout écart entre le trajet X11 et les événements D
 La tolérance vaut 0,00001 radian, soit 0,004 pixel au réglage par défaut.
 Le fichier contient les déplacements, les commandes, les tirs confirmés et les
 angles attendus et observés pour chaque image. [Mesures avant et après](../captures/perf/visee-venerarbre.csv)
-
-Pour refaire la mesure, lancer les commandes suivantes depuis la racine du dépôt. `NAVIGATEUR=firefox` sélectionne Firefox.
-
-```sh
-export_visee=$(mktemp -d)
-godot --headless --audio-driver Dummy --path goo-goo-kart --export-release Web "$export_visee/index.html"
-TRACE_VISEE=/tmp/visee.csv NODE_PATH=~/.local/share/googookart-outils/node_modules \
-  xvfb-run -a -s '-screen 0 1280x800x24' node outils/banc_visee_venerarbre_web.cjs "$export_visee"
-```
 
 ## Finition du HUD
 
