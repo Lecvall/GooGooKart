@@ -51,6 +51,21 @@ body {
 	outline: none;
 }
 
+#capture-souris {
+	position: fixed;
+	left: 50%;
+	bottom: max(10%, var(--bas));
+	transform: translateX(-50%);
+	padding: 0.65em 1.1em;
+	border: 2px solid #d6ff4b;
+	border-radius: 0.6em;
+	background: #173934;
+	color: #fff4d7;
+	font: 700 18px Nunito, sans-serif;
+	cursor: pointer;
+	z-index: 4;
+}
+
 #statut {
 	position: absolute;
 	inset: 0;
@@ -147,6 +162,7 @@ body {
 		<canvas id="canvas">
 			Votre navigateur ne gère pas l’élément canvas.
 		</canvas>
+		<button id="capture-souris" type="button" hidden>Clique pour capturer la souris</button>
 
 		<noscript>
 			GooGooKart a besoin de JavaScript.
@@ -168,27 +184,107 @@ window.ggkMarges = () => {
 		marge('--droite') / innerWidth, marge('--bas') / innerHeight].join(',');
 };
 
-// Visée à pied : verrou en mouvement brut. Chrome (Windows, macOS) ne recentre
-// alors plus le curseur, source de pics de movementX/Y au clic. Repli sur le
-// verrou ordinaire là où l'option est refusée (Linux, anciens navigateurs).
-(function () {
-	const verrouiller = HTMLCanvasElement.prototype.requestPointerLock;
-	if (!verrouiller) return;
-	HTMLCanvasElement.prototype.requestPointerLock = function (options) {
-		const ordinaire = () => verrouiller.call(this, options);
-		let demande;
+// Le regard à pied lit un seul flux de déplacements du navigateur, même en glissant.
+window.ggkVisee = (() => {
+	const canvas = document.getElementById('canvas');
+	const invitation = document.getElementById('capture-souris');
+	const mesure = new URLSearchParams(location.search).get('mesure_visee') === '1';
+	const verrouille = () => document.pointerLockElement === canvas;
+	let aPied = false, avecSouris = true, demandeEnCours = false, captureVoulue = false;
+	let traiterTouche = null;
+	let dx = 0, dy = 0;
+	const pixels = [0, 0];
+	const viseeActive = () => aPied && captureVoulue && verrouille();
+
+	function afficherInvitation() {
+		invitation.hidden = !aPied || !avecSouris || verrouille();
+	}
+
+	function relacher() {
+		dx = dy = 0;
+		if (captureVoulue && verrouille()) document.exitPointerLock();
+		captureVoulue = false;
+	}
+
+	function refus(erreur) {
+		captureVoulue = demandeEnCours = false;
+		afficherInvitation();
+		if (mesure) console.log('Visée capture refusée', erreur?.name || erreur?.type);
+	}
+
+	function capturer() {
+		if (!canvas.requestPointerLock || document.pointerLockElement || demandeEnCours) return;
+		captureVoulue = demandeEnCours = true;
 		try {
-			demande = verrouiller.call(this, Object.assign({ unadjustedMovement: true }, options));
+			// Une seule demande dans le geste V ou dans le clic de reprise.
+			canvas.focus({ preventScroll: true });
+			canvas.requestPointerLock()?.catch(refus);
 		} catch (erreur) {
-			return ordinaire();
+			refus(erreur);
 		}
-		if (demande && typeof demande.catch === 'function') {
-			return demande.catch(erreur => {
-				if (erreur && erreur.name === 'NotSupportedError') return ordinaire();
-				throw erreur;
-			});
+	}
+	document.addEventListener('pointerlockerror', refus);
+	document.addEventListener('pointerlockchange', () => {
+		if (!verrouille()) {
+			dx = dy = 0;
+			captureVoulue = false;
 		}
-		return demande;
+		// Une réponse tardive peut arriver après la pause ou le retour au kart.
+		if (demandeEnCours && !captureVoulue && verrouille()) document.exitPointerLock();
+		demandeEnCours = false;
+		afficherInvitation();
+		if (mesure) console.log('Visée verrou', verrouille());
+	});
+	window.addEventListener('blur', relacher);
+	// Godot met les touches du canevas en file. Traiter la commande configurée
+	// pendant la propagation du keydown conserve le geste utilisateur de Firefox.
+	window.addEventListener('keydown', ev => {
+		if (traiterTouche && !aPied && ev.isTrusted && !ev.repeat && ev.target === canvas) traiterTouche();
+	});
+	// Pointer Lock livre les déplacements relatifs par mousemove. Un changement de
+	// bouton peut produire un pointermove, et la sortie du verrou un pointerrawupdate.
+	document.addEventListener('mousemove', ev => {
+		if (!viseeActive() || !ev.isTrusted || ev.sourceCapabilities?.firesTouchEvents) return;
+		dx += ev.movementX;
+		dy += ev.movementY;
+		if (mesure) console.log('Visée mouvement', ev.movementX, ev.movementY, ev.buttons);
+	}, true);
+	function clicDeCapture(ev) {
+		if (!aPied || verrouille() || !ev.isTrusted || ev.pointerType !== 'mouse' || (ev.button !== 0 && ev.button !== 2)) return;
+		// Garder les mousedown suivants si le joueur tient le clic droit et tire du gauche.
+		avecSouris = true;
+		capturer();
+	}
+	canvas.addEventListener('pointerdown', clicDeCapture, true);
+	invitation.addEventListener('pointerdown', clicDeCapture);
+	invitation.addEventListener('mousedown', ev => ev.preventDefault());
+	invitation.addEventListener('contextmenu', ev => ev.preventDefault());
+	invitation.addEventListener('click', ev => {
+		if (ev.isTrusted && ev.detail === 0 && aPied) capturer(); // Clavier ou technologie d'assistance.
+	});
+	canvas.addEventListener('mousedown', ev => {
+		if (aPied) ev.preventDefault();
+	}, true);
+	canvas.addEventListener('contextmenu', ev => { if (aPied) ev.preventDefault(); });
+
+	return {
+		mesure,
+		capturer,
+		clavier(rappel) { traiterTouche = rappel; },
+		activer(actif, souris) {
+			aPied = actif;
+			avecSouris = souris;
+			dx = dy = 0;
+			if (!actif) relacher();
+			afficherInvitation();
+		},
+		lire() {
+			if (!viseeActive()) return null;
+			pixels[0] = dx;
+			pixels[1] = dy;
+			dx = dy = 0;
+			return pixels;
+		},
 	};
 })();
 

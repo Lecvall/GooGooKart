@@ -22,6 +22,8 @@ var silhouette_visible := true
 ## Banc navigateur : journalise la visée image par image (--mesure-visee).
 var mesure_visee := "--mesure-visee" in OS.get_cmdline_user_args()
 @onready var reglages := get_node_or_null("/root/Commandes")
+var souris_web: JavaScriptObject
+var rappel_clavier_web: JavaScriptObject
 
 class Reticule extends Control:
 	func _draw() -> void:
@@ -37,20 +39,32 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not gestionnaire:
 		gestionnaire = get_parent()
+	if OS.has_feature("web"):
+		souris_web = JavaScriptBridge.get_interface("ggkVisee")
+		if souris_web:
+			rappel_clavier_web = JavaScriptBridge.create_callback(_traiter_touche_web)
+			souris_web.clavier(rappel_clavier_web)
+			mesure_visee = mesure_visee or souris_web.mesure
 	if mesure_visee:
 		RenderingServer.frame_pre_draw.connect(_mesurer_image)
 		gestionnaire.tir_effectue.connect(func(id: int):
 			if id == multiplayer.get_unique_id():
 				print("Visée coup"))
 
+func _traiter_touche_web(_arguments: Array) -> void:
+	if gestionnaire.possede(multiplayer.get_unique_id()):
+		DisplayServer.process_events()
+
 func _mesurer_image() -> void:
 	if not is_instance_valid(camera):
 		return
 	var vue := get_viewport().get_camera_3d()
-	var angles := vue.get_camera_transform().basis.get_euler()
+	var pose := vue.get_camera_transform()
+	var angles := pose.basis.get_euler()
 	var commande: Dictionary = gestionnaire.commande_locale
-	print("Visée image %d %.8f %.8f %d %d %.2f %d" % [Engine.get_process_frames(),
-		angles.x, angles.y, int(commande.tir), int(commande.vise), vue.fov, int(vue == camera)])
+	print("Visée image %d %.8f %.8f %d %d %.2f %d %d %.4f %.4f %.4f" % [Engine.get_process_frames(),
+		angles.x, angles.y, int(commande.tir), int(commande.vise), vue.fov, int(vue == camera),
+		int(suspendu), pose.origin.x, pose.origin.y, pose.origin.z])
 
 func propriete(objet: Object, nom: String, defaut: Variant = null) -> Variant:
 	if not is_instance_valid(objet):
@@ -61,18 +75,23 @@ func propriete(objet: Object, nom: String, defaut: Variant = null) -> Variant:
 	return defaut
 
 func _input(ev: InputEvent) -> void:
+	if ev is InputEventMouseMotion and OS.has_feature("web"):
+		return
 	if bloque():
 		return
 	if ev.is_action_pressed("p1_venerarbre") and not ev.is_echo():
 		# Le navigateur exige une demande de capture pendant le geste utilisateur.
-		if not CommandesTactiles.disponible() and gestionnaire.has_method("possede") and gestionnaire.possede(multiplayer.get_unique_id()):
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if gestionnaire.has_method("possede") and gestionnaire.possede(multiplayer.get_unique_id()):
+			if souris_web and ev is InputEventKey:
+				souris_web.capturer()
+			elif not OS.has_feature("web") and not CommandesTactiles.disponible():
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		gestionnaire.demander_activation()
 		get_viewport().set_input_as_handled()
 	if not camera or (ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION):
 		return
 	# Recapture après Échap ; un pointeur déjà verrouillé n'est jamais redemandé.
-	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if ev is InputEventMouseButton and not OS.has_feature("web") and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		viser_souris(ev.screen_relative)
@@ -83,8 +102,9 @@ func _input(ev: InputEvent) -> void:
 
 ## Applique tout de suite un mouvement de souris, sans lissage ni attente du tick.
 func viser_souris(ecran: Vector2) -> void:
-	# Pixels physiques -> pixels CSS (devicePixelRatio sur le web, 1 sur PC).
-	var pixels := ecran / maxf(DisplayServer.screen_get_scale(), 1.0)
+	viser_pixels(ecran / maxf(DisplayServer.screen_get_scale(), 1.0))
+
+func viser_pixels(pixels: Vector2) -> void:
 	var gain := SENSIBILITE * (float(reglages.sensibilite_souris) if reglages else 1.0)
 	lacet -= pixels.x * gain
 	tangage -= pixels.y * gain
@@ -129,8 +149,9 @@ func _process(delta: float) -> void:
 				camera.add_child(fusil)
 				fusil.position = Vector3(.35, -.275, -.66)
 				fusil.configurer(true)
-			# Sur le web, seule une entrée utilisateur peut demander le verrou.
-			if not OS.has_feature("web") and not is_instance_valid(tactile) and not CommandesTactiles.disponible():
+			if souris_web:
+				souris_web.activer(true, not CommandesTactiles.disponible())
+			elif not OS.has_feature("web") and not is_instance_valid(tactile) and not CommandesTactiles.disponible():
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif camera:
 		_sortir()
@@ -140,16 +161,24 @@ func _process(delta: float) -> void:
 	if bloque():
 		if not suspendu:
 			gestionnaire.commander_local(Vector2.ZERO, lacet, tangage, false, false)
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			liberer_souris()
 			if is_instance_valid(tactile): tactile._relacher()
 			suspendu = true
 		return
+	var souris_capturee := not OS.has_feature("web")
+	if souris_web:
+		if suspendu:
+			souris_web.activer(true, not CommandesTactiles.disponible())
+		var mouvement = souris_web.lire()
+		souris_capturee = mouvement != null
+		if souris_capturee:
+			viser_pixels(Vector2(mouvement[0], mouvement[1]))
 	suspendu = false
 	Input.action_release("p1_objet")
 	Input.action_release("p1_retour")
 	var marche := Vector2(force_clavier("p1_droite") - force_clavier("p1_gauche"), force_clavier("p1_freiner") - force_clavier("p1_accelerer"))
-	var tir := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	var vise := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var tir := souris_capturee and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var vise := souris_capturee and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	for manette in manettes_connectees():
 		var stick := Vector2(Input.get_joy_axis(manette, JOY_AXIS_RIGHT_X), Input.get_joy_axis(manette, JOY_AXIS_RIGHT_Y))
 		if stick.length() > .2:
@@ -194,14 +223,22 @@ func actualiser_camera(delta: float, fraction := -1.0) -> void:
 	# Le recul revient sur le fusil uniquement, jamais dans le tangage des entrées.
 	camera.global_rotation = Vector3(tangage, lacet, 0)
 
+func liberer_souris() -> void:
+	if souris_web:
+		souris_web.activer(false, false)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func _sortir() -> void:
 	if is_instance_valid(tactile): tactile._relacher()
 	if is_instance_valid(camera):
 		camera.queue_free()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		liberer_souris()
 	if is_instance_valid(silhouette): silhouette.visible = silhouette_visible
 	silhouette = null
 	age_tir = 0.0
+	if souris_web:
+		suspendu = false
 	camera = null
 	personnage = null
 	fusil = null
@@ -215,4 +252,9 @@ func force_clavier(action: String) -> float:
 	return 0.0
 
 func _exit_tree() -> void:
+	# La scène peut fermer pendant que le serveur traite la demande d'activation.
+	if souris_web:
+		souris_web.clavier(null)
+		if not is_instance_valid(camera):
+			souris_web.activer(false, false)
 	_sortir()
