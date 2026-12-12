@@ -20,6 +20,7 @@ var recul_photo := Vector3.ZERO
 var tentative_objet := false
 var equipe := false
 var sommeil := 0.0
+var marqueurs_caca_verifies := false
 @onready var partie := get_parent()
 @onready var pouvoirs := $"../Pouvoirs"
 @onready var combat := $"../Combat"
@@ -46,7 +47,7 @@ static func depart(cas: String, place: int) -> Transform3D:
 				# C est hors de la trajectoire du pot, mais dans l'éclaboussure.
 				p.z -= 20
 				p.x += (place - 1) * 2.8
-			"flaque": p.z += 3
+			"flaque": p.z -= 5
 			"missile": p.z -= 12
 			"missile_arriere": p.z += 5
 			"mine": p.z += 13
@@ -85,6 +86,18 @@ func _physics_process(delta: float) -> void:
 		return
 	ages += delta
 	var pseudo: String = k.get_node("Pseudo").text
+	if scenario == "caca" and not marqueurs_caca_verifies and DisplayServer.get_name() != "headless":
+		var boules: Array = pouvoirs.effets.values().filter(func(e): return e.type == "caca")
+		if boules.size() == 3:
+			var marques := 0
+			for e: Dictionary in boules:
+				var marqueur := is_instance_valid(e.visuel.marqueur_caca)
+				if marqueur:
+					marques += 1
+				if marqueur != (e.source == id):
+					push_error("Le marqueur du mortier doit rester privé au lanceur.")
+			print("Marqueurs caca privés : ", marques)
+			marqueurs_caca_verifies = true
 	if scenario in ["vinaigre", "aleatoire_vinaigre"] and pseudo == "C" and not tentative_objet and ages > .2:
 		tentative_objet = true
 		combat.demander_tir(k)

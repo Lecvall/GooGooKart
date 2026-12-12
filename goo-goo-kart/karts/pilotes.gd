@@ -6,7 +6,7 @@ const FICHES := [
 	{"id": &"googoo", "nom": "GooGoo", "casque": "#35a03c", "combinaison": "#f5c518",
 		"modele": preload("res://karts/visual/modele_googoo.tscn"),
 		"description": "La mascotte du jeu, un gars qui vomit.",
-		"pouvoir": "Flaque de vomi", "effet": "Laisse une flaque qui inverse la direction des pilotes qui la traversent.",
+		"pouvoir": "Flaque de vomi", "effet": "Projette trois flaques de vomi : 18 dégâts au contact, direction inversée et vitesse réduite de 30 % pendant 3 s.",
 		"recharge": 24},
 	{"id": &"aleatoire", "nom": "Aléatoire", "casque": "#d8d8d8", "combinaison": "#454545",
 		"modele": preload("res://karts/visual/modele_aleatoire.tscn"),
