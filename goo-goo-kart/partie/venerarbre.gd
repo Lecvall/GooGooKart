@@ -2,6 +2,10 @@ extends Node3D
 
 signal tir_effectue(id: int)
 
+const Bot := preload("res://bots/venerarbre.gd")
+var cerveaux: Dictionary = {}
+var attente_activation: Dictionary = {}
+
 const Personnage := preload("res://partie/personnage_venerarbre.gd")
 const Balayage := preload("res://partie/balayage.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
@@ -30,6 +34,10 @@ var controle: Node
 @onready var partie := get_parent()
 @onready var combat := partie.get_node("Combat")
 @onready var karts := partie.get_node("Karts")
+
+func niveau_bot(id: int) -> int:
+	var kart = karts.get_node_or_null(str(id))
+	return clampi(kart.commandes.niveau, 0, 2) if kart and kart.commandes else 1
 
 func _ready() -> void:
 	add_to_group("venerarbre")
@@ -70,6 +78,8 @@ func collecter(id: int) -> bool:
 	if not arbre_visible or possede(id) or est_actif(id) or not vivant(id):
 		return false
 	charges[id] = true
+	if id < 0:
+		attente_activation[id] = Bot.ACTIVATION[niveau_bot(id)]
 	arbre_visible = false
 	retour = RETOUR
 	publier()
@@ -103,6 +113,7 @@ func activer(id: int) -> void:
 	if not depart.is_finite():
 		return
 	charges.erase(id)
+	attente_activation.erase(id)
 	combat.annuler_visee()
 	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "prochain_tir": horloge, "entree": -1.0, "numero": 0, "vitesse": Vector3.ZERO, "instant": horloge, "session": revision + 1}
 	publier()
@@ -198,6 +209,7 @@ func terminer(id: int) -> void:
 		return
 	var parking: Transform3D = actifs[id].parking
 	actifs.erase(id)
+	cerveaux.erase(id)
 	commandes_en_attente.erase(id)
 	if karts.has_node(str(id)):
 		combat.teleporter.rpc(id, parking)
@@ -207,6 +219,8 @@ func reinitialiser() -> void:
 	for id: int in actifs.keys():
 		terminer(id)
 	charges.clear()
+	attente_activation.clear()
+	cerveaux.clear()
 	historiques.clear()
 	arbre_visible = false
 	retour = 0
@@ -317,7 +331,8 @@ func tirer(id: int) -> void:
 		return
 	e.prochain_tir = horloge + CADENCE
 	var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
-	var direction := Basis.from_euler(Vector3(e.tangage + randf_range(-0.006, 0.006), e.lacet + randf_range(-0.006, 0.006), 0)) * Vector3.FORWARD
+	var dispersion := deg_to_rad(Bot.DISPERSION[niveau_bot(id)]) if id < 0 else 0.006
+	var direction := Basis.from_euler(Vector3(e.tangage + randf_range(-dispersion, dispersion), e.lacet + randf_range(-dispersion, dispersion), 0)) * Vector3.FORWARD
 	var fin := origine + direction * 80
 	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, fin, 1))
 	fin = mur.get("position", fin)
@@ -412,7 +427,9 @@ func _physics_process(delta: float) -> void:
 			if arbre_visible and kart.position.distance_to(position_arbre) < 2.5:
 				collecter(id)
 			if id < 0 and possede(id):
-				activer(id)
+				attente_activation[id] = attente_activation.get(id, Bot.ACTIVATION[niveau_bot(id)]) - delta
+				if attente_activation[id] <= 0:
+					activer(id)
 	for id: int in actifs.keys():
 		if not vivant(id) or not karts.has_node(str(id)):
 			terminer(id)
@@ -426,18 +443,20 @@ func _physics_process(delta: float) -> void:
 		var avancer_reseau := consommer_commande(id) if pas_reseau else true
 		if id < 0:
 			var proche := INF
-			e.tir = false
-			e.marche = Vector2.ZERO
+			var choisi := 0
+			var trajet := Vector3.FORWARD
+			var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
 			for autre: int in combat.etats:
 				if autre == id or not vivant(autre) or not partie.get_node("Admin").ciblable(autre):
 					continue
-				var trajet: Vector3 = cible(autre) + Vector3.UP * 0.6 - personnages[id].position - Vector3.UP * 1.55
-				if trajet.length() < proche:
-					proche = trajet.length()
-					e.lacet = atan2(-trajet.x, -trajet.z)
-					e.tangage = atan2(trajet.y, Vector2(trajet.x, trajet.z).length())
-					e.marche = Vector2(0, -1) if proche > 12 else Vector2.ZERO
-					e.tir = true
+				var vers := cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42) - origine
+				if vers.length() < proche:
+					proche = vers.length()
+					choisi = autre
+					trajet = vers
+			var visible := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, origine + trajet, 1)).is_empty()
+			var cerveau = cerveaux.get_or_add(id, Bot.new())
+			cerveau.avancer(e, trajet, choisi, visible, niveau_bot(id), delta)
 		elif horloge - e.entree > 0.25:
 			e.marche = Vector2.ZERO
 			e.tir = false
