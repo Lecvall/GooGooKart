@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="nacre"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+transparency = 1
+
+[sub_resource type="BoxMesh" id="confetti"]
+material = SubResource("nacre")
+size = Vector3(0.10, 0.18, 0.07)
+
+[sub_resource type="Gradient" id="arc"]
+offsets = PackedFloat32Array(0, 0.35, 0.64, 1)
+colors = PackedColorArray(1,1,0.87,1, 1,0.84,0.23,1, 0.3,1,0.96,1, 1,0.34,0.8,0)
+
+[node name="Eclat" type="CPUParticles3D"]
+emitting = false
+one_shot = true
+amount = 18
+lifetime = 0.43
+explosiveness = 1.0
+mesh = SubResource("confetti")
+color_ramp = SubResource("arc")
+direction = Vector3(0,1,0)
+spread = 150.0
+gravity = Vector3(0,-4,0)
+initial_velocity_min = 2.4
+initial_velocity_max = 4.7
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+cast_shadow = 0

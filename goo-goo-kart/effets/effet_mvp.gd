@@ -80,7 +80,7 @@ func _ready() -> void:
 			forme("bague", BLEU, Vector3(0,.14,0), Vector3(2.45,.07,2.85))
 		"mine":
 			pieces.append($Modele)
-			var panneau := forme("glitch", ROSE, Vector3(0,.71,0), Vector3(.31,.14,.31), $Modele)
+			var panneau := forme("glitch", ROSE, Vector3(0,.32,0), Vector3(.49,.23,.49), $Modele)
 			panneau.rotation.y = PI / 4
 		"flaque":
 			pieces.append($Modele)
@@ -223,20 +223,26 @@ func _ready() -> void:
 			forme("boite", SOMBRE, Vector3(0,-.14,-.27), Vector3(.12,.03,.03), feu)
 			pieces.append(jet_de_feu())
 		"brulure":
-			# Le kart en feu : des flammes montent tout autour et traînent derrière lui.
+			# Deux foyers bas sur les ailes arrière suivent le kart jusque dans les virages.
 			var flammes := particules_feu()
-			flammes.position.y = .6
-			flammes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-			flammes.emission_sphere_radius = .75
-			flammes.amount = 55
-			flammes.lifetime = .6
-			flammes.direction = Vector3.UP
-			flammes.spread = 18
-			flammes.initial_velocity_min = 1.5
-			flammes.initial_velocity_max = 4.0
-			flammes.gravity = Vector3.UP * 2
-			flammes.scale_amount_min = .7
-			flammes.scale_amount_max = 1.15
+			flammes.local_coords = true
+			flammes.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+			flammes.emission_points = PackedVector3Array([Vector3(-.57,.42,.71), Vector3(.57,.42,.71)])
+			flammes.amount = 18
+			flammes.lifetime = .42
+			flammes.direction = Vector3(0,1,.25)
+			flammes.spread = 12
+			flammes.initial_velocity_min = .7
+			flammes.initial_velocity_max = 1.6
+			flammes.gravity = Vector3.UP
+			flammes.scale_amount_min = .23
+			flammes.scale_amount_max = .43
+			flammes.color = Color(1,1,1,.62)
+			# Quand un mur repousse la caméra, le feu disparaît avant de remplir sa vue.
+			var matiere := (flammes.mesh as SphereMesh).material as StandardMaterial3D
+			matiere.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+			matiere.distance_fade_min_distance = 1.4
+			matiere.distance_fade_max_distance = 2.2
 			add_child(flammes)
 			flammes.emitting = true
 			pieces.append(flammes)
