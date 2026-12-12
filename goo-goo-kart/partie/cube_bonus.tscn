@@ -8,8 +8,67 @@ shader = ExtResource("verre")
 [sub_resource type="BoxMesh" id="cube"]
 material = SubResource("materiau")
 size = Vector3(1, 1, 1)
+subdivide_width = 8
+subdivide_height = 8
+subdivide_depth = 8
+
+[sub_resource type="Shader" id="shader_halo"]
+code = "shader_type spatial;
+render_mode unshaded, shadows_disabled, cull_disabled;
+void fragment() {
+    float r = length(UV - vec2(0.5)) * 2.0;
+    float bord = 1.0 - smoothstep(0.78, 1.0, r);
+    float pulsation = 0.9 + 0.1 * sin(TIME * 2.2);
+    ALBEDO = vec3(0.49, 0.94, 0.025);
+    ALPHA = bord * (0.09 + 0.22 * smoothstep(0.22, 0.76, r)) * pulsation;
+}"
+
+[sub_resource type="ShaderMaterial" id="matiere_halo"]
+shader = SubResource("shader_halo")
+
+[sub_resource type="PlaneMesh" id="halo"]
+material = SubResource("matiere_halo")
+size = Vector2(1.65, 1.65)
+
+[sub_resource type="Shader" id="shader_etoiles"]
+code = "shader_type spatial;
+render_mode unshaded, shadows_disabled, cull_disabled;
+void vertex() {
+    MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+float etoile(vec2 p, vec2 centre, float taille) {
+    vec2 d = abs((p - centre) / taille);
+    return 1.0 - smoothstep(0.9, 1.0, sqrt(d.x) + sqrt(d.y));
+}
+void fragment() {
+    vec2 p = UV - vec2(0.5);
+    float t = TIME * 1.7;
+    float a = etoile(p, vec2(-0.38, 0.12 + 0.025 * sin(t)), 0.09);
+    float b = etoile(p, vec2(0.35, -0.29 + 0.025 * cos(t)), 0.07);
+    float c = etoile(p, vec2(0.34, 0.32), 0.055);
+    ALBEDO = vec3(1.0, 0.98, 0.57);
+    ALPHA = max(a, max(b, c)) * (0.65 + 0.35 * sin(t));
+}"
+
+[sub_resource type="ShaderMaterial" id="matiere_etoiles"]
+shader = SubResource("shader_etoiles")
+
+[sub_resource type="QuadMesh" id="etoiles"]
+material = SubResource("matiere_etoiles")
+size = Vector2(1.9, 1.9)
 
 [node name="CubeBonus" type="MeshInstance3D"]
 extra_cull_margin = 0.4
 cast_shadow = 0
 mesh = SubResource("cube")
+
+[node name="Halo" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.575, 0)
+cast_shadow = 0
+mesh = SubResource("halo")
+
+[node name="Etincelles" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.15, 0)
+extra_cull_margin = 1.0
+cast_shadow = 0
+mesh = SubResource("etoiles")
