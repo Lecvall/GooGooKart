@@ -35,6 +35,14 @@ func lire(delta: float) -> void:
 	remettre_a_zero()
 	if partie.phase != "en_cours" or kart.paralyse or kart.evanoui or kart.ordre >= 0:
 		return
+	if partie.course:
+		var piste = partie.course.piste
+		var distance: float = partie.course.abscisse(kart.global_position)
+		var point: Vector3 = piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
+		var local := kart.to_local(point)
+		direction = clampf(atan2(local.x, -local.z) * 2.0, -1.0, 1.0)
+		gaz = 0.6
+		return
 	if etat == Etat.RECUL:
 		recul -= delta
 		frein = 1

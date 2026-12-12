@@ -419,7 +419,7 @@ func _bots() -> Array[int]:
 	return ids
 
 func remplir_bots(n: int) -> void:
-	if not serveur or course:
+	if not serveur:
 		return
 	nombre_bots = clampi(n, 0, COULEURS.size())
 	while _bots().size() > nombre_bots:
@@ -460,6 +460,8 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
+			if course and phase in ["depart", "en_cours"]:
+				course.inscrire(id)
 			if id > 0:
 				$Admin.modes.rpc_id(id, $Admin.invincibles, $Admin.invisibles)
 				$Cubes.synchroniser(id)

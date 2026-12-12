@@ -35,6 +35,36 @@ func run() -> void:
 	verifier(admin.authentifier(1, ""), "Solo sans code")
 	partie.places[1] = 7
 	partie.phase = "attente"
+	# Un seul pilote, serveur en ligne : accès protégé même en attente.
+	partie._depart(-101)
+	partie.places.erase(1)
+	partie.serveur = true
+	partie.solo = false
+	partie._inscrire_kart(1, "Admin seul", 0)
+	admin.derniers.clear()
+	admin.traiter(1, "arbre", "")
+	verifier(not partie.get_node("Venerarbre").possede(1), "Sans code, arbre refusé en attente")
+	admin.derniers.clear()
+	admin.traiter(1, "arbre", "secret-essai")
+	var v = partie.get_node("Venerarbre")
+	verifier(v.possede(1) and partie.places.size() == 1, "Arbre donné seul en ligne en attente")
+	v._physics_process(0.1)
+	verifier(v.possede(1), "Charge conservée en attente")
+	var controle = load("res://ui/venerarbre_controles.gd").new()
+	controle.gestionnaire = v
+	root.add_child(controle)
+	var activation := InputEventKey.new()
+	activation.keycode = KEY_V
+	activation.physical_keycode = KEY_V
+	activation.pressed = true
+	controle._input(activation)
+	verifier(v.est_actif(1) and is_equal_approx(v.secondes_restantes(1), 15.0), "V active pour 15 secondes en attente")
+	verifier(not admin.executer(1, "arbre"), "Déjà à pied refusé")
+	for i in 151:
+		v._physics_process(0.1)
+	verifier(not v.est_actif(1) and partie.get_node("Karts/1").is_physics_processing(), "Retour au kart après 15 secondes en attente")
+	controle.free()
+	verifier(admin.executer(1, "bouclier") and admin.executer(1, "recharge"), "Bouclier et recharge en attente")
 	var maximum_avant: int = partie.maximum
 	partie.maximum = partie.places.size()
 	verifier(not admin.executer(1, "ajouter_bot"), "Refuser un ajout au salon complet")
@@ -42,6 +72,9 @@ func run() -> void:
 	verifier(admin.executer(1, "ajouter_bot"), "Ajouter un bot en attente")
 	verifier(admin.executer(1, "retirer_bot"), "Retirer un bot en attente")
 	verifier(partie.places.has(1), "Le retrait conserve l'humain")
+	partie.serveur = false
+	partie.solo = true
+	partie._inscrire_kart(-101, "Admin essai", 0)
 	partie.phase = "en_cours"
 	verifier(admin.executer(-101, "invincible"), "Activer invincibilité")
 	var combat = partie.get_node("Combat")
@@ -67,7 +100,7 @@ func run() -> void:
 	# Le RPC de fiche vise un joueur réel ; vérifie la recharge avec son identifiant local.
 	pouvoirs.pilotes[1] = "googoo"
 	pouvoirs.prochain[1] = "googoo"
-	partie.get_node("Combat").etats[1] = {"pv": 100}
+	partie.get_node("Combat").etats[1].pv = 100
 	verifier(admin.executer(1, "recharge") and pouvoirs.secondes_recharge(1) == 0, "Recharge immédiate")
 	partie.process_mode = Node.PROCESS_MODE_DISABLED
 	partie.places[1] = 0
@@ -102,13 +135,14 @@ func run() -> void:
 		for phase in ["attente", "en_cours"]:
 			partie.phase = phase
 			panneau.actualiser_actions()
-			verifier(panneau.boutons.arbre.disabled == (mode == "course" or phase != "en_cours"), "Disponibilité arbre " + mode + phase)
-			verifier(panneau.boutons.bouclier.disabled == (phase != "en_cours"), "Disponibilité bouclier " + mode + phase)
+			verifier(panneau.boutons.arbre.disabled == false, "Disponibilité arbre " + mode + phase)
+			verifier(panneau.boutons.bouclier.disabled == false, "Disponibilité bouclier " + mode + phase)
 		if partie.course:
 			partie.course.free()
 			partie.course = null
 	partie.phase = "attente"
 	partie.serveur = true
+	admin.autorises.erase(1)
 	OS.set_environment("GOOGOOKART_ADMIN", "")
 	admin.publier_statut(1)
 	verifier(panneau.message.text == "Admin désactivé sur ce serveur", "Serveur sans secret explicite")
@@ -148,9 +182,42 @@ func run() -> void:
 	admin.annonce("Admin essai : commande")
 	verifier(hud.fil.has("Admin essai : commande"), "Transparence dans le fil")
 	partie.hud = null
-	OS.set_environment("GOOGOOKART_ADMIN", ancien)
 	hud.free()
+	# Vraie piste : pouvoirs et bots sans restriction de mode ou de phase.
+	partie.serveur = true
+	partie._depart(-101)
+	# La caméra de spectateur est hors du périmètre de cet essai serveur.
+	for enfant in partie.get_node("Karts/1").get_children():
+		if enfant is Camera3D:
+			enfant.free()
+	v.reinitialiser()
+	partie.process_mode = Node.PROCESS_MODE_INHERIT
+	partie.set_physics_process(false)
+	v.set_physics_process(false)
+	partie.charger_course(load("res://modes/course/course.gd").PISTE_TEST)
+	await physics_frame
+	await physics_frame
+	for phase in ["attente", "depart", "en_cours", "scores"]:
+		partie.phase = phase
+		var point: Marker3D = partie.course.piste.grille[partie.places[1]]
+		partie.get_node("Karts/1").global_transform = point.global_transform
+		verifier(admin.executer(1, "arbre"), "Charge arbre Course " + phase)
+		v.demander_activation()
+		verifier(v.est_actif(1), "Activation arbre Course " + phase)
+		v._physics_process(0.1)
+		verifier(v.est_actif(1), "Transformation conservée Course " + phase)
+		v.terminer(1)
+		verifier(admin.executer(1, "bouclier") and admin.executer(1, "recharge"), "Bouclier/recharge Course " + phase)
+		verifier(admin.executer(1, "ajouter_bot"), "Ajout bot Course " + phase)
+		var bot: int = partie._bots()[0]
+		if phase in ["depart", "en_cours"]:
+			verifier(partie.course.pilotes.has(bot), "Bot inscrit au classement en cours")
+		partie.get_node("Karts/" + str(bot)).commandes.lire(0.016)
+		verifier(admin.executer(1, "retirer_bot"), "Retrait bot Course " + phase)
+	OS.set_environment("GOOGOOKART_ADMIN", ancien)
 	partie.free()
+	await process_frame
+	await process_frame
 	print("Essai admin : %d échec(s)" % echecs)
 	quit(0 if echecs == 0 else 1)
 

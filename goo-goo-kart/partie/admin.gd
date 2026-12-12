@@ -14,10 +14,6 @@ func ciblable(id: int) -> bool:
 
 func raison_bot(commande: String) -> String:
 	var p := get_parent()
-	if p.course:
-		return "Bataille uniquement"
-	if p.phase not in ["attente", "en_cours"]:
-		return "Partie terminée"
 	if commande == "ajouter_bot" and p.places.size() >= mini(p.maximum, 8):
 		return "Salon complet"
 	if commande == "retirer_bot" and p._bots().is_empty():
@@ -169,7 +165,7 @@ func executer(id: int, commande: String) -> bool:
 		partie.remplir_bots(cible)
 		partie.serveur = serveur_avant
 		return partie._bots().size() == cible
-	if not multiplayer.is_server() or partie.phase != "en_cours" or not combat.etats.has(id) or combat.etats[id].pv <= 0:
+	if not multiplayer.is_server() or not combat.etats.has(id) or combat.etats[id].pv <= 0:
 		return false
 	match commande:
 		"invincible", "invisible":
@@ -180,8 +176,6 @@ func executer(id: int, commande: String) -> bool:
 				modes_actifs[id] = true
 			publier_modes()
 		"arbre":
-			if partie.course:
-				return false
 			var arbre := partie.get_node("Venerarbre")
 			if arbre.est_actif(id):
 				return false

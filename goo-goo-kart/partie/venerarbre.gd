@@ -86,8 +86,12 @@ func activation() -> void:
 	if multiplayer.is_server():
 		activer(multiplayer.get_remote_sender_id())
 
+func usage_admin(id: int) -> bool:
+	var admin := partie.get_node("Admin")
+	return admin.autorises.has(id) or (id == 1 and not partie.serveur)
+
 func activer(id: int) -> void:
-	if not multiplayer.is_server() or partie.course or partie.phase != "en_cours" or not possede(id) or not vivant(id) or est_actif(id):
+	if not multiplayer.is_server() or (not usage_admin(id) and (partie.course != null or partie.phase != "en_cours")) or not possede(id) or not vivant(id) or est_actif(id):
 		return
 	var kart = karts.get_node_or_null(str(id))
 	if not kart:
@@ -386,21 +390,29 @@ func _physics_process(delta: float) -> void:
 				# Répéter les pas récents pour récupérer une perte sans accélérer le serveur.
 				entrees.rpc_id(1, p.historique.slice(maxi(0, p.historique.size() - LOT_MAX)), actifs[moi].session)
 		return
-	if partie.course or partie.phase != "en_cours":
-		if arbre_visible or not actifs.is_empty() or not charges.is_empty():
-			reinitialiser()
-		return
 	horloge += delta
-	if not arbre_visible:
-		retour -= delta
-		if retour <= 0:
-			choisir_arbre()
-	for kart: Kart in karts.get_children():
-		var id := int(str(kart.name))
-		if arbre_visible and kart.position.distance_to(position_arbre) < 2.5:
-			collecter(id)
-		if id < 0 and possede(id):
-			activer(id)
+	if partie.course or partie.phase != "en_cours":
+		var stock_avant := charges.size()
+		for id: int in charges.keys():
+			if not usage_admin(id):
+				charges.erase(id)
+		if stock_avant != charges.size():
+			publier()
+		for id: int in actifs.keys():
+			if not usage_admin(id):
+				terminer(id)
+	# Les apparitions naturelles restent propres à la Bataille en cours.
+	if not partie.course and partie.phase == "en_cours":
+		if not arbre_visible:
+			retour -= delta
+			if retour <= 0:
+				choisir_arbre()
+		for kart: Kart in karts.get_children():
+			var id := int(str(kart.name))
+			if arbre_visible and kart.position.distance_to(position_arbre) < 2.5:
+				collecter(id)
+			if id < 0 and possede(id):
+				activer(id)
 	for id: int in actifs.keys():
 		if not vivant(id) or not karts.has_node(str(id)):
 			terminer(id)

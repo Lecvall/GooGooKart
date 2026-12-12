@@ -48,10 +48,6 @@ func actualiser_actions() -> void:
 		var raison := ""
 		if commande in ["ajouter_bot", "retirer_bot"]:
 			raison = service.raison_bot(commande)
-		elif commande == "arbre" and hud.partie.course != null:
-			raison = "Bataille uniquement"
-		elif hud.partie.phase != "en_cours":
-			raison = "Pas encore en partie"
 		elif not hud.partie.get_node("Combat").etats.has(multiplayer.get_unique_id()):
 			raison = "Pilote indisponible"
 		elif hud.partie.get_node("Combat").etats[multiplayer.get_unique_id()].pv <= 0:
