@@ -14,17 +14,20 @@ la déconnexion. Cinq erreurs bloquent cet identifiant et cent tentatives au
 total bloquent les nouvelles authentifications jusqu'au redémarrage du serveur.
 Les demandes sont limitées à une toutes les 500 ms par joueur.
 
-Sur le Pi, créer hors dépôt `/etc/googookart-admin.env`, lisible uniquement
-par root (mode 600), contenant `GOOGOOKART_ADMIN=` suivi du secret choisi.
-Ajouter avec `sudo systemctl edit googookart.service` :
+Sur le Pi, le service est un service utilisateur (`systemctl --user`). Le
+secret se place hors dépôt dans `~/.config/googookart-admin.env` (mode 600),
+et un complément de service le charge. Ce complément est dans
+`googookart.service.d`, que le déploiement ne réécrit pas. Depuis une session
+SSH sur le Pi :
 
-```ini
-[Service]
-EnvironmentFile=/etc/googookart-admin.env
+```sh
+read -rs -p "Code admin : " c && echo && (umask 077 && printf 'GOOGOOKART_ADMIN=%s\n' "$c" > ~/.config/googookart-admin.env) && unset c
+mkdir -p ~/.config/systemd/user/googookart.service.d
+printf '[Service]\nEnvironmentFile=%%h/.config/googookart-admin.env\n' > ~/.config/systemd/user/googookart.service.d/admin.conf
+systemctl --user daemon-reload && systemctl --user restart googookart.service
 ```
 
-Puis exécuter `sudo systemctl daemon-reload` et redémarrer le service lorsque
-l'interruption des parties est acceptable. `lobby.py` transmet automatiquement
+Le redémarrage coupe les parties en cours. `lobby.py` transmet automatiquement
 cette variable aux nouveaux serveurs Godot, sans la publier dans l'annuaire.
 Sans variable, ou si elle est vide, l'administration en ligne est désactivée.
 Utiliser la connexion WSS habituelle du Pi pour protéger le code en transit.
