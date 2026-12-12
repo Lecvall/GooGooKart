@@ -356,6 +356,7 @@ func liste(avis := "") -> void:
 	vue.add_child(lignes)
 	_remplir_liste()
 	message = _texte(panneau,avis,24,341,637,44,21,CREME)
+	_ajuster(message, 637)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
