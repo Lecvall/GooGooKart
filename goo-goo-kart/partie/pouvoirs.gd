@@ -32,6 +32,11 @@ const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
 const CONTACT := 2.1
 const RAYON_FLAQUE := 3.0
+# Trois flaques jointives : zone dangereuse sur environ dix mètres.
+const DEPOTS_VOMI := [2.2, 4.7, 7.2]
+const DEGATS_VOMI := 18
+const VITESSE_VOMI := 0.7
+const IMMUNITE_POPUPS := 4.0 # Secondes de conduite libre après la fin de la salve.
 const DISTANCE_MINE := 8.0
 const DEPOT := 2.2
 const LONGUEUR_BRAS := 7.0
@@ -91,6 +96,7 @@ var pilotes := {}
 var prochain := {}
 var recharge := {}
 var effets := {}
+var immunites_popups := {}
 var numero := 0
 var formes := VISUELS.new()
 var tirage_affiche := ""
@@ -187,7 +193,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 	var dir := k.global_basis.z if arriere else -k.global_basis.z
 	match type:
 		"googoo":
-			if not deposer("flaque", id):
+			if not projeter_vomi(id, dir):
 				return
 		"hmigo": ajouter("bras", id, id, k.position)
 		"carbo": ajouter("carbo", id, id, k.position)
@@ -251,6 +257,39 @@ func deposer(type: String, id: int, cote := 1.0) -> bool:
 	ajouter(type, id, id, surface.position, Vector3.ZERO, -1, surface)
 	return true
 
+func projeter_vomi(id: int, direction: Vector3) -> bool:
+	var k := kart(id)
+	if not pose(k):
+		return false
+	var espace := get_world_3d().direct_space_state
+	var axe := Vector3(direction.x, 0, direction.z).normalized()
+	var depots := 0
+	var longueur := 0.0
+	for distance: float in DEPOTS_VOMI:
+		var point := k.position + axe * distance
+		var passage := PhysicsRayQueryParameters3D.create(k.position + Vector3.UP * .65, point + Vector3.UP * .65, 1)
+		passage.hit_from_inside = true
+		if not espace.intersect_ray(passage).is_empty():
+			break # Le jet ne traverse ni mur ni étage.
+		var surface := POSE_SOL.plaque(espace, point, RAYON_FLAQUE, true, 1.15)
+		if surface.is_empty():
+			continue
+		surface["debut_jet"] = depots == 0
+		ajouter("flaque", id, id, surface.position, Vector3.ZERO, -1, surface)
+		depots += 1
+		longueur = distance
+	if depots > 0:
+		jet_vomi.rpc(k.position, axe, longueur)
+	return depots > 0
+
+@rpc("authority", "call_local", "reliable")
+func jet_vomi(origine: Vector3, direction: Vector3, longueur: float) -> void:
+	formes.lancer(self, "jet_vomi", origine, {"temporaire": true, "duree": .65,
+		"longueur": longueur, "orientation": Basis.looking_at(direction)})
+
+func accepte_popups(id: int) -> bool:
+	return not actif(id, "popups") and float(immunites_popups.get(id, 0.0)) <= 0.0
+
 func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD, charge := 0.0) -> bool:
 	var k := kart(id)
 	match arme:
@@ -270,7 +309,7 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
 			for autre in cibles_devant(id):
 				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
-				if not actif(autre, "popups") and vulnerable(autre):
+				if accepte_popups(autre) and vulnerable(autre):
 					ajouter("popups", id, autre, kart(autre).position)
 	return true
 
@@ -299,6 +338,8 @@ static func duree_drone(joueurs: int) -> float:
 	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
+	if type == "popups" and not accepte_popups(cible):
+		return
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
@@ -316,7 +357,8 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		return
 	var visuel := formes.lancer(self, type, pos, {"duree": duree, "destination": pos + direction,
 		"rayon": surface.get("rayon", {"flaque": RAYON_FLAQUE, "caca": RAYON_CACA}.get(type, 1.0)),
-		"orientation": POSE_SOL.orientation(surface.get("normale", Vector3.UP))})
+		"orientation": POSE_SOL.orientation(surface.get("normale", Vector3.UP)),
+		"cible_visible": type == "caca" and source == multiplayer.get_unique_id()})
 	if visuel and type == "mine":
 		visuel.hide()
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
@@ -336,12 +378,13 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		kart(cible).coups_reveil = 0
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
-	if type != "brouille" or cible == multiplayer.get_unique_id():
+	var debut_jet: bool = type != "flaque" or surface.get("debut_jet", true)
+	if debut_jet and (type != "brouille" or cible == multiplayer.get_unique_id()):
 		effet_declenche.emit(type, cible)
 	var emprunt: String = {"flaque":"googoo", "bras":"hmigo", "missile":"remy",
 		"drone":"margeniol", "carbo":"carbo", "sbire":"vinaigre", "onde":"dj_alpinus"}.get(type, "")
 	var lanceur := kart(source)
-	if not emprunt.is_empty() and source != multiplayer.get_unique_id() and lanceur and lanceur.skin and lanceur.skin.nom == "Aléatoire":
+	if debut_jet and not emprunt.is_empty() and source != multiplayer.get_unique_id() and lanceur and lanceur.skin and lanceur.skin.nom == "Aléatoire":
 		# Une seule icône pour les six sbires d'une salve.
 		var salve_annoncee := type == "sbire" and effets.keys().any(
 			func(cle): return cle != n and effets[cle].type == "sbire" and effets[cle].source == source)
@@ -357,6 +400,8 @@ func retirer(n: int) -> void:
 	if not effets.has(n):
 		return
 	var e: Dictionary = effets[n]
+	if e.type == "popups" and multiplayer.is_server():
+		immunites_popups[e.cible] = IMMUNITE_POPUPS
 	if e.type == "bouclier" and get_parent().journal:
 		print("Fin du bouclier")
 	# Une brûlure rallumée par le jet est remplacée, pas terminée.
@@ -431,6 +476,7 @@ func nettoyer(id: int, mort := false) -> void:
 func vider() -> void:
 	for n: int in effets.keys():
 		retirer.rpc(n)
+	immunites_popups.clear()
 
 func _input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("googoo_time") or get_parent().phase != "en_cours":
@@ -442,6 +488,11 @@ func _input(evenement: InputEvent) -> void:
 		visee_arriere = joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
 
 func _physics_process(delta: float) -> void:
+	if multiplayer.is_server():
+		for id: int in immunites_popups.keys():
+			immunites_popups[id] -= delta
+			if immunites_popups[id] <= 0:
+				immunites_popups.erase(id)
 	var local := multiplayer.get_unique_id()
 	var joueur := kart(local)
 	if appui_googoo_time:
@@ -457,6 +508,7 @@ func _physics_process(delta: float) -> void:
 		var id := int(str(pilote.name))
 		var carbo := false
 		var ralenti := false
+		var vomi := false
 		pilote.paralyse = false
 		pilote.inverse = false
 		pilote.evanoui = false
@@ -469,7 +521,9 @@ func _physics_process(delta: float) -> void:
 				"carbo": carbo = true
 				"ralenti_sbire": ralenti = true
 				"paralyse": pilote.paralyse = true
-				"commandes_folles": pilote.inverse = true
+				"commandes_folles":
+					pilote.inverse = true
+					vomi = true
 				"evanoui": pilote.evanoui = true
 				"elastique": pilote.traction = traction_elastique(pilote, kart(effet.source))
 		if pilote.evanoui and pilote.coups_reveil == COUPS_REVEIL:
@@ -479,7 +533,7 @@ func _physics_process(delta: float) -> void:
 				reveiller_pour(id)
 			else:
 				reveiller.rpc_id(1)
-		pilote.facteur_glisse = (VITESSE_CARBO if carbo else 1.0) * (VITESSE_RALENTIE if ralenti else 1.0)
+		pilote.facteur_glisse = (VITESSE_CARBO if carbo else 1.0) * minf(VITESSE_RALENTIE if ralenti else 1.0, VITESSE_VOMI if vomi else 1.0)
 		pilote.ordre = -1
 	for n: int in effets.keys():
 		if not effets.has(n):
@@ -615,6 +669,8 @@ func simuler(n: int, e: Dictionary) -> void:
 				if e.touches.has(autre):
 					continue
 				e.touches[autre] = true
+				if e.type == "flaque" and actif(autre, "commandes_folles"):
+					continue # Le chevauchement ne cumule ni dégâts ni durée.
 				if vulnerable(autre):
 					impact(e, autre)
 				if e.type in ["mine","missile"]:
@@ -840,7 +896,9 @@ func impact(e: Dictionary, id: int) -> void:
 		"carbo", "bras":
 			ajouter("paralyse", e.source, id, pos, Vector3.ZERO, PARALYSIE[e.type])
 			combat.blesser(id, e.source, DEGATS[e.type], "renversé" if e.type == "carbo" else "frappé")
-		"flaque": ajouter("commandes_folles", e.source, id, pos)
+		"flaque":
+			ajouter("commandes_folles", e.source, id, pos)
+			combat.blesser(id, e.source, DEGATS_VOMI, "barbouillé")
 		"missile": ajouter("ordres_remy", e.source, id, pos)
 
 

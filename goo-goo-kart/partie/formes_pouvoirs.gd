@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SCENES := {
+	"jet_vomi": preload("res://effets/googoo_jet.tscn"),
 	"sbire": preload("res://effets/vinaigre_sbire.tscn"),
 	"onde": preload("res://effets/dj_onde.tscn"),
 	"brouille": preload("res://effets/dj_brouille.tscn"),

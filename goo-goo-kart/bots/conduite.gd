@@ -125,6 +125,7 @@ func decider() -> void:
 		var type: String = pouvoirs.prochain.get(id, "")
 		var portee_ok := true
 		match type:
+			"googoo": portee_ok = absf(relatif.x) < pouvoirs.RAYON_FLAQUE * .85 and absf(relatif.z) < pouvoirs.DEPOTS_VOMI[-1] + pouvoirs.RAYON_FLAQUE and not obstacle(cible.position)
 			"hmigo", "carbo": portee_ok = proche < 7
 			"vinaigre": portee_ok = adversaires >= 2
 			"dj_alpinus": portee_ok = proche < pouvoirs.RAYON_ONDE * .85

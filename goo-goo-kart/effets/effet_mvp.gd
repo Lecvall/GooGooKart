@@ -59,6 +59,8 @@ var fondu := -1.0
 var laser: Node3D
 var laser_restant := 0.0
 var porteur: Node3D
+var cible_visible := false
+var marqueur_caca: Node3D
 
 func _ready() -> void:
 	for objet: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
@@ -255,11 +257,11 @@ func _ready() -> void:
 				forme("bulle", LAIT, Vector3(signe * .15,.08,-.33), Vector3(.2,.22,.13), boule)
 				forme("bulle", SOMBRE, Vector3(signe * .14,.07,-.4), Vector3.ONE * .09, boule)
 			forme("bulle", SOMBRE, Vector3(0,-.19,-.46), Vector3(.3,.07,.08), boule)
-			# Cible au sol, qui se resserre jusqu'à la chute : le temps d'esquiver.
-			var cible_sol := preload("res://effets/zone_sol.gd").new(CACA_CLAIR)
-			add_child(cible_sol)
-			cible_sol.top_level = true
-			pieces.append(cible_sol)
+			# Le lanceur seul voit son point de chute, sans noeud créé chez les adversaires.
+			if cible_visible:
+				marqueur_caca = preload("res://effets/zone_sol.gd").new(CACA_CLAIR)
+				add_child(marqueur_caca)
+				marqueur_caca.top_level = true
 			gouttes = nuage("bulle", SOMBRE, 3)
 			fumee(Vector3(0,-.2,0), Vector3.UP, CACA, 10)
 		"mortier":
@@ -332,6 +334,7 @@ func demarrer(parametres: Dictionary) -> void:
 
 func configurer(parametres: Dictionary) -> void:
 	couleur = parametres.get("couleur", couleur)
+	cible_visible = parametres.get("cible_visible", false)
 
 func fin() -> void:
 	if type in ["lawin", "brulure"]:
@@ -433,9 +436,9 @@ func animer(parametres: Dictionary) -> void:
 				pieces[0].look_at(regard)
 			pieces[0].rotate_object_local(Vector3.BACK, .25 * sin(age * 9))
 			pieces[0].scale = Vector3.ONE * 1.3 * (1 + .07 * sin(age * 17))
-			if age >= prochain_point:
+			if marqueur_caca and age >= prochain_point:
 				prochain_point = age + .1
-				pieces[1].call("actualiser", cible_transfert, rayon * (1.15 - .25 * t))
+				marqueur_caca.call("actualiser", cible_transfert, rayon * (1.15 - .25 * t))
 			for i in 3:
 				var angle := age * (7 + i) + i * TAU / 3
 				instance(gouttes, i, Vector3(cos(angle) * .95, .3 + .25 * sin(age * 11 + i), sin(angle) * .95), Vector3.ONE * .08)
