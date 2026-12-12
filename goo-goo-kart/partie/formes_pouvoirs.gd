@@ -1,6 +1,8 @@
 extends RefCounted
 
 const SCENES := {
+	"bouteille": preload("res://effets/bouteille_missile.tscn"),
+	"bulles": preload("res://effets/bulles_eau.tscn"),
 	"sbire": preload("res://effets/vinaigre_sbire.tscn"),
 	"onde": preload("res://effets/dj_onde.tscn"),
 	"brouille": preload("res://effets/dj_brouille.tscn"),
@@ -121,6 +123,9 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 				v.rotation.y = atan2(-direction.x, -direction.z)
 		"faaah":
 			v.position.y += 2.3
+		"bouteille":
+			var u := clampf(e.age / maxf(.01, e.age + e.restant), 0, 1)
+			v.position = e.position + e.direction * u * u
 		"caca":
 			# Le vol est connu d'avance : chacun le recalcule sans message du serveur.
 			var u := clampf(e.age / maxf(.01, e.age + e.restant), 0, 1)

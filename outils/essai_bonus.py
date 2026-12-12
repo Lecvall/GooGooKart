@@ -23,7 +23,9 @@ CAS = {
     "bras": (2, "", ["Effet bras sur A", "Effet paralyse sur B", "PV B 65"]),
     "missile": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "missile_arriere": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
-    "drone": (4, "", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
+    "drone": (0, "Drone de combat", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
+    "margeniol": (4, "", ["Effet frappe sur A", "Effet bouteille sur terrain", "Explosion de bulles d'eau", "PV B 65", "PV C 82"]),
+    "margeniol_delai": (4, "", ["Effet frappe sur A"]),
     "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 55"]),
     "vinaigre": (5, "Bouclier", ["Effet sbire", "PV B 78", "Fin du sbire"]),
     "dj_alpinus": (7, "", ["Effet onde", "Effet brouille sur B", "Fin du brouillage sur B"]),
@@ -33,14 +35,14 @@ CAS = {
 IMAGES = {"knacki":["knacki", "explosion"], "aleatoire":["aleatoire"],
           "boost":["boost"], "popups":["popups"], "bouclier":["bouclier"],
           "mine":["mine","ecran_pixelise"], "flaque":["flaque"], "bras":["bras"],
-          "missile":["missile", "ordres_remy"], "drone":["drone"], "carbo":["carbo"], "vinaigre":["vinaigre"],
+          "missile":["missile", "ordres_remy"], "drone":["drone"], "margeniol":["vue_aerienne", "bouteille", "bulles"], "carbo":["carbo"], "vinaigre":["vinaigre"],
           "dj_alpinus":["dj_onde", "dj_alpinus"], "fraises":["pot_fraises", "elastique"], "pommes":["evanoui"], "crane":["faaah"],
           "lawin":["lawin", "brulure"], "caca":["mortier", "caca"]}
 
 
 def essai(cas, captures, distance_photo):
     pilote, arme, traces = CAS[cas]
-    nombre = 3 if cas in ("fraises_zone", "drone", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
+    nombre = 3 if cas in ("fraises_zone", "drone", "margeniol", "vinaigre", "dj_alpinus", "aleatoire_vinaigre", "aleatoire_dj") else 2
     with instances() as lancer:
         commun = ["--scenario-bonus", cas]
         paires = [lancer("serveur", "--serveur", "--joueurs-min", str(nombre),
@@ -95,6 +97,23 @@ def essai(cas, captures, distance_photo):
             assert len(brulures) == 3, lignes
             assert all(lignes[i + 1].startswith("PV B ") for i in brulures), lignes
             print(f"B a brûlé {len(brulures)} fois après sa sortie du jet", flush=True)
+        if cas == "margeniol":
+            attendre(paires[1][0], "Retour à la conduite : true", paires[1][1])
+            attendre(paires[0][0], "PV B 0", paires[0][1])
+            for journal, proc in paires:
+                for _ in range(50):
+                    if journal.read_text().count("Explosion de bulles d'eau") == 3:
+                        break
+                    time.sleep(.1)
+                texte = journal.read_text()
+                assert texte.count("Effet bouteille sur terrain") == 3, texte
+                assert texte.count("Explosion de bulles d'eau") == 3, texte
+            assert "Kart immobilisé : true" in paires[1][0].read_text()
+            assert "PV A " not in paires[0][0].read_text()
+        if cas == "margeniol_delai":
+            for journal, proc in paires:
+                attendre(journal, "Fin de la frappe aérienne", proc)
+                assert "Effet bouteille" not in journal.read_text(), journal.read_text()
         if cas == "caca":
             # Trois boules chargées retombent dans la zone annoncée.
             for journal, proc in paires:

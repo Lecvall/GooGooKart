@@ -1,7 +1,7 @@
 ## Scénographie facultative. Chaque action emprunte le même RPC qu'en jeu.
 extends Node
 
-const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "fraises_zone", "pommes", "crane", "lawin", "caca"]
+const OBJETS_A := ["knacki", "boost", "mine", "bouclier", "popups", "conduite", "fraises", "fraises_zone", "pommes", "crane", "lawin", "caca", "drone"]
 var scenario: String
 var capture: String
 var declenche := false
@@ -20,6 +20,8 @@ var recul_photo := Vector3.ZERO
 var tentative_objet := false
 var equipe := false
 var sommeil := 0.0
+var tirs_aeriens := 0
+var attaque_invalide := false
 @onready var partie := get_parent()
 @onready var pouvoirs := $"../Pouvoirs"
 @onready var combat := $"../Combat"
@@ -37,6 +39,10 @@ static func depart(cas: String, place: int) -> Transform3D:
 		return Transform3D(Basis.IDENTITY, p)
 	if cas in ["dj_alpinus", "aleatoire_dj"]:
 		p.x += [0.0, 15.0, 21.0][place] if place < 3 else 21.0 + place
+		return Transform3D(Basis.IDENTITY, p)
+	if cas.begins_with("margeniol"):
+		if place > 0:
+			p.x = 10 + (place - 1) * 2
 		return Transform3D(Basis.IDENTITY, p)
 	if place > 0:
 		match cas:
@@ -84,6 +90,8 @@ func _physics_process(delta: float) -> void:
 	if not k:
 		return
 	ages += delta
+	if scenario.begins_with("margeniol"):
+		essayer_frappe(k)
 	var pseudo: String = k.get_node("Pseudo").text
 	if scenario in ["vinaigre", "aleatoire_vinaigre"] and pseudo == "C" and not tentative_objet and ages > .2:
 		tentative_objet = true
@@ -162,6 +170,12 @@ func _physics_process(delta: float) -> void:
 			images.aleatoire = true
 			photographier({"type":"aleatoire", "visuel":null})
 			return
+		if scenario == "margeniol" and not images.has("bulles"):
+			for v: Node in pouvoirs.get_children():
+				if v.get_meta("effet_visuel", "") == "bulles":
+					images.bulles = true
+					photographier({"type":"bulles", "visuel":v})
+					return
 		for e: Dictionary in pouvoirs.effets.values():
 			if scenario == "vinaigre" and e.type != "sbire":
 				continue
@@ -169,7 +183,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			if e.visuel and not e.visuel.visible:
 				continue
-			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14, "pot_fraises":.12, "pot_pommes":.06, "evanoui":1.2, "lawin":.9, "brulure":1.0}.get(e.type, .22)
+			var age_photo: float = {"popups":1.3, "drone":2.1, "missile":.045, "bouclier":.03, "ordres_remy":.14, "pot_fraises":.12, "pot_pommes":.06, "evanoui":1.2, "lawin":.9, "brulure":1.0, "frappe":.35, "bouteille":.4}.get(e.type, .22)
 			if images.has(e.type) or e.age < age_photo:
 				continue
 			if e.type in ["popups","ordres_remy","ecran_pixelise","brouille","evanoui"] and e.cible != id:
@@ -201,6 +215,8 @@ func photographier(e: Dictionary) -> void:
 		type = "dj_alpinus"
 	elif type == "onde":
 		type = "dj_onde"
+	if type == "frappe":
+		type = "vue_aerienne"
 	var camera: Camera3D
 	var ancienne_camera := get_viewport().get_camera_3d()
 	if e.visuel and type not in ["ordres_remy","paralyse","evanoui"]:
@@ -218,7 +234,7 @@ func photographier(e: Dictionary) -> void:
 		recul_photo = recul
 		cadrer_photo()
 		camera.current = true
-	if type == "explosion":
+	if type in ["explosion", "bulles"]:
 		await get_tree().create_timer(.20).timeout
 	await RenderingServer.frame_post_draw
 	var fichier := capture.path_join(type + ".png")
@@ -281,3 +297,53 @@ func verifier_conduite(k: Kart) -> void:
 				conduite_verifiee = k.commandes.gaz > 0 and k.velocity.z > 10
 	if conduite_verifiee:
 		print("Conduite imposée chez B")
+
+## Exerce les RPC publics, y compris les refus avant activation et entre deux tirs.
+func essayer_frappe(k: Kart) -> void:
+	var id := int(str(k.name))
+	if k.get_node("Pseudo").text == "B" and ages >= .9 and not attaque_invalide:
+		attaque_invalide = true
+		pouvoirs.frappe.demander(Vector3(10, 0, 12))
+	if k.get_node("Pseudo").text != "A":
+		return
+	if scenario == "margeniol_delai":
+		return
+	if pouvoirs.actif(id, "frappe") and ages >= 1.5 + tirs_aeriens * .65 and tirs_aeriens < 3:
+		var frappe: Node = pouvoirs.frappe
+		if is_instance_valid(frappe.camera):
+			# Les captures passent par les vraies entrées : souris, manette et tactile.
+			# Éviter la frontière d'arrondi exacte des 17,5 dégâts à deux mètres.
+			var point: Vector2 = frappe.camera.unproject_position(Vector3(10.01, 0, 12))
+			frappe.curseur = point
+			var evenement: InputEvent
+			match tirs_aeriens:
+				0:
+					var clic := InputEventMouseButton.new()
+					clic.button_index = MOUSE_BUTTON_LEFT
+					clic.position = point
+					clic.pressed = true
+					evenement = clic
+				1:
+					var bouton := InputEventJoypadButton.new()
+					bouton.button_index = JOY_BUTTON_LEFT_SHOULDER
+					bouton.pressed = true
+					evenement = bouton
+				2:
+					var tap := InputEventScreenTouch.new()
+					tap.position = point
+					tap.pressed = true
+					evenement = tap
+			# Le point projeté est déjà dans le viewport, après le redimensionnement.
+			get_viewport().push_input(evenement, true)
+		else:
+			frappe.demander(Vector3(10, 0, 12))
+		# Ces requêtes supplémentaires ne doivent créer aucun missile.
+		if not is_instance_valid(frappe.camera):
+			frappe.demander(Vector3(10, 0, 12))
+		pouvoirs.frappe.demander(Vector3(10000, 0, 12))
+		tirs_aeriens += 1
+		if tirs_aeriens == 1:
+			print("Kart immobilisé : ", k.frappe_immobile)
+	if tirs_aeriens == 3 and not pouvoirs.actif(id, "frappe") and not conduite_verifiee:
+		conduite_verifiee = true
+		print("Retour à la conduite : ", not k.frappe_immobile)

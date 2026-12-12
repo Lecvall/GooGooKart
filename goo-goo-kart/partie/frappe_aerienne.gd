@@ -1,0 +1,232 @@
+## Le serveur valide les cibles, les trois munitions, la cadence et les dégâts.
+## La caméra et son réticule restent exclusivement chez le pilote qui vise.
+extends Node
+
+const MISSILES := 3
+const CADENCE := 0.5
+const RAYON := 4.0
+const DEGATS := 35
+const HAUTEUR := 26.0
+var camera: Camera3D
+var precedente: Camera3D
+var ecran: Control
+var couche: CanvasLayer
+var numero_local := 0
+var curseur := Vector2.ZERO
+var mode_souris := Input.MOUSE_MODE_VISIBLE
+var demande := false
+var delai_local := 0.0
+var contour := PackedVector2Array()
+@onready var pouvoirs := get_parent()
+
+static func degats(distance: float) -> int:
+	return roundi(DEGATS * clampf(1.0 - maxf(0, distance) / RAYON, 0, 1))
+
+func limites(id := 0) -> Rect2:
+	var arene := pouvoirs.get_parent().get_node_or_null("Arene")
+	contour = arene.get_meta("audit_contour", PackedVector2Array()) if arene else PackedVector2Array()
+	if not contour.is_empty():
+		var rect := Rect2(contour[0], Vector2.ZERO)
+		for point in contour:
+			rect = rect.expand(point)
+		return rect
+	# Les toits n'ont pas de contour d'audit : leurs départs couvrent l'arène.
+	var points: Array[Node] = get_tree().get_nodes_in_group("points_reapparition")
+	if arene and not points.is_empty():
+		var premier: Vector3 = points[0].global_position
+		var rect := Rect2(Vector2(premier.x, premier.z), Vector2.ZERO)
+		for point: Node3D in points:
+			rect = rect.expand(Vector2(point.global_position.x, point.global_position.z))
+		return rect.grow(12)
+	# En course, cadrer le secteur de ce lanceur, indépendamment des autres frappes.
+	var k: Kart = pouvoirs.kart(id)
+	var centre := k.position if k else Vector3.ZERO
+	return Rect2(Vector2(centre.x, centre.z) - Vector2(50, 40), Vector2(100, 80))
+
+func ouvrir(n: int) -> void:
+	var e: Dictionary = pouvoirs.effets[n]
+	if e.cible != multiplayer.get_unique_id():
+		return
+	numero_local = n
+	if DisplayServer.get_name() == "headless":
+		return
+	precedente = get_viewport().get_camera_3d()
+	mode_souris = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var rect := limites(e.source)
+	camera = Camera3D.new()
+	add_child(camera)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	var taille := get_viewport().get_visible_rect().size
+	camera.size = maxf(rect.size.y, rect.size.x * taille.y / taille.x) * 1.12
+	camera.position = Vector3(rect.get_center().x, 95, rect.get_center().y)
+	camera.rotation_degrees = Vector3(-90, 0, 0)
+	camera.far = 250
+	camera.make_current()
+	curseur = taille * .5
+	couche = CanvasLayer.new()
+	couche.layer = 15
+	add_child(couche)
+	ecran = preload("res://ui/hud/visee_aerienne.gd").new()
+	ecran.frappe = self
+	couche.add_child(ecran)
+	ecran.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func fermer(id: int) -> void:
+	if id != multiplayer.get_unique_id():
+		return
+	numero_local = 0
+	demande = false
+	Input.action_release("p1_objet")
+	if is_instance_valid(camera):
+		if is_instance_valid(precedente):
+			precedente.make_current()
+		camera.queue_free()
+		camera = null
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = mode_souris
+	if is_instance_valid(couche):
+		couche.queue_free()
+		ecran = null
+
+func _exit_tree() -> void:
+	if numero_local:
+		fermer(multiplayer.get_unique_id())
+
+func _input(evenement: InputEvent) -> void:
+	if not numero_local or get_tree().paused:
+		return
+	var hud: Node = pouvoirs.get_parent().get("hud")
+	if hud and hud.pause_menu.visible:
+		return
+	if evenement is InputEventMouseMotion:
+		curseur = evenement.position
+	elif evenement is InputEventMouseButton and evenement.button_index == MOUSE_BUTTON_LEFT and evenement.pressed:
+		curseur = evenement.position
+		demande = true
+	elif evenement is InputEventScreenTouch and evenement.pressed:
+		curseur = evenement.position
+		demande = true
+	elif evenement.is_action_pressed("p1_objet"):
+		demande = true
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(camera) or get_tree().paused:
+		return
+	var taille := get_viewport().get_visible_rect().size
+	for appareil in Input.get_connected_joypads():
+		var stick := Vector2(Input.get_joy_axis(appareil, JOY_AXIS_RIGHT_X), Input.get_joy_axis(appareil, JOY_AXIS_RIGHT_Y))
+		if stick.length() < .2:
+			stick = Vector2(Input.get_joy_axis(appareil, JOY_AXIS_LEFT_X), Input.get_joy_axis(appareil, JOY_AXIS_LEFT_Y))
+		if stick.length() >= .2:
+			curseur += stick.limit_length() * taille.y * .7 * delta
+	curseur = curseur.clamp(Vector2(20, 75), taille - Vector2(20, 60))
+	delai_local = maxf(0, delai_local - delta)
+	ecran.queue_redraw()
+
+func _physics_process(_delta: float) -> void:
+	if not demande or not is_instance_valid(camera):
+		return
+	demande = false
+	if delai_local > 0:
+		return
+	var taille := get_viewport().get_visible_rect().size
+	if curseur.y < 66 or curseur.y > taille.y - 46:
+		return
+	var origine := camera.project_ray_origin(curseur)
+	var direction := camera.project_ray_normal(curseur)
+	var sol: Dictionary = pouvoirs.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, origine + direction * 250, 1))
+	if not sol.is_empty():
+		demander(sol.position)
+		delai_local = CADENCE
+
+func demander(cible: Vector3) -> void:
+	if multiplayer.is_server():
+		tirer_pour(multiplayer.get_unique_id(), cible)
+	else:
+		tirer.rpc_id(1, cible)
+
+@rpc("any_peer", "reliable")
+func tirer(cible: Vector3) -> void:
+	tirer_pour(multiplayer.get_remote_sender_id(), cible)
+
+func tirer_pour(id: int, cible: Vector3) -> void:
+	if not multiplayer.is_server() or pouvoirs.get_parent().phase != "en_cours" or not cible.is_finite():
+		return
+	if pouvoirs.combat.etats.get(id, {}).get("pv", 0) <= 0:
+		return
+	var n := 0
+	for cle: int in pouvoirs.effets:
+		if pouvoirs.effets[cle].type == "frappe" and pouvoirs.effets[cle].cible == id:
+			n = cle
+			break
+	if not n:
+		return
+	var e: Dictionary = pouvoirs.effets[n]
+	var quantite: int = e.pose_sol.get("missiles", MISSILES)
+	if quantite <= 0 or e.age + .00001 < e.get("prochain_tir", 0.0) or e.restant <= 0:
+		return
+	var rect := limites(id)
+	var point := Vector2(cible.x, cible.z)
+	if not rect.has_point(point) or (not contour.is_empty() and not Geometry2D.is_point_in_polygon(point, contour)):
+		return
+	# Le client fournit un point, jamais l'altitude réelle ni les dégâts.
+	var rayon := PhysicsRayQueryParameters3D.create(Vector3(cible.x, 100, cible.z), Vector3(cible.x, -40, cible.z), 1)
+	var sol: Dictionary = pouvoirs.get_world_3d().direct_space_state.intersect_ray(rayon)
+	if sol.is_empty() or sol.normal.y < .45:
+		return
+	e.prochain_tir = e.age + CADENCE
+	munitions.rpc(n, quantite - 1)
+	var depart: Vector3 = sol.position + Vector3.UP * HAUTEUR
+	if pouvoirs.get_parent().journal:
+		print("Cible de frappe ", sol.position)
+	pouvoirs.ajouter("bouteille", id, 0, depart, Vector3.DOWN * HAUTEUR)
+	if quantite == 1:
+		pouvoirs.retirer.rpc(n)
+
+@rpc("authority", "call_local", "reliable")
+func munitions(n: int, quantite: int) -> void:
+	if pouvoirs.effets.has(n):
+		pouvoirs.effets[n].pose_sol["missiles"] = quantite
+
+func simuler(_n: int, e: Dictionary) -> void:
+	var k: Kart = pouvoirs.kart(e.cible)
+	if k:
+		k.position = e.position
+		k.velocity = Vector3.ZERO
+	if e.cible < 0 and e.age >= e.get("prochain_tir", .45):
+		var autres: Array[int] = pouvoirs.adversaires(e.source)
+		if not autres.is_empty():
+			var cible: Kart = pouvoirs.kart(autres.pick_random())
+			tirer_pour(e.source, cible.position)
+
+func exploser(n: int, e: Dictionary) -> void:
+	var centre: Vector3 = e.position + e.direction
+	pouvoirs.retirer.rpc(n)
+	impact.rpc(centre)
+	for autre in pouvoirs.adversaires(e.source):
+		var k: Kart = pouvoirs.kart(autre)
+		var ecart := k.position - centre
+		# Une autre hauteur d'étage ne reçoit pas l'explosion du toit.
+		if absf(ecart.y) > 2.5:
+			continue
+		var distance := Vector2(ecart.x, ecart.z).length()
+		var blessure := degats(distance)
+		if blessure <= 0:
+			continue
+		var mur := PhysicsRayQueryParameters3D.create(centre + Vector3.UP * .45, k.position + Vector3.UP * .45, 1)
+		if not pouvoirs.get_world_3d().direct_space_state.intersect_ray(mur).is_empty():
+			continue
+		if pouvoirs.vulnerable(autre):
+			pouvoirs.combat.blesser(autre, e.source, blessure, "éclaboussé")
+
+@rpc("authority", "call_local", "reliable")
+func impact(centre: Vector3) -> void:
+	pouvoirs.formes.lancer(pouvoirs, "bulles", centre, {"temporaire":true, "duree":.8, "rayon":RAYON})
+	pouvoirs.combat.explosion.emit(centre)
+	if pouvoirs.get_parent().journal:
+		print("Explosion de bulles d'eau")

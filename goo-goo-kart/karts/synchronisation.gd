@@ -30,6 +30,9 @@ func reinitialiser(point: Transform3D) -> void:
 	reception = 0
 
 func _recevoir() -> void:
+	if multiplayer.is_server() and kart.frappe_immobile:
+		cible = kart.transform
+		return
 	if generation < generation_attendue:
 		return # État en transit avant une téléportation décidée par le serveur.
 	if generation > generation_attendue:
