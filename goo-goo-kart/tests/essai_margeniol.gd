@@ -72,7 +72,12 @@ func verifier() -> void:
 	pouvoirs = POUVOIRS.new()
 	pouvoirs.name = "Pouvoirs"
 	partie.add_child(pouvoirs)
+	# Le combat et les pouvoirs consultent désormais les transformations actives.
+	var venerarbre := preload("res://partie/venerarbre.gd").new()
+	venerarbre.name = "Venerarbre"
+	partie.add_child(venerarbre)
 	root.add_child(partie)
+	venerarbre.set_physics_process(false)
 	combat.set_physics_process(false)
 	pouvoirs.set_physics_process(false)
 	pouvoirs.frappe.set_physics_process(false)

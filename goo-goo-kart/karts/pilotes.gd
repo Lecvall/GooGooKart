@@ -26,7 +26,7 @@ const FICHES := [
 	{"id": &"margeniol", "nom": "Margeniol-Gardenwarfer II", "nom_court": "Margeniol II", "casque": "#dde3b5", "combinaison": "#48542a",
 		"modele": preload("res://karts/visual/modele_margeniol.tscn"),
 		"description": "Un squelette obèse en couvre-chef militaire.",
-		"pouvoir": "Frappe aérienne", "effet": "Immobilise le kart et vise depuis le ciel : 3 bouteilles-missiles, 35 dégâts au centre sur 4 m. Clic, stick et bouton objet, ou tap. 8 s pour tirer.",
+		"pouvoir": "Frappe aérienne", "effet": "Immobilise le kart et vise depuis le ciel : 3 bouteilles-missiles, 35 dégâts au centre sur 4 m. Souris + clic gauche ou E ; sticks + R2 ou bouton objet ; sur téléphone, touche le sol. 8 s pour tirer.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
 		"modele": preload("res://karts/visual/modele_vinaigre.tscn"),
