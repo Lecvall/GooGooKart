@@ -79,6 +79,26 @@ func executer() -> void:
 			break
 	verifier(reception.z > -26 and reception.z < -6, "Réception du saut hors de la zone dégagée")
 	print("Réception du saut au sol : ", reception)
+	# Franchir les sept accès avec la collision et la conduite réelles.
+	for trajet in [
+		[Vector3(-42,.06,-33), Vector3.RIGHT, 3.0],
+		[Vector3(42,.06,-33), Vector3.LEFT, 3.0],
+		[Vector3(-14,.06,-13), Vector3.FORWARD, 3.0],
+		[Vector3(14,.06,-13), Vector3.FORWARD, 3.0],
+		[Vector3(44,.06,-25), Vector3.BACK, 2.0],
+		[Vector3(44,.06,31), Vector3.FORWARD, 2.0],
+		[Vector3(26,.06,3), Vector3.RIGHT, 2.0],
+	]:
+		var depart: Vector3 = trajet[0]
+		var direction: Vector3 = trajet[1]
+		kart.reapparaitre(Transform3D(Basis.looking_at(direction), depart))
+		var atteint := false
+		for i in 200:
+			await physics_frame
+			if kart.position.y >= trajet[2]-.03 and kart.is_on_floor():
+				atteint = true
+				break
+		verifier(atteint, "Accès impraticable depuis %s" % depart)
 	kart.queue_free()
 	partie.queue_free()
 	await process_frame
