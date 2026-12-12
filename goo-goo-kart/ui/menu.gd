@@ -175,8 +175,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	scene_reseau.connection_failed.connect(_echec.bind("Connexion impossible."))
 	scene_reseau.server_disconnected.connect(_echec.bind("Connexion au serveur perdue."))
 	scene_reseau.connected_to_server.connect(_connecte)
-	Reseau.AUTH.configurer_client(scene_reseau, secret, _echec)
-	scene_reseau.peer_authentication_failed.connect(func(_id): _echec(Reseau.AUTH.NOUVELLE_VERSION))
+	Reseau.AUTH.configurer_client(scene_reseau, secret, _echec, str(salon.get("build", "inconnue")))
+	scene_reseau.peer_authentication_failed.connect(func(_id): _echec(Reseau.AUTH.message_version(Reseau.AUTH.identifiant(), str(salon.get("build", "inconnue")))))
 	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
 	var arene_attendue := str(salon.get("arene_id", ""))
 	if not ARENES.ARENES.has(arene_attendue):

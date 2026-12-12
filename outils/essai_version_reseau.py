@@ -25,7 +25,7 @@ def essayer():
         serveur, processus = lancer("serveur", "actuelle", "--serveur", "--bots", "0")
         attendre(serveur, "Serveur WebSocket", processus)
         ancien, client = lancer("ancien", "ancienne", "--rejoindre", "ws://127.0.0.1:19438", "--pseudo", "Ancien")
-        attendre(ancien, "Nouvelle version disponible, recharge la page", client)
+        attendre(ancien, "Version différente du serveur (toi : ancienne, serveur : actuelle). Mets à jour le jeu.", client)
         assert "Arrivée" not in ancien.read_text(), ancien.read_text()
         assert "Arrivée Ancien" not in serveur.read_text(), serveur.read_text()
         arreter(client)
@@ -43,7 +43,7 @@ def essayer():
         attendre(accepte, "Arrivée Secret", client_accepte)
         for journal in (serveur, ancien, compatible, protege, refus, accepte):
             assert "ERROR:" not in journal.read_text(), journal.read_text()
-        print("OK : build différent refusé avant apparition, message de rechargement correct ; build identique admis ; secret correct admis et secret incorrect refusé.")
+        print("OK : build différent refusé avant apparition, message natif correct ; build identique admis ; secret correct admis et secret incorrect refusé.")
 
 
 if __name__ == "__main__":

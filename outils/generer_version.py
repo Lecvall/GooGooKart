@@ -7,15 +7,21 @@ from pathlib import Path
 PROJET = Path(__file__).resolve().parents[1] / "goo-goo-kart"
 
 
-def generer():
+def calculer(projet=PROJET):
+    # Même sélection et cadrage que reseau/authentification.gd.
+    # La configuration éditeur et l’enveloppe HTML ne définissent pas le jeu réseau.
     empreinte = hashlib.sha256()
-    for chemin in sorted(PROJET.rglob("*")):
-        relatif = chemin.relative_to(PROJET)
+    for chemin in sorted(projet.rglob("*"), key=lambda p: p.relative_to(projet).as_posix()):
+        relatif = chemin.relative_to(projet)
         if (not chemin.is_file() or relatif.parts[0] in {".godot", "tests"}
-                or chemin.suffix not in {".gd", ".tscn", ".tres", ".godot", ".html"}):
+                or chemin.suffix not in {".gd", ".tscn", ".tres"}):
             continue
         empreinte.update(relatif.as_posix().encode() + b"\0" + chemin.read_bytes() + b"\0")
-    build = empreinte.hexdigest()[:20]
+    return empreinte.hexdigest()[:20]
+
+
+def generer():
+    build = calculer()
     (PROJET / "reseau/version.json").write_text(json.dumps({"build": build}) + "\n")
     print(build)
     return build
