@@ -137,6 +137,7 @@ func _nom_touche(ev: InputEventKey) -> String:
 const FICHIER := "user://reglages.cfg"
 ## Multiplicateur de la visée souris à pied (menu pause), 1 = réglage d'origine.
 var sensibilite_souris := 1.0
+var souris_sans_verrou := false
 
 func charger_reglages() -> void:
 	for bus in ["Sons", "Musique"]:
@@ -144,11 +145,15 @@ func charger_reglages() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	var cfg := ConfigFile.new()
+	if OS.has_feature("web"):
+		var visee := JavaScriptBridge.get_interface("ggkVisee")
+		souris_sans_verrou = visee != null and visee.precisionParDefaut
 	if cfg.load(FICHIER) != OK:
 		return
 	for bus in ["Master", "Sons", "Musique"]:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
 	sensibilite_souris = clampf(float(cfg.get_value("souris", "sensibilite", 1.0)), .25, 3.0)
+	souris_sans_verrou = cfg.get_value("souris", "sans_verrou", souris_sans_verrou)
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		if cfg.has_section_key("commandes", nom):
@@ -161,6 +166,7 @@ func sauver_reglages() -> void:
 	for bus in ["Master", "Sons", "Musique"]:
 		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
 	cfg.set_value("souris", "sensibilite", sensibilite_souris)
+	cfg.set_value("souris", "sans_verrou", souris_sans_verrou)
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		cfg.set_value("commandes", nom, InputMap.action_get_events(nom))

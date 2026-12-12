@@ -2,6 +2,8 @@
 extends Node
 
 const CommandesTactiles := preload("res://ui/hud/commandes_tactiles.gd")
+const Venerarbre := preload("res://partie/venerarbre.gd")
+const EffetTir := preload("res://effets/tir_venerarbre.gd")
 
 var gestionnaire: Node
 var camera: Camera3D
@@ -16,6 +18,11 @@ const TANGAGE_MAX := 1.35
 var lacet := 0.0
 var tangage := 0.0
 var age_tir := 0.0
+var dernier_rendu_tir_usec := 0
+var rafale := false
+var clic_avant_image := false
+var clic_avant_physique := false
+var tir_manette_tactile := false
 var suspendu := false
 var silhouette: Node3D
 var silhouette_visible := true
@@ -62,9 +69,9 @@ func _mesurer_image() -> void:
 	var pose := vue.get_camera_transform()
 	var angles := pose.basis.get_euler()
 	var commande: Dictionary = gestionnaire.commande_locale
-	print("Visée image %d %.8f %.8f %d %d %.2f %d %d %.4f %.4f %.4f" % [Engine.get_process_frames(),
+	print("Visée image %d %.8f %.8f %d %d %.2f %d %d %.4f %.4f %.4f %d" % [Engine.get_process_frames(),
 		angles.x, angles.y, int(commande.tir), int(commande.vise), vue.fov, int(vue == camera),
-		int(suspendu), pose.origin.x, pose.origin.y, pose.origin.z])
+		int(suspendu), pose.origin.x, pose.origin.y, pose.origin.z, int(is_instance_valid(fusil) and fusil._eclair.is_visible_in_tree())])
 
 func propriete(objet: Object, nom: String, defaut: Variant = null) -> Variant:
 	if not is_instance_valid(objet):
@@ -83,13 +90,17 @@ func _input(ev: InputEvent) -> void:
 		# Le navigateur exige une demande de capture pendant le geste utilisateur.
 		if gestionnaire.has_method("possede") and gestionnaire.possede(multiplayer.get_unique_id()):
 			if souris_web and ev is InputEventKey:
-				souris_web.capturer()
+				if not reglages.souris_sans_verrou:
+					souris_web.capturer()
 			elif not OS.has_feature("web") and not CommandesTactiles.disponible():
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		gestionnaire.demander_activation()
 		get_viewport().set_input_as_handled()
 	if not camera or (ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION):
 		return
+	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
+		clic_avant_image = souris_active()
+		clic_avant_physique = clic_avant_image
 	# Recapture après Échap ; un pointeur déjà verrouillé n'est jamais redemandé.
 	if ev is InputEventMouseButton and not OS.has_feature("web") and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -146,11 +157,13 @@ func _process(delta: float) -> void:
 			var chemin := "res://effets/fusil_venerarbre.gd"
 			if ResourceLoader.exists(chemin):
 				fusil = load(chemin).new()
+				# Vieillir l'éclair précédent avant le tir de cette image, même à moins de 12 FPS.
+				fusil.process_priority = process_priority - 1
 				camera.add_child(fusil)
 				fusil.position = Vector3(.35, -.275, -.66)
 				fusil.configurer(true)
 			if souris_web:
-				souris_web.activer(true, not CommandesTactiles.disponible())
+				souris_web.activer(true, not CommandesTactiles.disponible(), reglages.souris_sans_verrou)
 			elif not OS.has_feature("web") and not is_instance_valid(tactile) and not CommandesTactiles.disponible():
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif camera:
@@ -160,6 +173,10 @@ func _process(delta: float) -> void:
 		return
 	if bloque():
 		if not suspendu:
+			clic_avant_image = false
+			clic_avant_physique = false
+			tir_manette_tactile = false
+			rafale = false
 			gestionnaire.commander_local(Vector2.ZERO, lacet, tangage, false, false)
 			liberer_souris()
 			if is_instance_valid(tactile): tactile._relacher()
@@ -168,7 +185,7 @@ func _process(delta: float) -> void:
 	var souris_capturee := not OS.has_feature("web")
 	if souris_web:
 		if suspendu:
-			souris_web.activer(true, not CommandesTactiles.disponible())
+			souris_web.activer(true, not CommandesTactiles.disponible(), reglages.souris_sans_verrou)
 		var mouvement = souris_web.lire()
 		souris_capturee = mouvement != null
 		if souris_capturee:
@@ -177,7 +194,9 @@ func _process(delta: float) -> void:
 	Input.action_release("p1_objet")
 	Input.action_release("p1_retour")
 	var marche := Vector2(force_clavier("p1_droite") - force_clavier("p1_gauche"), force_clavier("p1_freiner") - force_clavier("p1_accelerer"))
-	var tir := souris_capturee and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var tir := souris_capturee and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or clic_avant_image)
+	clic_avant_image = false
+	tir_manette_tactile = false
 	var vise := souris_capturee and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	for manette in manettes_connectees():
 		var stick := Vector2(Input.get_joy_axis(manette, JOY_AXIS_RIGHT_X), Input.get_joy_axis(manette, JOY_AXIS_RIGHT_Y))
@@ -186,29 +205,72 @@ func _process(delta: float) -> void:
 			tangage -= stick.y * delta * 2.4
 		var gauche := Vector2(Input.get_joy_axis(manette, JOY_AXIS_LEFT_X), Input.get_joy_axis(manette, JOY_AXIS_LEFT_Y))
 		if gauche.length() > .2: marche = gauche
-		tir = tir or Input.get_joy_axis(manette, JOY_AXIS_TRIGGER_RIGHT) > .3
+		tir_manette_tactile = tir_manette_tactile or Input.get_joy_axis(manette, JOY_AXIS_TRIGGER_RIGHT) > .3
 		vise = vise or Input.get_joy_axis(manette, JOY_AXIS_TRIGGER_LEFT) > .3
 	if is_instance_valid(tactile) and tactile.a_pied:
 		marche += tactile.marche
 		lacet -= tactile.regard.x * .003
 		tangage -= tactile.regard.y * .003
 		tactile.regard = Vector2.ZERO
-		tir = tir or "tir" in tactile.doigts.values()
+		tir_manette_tactile = tir_manette_tactile or "tir" in tactile.doigts.values()
 		vise = vise or "vise" in tactile.doigts.values()
+	tir = tir or tir_manette_tactile
 	# Une seule butée par image, après toutes les entrées de regard.
 	lacet = wrapf(lacet, -PI, PI)
 	tangage = clampf(tangage, -TANGAGE_MAX, TANGAGE_MAX)
-	age_tir -= delta
-	if tir and age_tir <= 0:
-		age_tir = .1
-		if is_instance_valid(fusil): fusil.tirer()
 	actualiser_camera(delta)
 	camera.fov = move_toward(camera.fov, 45.0 if vise else 75.0, delta * 180)
 	if is_instance_valid(fusil):
 		fusil.viser(vise)
 		fusil.marcher(marche.limit_length().length(), delta)
+	age_tir -= delai_rendu_tir(delta)
+	if tir and age_tir <= 0.000001 and is_instance_valid(fusil):
+		# Un nouvel appui part maintenant. Une rafale garde sa cadence entre deux rendus.
+		if not rafale:
+			age_tir = 0.0
+		while age_tir <= 0.000001:
+			presenter_tir()
+			age_tir += Venerarbre.CADENCE
+	rafale = tir
 	# Échantillonnage à chaque image ; le gestionnaire cadence seul le réseau.
 	gestionnaire.commander_local(marche.limit_length(), lacet, tangage, tir, vise)
+
+func delai_rendu_tir(delta: float) -> float:
+	if not OS.has_feature("web"):
+		return delta
+	# Le delta de simulation Web est plafonné quand le rendu ralentit.
+	var maintenant := Time.get_ticks_usec()
+	if dernier_rendu_tir_usec:
+		var ecoule := (maintenant - dernier_rendu_tir_usec) / 1000000.0
+		if ecoule < Venerarbre.DUREE:
+			delta = ecoule
+	dernier_rendu_tir_usec = maintenant
+	return delta
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("web"):
+		rafale = false
+		clic_avant_image = false
+		clic_avant_physique = false
+		dernier_rendu_tir_usec = 0
+
+func presenter_tir() -> void:
+	fusil.tirer()
+	if DisplayServer.get_name() != "headless":
+		var effet := EffetTir.new()
+		gestionnaire.add_child(effet)
+		var fin := camera.global_position - camera.global_basis.z * Venerarbre.PORTEE
+		effet.configurer(fusil.bouche(), fin, false, true)
+
+func tir_au_pas() -> bool:
+	# Plusieurs pas physiques peuvent précéder le prochain rendu. Consommer le clic bref
+	# une fois et relire le bouton pour les rafales, y compris si le relâchement est déjà arrivé.
+	var souris := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or clic_avant_physique
+	clic_avant_physique = false
+	return not bloque() and (tir_manette_tactile or (souris and souris_active()))
+
+func souris_active() -> bool:
+	return not OS.has_feature("web") or (souris_web and souris_web.active())
 
 func manettes_connectees() -> PackedInt32Array:
 	return Input.get_connected_joypads()
@@ -237,6 +299,11 @@ func _sortir() -> void:
 	if is_instance_valid(silhouette): silhouette.visible = silhouette_visible
 	silhouette = null
 	age_tir = 0.0
+	dernier_rendu_tir_usec = 0
+	rafale = false
+	clic_avant_image = false
+	clic_avant_physique = false
+	tir_manette_tactile = false
 	if souris_web:
 		suspendu = false
 	camera = null

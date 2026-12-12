@@ -176,6 +176,16 @@ func options() -> void:
 		reglage({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 0.0, 1.0,
 			AudioServer.get_bus_volume_linear(index), func(valeur): AudioServer.set_bus_volume_linear(index, valeur))
 	reglage("Souris à pied", .25, 3.0, Commandes.sensibilite_souris, func(valeur): Commandes.sensibilite_souris = valeur)
+	if OS.has_feature("web"):
+		var precision := CheckButton.new()
+		precision.text = "Visée de précision sans verrou"
+		precision.tooltip_text = "Pour les petits mouvements perdus. Maintiens la molette pour replacer le pointeur."
+		precision.button_pressed = Commandes.souris_sans_verrou
+		precision.add_theme_color_override("font_color", SAPIN)
+		precision.toggled.connect(func(active):
+			Commandes.souris_sans_verrou = active
+			Commandes.sauver_reglages())
+		liste.add_child(precision)
 	legende("Commandes", liste)
 	for action: String in ACTIONS:
 		var b := bouton(ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)

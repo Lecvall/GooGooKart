@@ -13,6 +13,7 @@ const DUREE := 15.0
 const RETOUR := 60.0
 const DEGATS := 8
 const CADENCE := 0.1
+const PORTEE := 80.0
 const LOT_MAX := 32
 var commandes_en_attente: Dictionary = {}
 var commande_locale := {"marche": Vector2.ZERO, "lacet": 0.0, "tangage": 0.0, "tir": false, "vise": false}
@@ -333,7 +334,7 @@ func tirer(id: int) -> void:
 	var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
 	var dispersion := deg_to_rad(Bot.DISPERSION[niveau_bot(id)]) if id < 0 else 0.006
 	var direction := Basis.from_euler(Vector3(e.tangage + randf_range(-dispersion, dispersion), e.lacet + randf_range(-dispersion, dispersion), 0)) * Vector3.FORWARD
-	var fin := origine + direction * 80
+	var fin := origine + direction * PORTEE
 	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, fin, 1))
 	fin = mur.get("position", fin)
 	var victime := 0
@@ -364,10 +365,17 @@ func tirer(id: int) -> void:
 @rpc("authority", "call_local", "unreliable")
 func coup(id: int, origine: Vector3, fin: Vector3, impact: bool) -> void:
 	tir_effectue.emit(id)
-	if DisplayServer.get_name() != "headless" and not OS.has_feature("dedicated_server") and ResourceLoader.exists("res://effets/tir_venerarbre.gd"):
-		var effet = load("res://effets/tir_venerarbre.gd").new()
-		add_child(effet)
-		effet.configurer(origine, fin, impact)
+	if DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server") or not ResourceLoader.exists("res://effets/tir_venerarbre.gd"):
+		return
+	var personnel := id == multiplayer.get_unique_id()
+	if personnel and not impact:
+		return
+	var effet = load("res://effets/tir_venerarbre.gd").new()
+	add_child(effet)
+	if personnel:
+		effet.afficher_impact(fin)
+		return
+	effet.configurer(origine, fin, impact)
 	if personnages.has(id) and personnages[id].fusil and personnages[id].fusil.has_method("tirer"):
 		personnages[id].fusil.tirer()
 	if personnages.has(id) and personnages[id].visuel.has_method("tirer"):
@@ -382,6 +390,13 @@ func _physics_process(delta: float) -> void:
 	if visuel_arbre:
 		visuel_arbre.position = position_arbre
 		visuel_arbre.afficher(arbre_visible)
+	var moi := multiplayer.get_unique_id()
+	if controle and is_instance_valid(controle.camera) and est_actif(moi):
+		var tir_local: bool = controle.tir_au_pas()
+		if multiplayer.is_server():
+			actifs[moi].tir = tir_local
+		else:
+			commande_locale.tir = tir_local
 	for id: int in personnages:
 		var p = personnages[id]
 		p.rotation.y = p.lacet
@@ -392,7 +407,6 @@ func _physics_process(delta: float) -> void:
 		horloge += delta
 		age_commande_locale += delta
 		publication_entrees += delta
-		var moi := multiplayer.get_unique_id()
 		for id: int in personnages:
 			if id != moi:
 				personnages[id].interpoler(delta, horloge)

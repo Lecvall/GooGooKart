@@ -38,9 +38,13 @@ V au clavier et L3 à la manette activent la charge. L'action est modifiable
 dans les paramètres de l'accueil et de la pause. À pied, les commandes de
 direction déplacent le pilote, la souris et le stick droit orientent la vue,
 clic gauche et RT tirent, clic droit et LT rapprochent le fusil et réduisent
-le champ de vision de 75° à 45°. Sur ordinateur, V demande le verrouillage du
-pointeur. Sur le Web, après Échap, le premier clic gauche ou droit dans le
-canevas ou le bouton « Clique pour capturer la souris » reprend la capture.
+le champ de vision de 75° à 45°. Avec la souris verrouillée, V demande la capture.
+Sur le Web, après Échap, le premier clic gauche ou droit dans le canevas ou le
+bouton « Clique pour capturer la souris » reprend la capture. Avec la « Visée de
+précision sans verrou », maintenir la molette permet de replacer le pointeur au
+centre sans tourner la caméra. Ce réglage est disponible dans les paramètres de
+pause et actif par défaut sur Firefox de bureau sous Linux avec souris.
+Le désactiver rend à la souris sa rotation continue au-delà des bords de l'écran.
 La pause libère la souris et neutralise marche et tir.
 
 Au tactile, le bouton Vénérarbre apparaît seulement avec une charge. À pied,
@@ -66,8 +70,8 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   pas simulé : le client repart de cette pose et rejoue les pas restants.
   Le propriétaire initialise son regard depuis le cap du kart garé. Le serveur
   réserve le lacet et le tangage répliqués aux autres clients, dont les piétons
-  distants utilisent le tampon horodaté des karts (60 à 160 ms). Tous les clients
-  reçoivent les traçantes et les impacts décidés par le serveur.
+  distants utilisent le tampon horodaté des karts (60 à 160 ms). Le serveur
+  décide de chaque tir, de son point d'impact et des dégâts.
 - `ui/venerarbre_controles.gd` possède seulement la caméra et les entrées
   locales. Sa caméra suit la position prédite interpolée entre deux pas
   physiques, sans interpolation supplémentaire de sa rotation. Un petit
@@ -87,9 +91,10 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   droite. La marche fait osciller l'arme. En visée elle se rapproche du
   réticule central, avec un balancement réduit. Le recul et l'éclair de bouche
   jouent également sur le modèle tenu par les autres pilotes.
-- `effets/tir_venerarbre.gd` dessine la traçante et l'impact autorisés par le
-  serveur et joue un claquement synthétisé. Le serveur dédié ne charge pas
-  ces maillages et sons.
+- `effets/tir_venerarbre.gd` dessine la traçante et joue le claquement. Le
+  tireur les déclenche localement avec le recul et l'éclair. À la confirmation,
+  il affiche l'impact éventuel. Les autres pilotes reçoivent le tir complet avec
+  son spatialisé. Le serveur dédié applique les règles de tir.
 - Les bots choisissent l'arbre comme destination puis avancent vers un
   adversaire et tirent une fois transformés.
 
@@ -107,7 +112,7 @@ Godot s'exécute avec `--headless --audio-driver Dummy --path goo-goo-kart` et
 | `essai_dangers_venerarbre` | Marteau, mine, noyade et frappe aérienne ignorent le kart garé et blessent le pilote à pied |
 | `essai_venerarbre_tactile` | Bouton conditionnel, toucher jusqu'au gestionnaire, marche, regard, tir et visée simultanés, pause et sortie FPS |
 | `essai_remappage_venerarbre` | Vrais paramètres accueil et pause, capture clavier et manette, persistance et restauration des préférences |
-| `essai_visuels_venerarbre` | Huit pilotes, taille, semelles, marche, recul et réutilisation de la balise |
+| `essai_visuels_venerarbre` | Huit pilotes, taille, semelles, marche, recul, balise et effets de tir distincts pour le tireur et les autres pilotes |
 | `essai_positions` | Régression du balayage, de l'interpolation et des apparitions |
 | `essai_venerarbre_reseau.py` | Serveur et huit clients WebSocket, arrivée tardive sur sept piétons, activation RPC, poses et dégâts répliqués, expiration réelle, retour et déconnexion |
 | `essai_venerarbre_fluidite` | Prédiction et vrais acquittements, 80 à 150 ms de latence par trajet avec gigue, correction serveur de 40 cm, images à 120 Hz : pas de 3,75 à 5 cm, aucun retour ni image immobile ; interpolation distante, bornage serveur et doublons ; 2 s de tir puis 1 s de repos pour chaque entrée, tangage constant et arme revenue au repos |
@@ -133,18 +138,19 @@ contrôle manuel du client web. Ce scénario reste inactif en partie normale.
 
 Le réseau est testé sur loopback à huit clients. L'export Web et le rendu GL
 Compatibility sont validés localement ; aucune mesure sur Raspberry Pi ni
-sur téléphone physique n'est effectuée. La latence et la gigue sont injectées
-dans le banc déterministe ; le banc WebSocket reste sur loopback sans
-ralentissement réseau. La marche n'inclut pas de saut et les bots utilisent une
+sur téléphone physique n'est effectuée. Le banc déterministe injecte latence
+et gigue. Le banc de micro-visée WebSocket ajoute 50 ms par trajet sur loopback.
+La marche n'inclut pas de saut et les bots utilisent une
 poursuite simple sans navigation spécifique au piéton.
 La capture du pointeur est vérifiée dans Chromium et Firefox
-fenêtrés sous Xvfb, pas sous Windows ni macOS. Les scripts des paramètres et des
+fenêtrés sous Xvfb, ainsi que dans Firefox sous Wayland/Mutter. Les scripts des paramètres et des
 captures attendent la libération des lecteurs audio avant de se fermer.
 
 ## Visée souris dans le navigateur
 
 Sur le Web, la coquille additionne les `movementX/Y` des événements `mousemove`
-du document pendant la vue à pied, lorsque le canevas détient le verrou.
+sous verrou. En visée de précision, elle additionne les écarts entre positions
+`clientX/Y` du pointeur dans le canevas.
 Le contrôleur lit ces pixels CSS une fois par image par `JavaScriptBridge`.
 En natif, il traite toujours les `InputEventMouseMotion.screen_relative`.
 La sensibilité de base vaut 0,0025 radian par pixel. « Souris à pied » règle le gain de 25 à 300 %.
@@ -152,6 +158,43 @@ La butée à ±1,35 radian s'applique une fois par image, après la souris, le s
 et le tactile. Dès l'image suivante, un mouvement en sens inverse quitte la butée.
 Le clic droit commande le zoom et la position du fusil. Le tir anime le recul du
 fusil et transmet la commande au serveur.
+
+### Micro-mouvements et délai du tir
+
+Témoin `a46db8c` (incluant `3b11dd1`), export Web en partie avec serveur dédié.
+À DPR 1 sous X11, Firefox 162 et Chromium 160 rendent, avant et après correction,
+0,150 / 0,300 / 0,450 rad pour 60 mouvements de 1 / 2 / 3 px à 0,0025 rad/px.
+Les 24 séries par navigateur couvrent les deux axes, à l'arrêt et en marche,
+clic gauche relâché et maintenu. Tolérance par image de 0,00001 rad.
+
+Sous Firefox/Wayland, 60 mouvements de (0, −0,5 px) donnent 0 rad de tangage sous
+verrou, puis +0,075 rad en visée de précision. Avec (1, −0,5 px), le lacet vaut
+−0,150 rad dans les deux cas, le tangage passe également de 0 à +0,075 rad.
+Firefox tronque chaque composante en entier et élimine les vecteurs nuls avant
+le DOM. À la ligne 248 de l'ancienne `web/coquille.html`, `movementX/Y` a donc
+déjà perdu la fraction. [Conversion dans Firefox 162, lignes 208–212](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_162_0_RELEASE/widget/gtk/nsWindowWayland.cpp#L208-L212)
+
+Délais depuis `mousedown` avec 100 ms aller-retour ajoutées (50 ms par sens).
+Trois clics espacés, horloge du navigateur, son coupé. La mesure audio date l'appel
+à `play()` et la mesure visuelle vérifie l'éclair au premier rendu.
+
+| Navigateur | Clic → son et traçante, avant → après | Clic → éclair, avant → après |
+| --- | --- | --- |
+| Firefox 162, X11 | 207–256 → 3–4 ms | 2–8 → 3–4 ms |
+| Firefox 162, Wayland | 155–182 (2 tirs reçus sur 3) → 4–6 ms | 0–5 → 3–6 ms |
+| Chromium 160, X11 | 381–394 → 3,3–6 ms | 2,3–2,5 → 2,7–3,7 ms |
+
+Dans le témoin, seul le RPC `coup` créait la traçante et le son
+(`partie/venerarbre.gd:368–370`). L'éclair et le recul partaient déjà localement.
+La lecture du bouton une fois par image (`ui/venerarbre_controles.gd:180`) perdait
+un quatrième clic pressé et relâché entre deux rendus. Après correction, ce clic
+produit un tir serveur et un seul départ d'effets, avec zéro rendu intermédiaire.
+En rafale, le fusil vieillit l'éclair précédent avant le tir suivant pour que même
+les images de plus de 85 ms montrent le nouvel éclair. Le banc de fluidité mesure
+20 tirs en 2 s à 120 images/s et 10 tirs dans la seconde suivant le clic à 8 images/s.
+Le banc `outils/banc_visee_venerarbre_web.cjs` accepte `MICRO_VISEE=1` pour ces
+séries, `MICRO_VISEE=tir` pour les clics seuls et `MUTTER_VISEE=1` pour les
+mouvements fractionnaires sous un compositeur Mutter privé.
 
 ### Mesure sur le pack publié
 

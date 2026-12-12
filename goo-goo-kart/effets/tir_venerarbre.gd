@@ -12,7 +12,7 @@ static func matiere(couleur: Color) -> StandardMaterial3D:
 	resultat.albedo_color = couleur
 	return resultat
 
-func configurer(origine: Vector3, fin: Vector3, impact: bool) -> void:
+func configurer(origine: Vector3, fin: Vector3, impact: bool, personnel := false) -> void:
 	global_position = origine
 	var trajet := fin - origine
 	if trajet.length() > 0.01:
@@ -30,27 +30,38 @@ func configurer(origine: Vector3, fin: Vector3, impact: bool) -> void:
 		trace.position = trajet * .5
 		trace.quaternion = Quaternion(Vector3.UP, trajet.normalized())
 	if impact:
-		eclat = MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = .12
-		sphere.height = .24
-		sphere.radial_segments = 6
-		sphere.rings = 3
-		sphere.material = matiere(Color("#ffd766"))
-		eclat.mesh = sphere
-		eclat.position = trajet
-		eclat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(eclat)
+		afficher_impact(fin)
 	if not claquement:
 		claquement = creer_claquement()
-	var son := AudioStreamPlayer3D.new()
+	var son: Node
+	if personnel:
+		# À la première personne, play() démarre sans attendre le calcul spatial en physique.
+		son = AudioStreamPlayer.new()
+	else:
+		var distant := AudioStreamPlayer3D.new()
+		distant.unit_size = 12
+		distant.max_distance = 90
+		son = distant
 	son.stream = claquement
 	son.bus = "Sons"
-	son.unit_size = 12
-	son.max_distance = 90
 	son.volume_db = -12
 	add_child(son)
 	son.play()
+	if "--mesure-visee" in OS.get_cmdline_user_args():
+		print("Visée son et traînée")
+
+func afficher_impact(fin: Vector3) -> void:
+	eclat = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = .12
+	sphere.height = .24
+	sphere.radial_segments = 6
+	sphere.rings = 3
+	sphere.material = matiere(Color("#ffd766"))
+	eclat.mesh = sphere
+	eclat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(eclat)
+	eclat.global_position = fin
 
 static func creer_claquement() -> AudioStreamWAV:
 	var resultat := AudioStreamWAV.new()

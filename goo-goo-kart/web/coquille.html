@@ -192,12 +192,15 @@ window.ggkVisee = (() => {
 	const verrouille = () => document.pointerLockElement === canvas;
 	let aPied = false, avecSouris = true, demandeEnCours = false, captureVoulue = false;
 	let traiterTouche = null;
+	let sansVerrou = false, dernierX = null, dernierY = 0;
 	let dx = 0, dy = 0;
 	const pixels = [0, 0];
-	const viseeActive = () => aPied && captureVoulue && verrouille();
+	const viseeActive = () => aPied && (sansVerrou
+		? dernierX !== null && document.hasFocus()
+		: captureVoulue && verrouille());
 
 	function afficherInvitation() {
-		invitation.hidden = !aPied || !avecSouris || verrouille();
+		invitation.hidden = !aPied || sansVerrou || !avecSouris || verrouille();
 	}
 
 	function relacher() {
@@ -235,7 +238,7 @@ window.ggkVisee = (() => {
 		afficherInvitation();
 		if (mesure) console.log('Visée verrou', verrouille());
 	});
-	window.addEventListener('blur', relacher);
+	window.addEventListener('blur', () => { dernierX = null; relacher(); });
 	// Godot met les touches du canevas en file. Traiter la commande configurée
 	// pendant la propagation du keydown conserve le geste utilisateur de Firefox.
 	window.addEventListener('keydown', ev => {
@@ -244,13 +247,32 @@ window.ggkVisee = (() => {
 	// Pointer Lock livre les déplacements relatifs par mousemove. Un changement de
 	// bouton peut produire un pointermove, et la sortie du verrou un pointerrawupdate.
 	document.addEventListener('mousemove', ev => {
-		if (!viseeActive() || !ev.isTrusted || ev.sourceCapabilities?.firesTouchEvents) return;
+		if (sansVerrou || !viseeActive() || !ev.isTrusted || ev.sourceCapabilities?.firesTouchEvents) return;
 		dx += ev.movementX;
 		dy += ev.movementY;
 		if (mesure) console.log('Visée mouvement', ev.movementX, ev.movementY, ev.buttons);
 	}, true);
+	// Sous Firefox/Wayland, le verrou peut tronquer chaque fraction avant tout événement DOM.
+	// Le pointeur libre conserve ces fractions dans sa position, même entre deux images.
+	function suivrePoint(ev) {
+		if (!ev.isTrusted || ev.pointerType !== 'mouse' || verrouille()) return;
+		if (sansVerrou && ev.type === 'pointermove' && viseeActive() && !(ev.buttons & 4)) {
+			dx += ev.clientX - dernierX;
+			dy += ev.clientY - dernierY;
+		}
+		dernierX = ev.clientX;
+		dernierY = ev.clientY;
+	}
+	canvas.addEventListener('pointerenter', suivrePoint);
+	canvas.addEventListener('pointermove', suivrePoint);
+	canvas.addEventListener('pointerleave', ev => {
+		if (ev.pointerType === 'mouse') {
+			dernierX = null;
+			if (sansVerrou) dx = dy = 0;
+		}
+	});
 	function clicDeCapture(ev) {
-		if (!aPied || verrouille() || !ev.isTrusted || ev.pointerType !== 'mouse' || (ev.button !== 0 && ev.button !== 2)) return;
+		if (!aPied || sansVerrou || verrouille() || !ev.isTrusted || ev.pointerType !== 'mouse' || (ev.button !== 0 && ev.button !== 2)) return;
 		// Garder les mousedown suivants si le joueur tient le clic droit et tire du gauche.
 		avecSouris = true;
 		capturer();
@@ -264,16 +286,24 @@ window.ggkVisee = (() => {
 	});
 	canvas.addEventListener('mousedown', ev => {
 		if (aPied) ev.preventDefault();
+		if (sansVerrou && ev.button === 1) canvas.style.cursor = 'default';
 	}, true);
+	window.addEventListener('mouseup', ev => { if (sansVerrou && ev.button === 1) canvas.style.cursor = 'none'; });
 	canvas.addEventListener('contextmenu', ev => { if (aPied) ev.preventDefault(); });
 
 	return {
 		mesure,
 		capturer,
+		// Firefox annonce le même agent sous Linux/X11 et Wayland.
+		precisionParDefaut: /Linux/.test(navigator.platform) && /Firefox\//.test(navigator.userAgent)
+			&& !/Android/.test(navigator.userAgent) && matchMedia('(any-pointer: fine)').matches,
+		active: viseeActive,
 		clavier(rappel) { traiterTouche = rappel; },
-		activer(actif, souris) {
+		activer(actif, souris, precision) {
 			aPied = actif;
 			avecSouris = souris;
+			sansVerrou = actif && precision;
+			canvas.style.cursor = sansVerrou ? 'none' : '';
 			dx = dy = 0;
 			if (!actif) relacher();
 			afficherInvitation();

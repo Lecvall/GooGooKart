@@ -5,8 +5,13 @@ const Personnage := preload("res://partie/personnage_venerarbre.gd")
 var echecs := 0
 
 class ControleEssai extends "res://ui/venerarbre_controles.gd":
-	# Seule la détection matérielle est remplacée ; axes et boutons restent Input.
+	var coups_presentes := 0
+	# Les axes et boutons restent ceux d'Input.
 	func manettes_connectees() -> PackedInt32Array: return PackedInt32Array([0])
+	func delai_rendu_tir(delta: float) -> float: return delta
+	func presenter_tir() -> void:
+		super()
+		coups_presentes += 1
 
 class GestionnaireEssai extends Node:
 	var personnages := {}
@@ -174,6 +179,7 @@ func essayer() -> void:
 		var pitch_min := INF
 		var pitch_max := -INF
 		var arme_max := 0.0
+		var coups_avant: int = controle.coups_presentes
 		var tirs_avant := gestionnaire.tirs
 		for image in 360:
 			if mode == "souris": souris(image < 240)
@@ -191,11 +197,20 @@ func essayer() -> void:
 			pitch_max = maxf(pitch_max, controle.camera.global_rotation.x)
 		print("Tangage %s avant=%.3f°, pendant=[%.3f°, %.3f°], après=%.3f°, recul arme=%.2f°" % [mode, rad_to_deg(avant_tir), rad_to_deg(pitch_min), rad_to_deg(pitch_max), rad_to_deg(controle.camera.global_rotation.x), rad_to_deg(arme_max)])
 		verifier(gestionnaire.tirs - tirs_avant >= 239, "Deux secondes de tir effectif : " + mode)
+		verifier(controle.coups_presentes - coups_avant == 20, "Vingt éclairs prédits en deux secondes : " + mode)
 		verifier(pitch_min >= avant_tir - 0.001, "Le tir ne baisse jamais la visée : " + mode)
 		verifier(absf(controle.camera.global_rotation.x - avant_tir) <= deg_to_rad(1), "Retour de visée à ±1 degré : " + mode)
 		verifier(is_equal_approx(controle.tangage, avant_tir), "Le recul ne dérive pas dans les entrées : " + mode)
 		verifier(arme_max > 0.05 and is_zero_approx(controle.fusil._arme.rotation.x), "L'arme se relève puis revient au repos : " + mode)
 	controle.tactile = null
+	souris(true)
+	controle._process(0.0)
+	var apres_clic: int = controle.coups_presentes
+	for _image in 8:
+		controle._process(.125)
+	verifier(controle.coups_presentes - apres_clic == 10, "Dix tirs en une seconde de rafale à huit images/s")
+	souris(false)
+	controle._process(0.0)
 	# Le clic droit zoome aussi pointeur libre, sans transformer un glisser en regard.
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	controle.lacet = 0.0

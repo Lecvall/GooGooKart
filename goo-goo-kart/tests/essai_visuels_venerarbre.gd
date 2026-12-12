@@ -1,4 +1,4 @@
-## godot --headless --path goo-goo-kart --script res://tests/essai_visuels_venerarbre.gd
+## Sous Xvfb avec --audio-driver Dummy, vérifie aussi la présentation des tirs réseau.
 extends SceneTree
 
 const PILOTES := preload("res://karts/pilotes.gd")
@@ -32,6 +32,35 @@ func _budget(noeud: Node3D) -> Vector2i:
 		else:
 			total.y += mesh.get_faces().size() / 3
 	return total
+
+
+func _verifier_tirs_reseau(pilote: Node3D) -> void:
+	var monde := Node3D.new()
+	root.add_child(monde)
+	for nom in ["Combat", "Karts"]:
+		var noeud := Node3D.new()
+		noeud.name = nom
+		monde.add_child(noeud)
+	var v := preload("res://partie/venerarbre.gd").new()
+	monde.add_child(v)
+	v.set_physics_process(false)
+	v.personnages[42] = {"visuel": pilote, "fusil": null}
+	var fin := Vector3(3, 1, -8)
+	v.coup(42, Vector3.ZERO, fin, true)
+	var tir = v.get_child(-1)
+	_verifier(tir.trace.visible and tir.eclat.global_position == fin and tir.get_child(-1) is AudioStreamPlayer3D,
+		"traînée, impact et son spatial du pilote distant")
+	_verifier(pilote.find_child("Eclair", true, false).is_visible_in_tree(), "éclair distant à la confirmation")
+	var avant := v.get_child_count()
+	v.coup(1, Vector3.ZERO, fin, false)
+	_verifier(v.get_child_count() == avant, "aucun effet rejoué pour sa propre balle sans impact")
+	v.coup(1, Vector3.ZERO, fin, true)
+	var impact = v.get_child(-1)
+	_verifier(impact.trace == null and impact.get_child_count() == 1 and impact.eclat.global_position == fin,
+		"seul l'impact autoritaire est présenté au tireur")
+	await create_timer(.25).timeout
+	monde.free()
+	await create_timer(.30).timeout
 
 
 func _essayer() -> void:
@@ -109,6 +138,8 @@ func _essayer() -> void:
 	balise.afficher(true)
 	balise._process(0.5)
 	_verifier(balise.is_visible_in_tree(), "réapparition sur le même nœud")
+	if DisplayServer.get_name() != "headless":
+		await _verifier_tirs_reseau(pilote)
 	for objet in [pilote, camera, arme, balise]:
 		objet.free()
 	print("Essai visuel Vénérarbre : %d échec(s)." % _erreurs)

@@ -60,6 +60,10 @@ func marcher(intensite: float, delta: float) -> void:
 	_poser()
 
 
+func bouche() -> Vector3:
+	return _arme.to_global(BOUCHE)
+
+
 func tirer() -> void:
 	_recul = 1.0
 	_temps_eclair = DUREE_ECLAIR
@@ -67,6 +71,8 @@ func tirer() -> void:
 	_eclair.show()
 	_poser()
 	set_process(true)
+	if _fps and "--mesure-visee" in OS.get_cmdline_user_args():
+		print("Visée éclair")
 
 
 func _process(delta: float) -> void:

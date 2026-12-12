@@ -7,17 +7,25 @@
 // NAVIGATEUR=firefox pour Firefox, ECHELLE=0.8 pour un écran à 80 %, CLIC_REPRISE=3 pour le clic droit.
 // CAPTURE_INTERDITE=1 exerce un véritable refus du navigateur par la politique CSP de la page.
 // ACTIVATION_MS règle la durée du geste utilisateur sur le profil Firefox de l'essai.
+// MICRO_VISEE=1 sélectionne les séries de 60 pas et le délai des effets avec 100 ms aller-retour.
+// MICRO_VISEE=tir limite la mesure aux clics. MUTTER_VISEE=1 utilise le compositeur
+// privé ggk-wayland. SANS_VERROU=0 ou 1 impose le réglage via le vrai menu de pause.
+// Pour Wayland, partager le bus D-Bus et le XDG_RUNTIME_DIR du processus mutter
+// --headless --wayland --virtual-monitor 1280x720 --wayland-display ggk-wayland,
+// puis lancer ici avec WAYLAND_DISPLAY=ggk-wayland et GDK_BACKEND=wayland (python3-gi).
 // TRACE_VISEE=<fichier.csv> conserve chaque image, JOURNAL_VISEE=<fichier.log> chaque événement.
 // --ozone-platform=x11 : sans lui, Chromium s'ouvre sur la session Wayland et non sur Xvfb.
 // Code 0 : le tir ne touche jamais la visée, la caméra suit la souris image par image.
-delete process.env.WAYLAND_DISPLAY;
+const mutter = process.env.MUTTER_VISEE === "1";
+if (!mutter) delete process.env.WAYLAND_DISPLAY;
 const { chromium, firefox } = require("playwright");
-const FIREFOX = process.env.NAVIGATEUR === "firefox";
+const FIREFOX = mutter || process.env.NAVIGATEUR === "firefox";
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
+const net = require("node:net");
 const os = require("node:os");
 
 const godot = process.env.GODOT || path.join(os.homedir(), ".local/bin/godot");
@@ -26,6 +34,7 @@ const adresse = "ws://127.0.0.1:" + port;
 const dossier = path.resolve(process.argv[2] || "");
 const echelle = Number(process.env.ECHELLE || 1);
 const interdit = process.env.CAPTURE_INTERDITE === "1";
+const micro = mutter || ["1", "tir"].includes(process.env.MICRO_VISEE);
 const SENSIBILITE = 0.0025; // rad par px CSS attendus (ui/venerarbre_controles.gd)
 const TOLERANCE = 0.00001; // rad, soit 0,004 px à la sensibilité par défaut
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -45,6 +54,16 @@ const fichiers = http.createServer((req, res) => {
 });
 
 const processus = [];
+// Retarde chaque tronçon TCP de 50 ms, sans attendre la réponse pour envoyer le suivant.
+const relais = net.createServer(client => {
+  const serveur = net.connect(Number(port), "127.0.0.1");
+  for (const [source, cible] of [[client, serveur], [serveur, client]]) {
+    source.setNoDelay(true);
+    source.on("data", bloc => setTimeout(() => { if (!cible.destroyed) cible.write(bloc); }, 50));
+    source.on("error", () => cible.destroy());
+    source.on("close", () => cible.destroy());
+  }
+});
 function lancer(...args) {
   // Les trois pairs exécutent le même pack, y compris pour un export archivé.
   const proc = spawn(godot, ["--headless", "--audio-driver", "Dummy", "--main-pack", path.join(dossier, "index.pck"),
@@ -64,12 +83,30 @@ async function attendreTrace(pair, trace, limite = 600) {
   throw Error(trace + " absent : " + pair.log.slice(-1500));
 }
 
-// Entrées X11 réelles.
-const x = spawn("python3", [path.join(__dirname, "x11_entrees.py")], { stdio: ["pipe", "pipe", "inherit"] });
-processus.push(x);
+// Entrées réelles du serveur X11 ou du compositeur Wayland.
+let x;
+let erreurEntrees;
 const enAttente = [];
-readline.createInterface({ input: x.stdout }).on("line", () => enAttente.shift()?.());
-const X = commande => new Promise(resolve => { enAttente.push(resolve); x.stdin.write(commande + "\n"); });
+function X(commande) {
+  if (!x) {
+    x = spawn(mutter ? "/usr/bin/python3" : "python3", [path.join(__dirname, mutter ? "entrees_mutter.py" : "x11_entrees.py")],
+      { stdio: ["pipe", "pipe", "inherit"] });
+    processus.push(x);
+    readline.createInterface({ input: x.stdout }).on("line", () => enAttente.shift()?.resolve());
+    function interrompre(erreur) {
+      erreurEntrees = erreur;
+      for (const attente of enAttente.splice(0)) attente.reject(erreur);
+    }
+    x.on("exit", code => interrompre(Error("Injecteur d'entrées arrêté, code " + code)));
+    x.on("error", interrompre);
+    x.stdin.on("error", interrompre);
+  }
+  if (erreurEntrees) return Promise.reject(erreurEntrees);
+  return new Promise((resolve, reject) => {
+    enAttente.push({ resolve, reject });
+    x.stdin.write(commande + "\n");
+  });
+}
 
 async function attendreCondition(condition, libelle) {
   const fin = Date.now() + 5000;
@@ -84,10 +121,11 @@ async function attendreCondition(condition, libelle) {
   await new Promise(resolve => fichiers.listen(0, "127.0.0.1", resolve));
   const serveur = lancer("--serveur", "--joueurs-min", "2", "--scenario-bonus", "venerarbre");
   await attendreTrace(serveur, "Serveur WebSocket");
-  const navigateur = FIREFOX
-    ? await firefox.launch({ headless: false, executablePath: process.env.FIREFOX_BIN, env: { ...process.env, MOZ_ENABLE_WAYLAND: "0" },
-      args: ["--width", "1000", "--height", "640"], firefoxUserPrefs: { "media.volume_scale": "0.0", "webgl.force-enabled": true, "layout.css.devPixelsPerPx": String(echelle),
-        ...(process.env.ACTIVATION_MS ? { "dom.user_activation.transient.timeout": Number(process.env.ACTIVATION_MS) } : {}) } })
+  if (micro) await new Promise(resolve => relais.listen(0, "127.0.0.1", resolve));
+  const optionsFirefox = { headless: false, executablePath: process.env.FIREFOX_BIN, env: { ...process.env, MOZ_ENABLE_WAYLAND: mutter ? "1" : "0" },
+    args: mutter ? [] : ["--width", "1000", "--height", "640"], firefoxUserPrefs: { "media.volume_scale": "0.0", "webgl.force-enabled": true, "layout.css.devPixelsPerPx": String(echelle),
+      ...(process.env.ACTIVATION_MS ? { "dom.user_activation.transient.timeout": Number(process.env.ACTIVATION_MS) } : {}) } };
+  const navigateur = FIREFOX ? await firefox.launch(optionsFirefox)
     : await chromium.launch({ headless: false, executablePath: process.env.CHROMIUM_BIN, args: ["--mute-audio", "--no-sandbox", "--ozone-platform=x11", "--use-angle=swiftshader", "--force-device-scale-factor=" + echelle,
     "--enable-unsafe-swiftshader", "--window-position=0,0", "--window-size=1000,640"] });
   const echecs = [];
@@ -98,12 +136,16 @@ async function attendreCondition(condition, libelle) {
     const erreurs = [];
     const images = [];
     const mouvements = [];
+    let reperes = 0, imageRepere = 0;
     let xCumule = 0, yCumule = 0, xPointer = 0, yPointer = 0, xBrut = 0, yBrut = 0, xLibre = 0, yLibre = 0, coups = 0;
     page.on("console", m => {
       const t = m.text();
       traces.push(t);
       const champs = t.split(" ");
-      if (t.startsWith("Banc souris ")) {
+      if (t === "Banc fin de série") {
+        reperes++;
+        imageRepere = images.length;
+      } else if (t.startsWith("Banc souris ")) {
         const [dx, dy, boutons] = champs.slice(2).map(Number);
         xCumule += dx;
         yCumule += dy;
@@ -120,13 +162,35 @@ async function attendreCondition(condition, libelle) {
       } else if (t === "Visée coup") {
         coups++;
       } else if (t.startsWith("Visée image ")) {
-        const [image, tangage, lacet, tir, vise, fov, active, suspendu, x, y, z] = champs.slice(2).map(Number);
-        images.push({ image, tangage, lacet, tir, vise, fov, active, suspendu, x, y, z,
+        const [image, tangage, lacet, tir, vise, fov, active, suspendu, x, y, z, eclair] = champs.slice(2).map(Number);
+        images.push({ image, tangage, lacet, tir, vise, fov, active, suspendu, x, y, z, eclair,
           coups, xCumule, yCumule, xPointer, yPointer, xBrut, yBrut, xLibre, yLibre });
       }
       if (/SCRIPT ERROR|Parse Error|^ERROR:/i.test(t)) erreurs.push(t);
     });
     page.on("pageerror", e => erreurs.push(e.message));
+    if (micro) await page.addInitScript(() => {
+      // Même horloge pour l'appui DOM, les deux appels d'effets Godot et le rendu.
+      window.bancTirs = [];
+      let image = 0;
+      const noter = (type, ms = performance.now()) => window.bancTirs.push({ type, ms, image });
+      window.addEventListener("keydown", ev => {
+        if (ev.isTrusted && ev.code === "KeyU") console.log("Banc fin de série");
+      }, true);
+      window.addEventListener("mousedown", ev => {
+        if (ev.isTrusted && ev.button === 0 && ev.target.id === "canvas") noter("clic");
+      }, true);
+      const log = console.log;
+      console.log = function (...args) {
+        const texte = args[0];
+        if (typeof texte === "string" && texte.startsWith("Visée image ")) {
+          if (texte.split(" ")[13] === "1") noter("éclair rendu");
+          image++;
+        }
+        if (["Visée éclair", "Visée son et traînée", "Visée coup"].includes(texte)) noter(texte);
+        log.apply(this, args);
+      };
+    });
     await page.addInitScript(() => {
       // Même fil que Godot. L'ordre des événements DOM et de frame_pre_draw
       // associe les pixels réellement livrés à leur première image affichée.
@@ -162,12 +226,15 @@ async function attendreCondition(condition, libelle) {
     // Le seul salon présenté par l'annuaire de l'essai est le serveur local.
     let annuaireLu = false;
     await page.route("https://googookart.davidtom.ovh/api/salons*", async route => {
-      await route.fulfill({ json: [{ nom: "Salon local", adresse, etat: "attente", joueurs: 0, max: 8 }],
+      const salon = micro ? "ws://127.0.0.1:" + relais.address().port : adresse;
+      await route.fulfill({ json: [{ nom: "Salon local", adresse: salon, etat: "attente", joueurs: 0, max: 8 }],
         headers: { "Access-Control-Allow-Origin": "*" } });
       annuaireLu = true;
     });
     await page.routeWebSocket(/^wss?:\/\/googookart\.davidtom\.ovh\//, ws => ws.close());
-    const args = ["--", "--journal", "--mesure-visee"];
+    const args = ["--audio-driver", "Dummy", "--", "--journal", "--mesure-visee"];
+    // Wayland ne communique pas les coordonnées de la fenêtre au client.
+    if (mutter) args.push("--rejoindre", "ws://127.0.0.1:" + relais.address().port, "--pseudo", "Pilote", "--pilote", "0");
     const enCours = page.waitForEvent("console", { predicate: m => m.text().includes("Partie reçue en_cours"), timeout: 120000 });
     enCours.catch(() => {});
     const options = new URLSearchParams({ args: JSON.stringify(args), mesure_visee: "1" });
@@ -185,16 +252,18 @@ async function attendreCondition(condition, libelle) {
       await X("abs " + xy.join(" ")); await X("bouton 1 1"); await attendre(70); await X("bouton 1 0");
     }
     // GrilleDepart désactive la souris pendant l'animation d'entrée de chaque page.
-    for (let essai = 0; essai < 3 && !annuaireLu; essai++) {
-      await attendre(850);
-      await cliquerMenu(270, 460); // Multijoueur.
-      await attendre(250);
+    if (!mutter) {
+      for (let essai = 0; essai < 3 && !annuaireLu; essai++) {
+        await attendre(850);
+        await cliquerMenu(270, 460); // Multijoueur.
+        await attendre(250);
+      }
+      await attendreCondition(() => annuaireLu, "Le menu multijoueur n'a pas ouvert l'annuaire");
+      await attendre(1000);
+      await cliquerMenu(620, 258); // Premier salon.
+      await attendre(1000);
+      await cliquerMenu(490, 230); // Premier pilote.
     }
-    await attendreCondition(() => annuaireLu, "Le menu multijoueur n'a pas ouvert l'annuaire");
-    await attendre(1000);
-    await cliquerMenu(620, 258); // Premier salon.
-    await attendre(1000);
-    await cliquerMenu(490, 230); // Premier pilote.
     try { await attendreTrace(serveur, "Arrivée Pilote"); }
     catch (e) { throw Error(e.message + "\nNavigateur :\n" + traces.slice(-30).join("\n")); }
     lancer("--rejoindre", adresse, "--pseudo", "B", "--pilote", "5");
@@ -202,6 +271,19 @@ async function attendreCondition(condition, libelle) {
     await attendreTrace(serveur, "Vénérarbre prêt pour le contrôle navigateur", 900);
     await page.waitForTimeout(1500);
     await page.bringToFront();
+    const precisionInitiale = await page.evaluate(() => !!window.ggkVisee.precisionParDefaut);
+    const precision = micro && (process.env.SANS_VERROU === undefined ? precisionInitiale : process.env.SANS_VERROU === "1");
+    if (precision !== precisionInitiale) {
+      // Le banc de capture exerce le verrou, même sur un Firefox qui démarre en visée libre.
+      async function toucheMenu(touche) {
+        await page.keyboard.press(touche);
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      }
+      await toucheMenu("Escape");
+      await toucheMenu("Tab"); await toucheMenu("Enter"); // Paramètres
+      for (let i = 0; i < 5; i++) await toucheMenu("Tab"); // Après les quatre curseurs.
+      await toucheMenu("Space"); await toucheMenu("Escape");
+    }
     // Un point dans le canevas, hors du centre de verrouillage.
     const point = await page.evaluate(() => {
       const r = document.querySelector("canvas").getBoundingClientRect();
@@ -209,10 +291,12 @@ async function attendreCondition(condition, libelle) {
       return [Math.round((window.screenX + bord + r.x + r.width * 0.62) * devicePixelRatio),
         Math.round((window.screenY + window.outerHeight - window.innerHeight - bord + r.y + r.height / 2) * devicePixelRatio)];
     });
-    await X(`abs ${point[0]} ${point[1]}`);
+    await X(mutter ? "abs 400 320" : `abs ${point[0]} ${point[1]}`);
+    if (mutter) await page.locator("canvas").click();
     // Garder le focus issu du vrai choix du pilote jusqu'à l'appui sur V.
     await page.waitForFunction(() => document.hasFocus() && document.activeElement === document.querySelector("canvas"));
-    await X("touche v 1"); await attendre(100); await X("touche v 0");
+    if (mutter) await page.keyboard.press("v");
+    else { await X("touche v 1"); await attendre(100); await X("touche v 0"); }
     await attendreCondition(() => images.length > 0, "Vue à pied absente après V");
     const derniere = () => images.at(-1);
     function mesurerSansRotation(phase, avant, vues) {
@@ -240,7 +324,7 @@ async function attendreCondition(condition, libelle) {
       return !!xy;
     }
     console.log("Après V : " + traces.filter(t => /^(Geste du verrou|Refus du navigateur|Verrou pointeur)/.test(t)).join(", "));
-    if (!traces.includes("Geste du verrou keydown activation=true")) echecs.push("La demande de V a quitté le keydown natif");
+    if (!precision && !traces.includes("Geste du verrou keydown activation=true")) echecs.push("La demande de V a quitté le keydown natif");
     if (interdit) {
       const avant = derniere(), debut = images.length;
       await X("bouton 3 1"); await X("rel -2 1 8 12");
@@ -261,7 +345,7 @@ async function attendreCondition(condition, libelle) {
       console.log("Visée Vénérarbre navigateur : 0 échec");
       return;
     }
-    if (!await page.evaluate(() => !!document.pointerLockElement)) {
+    if (!precision && !await page.evaluate(() => !!document.pointerLockElement)) {
       const avant = derniere(), debut = images.length;
       await X("rel 1 1 10 20");
       await attendreCondition(() => derniere().xLibre !== avant.xLibre || derniere().yLibre !== avant.yLibre, "Mouvement libre absent après V");
@@ -269,15 +353,19 @@ async function attendreCondition(condition, libelle) {
       console.log("Capture par clic après V");
       if (!await cliquerInvitation()) echecs.push("Invitation de capture absente");
     }
-    await page.waitForFunction(() => document.pointerLockElement === document.querySelector("canvas"), null, { timeout: 5000 })
-      .catch(() => { throw Error("Le canevas reste sans verrou : " + traces.filter(t => /^(Geste du verrou|Refus du navigateur)/.test(t)).join(", ")); });
-    await attendreCondition(() => traces.includes("Verrou pointeur true"), "Notification de verrouillage absente");
-    if (await page.locator("#capture-souris").isVisible()) echecs.push("Invitation visible avec la souris verrouillée");
+    if (precision) {
+      await page.waitForFunction(() => !document.pointerLockElement && window.ggkVisee.active(), null, { timeout: 5000 });
+    } else {
+      await page.waitForFunction(() => document.pointerLockElement === document.querySelector("canvas"), null, { timeout: 5000 })
+        .catch(() => { throw Error("Le canevas reste sans verrou : " + traces.filter(t => /^(Geste du verrou|Refus du navigateur)/.test(t)).join(", ")); });
+      await attendreCondition(() => traces.includes("Verrou pointeur true"), "Notification de verrouillage absente");
+    }
+    if (await page.locator("#capture-souris").isVisible()) echecs.push("Invitation visible pendant la visée");
     const dpr = await page.evaluate(() => devicePixelRatio);
     if (Math.abs(dpr - echelle) > 0.001) throw Error("Échelle du navigateur inattendue : " + dpr);
     const demandes = traces.filter(t => t === "Demande de verrou").length;
     console.log((FIREFOX ? "Firefox " : "Chromium ") + navigateur.version() + ", DPR " + dpr + ", " + demandes + " demande(s) de verrou à l’entrée");
-    if (demandes !== 1) echecs.push("Nombre de demandes à l’entrée : " + demandes);
+    if (demandes !== (precision ? 0 : 1)) echecs.push("Nombre de demandes à l’entrée : " + demandes);
     const debutVerrou = traces.length;
     let finTrajet = mouvements.length;
     let masque = 0;
@@ -297,6 +385,130 @@ async function attendreCondition(condition, libelle) {
       await presser(numero, appui);
       await attendreCondition(() => derniere().tir === Number(!!(masque & 1))
         && derniere().vise === Number(!!(masque & 2)), "Commande Godot absente pour le masque " + masque);
+    }
+
+    if (micro) {
+      async function finirSerie() {
+        // Attendre le dessin après le repère clavier, même si aucun pixel n'a été livré.
+        const cible = reperes + 1;
+        if (mutter) await page.keyboard.press("u");
+        else { await X("touche u 1"); await X("touche u 0"); }
+        await attendreCondition(() => reperes >= cible && images.length >= imageRepere + 2, "Série non rendue");
+      }
+      if (mutter && process.env.MICRO_VISEE !== "tir") {
+        for (const [dx, dy] of [[0, -.5], [1, -.5]]) {
+          const avant = derniere();
+          await X(["rel", dx, dy, 60, 10].join(" "));
+          await finirSerie();
+          const fin = derniere(), tangage = fin.tangage - avant.tangage, lacet = fin.lacet - avant.lacet;
+          console.log("Wayland 60 × (" + [dx, dy] + ") : lacet " + lacet.toFixed(6) + ", tangage " + tangage.toFixed(6));
+          if (Math.abs(tangage + 60 * dy * SENSIBILITE) > TOLERANCE || Math.abs(lacet + 60 * dx * SENSIBILITE) > TOLERANCE)
+            echecs.push("Fraction Wayland perdue");
+        }
+        if (precision) {
+          const avant = derniere();
+          await X("bouton 2 1"); await X("rel -2 1 30 10"); await X("bouton 2 0"); await finirSerie();
+          if (Math.abs(derniere().tangage - avant.tangage) + Math.abs(derniere().lacet - avant.lacet) > TOLERANCE)
+            echecs.push("Repositionnement à la molette visible dans la caméra");
+          await bouton(3, true); await bouton(1, true);
+          await attendreCondition(() => derniere().fov === 45 && coups > avant.coups, "Tir en zoom absent");
+          await bouton(1, false); await bouton(3, false);
+          if (await page.evaluate(() => !!document.pointerLockElement)) echecs.push("Recapture en visée sans verrou");
+          if (Math.abs(derniere().tangage - avant.tangage) + Math.abs(derniere().lacet - avant.lacet) > TOLERANCE)
+            echecs.push("Rotation parasite en tirant en zoom");
+          await attendre(600);
+        }
+        if (echecs.length || erreurs.length) throw Error([...echecs, ...erreurs].join(" | "));
+        console.log("Micro-visée Wayland : 0 échec");
+      }
+      // Appuis séparés : chaque confirmation a le temps de revenir avant la mesure suivante.
+      for (let i = 0; i < 4; i++) {
+        await page.evaluate(() => { window.bancTirs.length = 0; });
+        const avant = coups;
+        await X("bouton 1 1");
+        if (i < 3) await attendreCondition(() => derniere().tir === 1, "Appui absent de la commande rendue");
+        await X("bouton 1 0");
+        await attendreCondition(() => coups > avant, "Clic sans tir serveur").catch(e => echecs.push(e.message));
+        await attendre(250);
+        const evenements = await page.evaluate(() => window.bancTirs);
+        const clic = evenements.find(e => e.type === "clic");
+        if (!clic) throw Error("Appui DOM absent");
+        for (const type of ["Visée éclair", "Visée son et traînée", "Visée coup"]) {
+          const effets = evenements.filter(e => e.type === type);
+          if (!effets.length || (i === 3 && effets.length !== 1)) echecs.push(type + " déclenché " + effets.length + " fois");
+          if (!effets.length) continue;
+          const rendus = effets[0].image - clic.image;
+          console.log(type + " après clic " + (i + 1) + " : " + (effets[0].ms - clic.ms).toFixed(1) + " ms, " + rendus + " rendu(s) intermédiaire(s)");
+          if (type !== "Visée coup" && rendus) echecs.push(type + " différé au clic " + (i + 1));
+        }
+        const eclairs = evenements.filter(e => e.type === "Visée éclair");
+        const sons = evenements.filter(e => e.type === "Visée son et traînée");
+        if (eclairs.length !== sons.length || eclairs.some((e, j) => e.image !== sons[j].image))
+          echecs.push("Son ou traînée dissociés de l'éclair local");
+        if (derniere().eclair !== undefined && !evenements.some(e => e.type === "éclair rendu" && e.image === clic.image))
+          echecs.push("Éclair absent du premier rendu");
+      }
+      if (derniere().eclair !== undefined) {
+        await page.evaluate(() => { window.bancTirs.length = 0; });
+        await bouton(1, true); await attendre(1200); await bouton(1, false);
+        const rafale = await page.evaluate(() => window.bancTirs);
+        const rendus = new Set(rafale.filter(e => e.type === "éclair rendu").map(e => e.image));
+        const tirs = rafale.filter(e => e.type === "Visée éclair");
+        const visibles = tirs.filter(e => rendus.has(e.image)).length;
+        console.log("Rafale : " + visibles + "/" + tirs.length + " éclairs visibles dès leur premier rendu");
+        if (tirs.length < 3 || visibles !== tirs.length) echecs.push("Éclair perdu pendant la rafale");
+        if (tirs.length > 1) {
+          const duree = tirs.at(-1).ms - tirs[0].ms;
+          console.log("Rafale : " + tirs.length + " tirs en " + duree.toFixed(1) + " ms entre le premier et le dernier");
+          if (Math.abs((tirs.length - 1) - duree / 100) > 1.25)
+            echecs.push("Cadence locale éloignée de 10 tirs/s aux instants " + tirs.map(e => Math.round(e.ms - tirs[0].ms)).join(", ") + " ms");
+        }
+      }
+      const deplacements = process.env.MICRO_VISEE === "tir" ? [] : [false, true];
+      for (const marche of deplacements) {
+        for (const appui of [false, true]) {
+          await bouton(1, appui);
+          for (const pas of [1, 2, 3]) {
+            const sens = (pas === 2 ? -1 : 1) * (appui ? -1 : 1);
+            for (const [dx, dy] of [[0, -sens * pas], [sens * pas, 0]]) {
+              const debut = derniere();
+              const debutLot = images.length;
+              if (marche) {
+                for (const direction of ["Up", "Down"]) {
+                  if (mutter) await page.keyboard.down("Arrow" + direction);
+                  else await X("touche " + direction + " 1");
+                  await X(["rel", dx, dy, 30, 10].join(" "));
+                  if (mutter) await page.keyboard.up("Arrow" + direction);
+                  else await X("touche " + direction + " 0");
+                }
+              } else await X(["rel", dx, dy, 60, 10].join(" "));
+              await finirSerie();
+              const fin = derniere();
+              const lot = images.slice(debutLot);
+              const mouvement = Math.max(...lot.map(v => Math.hypot(v.x - debut.x, v.z - debut.z)));
+              const nom = [marche ? "Marche" : "Arrêt", appui ? "tir" : "libre", dx, dy].join(" ");
+              if (marche && mouvement < .2) echecs.push(nom + " : marche absente");
+              if (fin.tir !== Number(appui)) echecs.push(nom + " : bouton incorrect");
+              const lacet = fin.lacet - debut.lacet, tangage = fin.tangage - debut.tangage;
+              const delta = dx ? Math.atan2(Math.sin(lacet), Math.cos(lacet)) : tangage;
+              const attendu = -60 * (dx || dy) / dpr * SENSIBILITE;
+              const xDOM = precision ? "xLibre" : "xCumule", yDOM = precision ? "yLibre" : "yCumule";
+              const dxDOM = fin[xDOM] - debut[xDOM], dyDOM = fin[yDOM] - debut[yDOM];
+              console.log(nom + " : DOM " + dxDOM + " " + dyDOM + ", angle " + delta.toFixed(6) + " / " + attendu.toFixed(6));
+              const tolerance = TOLERANCE + (dpr === 1 ? 0 : SENSIBILITE);
+              if (Math.abs(delta - attendu) > tolerance || Math.abs(dx ? tangage : lacet) > TOLERANCE)
+                echecs.push(nom + " : angle incorrect");
+              if (lot.some(v => Math.abs(v.tangage - debut.tangage + (v[yDOM] - debut[yDOM]) * SENSIBILITE) > TOLERANCE
+                || Math.abs(v.lacet - debut.lacet + (v[xDOM] - debut[xDOM]) * SENSIBILITE) > TOLERANCE))
+                echecs.push(nom + " : pixels DOM absents au rendu");
+            }
+          }
+          await bouton(1, false);
+        }
+      }
+      if (erreurs.length || echecs.length) throw Error([...erreurs, ...echecs].join(" | "));
+      console.log("Micro-visée et effets immédiats : 0 échec");
+      return;
     }
 
     async function trajet(dx, dy, pas = 1, intervalle = 16, clic = null) {
@@ -511,6 +723,7 @@ async function attendreCondition(condition, libelle) {
     await navigateur.close();
     for (const p of processus) p.kill();
     fichiers.close();
+    if (micro) relais.close();
   }
   if (echecs.length) {
     console.log("ÉCHECS :\n - " + echecs.join("\n - "));
