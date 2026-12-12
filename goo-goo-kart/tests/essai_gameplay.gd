@@ -27,6 +27,11 @@ func verifier() -> void:
 	await physics_frame
 	await physics_frame
 	verifier_popups(victime, autre)
+	if "--essai-popups" in OS.get_cmdline_user_args():
+		print("Pop-ups : ", "OK" if valide else "échec")
+		partie.free()
+		quit(0 if valide else 1)
+		return
 	verifier_vomi(lanceur, victime)
 	var mur := sol(Vector3(0, 1.5, -4), Vector3(30, 3, .5))
 	await physics_frame
@@ -51,26 +56,90 @@ func verifier() -> void:
 func verifier_popups(victime: Kart, autre: Kart) -> void:
 	pouvoirs.objet(1, "Salve de pop-ups")
 	exiger(pouvoirs.actif(2, "popups"), "La première salve doit atteindre la victime.")
-	var numero: int = pouvoirs.numero
+	var numero := 0
+	for n: int in pouvoirs.effets:
+		if pouvoirs.effets[n].type == "popups" and pouvoirs.effets[n].cible == 2:
+			numero = n
+	pouvoirs._physics_process(.2)
+	exiger(not pouvoirs.objet(1, "Salve de pop-ups"), "Un même lanceur doit attendre six secondes.")
+	autre.position = Vector3(0, .1, 1)
 	pouvoirs.objet(3, "Salve de pop-ups")
-	exiger(pouvoirs.numero == numero + 1, "Une seconde salve ne doit pas remplacer les pop-ups actifs.")
-	pouvoirs._physics_process(2.5)
-	exiger(not pouvoirs.actif(2, "popups"), "La salve doit finir au bout de 2,5 s.")
+	var e: Dictionary = pouvoirs.effets[numero]
+	var apres_deux: float = e.restant
+	exiger(is_equal_approx(e.vitesse_popups, 1.6), "Le deuxième impact doit accélérer les animations.")
+	pouvoirs._physics_process(.2)
+	pouvoirs.ajouter("popups", 4, 2, victime.position)
+	exiger(is_equal_approx(e.vitesse_popups, 2.56) and e.restant < apres_deux - .2, "Le troisième impact doit encore raccourcir la salve.")
+	var nombre := 0
+	for effet: Dictionary in pouvoirs.effets.values():
+		if effet.type == "popups" and effet.cible == 2:
+			nombre += 1
+	exiger(nombre == 1 and pouvoirs.effets.has(numero), "Trois impacts doivent garder une seule salve, sans remplacement.")
+	# 0,4 + (2,5 - 0,2 - 0,2 × 1,6) / 2,56 = 1,1734375 s.
+	pouvoirs._physics_process(.78)
+	exiger(not pouvoirs.actif(2, "popups"), "Trois salves rapides doivent finir en moins de 1,18 s au lieu de 2,5 s.")
 	pouvoirs.ajouter("bouclier", 2, 2, victime.position)
 	pouvoirs.objet(1, "Salve de pop-ups")
 	exiger(not pouvoirs.actif(2, "popups") and pouvoirs.actif(2, "bouclier"), "Les quatre secondes libres doivent aussi préserver le bouclier.")
 	pouvoirs.ajouter("popups", 3, 2, victime.position)
 	exiger(not pouvoirs.actif(2, "popups"), "Le point central d'ajout doit refuser tout empilement pendant l'immunité.")
+	# La recharge du lanceur reste active même après la fin des fenêtres.
+	exiger(not pouvoirs.objet(1, "Salve de pop-ups"), "La recharge ne doit pas finir avec la salve.")
 	pouvoirs._physics_process(3.9)
 	exiger(not pouvoirs.accepte_popups(2), "L'immunité doit durer quatre secondes complètes.")
 	pouvoirs._physics_process(.11)
 	exiger(pouvoirs.accepte_popups(2), "La cible doit redevenir éligible après quatre secondes.")
+	pouvoirs._physics_process(.93)
+	exiger(pouvoirs.objet(1, "Salve de pop-ups"), "Le lanceur doit pouvoir relancer après six secondes.")
 	vider()
 	pouvoirs.ajouter("popups", 1, 2, victime.position)
 	exiger(pouvoirs.actif(2, "popups"), "Une nouvelle salve doit redevenir possible.")
 	pouvoirs.vider()
 	exiger(pouvoirs.immunites_popups.is_empty(), "Une nouvelle manche doit oublier les immunités.")
+	exiger(pouvoirs.recharges_popups.is_empty(), "La nouvelle manche doit oublier les recharges.")
+	verifier_fenetres_popups()
+	# Même un déluge ne dépasse pas ×4 et ne recule jamais la fin.
+	pouvoirs.ajouter("popups", 1, 2, victime.position, Vector3.ZERO, 99.0)
+	var fin: float = 2.5
+	for i in 20:
+		pouvoirs.ajouter("popups", i + 3, 2, victime.position)
+		var effet: Dictionary = pouvoirs.effets[pouvoirs.numero]
+		exiger(effet.restant <= fin and effet.vitesse_popups <= 4, "Le déluge doit seulement réduire la durée, à vitesse bornée.")
+		fin = effet.restant
+	exiger(is_equal_approx(fin, .625), "Vingt impacts doivent atteindre le plafond ×4 : 0,625 s au total.")
+	pouvoirs.vider()
 	autre.position = Vector3(12, .1, 0)
+
+func verifier_fenetres_popups() -> void:
+	var hud = load("res://ui/hud.gd").new()
+	root.add_child(hud.zone_popups)
+	hud.zone_popups.size = Vector2(1280, 720)
+	for i in hud.NB_POPUPS:
+		var rect: Control = hud.POPUP.instantiate()
+		hud.zone_popups.add_child(rect)
+		rect.hide()
+		hud.rectangles.append(rect)
+	pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
+	var e: Dictionary = pouvoirs.effets[pouvoirs.numero]
+	for i in 251:
+		e.age = i / 100.0
+		e.restant = 2.5 - e.age
+		hud.afficher_popups(pouvoirs, 2)
+		var visibles := 0
+		for rect: Control in hud.rectangles:
+			if rect.visible:
+				visibles += 1
+		exiger(visibles <= 4, "Le HUD doit plafonner à quatre fenêtres.")
+		if i == 31:
+			exiger(visibles == 4, "Les quatre fenêtres doivent apparaître une par une.")
+		if i == 250:
+			exiger(visibles == 0, "La fermeture doit être comprise dans les 2,5 s.")
+	pouvoirs.vider()
+	hud.zone_popups.free()
+	hud.etiquette_arbre.free()
+	hud.panneau_arbre.free()
+	hud.jauge_arbre.free()
+	hud.free()
 
 func verifier_vomi(lanceur: Kart, victime: Kart) -> void:
 	pouvoirs.effet_declenche.connect(func(type: String, _id: int):

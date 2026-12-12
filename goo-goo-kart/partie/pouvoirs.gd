@@ -36,6 +36,9 @@ const RAYON_FLAQUE := 3.0
 const DEPOTS_VOMI := [2.2, 4.7, 7.2]
 const DEGATS_VOMI := 18
 const VITESSE_VOMI := 0.7
+const RECHARGE_POPUPS := 6.0
+const ACCELERATION_POPUPS := 1.6
+const VITESSE_POPUPS_MAX := 4.0
 const IMMUNITE_POPUPS := 4.0 # Secondes de conduite libre après la fin de la salve.
 const DISTANCE_MINE := 8.0
 const DEPOT := 2.2
@@ -97,6 +100,7 @@ var prochain := {}
 var recharge := {}
 var effets := {}
 var immunites_popups := {}
+var recharges_popups := {}
 var numero := 0
 var formes := VISUELS.new()
 var tirage_affiche := ""
@@ -129,6 +133,8 @@ func inscrire(id: int, indice: int) -> void:
 	for n: int in effets:
 		var e: Dictionary = effets[n]
 		creer.rpc_id(id, n, e.type, e.source, e.cible, e.position, e.restant, e.direction, e.get("pose_sol", {}))
+		if e.type == "popups":
+			accelerer_popups.rpc_id(id, n, e.age, e.restant, float(e.get("vitesse_popups", 1.0)))
 		if e.ordre >= 0:
 			ordonner.rpc_id(id, n, e.ordre)
 
@@ -288,7 +294,7 @@ func jet_vomi(origine: Vector3, direction: Vector3, longueur: float) -> void:
 		"longueur": longueur, "orientation": Basis.looking_at(direction)})
 
 func accepte_popups(id: int) -> bool:
-	return not actif(id, "popups") and float(immunites_popups.get(id, 0.0)) <= 0.0
+	return float(immunites_popups.get(id, 0.0)) <= 0.0
 
 func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD, charge := 0.0) -> bool:
 	var k := kart(id)
@@ -309,13 +315,16 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 			if vulnerable(cible):
 				ajouter("drone", id, cible, kart(cible).position, Vector3.ZERO, duree_drone(combat.etats.size()))
 		"Salve de pop-ups":
+			if float(recharges_popups.get(id, 0.0)) > 0:
+				return false
+			recharges_popups[id] = RECHARGE_POPUPS
 			if get_parent().course and get_parent().journal:
 				var ordre := PackedStringArray()
 				for ligne: Dictionary in get_parent().course.lignes:
 					ordre.append(ligne.pseudo)
 				print("Salve course ", k.get_node("Pseudo").text, " ordre ", ",".join(ordre))
 			for autre in cibles_devant(id):
-				# Une salve ne prolonge pas celle déjà à l'écran, et n'use pas le bouclier pour rien.
+				# Les impacts accélèrent la salve ; l’immunité préserve le bouclier.
 				if accepte_popups(autre) and vulnerable(autre):
 					ajouter("popups", id, autre, position_cible(autre))
 	return true
@@ -345,8 +354,16 @@ static func duree_drone(joueurs: int) -> float:
 	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
-	if type == "popups" and not accepte_popups(cible):
-		return
+	if type == "popups":
+		if not accepte_popups(cible):
+			return
+		for n: int in effets:
+			if effets[n].type == type and effets[n].cible == cible:
+				var e: Dictionary = effets[n]
+				var vitesse := minf(float(e.get("vitesse_popups", 1.0)) * ACCELERATION_POPUPS, VITESSE_POPUPS_MAX)
+				accelerer_popups.rpc(n, e.age, minf(e.restant, (DUREES.popups - e.age) / vitesse), vitesse)
+				return
+		duree = minf(DUREES.popups, duree) if duree >= 0 else DUREES.popups
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca", "bouteille"] and not POTS.has(type):
 		for n: int in effets.keys():
 			if effets[n].type == type and effets[n].cible == cible:
@@ -357,6 +374,13 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction, surface)
 	if type == "ordres_remy":
 		ordonner.rpc(numero, randi_range(0, ORDRES.size()-1))
+
+@rpc("authority", "call_local", "reliable")
+func accelerer_popups(n: int, age: float, restant: float, vitesse: float) -> void:
+	if effets.has(n) and effets[n].type == "popups":
+		effets[n].age = age
+		effets[n].restant = restant
+		effets[n]["vitesse_popups"] = vitesse
 
 @rpc("authority", "call_local", "reliable")
 func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3, surface: Dictionary = {}) -> void:
@@ -493,6 +517,7 @@ func vider() -> void:
 	for n: int in effets.keys():
 		retirer.rpc(n)
 	immunites_popups.clear()
+	recharges_popups.clear()
 
 func _input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("googoo_time") or get_parent().phase != "en_cours":
@@ -505,6 +530,10 @@ func _input(evenement: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
+		for id: int in recharges_popups.keys():
+			recharges_popups[id] -= delta
+			if recharges_popups[id] <= 0:
+				recharges_popups.erase(id)
 		for id: int in immunites_popups.keys():
 			immunites_popups[id] -= delta
 			if immunites_popups[id] <= 0:
@@ -555,7 +584,7 @@ func _physics_process(delta: float) -> void:
 		if not effets.has(n):
 			continue
 		var e: Dictionary = effets[n]
-		e.age += delta
+		e.age += delta * float(e.get("vitesse_popups", 1.0))
 		e.restant -= delta
 		if multiplayer.is_server() and e.restant <= 0:
 			if e.type == "onde":

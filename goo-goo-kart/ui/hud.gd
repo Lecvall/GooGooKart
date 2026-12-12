@@ -11,7 +11,7 @@ const COLONNES := 3
 const INTERVALLE_POPUP := 0.1
 # L'écran est découpé en GRILLE_POPUPS² cases, une par fenêtre.
 const GRILLE_POPUPS := 5
-const NB_POPUPS := GRILLE_POPUPS * GRILLE_POPUPS
+const NB_POPUPS := 4
 const POPUP := preload("res://effets/popup.tscn")
 const FENETRE := preload("res://effets/ecran_mvp.gd")
 const PIXEL := preload("res://effets/mine_ecran.tscn")
@@ -19,7 +19,7 @@ const TIRAGE := preload("res://effets/aleatoire_hud.tscn")
 const FLASH := preload("res://effets/kart_flash.tscn")
 const PAUPIERES := preload("res://effets/pommes_ecran.tscn")
 var rectangles: Array[Control] = []
-var cases_popups: Array = range(NB_POPUPS)
+var cases_popups: Array = range(GRILLE_POPUPS * GRILLE_POPUPS)
 var memes := FENETRE.MEMES.duplicate()
 var age_popups := 0.0
 var pixel: Control
@@ -38,7 +38,6 @@ var classement_course: Array = []
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var touches: TACTILE
 var pause_menu: Control
-var fermetures: Array[Tween] = []
 var etiquette_arbre := Label.new()
 var panneau_arbre := PanelContainer.new()
 var jauge_arbre := ProgressBar.new()
@@ -152,47 +151,47 @@ func _effets(delta: float) -> void:
 	flash.visible = age_coup < .27
 	flash.modulate.a = 1 - clampf(age_coup / .27, 0, 1)
 
-	if pouvoirs.actif(id, "popups"):
+	afficher_popups(pouvoirs, id)
+
+func afficher_popups(pouvoirs: Node, id: int) -> void:
+	var salve: Dictionary = {}
+	for e: Dictionary in pouvoirs.effets.values():
+		if e.type == "popups" and e.cible == id:
+			salve = e
+			break
+	if not salve.is_empty() and salve.restant > 0:
 		if age_popups == 0:
-			for fermeture in fermetures:
-				fermeture.kill()
-			fermetures.clear()
-			for rect in rectangles:
-				rect.hide()
 			cases_popups.shuffle()
 			memes.shuffle()
-		age_popups += delta
+		age_popups = maxf(.001, salve.age)
 		var espace := zone_popups.size - Vector2(28, 24)
-		for i in mini(NB_POPUPS, 1 + floori(age_popups / INTERVALLE_POPUP)):
+		for i in NB_POPUPS:
 			var rect := rectangles[i]
-			if rect.visible:
+			var entree := i * INTERVALLE_POPUP
+			var sortie: float = pouvoirs.DUREES.popups - .48 + i * INTERVALLE_POPUP
+			if age_popups < entree or age_popups >= sortie + .18:
+				rect.hide()
 				continue
-			# Chaque fenêtre garde les proportions de son mème.
-			var meme: Texture2D = memes[i % memes.size()]
-			var cote := sqrt(espace.x * espace.y) * randf_range(.2,.3)
-			var racine := sqrt(meme.get_width() / float(meme.get_height()))
-			rect.set("image", meme)
-			rect.size = Vector2(cote * racine, cote / racine + FENETRE.BANDEAU)
-			var numero: int = cases_popups[i]
-			var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
-			rect.position = Vector2(14,12) + (espace - rect.size) * (case_popup + Vector2(randf(),randf())) / GRILLE_POPUPS
-			rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
-			rect.pivot_offset = rect.size / 2
-			rect.scale = Vector2.ONE * .71
-			var rebond := rect.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			rebond.tween_property(rect, "scale", Vector2.ONE, .22)
-	elif age_popups > 0:
-		age_popups = 0
-		var delai_fermeture := 0.0
-		for rect in rectangles:
 			if not rect.visible:
-				continue
-			var fermeture := rect.create_tween()
-			fermetures.append(fermeture)
-			fermeture.tween_interval(delai_fermeture)
-			fermeture.tween_property(rect, "scale", Vector2.ZERO, .18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-			fermeture.tween_callback(rect.hide)
-			delai_fermeture += INTERVALLE_POPUP
+				# Chaque fenêtre garde les proportions de son mème.
+				var meme: Texture2D = memes[i % memes.size()]
+				var cote := sqrt(espace.x * espace.y) * randf_range(.2,.3)
+				var racine := sqrt(meme.get_width() / float(meme.get_height()))
+				rect.set("image", meme)
+				rect.size = Vector2(cote * racine, cote / racine + FENETRE.BANDEAU)
+				var numero: int = cases_popups[i]
+				var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
+				rect.position = Vector2(14,12) + (espace - rect.size) * (case_popup + Vector2(randf(),randf())) / GRILLE_POPUPS
+				rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
+			rect.pivot_offset = rect.size / 2
+			# Horloge de la salve : entrées ET sorties accélèrent sans tween résiduel.
+			var ouverture := clampf((age_popups - entree) / .22, 0, 1)
+			var fermeture := clampf((age_popups - sortie) / .18, 0, 1)
+			rect.scale = Vector2.ONE * lerpf(.71, 1.0, ouverture) * (1.0 - fermeture)
+	else:
+		age_popups = 0
+		for rect in rectangles:
+			rect.hide()
 
 var partie: Node
 var dernier_classement: Array[Dictionary] = []
