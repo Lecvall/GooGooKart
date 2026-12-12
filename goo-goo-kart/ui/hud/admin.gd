@@ -1,49 +1,85 @@
 extends "res://ui/hud/menu_pause.gd"
 
-var code := LineEdit.new()
-var message := Label.new()
+var code: LineEdit
+var message: Label
 var maintien := 0.0
 var verrou_manette := false
 var taps: Array[int] = []
 var service: Node
 
+var boutons := {}
+
 func _ready() -> void:
 	super._ready()
 	service = hud.partie.get_node("Admin")
-	service.reponse.connect(func(texte: String, accepte: bool):
+	service.reponse.connect(func(texte: String, _accepte: bool):
+		construire()
 		message.text = texte
-		if accepte:
-			code.clear()
-			code.hide())
-	vider("Admin", 350)
-	code.placeholder_text = "Code admin du serveur"
-	code.secret = true
-	code.max_length = 256
-	liste.add_child(code)
-	code.text_submitted.connect(func(valeur: String): service.envoyer("", valeur); code.clear())
-	var connexion := Button.new()
-	connexion.text = "Autoriser cette session"
-	connexion.pressed.connect(func(): service.envoyer("", code.text); code.clear())
-	liste.add_child(connexion)
-	for commande: String in service.COMMANDES:
-		var bouton := Button.new()
-		bouton.text = service.COMMANDES[commande]
-		bouton.disabled = commande == "arbre" and hud.partie.course != null
-		bouton.pressed.connect(func(): service.envoyer(commande, code.text); code.clear())
-		liste.add_child(bouton)
-	liste.add_child(message)
-	var fermer := Button.new()
-	fermer.text = "Fermer"
-	fermer.pressed.connect(hide)
-	liste.add_child(fermer)
+		focaliser())
+
+func construire() -> void:
+	# Le HUD pose les ancres après add_child : mesurer à l'ouverture, pas dans _ready.
+	vider("Admin", 430, 620)
+	boutons.clear()
+	if service.disponible and not service.valide:
+		code = LineEdit.new()
+		code.placeholder_text = "Code admin du serveur"
+		code.secret = true
+		code.max_length = 256
+		liste.add_child(code)
+		code.text_submitted.connect(func(valeur: String): service.envoyer("", valeur); code.clear())
+		bouton("Valider", func(): service.envoyer("", code.text); code.clear())
+	if service.valide:
+		for commande: String in service.COMMANDES:
+			var b := bouton(service.COMMANDES[commande], func(): service.envoyer(commande))
+			b.add_theme_font_size_override("font_size", 22)
+			boutons[commande] = b
+	message = legende("Vérification du serveur…", liste)
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bouton("Fermer", hide)
+	actualiser_actions()
+
+func actualiser_actions() -> void:
+	for commande: String in boutons:
+		var raison := ""
+		if commande == "arbre" and hud.partie.course != null:
+			raison = "Bataille uniquement"
+		elif hud.partie.phase != "en_cours":
+			raison = "Pas encore en partie"
+		elif not hud.partie.get_node("Combat").etats.has(multiplayer.get_unique_id()):
+			raison = "Pilote indisponible"
+		elif hud.partie.get_node("Combat").etats[multiplayer.get_unique_id()].pv <= 0:
+			raison = "Pilote éliminé"
+		elif commande == "arbre" and hud.partie.get_node("Venerarbre").est_actif(multiplayer.get_unique_id()):
+			raison = "Transformation déjà active"
+		elif commande == "recharge" and not hud.partie.get_node("Pouvoirs").pilotes.has(multiplayer.get_unique_id()):
+			raison = "Pouvoir indisponible"
+		var b: Button = boutons[commande]
+		b.disabled = not raison.is_empty()
+		b.text = service.COMMANDES[commande] + (" : " + raison if b.disabled else "")
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func focaliser() -> void:
+	if not visible:
+		return
+	for enfant in liste.get_children():
+		if enfant is LineEdit or (enfant is Button and not enfant.disabled):
+			enfant.grab_focus()
+			return
 
 func ouvrir() -> void:
 	visible = not visible
-	code.visible = not service.valide and not hud.partie.solo
 	if visible:
-		liste.get_child(1).grab_focus()
+		move_to_front()
+		construire()
+		focaliser()
+		service.consulter()
 
 func _input(evenement: InputEvent) -> void:
+	if visible and evenement.is_pressed() and (evenement.is_action("ui_cancel") or evenement.is_action("p1_quitter") or (evenement is InputEventJoypadButton and evenement.button_index == JOY_BUTTON_B)):
+		hide()
+		get_viewport().set_input_as_handled()
+		return
 	if evenement is InputEventKey and evenement.pressed and not evenement.echo and evenement.keycode == KEY_F10 and evenement.ctrl_pressed and evenement.shift_pressed:
 		ouvrir()
 		get_viewport().set_input_as_handled()
@@ -56,6 +92,8 @@ func _input(evenement: InputEvent) -> void:
 			ouvrir()
 
 func _process(delta: float) -> void:
+	if visible:
+		actualiser_actions()
 	var presse := false
 	for appareil in Input.get_connected_joypads():
 		presse = presse or (Input.is_joy_button_pressed(appareil, JOY_BUTTON_BACK) and Input.is_joy_button_pressed(appareil, JOY_BUTTON_START))

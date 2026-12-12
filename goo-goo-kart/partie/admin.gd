@@ -8,6 +8,7 @@ var essais := {}
 var derniers := {}
 var total_essais := 0
 var valide := false
+var disponible := false
 
 func _ready() -> void:
 	multiplayer.peer_disconnected.connect(func(id: int):
@@ -29,6 +30,32 @@ func authentifier(id: int, code: String) -> bool:
 		autorises[id] = true
 		return true
 	return false
+
+## Consultation sans tentative d'authentification ni consommation du quota.
+func consulter() -> void:
+	if multiplayer.is_server():
+		publier_statut(multiplayer.get_unique_id())
+	else:
+		demander_statut.rpc_id(1)
+
+@rpc("any_peer", "reliable")
+func demander_statut() -> void:
+	if multiplayer.is_server():
+		publier_statut(multiplayer.get_remote_sender_id())
+
+func publier_statut(id: int) -> void:
+	var actif: bool = (id == 1 and not get_parent().serveur) or not OS.get_environment("GOOGOOKART_ADMIN").is_empty()
+	var accepte: bool = (id == 1 and not get_parent().serveur) or autorises.has(id)
+	if id == multiplayer.get_unique_id():
+		statut(actif, accepte)
+	else:
+		statut.rpc_id(id, actif, accepte)
+
+@rpc("authority", "reliable")
+func statut(actif: bool, accepte: bool) -> void:
+	disponible = actif
+	valide = accepte
+	reponse.emit("Accès admin autorisé." if accepte else ("Saisissez le code admin." if actif else "Admin désactivé sur ce serveur"), accepte)
 
 func envoyer(commande: String, code := "") -> void:
 	if multiplayer.is_server():

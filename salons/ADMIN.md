@@ -28,3 +28,10 @@ l'interruption des parties est acceptable. `lobby.py` transmet automatiquement
 cette variable aux nouveaux serveurs Godot, sans la publier dans l'annuaire.
 Sans variable, ou si elle est vide, l'administration en ligne est désactivée.
 Utiliser la connexion WSS habituelle du Pi pour protéger le code en transit.
+
+Le panneau consulte le statut du serveur à chaque ouverture, sans compter une
+tentative de code. Sans secret, il affiche « Admin désactivé sur ce serveur ».
+Avec un secret, le champ masqué et Valider permettent l'authentification ; un
+refus reste visible. Une session autorisée affiche les trois actions avec le
+motif des indisponibilités (phase d'attente, Course, pilote éliminé, etc.).
+Échap ou B ferme le panneau ; le premier contrôle utilisable reçoit le focus.

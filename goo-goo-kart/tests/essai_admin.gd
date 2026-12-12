@@ -47,6 +47,8 @@ func run() -> void:
 	pouvoirs.prochain[1] = "googoo"
 	partie.get_node("Combat").etats[1] = {"pv": 100}
 	verifier(admin.executer(1, "recharge") and pouvoirs.secondes_recharge(1) == 0, "Recharge immédiate")
+	partie.process_mode = Node.PROCESS_MODE_DISABLED
+	partie.places[1] = 0
 	var hud = load("res://ui/hud.tscn").instantiate()
 	hud.partie = partie
 	root.add_child(hud)
@@ -62,6 +64,50 @@ func run() -> void:
 	touche.shift_pressed = true
 	panneau._input(touche)
 	verifier(panneau.visible, "Ctrl Maj F10 ouvre le panneau")
+	await process_frame
+	await process_frame
+	verifier(panneau.vue.size.y > 100, "Le contenu possède une hauteur visible après ouverture")
+	verifier(panneau.boutons.size() == 3, "Les trois actions solo sont construites")
+	await capturer("solo", panneau)
+	for mode in ["bataille", "course"]:
+		partie.course = Node.new() if mode == "course" else null
+		for phase in ["attente", "en_cours"]:
+			partie.phase = phase
+			panneau.actualiser_actions()
+			verifier(panneau.boutons.arbre.disabled == (mode == "course" or phase != "en_cours"), "Disponibilité arbre " + mode + phase)
+			verifier(panneau.boutons.bouclier.disabled == (phase != "en_cours"), "Disponibilité bouclier " + mode + phase)
+		if partie.course:
+			partie.course.free()
+			partie.course = null
+	partie.phase = "attente"
+	partie.serveur = true
+	OS.set_environment("GOOGOOKART_ADMIN", "")
+	admin.publier_statut(1)
+	verifier(panneau.message.text == "Admin désactivé sur ce serveur", "Serveur sans secret explicite")
+	await capturer("sans_secret", panneau)
+	OS.set_environment("GOOGOOKART_ADMIN", "secret-essai")
+	admin.publier_statut(1)
+	verifier(panneau.code.is_inside_tree() and panneau.code.has_focus(), "Champ de code focalisé")
+	await capturer("avec_secret_avant", panneau)
+	admin.derniers.clear()
+	admin.traiter(1, "", "incorrect")
+	verifier(panneau.message.text.contains("refusé"), "Refus visible")
+	await capturer("avec_secret_refus", panneau)
+	admin.derniers.clear()
+	admin.traiter(1, "", "secret-essai")
+	verifier(admin.valide and panneau.boutons.size() == 3, "Actions après authentification")
+	await capturer("avec_secret_apres", panneau)
+	var echap := InputEventKey.new()
+	echap.keycode = KEY_ESCAPE
+	echap.pressed = true
+	panneau._input(echap)
+	verifier(not panneau.visible, "Échap ferme le panneau")
+	panneau.ouvrir()
+	var retour := InputEventJoypadButton.new()
+	retour.button_index = JOY_BUTTON_B
+	retour.pressed = true
+	panneau._input(retour)
+	verifier(not panneau.visible, "B ferme le panneau")
 	panneau.hide()
 	var tap := InputEventScreenTouch.new()
 	tap.pressed = true
@@ -79,3 +125,14 @@ func run() -> void:
 	partie.free()
 	print("Essai admin : %d échec(s)" % echecs)
 	quit(0 if echecs == 0 else 1)
+
+func capturer(nom: String, panneau: Control) -> void:
+	await process_frame
+	await process_frame
+	verifier(panneau.vue.size.y > 100, "Contenu visible : " + nom)
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var dossier := "/tmp/claude-1000/s/649980178419/scratchpad/rendus/admin"
+	DirAccess.make_dir_recursive_absolute(dossier)
+	root.get_texture().get_image().save_png(dossier.path_join(nom + ".png"))
