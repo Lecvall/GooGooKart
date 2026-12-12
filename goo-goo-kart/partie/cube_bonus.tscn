@@ -17,10 +17,10 @@ code = "shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
 void fragment() {
     float r = length(UV - vec2(0.5)) * 2.0;
-    float bord = 1.0 - smoothstep(0.82, 1.0, r);
+    float bord = 1.0 - smoothstep(0.78, 1.0, r);
     float pulsation = 0.9 + 0.1 * sin(TIME * 2.2);
-    ALBEDO = vec3(0.65, 0.95, 0.035);
-    ALPHA = bord * (0.13 + 0.17 * smoothstep(0.3, 0.85, r)) * pulsation;
+    ALBEDO = vec3(0.49, 0.94, 0.025);
+    ALPHA = bord * (0.09 + 0.22 * smoothstep(0.22, 0.76, r)) * pulsation;
 }"
 
 [sub_resource type="ShaderMaterial" id="matiere_halo"]
