@@ -380,6 +380,8 @@ func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 				blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 
 func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
+	if not multiplayer.is_server() or get_parent().get_node("Admin").protege(id):
+		return
 	if get_parent().course and not get_parent().course.actif(id):
 		return
 	var e: Dictionary = etats[id]
@@ -427,6 +429,16 @@ func signaler_mort_decor(verbe: String) -> void:
 		_tuer_par_decor(multiplayer.get_remote_sender_id(), verbe)
 
 func _tuer_par_decor(id: int, verbe: String) -> void:
+	if multiplayer.is_server() and get_parent().get_node("Admin").protege(id):
+		get_parent().get_node("Venerarbre").terminer(id)
+		for point in get_tree().get_nodes_in_group("points_reapparition"):
+			if get_parent()._depart_libre(point):
+				teleporter.rpc(id, point.global_transform)
+				return
+		var kart := karts.get_node_or_null(str(id)) as Kart
+		if kart and kart.has_meta("apparition_sure"):
+			teleporter.rpc(id, kart.get_meta("apparition_sure"))
+		return
 	if etats.has(id) and etats[id].pv > 0:
 		blesser(id, id, etats[id].pv, verbe)
 

@@ -35,6 +35,14 @@ func lire(delta: float) -> void:
 	remettre_a_zero()
 	if partie.phase != "en_cours" or kart.paralyse or kart.evanoui or kart.ordre >= 0:
 		return
+	if partie.course:
+		var piste = partie.course.piste
+		var distance: float = partie.course.abscisse(kart.global_position)
+		var point: Vector3 = piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
+		var local := kart.to_local(point)
+		direction = clampf(atan2(local.x, -local.z) * 2.0, -1.0, 1.0)
+		gaz = 0.6
+		return
 	if etat == Etat.RECUL:
 		recul -= delta
 		frein = 1
@@ -89,7 +97,7 @@ func decider() -> void:
 	var proche := INF
 	var adversaires := 0
 	for autre: Kart in kart.get_parent().get_children():
-		if autre == kart or not autre.visible or (partie.course and not partie.course.actif(int(str(autre.name)))):
+		if autre == kart or not autre.visible or not partie.get_node("Admin").ciblable(int(str(autre.name))) or (partie.course and not partie.course.actif(int(str(autre.name)))):
 			continue
 		adversaires += 1
 		var distance := kart.position.distance_to(autre.position)

@@ -51,13 +51,17 @@ func commencer() -> void:
 	lignes.clear()
 	limite = 0
 	for id: int in partie.places:
-		var point: Marker3D = piste.grille[partie.places[id]]
-		pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
-			"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
-			"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
-			"recul":0.0, "abscisse":abscisse(point.global_position), "gel":0, "abandon":false}
-		partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
+		inscrire(id)
 	partie._changer_phase("depart", 3)
+	publier()
+
+func inscrire(id: int) -> void:
+	var point: Marker3D = piste.grille[partie.places[id]]
+	pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
+		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
+		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
+		"recul":0.0, "abscisse":abscisse(point.global_position), "gel":0, "abandon":false}
+	partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
 	publier()
 
 func abscisse(pos: Vector3) -> float:
@@ -127,7 +131,10 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 		if absf(passage.x) <= piste.largeur/2 and absf(passage.y) <= 3:
 			e.porte = suivant
 			var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
-			point_retour.rpc_id(e.id, retour)
+			if e.id > 0:
+				point_retour.rpc_id(e.id, retour)
+			else:
+				partie.get_node("Karts/"+str(e.id))._point_retour = retour
 			if suivant == 0:
 				var chrono := maintenant - debut
 				var tour := chrono - int(e.debut_tour)
@@ -194,7 +201,8 @@ func publier() -> void:
 	var ecoule := maxi(0,Time.get_ticks_msec()-debut) if partie.phase == "en_cours" else 0
 	etat(affichage,tours,ecoule)
 	for id: int in partie.places:
-		etat.rpc_id(id,affichage,tours,ecoule)
+		if id > 0 and id != multiplayer.get_unique_id():
+			etat.rpc_id(id,affichage,tours,ecoule)
 
 @rpc("authority","reliable")
 func etat(liste: Array, total: int, temps: int) -> void:
@@ -214,11 +222,13 @@ func etat(liste: Array, total: int, temps: int) -> void:
 			actifs[ligne.id] = true
 			if not cible:
 				cible = kart
+		if int(str(kart.name)) < 0 and multiplayer.is_server():
+			kart.course_bloquee = partie.phase != "en_cours" or ligne.temps > 0 or ligne.gel > 0
 		if kart == mon_kart:
 			spectateur = ligne.temps > 0
 			kart.course_bloquee = partie.phase != "en_cours" or spectateur or ligne.gel > 0
 	for kart: Kart in partie.get_node("Karts").get_children():
-		kart.collision_layer = 2 if actifs.has(int(str(kart.name))) else 0
+		kart.collision_layer = 2 if actifs.has(int(str(kart.name))) and not partie.get_node("Venerarbre").est_actif(int(str(kart.name))) else 0
 	if mon_kart:
 		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
 		if camera:
