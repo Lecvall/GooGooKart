@@ -28,6 +28,8 @@ def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_u
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
+    # Hérite notamment de GOOGOOKART_ADMIN, secret réservé aux processus serveur.
+    # Ne jamais ajouter ce secret aux entrées publiques de l'annuaire.
     env = dict(os.environ, GOOGOO_PORT=str(port), GOOGOO_NOM=nom)
     if secret:
         sel = secrets.token_hex(16)

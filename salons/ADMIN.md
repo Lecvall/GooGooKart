@@ -1,0 +1,30 @@
+# Administration de partie
+
+Ouvrir le panneau avec Ctrl+Maj+F10, Select+Start maintenus deux secondes,
+ou cinq taps sur le chrono en moins de 1,8 seconde. Le panneau ne suspend pas
+la partie. Les commandes concernent uniquement le joueur qui les demande.
+Le Vénérarbre donne une charge non cumulable, utilisable avec V en Bataille.
+La Course ne prend pas en charge cette transformation. Le bouclier remplace
+l'objet en main ; la recharge rend le Googoo time immédiatement disponible.
+Les commandes réussies sont annoncées à tous dans le fil des éliminations.
+
+En solo/local, le joueur hébergeur accède sans code. En ligne, saisir le code
+une fois pour la partie connectée. Le serveur conserve l'autorisation jusqu'à
+la déconnexion. Cinq erreurs bloquent cet identifiant et cent tentatives au
+total bloquent les nouvelles authentifications jusqu'au redémarrage du serveur.
+Les demandes sont limitées à une toutes les 500 ms par joueur.
+
+Sur le Pi, créer hors dépôt `/etc/googookart-admin.env`, lisible uniquement
+par root (mode 600), contenant `GOOGOOKART_ADMIN=` suivi du secret choisi.
+Ajouter avec `sudo systemctl edit googookart.service` :
+
+```ini
+[Service]
+EnvironmentFile=/etc/googookart-admin.env
+```
+
+Puis exécuter `sudo systemctl daemon-reload` et redémarrer le service lorsque
+l'interruption des parties est acceptable. `lobby.py` transmet automatiquement
+cette variable aux nouveaux serveurs Godot, sans la publier dans l'annuaire.
+Sans variable, ou si elle est vide, l'administration en ligne est désactivée.
+Utiliser la connexion WSS habituelle du Pi pour protéger le code en transit.

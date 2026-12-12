@@ -1,0 +1,104 @@
+## Commandes de diagnostic : aucune décision de gameplay côté client.
+extends Node
+
+signal reponse(texte: String, autorise: bool)
+const COMMANDES := {"arbre": "Donner le pouvoir du Vénérarbre", "bouclier": "Donner un bouclier", "recharge": "Recharger le Googoo time"}
+var autorises := {}
+var essais := {}
+var derniers := {}
+var total_essais := 0
+var valide := false
+
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(func(id: int):
+		autorises.erase(id)
+		derniers.erase(id))
+
+func authentifier(id: int, code: String) -> bool:
+	# Seul le joueur local bénéficie de l'accès sans secret.
+	if id == 1 and not get_parent().serveur:
+		return true
+	if autorises.has(id):
+		return true
+	var secret := OS.get_environment("GOOGOOKART_ADMIN")
+	if secret.is_empty() or code.is_empty() or code.length() > 256 or essais.get(id, 0) >= 5 or total_essais >= 100:
+		return false
+	essais[id] = essais.get(id, 0) + 1
+	total_essais += 1
+	if code == secret:
+		autorises[id] = true
+		return true
+	return false
+
+func envoyer(commande: String, code := "") -> void:
+	if multiplayer.is_server():
+		traiter(multiplayer.get_unique_id(), commande, code)
+	else:
+		demander.rpc_id(1, commande, code)
+
+@rpc("any_peer", "reliable")
+func demander(commande: String, code: String) -> void:
+	if multiplayer.is_server():
+		traiter(multiplayer.get_remote_sender_id(), commande, code)
+
+func traiter(id: int, commande: String, code: String) -> void:
+	if not multiplayer.is_server() or not get_parent().places.has(id):
+		return
+	var maintenant := Time.get_ticks_msec()
+	if maintenant - int(derniers.get(id, -1000)) < 500:
+		return
+	derniers[id] = maintenant
+	if not authentifier(id, code):
+		repondre(id, "Accès refusé (5 essais maximum).", false)
+		return
+	if commande.is_empty():
+		repondre(id, "Accès admin autorisé.", true)
+		return
+	if not executer(id, commande):
+		repondre(id, "Commande indisponible dans cet état de jeu.", true)
+		return
+	annonce.rpc("Admin %s : %s" % [str(id), COMMANDES[commande]])
+	repondre(id, "Commande exécutée.", true)
+
+func executer(id: int, commande: String) -> bool:
+	var partie := get_parent()
+	var combat := partie.get_node("Combat")
+	if not multiplayer.is_server() or partie.phase != "en_cours" or not combat.etats.has(id) or combat.etats[id].pv <= 0:
+		return false
+	match commande:
+		"arbre":
+			if partie.course:
+				return false
+			var arbre := partie.get_node("Venerarbre")
+			if arbre.est_actif(id):
+				return false
+			arbre.charges[id] = true
+			arbre.publier()
+		"bouclier":
+			combat.etats[id].arme = "Bouclier"
+			combat.publier(id)
+		"recharge":
+			var pouvoirs := partie.get_node("Pouvoirs")
+			if not pouvoirs.pilotes.has(id):
+				return false
+			pouvoirs.recharge[id] = 0
+			pouvoirs.fiche.rpc_id(id, pouvoirs.pilotes[id], pouvoirs.prochain[id], 0)
+		_:
+			return false
+	return true
+
+func repondre(id: int, texte: String, accepte: bool) -> void:
+	if id == multiplayer.get_unique_id():
+		resultat(texte, accepte)
+	else:
+		resultat.rpc_id(id, texte, accepte)
+
+@rpc("authority", "reliable")
+func resultat(texte: String, accepte: bool) -> void:
+	valide = accepte
+	reponse.emit(texte, accepte)
+
+@rpc("authority", "call_local", "reliable")
+func annonce(texte: String) -> void:
+	if get_parent().hud:
+		get_parent().hud.ajouter_elimination(texte)

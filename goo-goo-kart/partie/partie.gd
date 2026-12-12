@@ -116,6 +116,9 @@ func charger_course(chemin: String) -> void:
 	$Cubes.charger_points()
 
 func _ready() -> void:
+	var admin := preload("res://partie/admin.gd").new()
+	admin.name = "Admin"
+	add_child(admin)
 	var args := OS.get_cmdline_user_args()
 	if args.find("--banc-jeu") >= 0 and args.find("--banc-jeu") + 1 < args.size():
 		seed(511)

@@ -74,6 +74,10 @@ func _ready() -> void:
 	pause_menu.hud = self
 	$Interface.add_child(pause_menu)
 	pause_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var admin := preload("res://ui/hud/admin.gd").new()
+	admin.hud = self
+	$Interface.add_child(admin)
+	admin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if TACTILE.disponible():
 		touches = TACTILE.new()
 		touches.solo = partie.solo
