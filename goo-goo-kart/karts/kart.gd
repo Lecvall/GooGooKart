@@ -89,6 +89,7 @@ var _minuteur_retour := 0.0
 var _sur_glace := false
 var _chute_signalee := false
 var _rayon_sol := PhysicsRayQueryParameters3D.new()
+var _contact_sol := KinematicCollision3D.new()
 
 
 func _ready() -> void:
@@ -440,7 +441,7 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		var n := collision.get_normal()
-		if n.dot(Vector3.UP) > 0.6:
+		if n.dot(Vector3.UP) > cos(floor_max_angle):
 			continue
 		var impact := -vitesse_avant_choc.dot(n)
 		if impact < 1.5:
@@ -476,6 +477,13 @@ func _sonder_sol() -> void:
 	# La sonde prolonge un contact existant sur une jointure. Une fois en l'air,
 	# seul le contact de move_and_slide() peut faire atterrir le kart.
 	if not is_on_floor() and touche.is_empty():
+		# En montée, la capsule horizontale porte par son nez : le rayon central
+		# peut manquer le sol alors que le volume le touche encore. Prolonger ce
+		# contact sur le même plan, sans retenir le kart à la sortie d'un tremplin.
+		if test_move(global_transform, Vector3.DOWN * 0.05, _contact_sol):
+			var n := _contact_sol.get_normal()
+			if n.y > cos(floor_max_angle) and n.dot(normale_sol) > 0.999:
+				return
 		au_sol = false
 		normale_sol = Vector3.UP
 		hors_piste = false
