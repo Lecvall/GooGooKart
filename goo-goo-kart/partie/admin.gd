@@ -2,7 +2,70 @@
 extends Node
 
 signal reponse(texte: String, autorise: bool)
-const COMMANDES := {"arbre": "Donner le pouvoir du Vénérarbre", "bouclier": "Donner un bouclier", "recharge": "Recharger le Googoo time"}
+const COMMANDES := {"arbre": "Donner le pouvoir du Vénérarbre", "bouclier": "Donner un bouclier", "recharge": "Recharger le Googoo time", "ajouter_bot": "Ajouter un bot", "retirer_bot": "Retirer un bot", "invincible": "Invincible", "invisible": "Invisible"}
+var invincibles := {}
+var invisibles := {}
+
+func protege(id: int) -> bool:
+	return invincibles.has(id)
+
+func ciblable(id: int) -> bool:
+	return not invisibles.has(id)
+
+func raison_bot(commande: String) -> String:
+	var p := get_parent()
+	if p.course:
+		return "Bataille uniquement"
+	if p.phase not in ["attente", "en_cours"]:
+		return "Partie terminée"
+	if commande == "ajouter_bot" and p.places.size() >= mini(p.maximum, 8):
+		return "Salon complet"
+	if commande == "retirer_bot" and p._bots().is_empty():
+		return "Aucun bot"
+	return ""
+
+func oublier(id: int) -> void:
+	invincibles.erase(id)
+	invisibles.erase(id)
+	if multiplayer.is_server():
+		publier_modes()
+
+func reinitialiser() -> void:
+	invincibles.clear()
+	invisibles.clear()
+	if multiplayer.is_server():
+		publier_modes()
+
+func publier_modes() -> void:
+	modes.rpc(invincibles, invisibles)
+
+@rpc("authority", "call_local", "reliable")
+func modes(proteges: Dictionary, caches: Dictionary) -> void:
+	invincibles = proteges.duplicate()
+	invisibles = caches.duplicate()
+	afficher()
+
+func afficher() -> void:
+	var p := get_parent()
+	for kart in p.get_node("Karts").get_children():
+		var id := int(str(kart.name))
+		# Masquer seulement le rendu conserve physique, classement et simulation.
+		var montre := ciblable(id) or id == multiplayer.get_unique_id()
+		for enfant in kart.get_children():
+			if enfant is Node3D:
+				if not montre:
+					if not enfant.has_meta("admin_visible"):
+						enfant.set_meta("admin_visible", enfant.visible)
+					enfant.visible = false
+				elif enfant.has_meta("admin_visible"):
+					enfant.visible = enfant.get_meta("admin_visible")
+					enfant.remove_meta("admin_visible")
+		var pieton: Node3D = p.get_node("Venerarbre").personnages.get(id)
+		if pieton:
+			pieton.visible = montre
+
+func _process(_delta: float) -> void:
+	afficher()
 var autorises := {}
 var essais := {}
 var derniers := {}
@@ -84,15 +147,38 @@ func traiter(id: int, commande: String, code: String) -> void:
 	if not executer(id, commande):
 		repondre(id, "Commande indisponible dans cet état de jeu.", true)
 		return
-	annonce.rpc("Admin %s : %s" % [str(id), COMMANDES[commande]])
+	var libelle: String = COMMANDES[commande]
+	if commande in ["invincible", "invisible"]:
+		var actif := protege(id) if commande == "invincible" else not ciblable(id)
+		libelle += " activé" if actif else " désactivé"
+	annonce.rpc("Admin %s : %s" % [str(id), libelle])
 	repondre(id, "Commande exécutée.", true)
 
 func executer(id: int, commande: String) -> bool:
 	var partie := get_parent()
 	var combat := partie.get_node("Combat")
+	if not multiplayer.is_server() or not partie.places.has(id):
+		return false
+	if commande in ["ajouter_bot", "retirer_bot"]:
+		if not raison_bot(commande).is_empty():
+			return false
+		var cible: int = partie._bots().size() + (1 if commande == "ajouter_bot" else -1)
+		# Le même remplissage sert au solo ; il est déjà réservé au serveur.
+		var serveur_avant: bool = partie.serveur
+		partie.serveur = true
+		partie.remplir_bots(cible)
+		partie.serveur = serveur_avant
+		return partie._bots().size() == cible
 	if not multiplayer.is_server() or partie.phase != "en_cours" or not combat.etats.has(id) or combat.etats[id].pv <= 0:
 		return false
 	match commande:
+		"invincible", "invisible":
+			var modes_actifs: Dictionary = invincibles if commande == "invincible" else invisibles
+			if modes_actifs.has(id):
+				modes_actifs.erase(id)
+			else:
+				modes_actifs[id] = true
+			publier_modes()
 		"arbre":
 			if partie.course:
 				return false

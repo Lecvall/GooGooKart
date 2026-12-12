@@ -6,12 +6,16 @@ var maintien := 0.0
 var verrou_manette := false
 var taps: Array[int] = []
 var service: Node
+var mention: Label
 
 var boutons := {}
 
 func _ready() -> void:
 	super._ready()
 	service = hud.partie.get_node("Admin")
+	mention = Label.new()
+	mention.position = Vector2(18, 110)
+	hud.get_node("Interface").add_child(mention)
 	service.reponse.connect(func(texte: String, _accepte: bool):
 		construire()
 		message.text = texte
@@ -42,7 +46,9 @@ func construire() -> void:
 func actualiser_actions() -> void:
 	for commande: String in boutons:
 		var raison := ""
-		if commande == "arbre" and hud.partie.course != null:
+		if commande in ["ajouter_bot", "retirer_bot"]:
+			raison = service.raison_bot(commande)
+		elif commande == "arbre" and hud.partie.course != null:
 			raison = "Bataille uniquement"
 		elif hud.partie.phase != "en_cours":
 			raison = "Pas encore en partie"
@@ -57,6 +63,9 @@ func actualiser_actions() -> void:
 		var b: Button = boutons[commande]
 		b.disabled = not raison.is_empty()
 		b.text = service.COMMANDES[commande] + (" : " + raison if b.disabled else "")
+		if commande in ["invincible", "invisible"]:
+			var actif: bool = service.protege(multiplayer.get_unique_id()) if commande == "invincible" else not service.ciblable(multiplayer.get_unique_id())
+			b.text += " : activé" if actif else " : désactivé"
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func focaliser() -> void:
@@ -92,6 +101,12 @@ func _input(evenement: InputEvent) -> void:
 			ouvrir()
 
 func _process(delta: float) -> void:
+	var modes: Array[String] = []
+	if service.protege(multiplayer.get_unique_id()):
+		modes.append("Invincible")
+	if not service.ciblable(multiplayer.get_unique_id()):
+		modes.append("Invisible")
+	mention.text = "Admin : " + ", ".join(modes) if not modes.is_empty() else ""
 	if visible:
 		actualiser_actions()
 	var presse := false

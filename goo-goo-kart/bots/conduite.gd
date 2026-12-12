@@ -89,7 +89,7 @@ func decider() -> void:
 	var proche := INF
 	var adversaires := 0
 	for autre: Kart in kart.get_parent().get_children():
-		if autre == kart or not autre.visible or (partie.course and not partie.course.actif(int(str(autre.name)))):
+		if autre == kart or not autre.visible or not partie.get_node("Admin").ciblable(int(str(autre.name))) or (partie.course and not partie.course.actif(int(str(autre.name)))):
 			continue
 		adversaires += 1
 		var distance := kart.position.distance_to(autre.position)

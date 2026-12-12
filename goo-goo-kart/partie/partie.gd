@@ -264,6 +264,8 @@ func _temps_restant_ms() -> int:
 func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
 	var changement := phase != nouvelle_phase
 	phase = nouvelle_phase
+	if phase == "scores":
+		$Admin.reinitialiser()
 	if changement or not bilan.is_empty():
 		resultat = bilan
 	if not serveur:
@@ -459,6 +461,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
 			if id > 0:
+				$Admin.modes.rpc_id(id, $Admin.invincibles, $Admin.invisibles)
 				$Cubes.synchroniser(id)
 				$Venerarbre.synchroniser(id)
 				recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
@@ -516,6 +519,7 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	$Admin.oublier(id)
 	if serveur:
 		$Venerarbre.terminer(id)
 		$Venerarbre.charges.erase(id)

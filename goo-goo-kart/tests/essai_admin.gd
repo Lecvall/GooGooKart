@@ -33,6 +33,28 @@ func run() -> void:
 	partie.serveur = false
 	partie.solo = true
 	verifier(admin.authentifier(1, ""), "Solo sans code")
+	partie.places[1] = 7
+	partie.phase = "attente"
+	var maximum_avant: int = partie.maximum
+	partie.maximum = partie.places.size()
+	verifier(not admin.executer(1, "ajouter_bot"), "Refuser un ajout au salon complet")
+	partie.maximum = maximum_avant
+	verifier(admin.executer(1, "ajouter_bot"), "Ajouter un bot en attente")
+	verifier(admin.executer(1, "retirer_bot"), "Retirer un bot en attente")
+	verifier(partie.places.has(1), "Le retrait conserve l'humain")
+	partie.phase = "en_cours"
+	verifier(admin.executer(-101, "invincible"), "Activer invincibilité")
+	var combat = partie.get_node("Combat")
+	combat.blesser(-101, -101, 100, "essai")
+	verifier(combat.etats[-101].pv == 100, "Coup sans dégâts")
+	var kart = partie.get_node("Karts/-101")
+	kart.position.y = -100
+	combat._tuer_par_decor(-101, "chute")
+	verifier(combat.etats[-101].pv == 100 and kart.position.y > -100, "Chute replace sans perte de PV")
+	verifier(admin.executer(-101, "invisible"), "Activer invisibilité")
+	verifier(not kart.get_node("Pseudo").visible and not admin.ciblable(-101), "Autre joueur ne voit ni nom ni cible")
+	verifier(admin.executer(-101, "invisible") and kart.get_node("Pseudo").visible, "Désactivation restitue le rendu")
+	admin.reinitialiser()
 	verifier(admin.executer(-101, "arbre"), "Charge arbre accordée")
 	var arbre = partie.get_node("Venerarbre")
 	verifier(arbre.possede(-101), "Une charge disponible")
@@ -67,8 +89,14 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	verifier(panneau.vue.size.y > 100, "Le contenu possède une hauteur visible après ouverture")
-	verifier(panneau.boutons.size() == 3, "Les trois actions solo sont construites")
+	verifier(panneau.boutons.size() == 7, "Les sept actions solo sont construites")
 	await capturer("solo", panneau)
+	verifier(admin.executer(1, "invincible") and admin.executer(1, "invisible"), "Bascules personnelles")
+	panneau.actualiser_actions()
+	panneau.vue.scroll_vertical = 10000
+	await capturer("bascules_actives", panneau)
+	admin.oublier(1)
+	verifier(not admin.protege(1) and admin.ciblable(1), "Déconnexion efface les modes")
 	for mode in ["bataille", "course"]:
 		partie.course = Node.new() if mode == "course" else null
 		for phase in ["attente", "en_cours"]:
@@ -95,7 +123,7 @@ func run() -> void:
 	await capturer("avec_secret_refus", panneau)
 	admin.derniers.clear()
 	admin.traiter(1, "", "secret-essai")
-	verifier(admin.valide and panneau.boutons.size() == 3, "Actions après authentification")
+	verifier(admin.valide and panneau.boutons.size() == 7, "Actions après authentification")
 	await capturer("avec_secret_apres", panneau)
 	var echap := InputEventKey.new()
 	echap.keycode = KEY_ESCAPE

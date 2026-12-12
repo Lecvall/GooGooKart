@@ -2,7 +2,7 @@
 
 Ouvrir le panneau avec Ctrl+Maj+F10, Select+Start maintenus deux secondes,
 ou cinq taps sur le chrono en moins de 1,8 seconde. Le panneau ne suspend pas
-la partie. Les commandes concernent uniquement le joueur qui les demande.
+la partie. Les pouvoirs et bascules concernent le joueur qui les demande.
 Le Vénérarbre donne une charge non cumulable, utilisable avec V en Bataille.
 La Course ne prend pas en charge cette transformation. Le bouclier remplace
 l'objet en main ; la recharge rend le Googoo time immédiatement disponible.
@@ -32,6 +32,23 @@ Utiliser la connexion WSS habituelle du Pi pour protéger le code en transit.
 Le panneau consulte le statut du serveur à chaque ouverture, sans compter une
 tentative de code. Sans secret, il affiche « Admin désactivé sur ce serveur ».
 Avec un secret, le champ masqué et Valider permettent l'authentification ; un
-refus reste visible. Une session autorisée affiche les trois actions avec le
+refus reste visible. Une session autorisée affiche les sept actions avec le
 motif des indisponibilités (phase d'attente, Course, pilote éliminé, etc.).
 Échap ou B ferme le panneau ; le premier contrôle utilisable reçoit le focus.
+
+Ajouter un bot et Retirer un bot réutilisent le remplissage de bataille en
+attente et en cours de partie. Le salon reste limité à huit places (ou au
+maximum configuré s'il est inférieur). Le retrait choisit le dernier bot et
+ne retire jamais d'humain. Ces actions sont grisées en Course, aux scores,
+si le salon est complet ou si aucun bot n'est présent, selon l'action.
+
+Invincible bloque tous les dégâts au point d'entrée serveur du combat.
+Une chute ou noyade replace immédiatement le pilote sur un point libre sans
+perdre de PV, en terminant sa transformation éventuelle en Vénérarbre.
+Invisible masque le kart, son nom, sa barre de vie et le piéton du Vénérarbre
+chez les autres joueurs. Le pilote conserve sa vue habituelle et les bots
+ignorent cette cible. Les collisions restent actives pour conserver la même
+simulation physique autoritaire et le classement reste inchangé.
+Les boutons indiquent l'état activé ou désactivé ; une mention discrète du
+HUD rappelle les modes personnels actifs. Chaque bascule est annoncée
+publiquement avec son nouvel état et disparaît à la déconnexion ou aux scores.

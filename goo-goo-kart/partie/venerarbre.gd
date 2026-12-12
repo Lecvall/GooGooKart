@@ -414,8 +414,10 @@ func _physics_process(delta: float) -> void:
 		var avancer_reseau := consommer_commande(id) if pas_reseau else true
 		if id < 0:
 			var proche := INF
+			e.tir = false
+			e.marche = Vector2.ZERO
 			for autre: int in combat.etats:
-				if autre == id or not vivant(autre):
+				if autre == id or not vivant(autre) or not partie.get_node("Admin").ciblable(autre):
 					continue
 				var trajet: Vector3 = cible(autre) + Vector3.UP * 0.6 - personnages[id].position - Vector3.UP * 1.55
 				if trajet.length() < proche:
