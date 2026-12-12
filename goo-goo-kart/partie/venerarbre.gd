@@ -9,6 +9,11 @@ const DUREE := 15.0
 const RETOUR := 60.0
 const DEGATS := 8
 const CADENCE := 0.1
+const LOT_MAX := 32
+var commandes_en_attente: Dictionary = {}
+var commande_locale := {"marche": Vector2.ZERO, "lacet": 0.0, "tangage": 0.0, "tir": false, "vise": false}
+var age_commande_locale := 1.0
+var publication_entrees := 0.0
 var charges: Dictionary = {}
 var actifs: Dictionary = {}
 var personnages: Dictionary = {}
@@ -95,7 +100,7 @@ func activer(id: int) -> void:
 		return
 	charges.erase(id)
 	combat.annuler_visee()
-	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "prochain_tir": horloge, "entree": -1.0}
+	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "prochain_tir": horloge, "entree": -1.0, "numero": 0, "vitesse": Vector3.ZERO, "instant": horloge, "session": revision + 1}
 	publier()
 
 func emplacement_pieton(kart: Kart) -> Vector3:
@@ -125,7 +130,46 @@ func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, v
 	if multiplayer.is_server():
 		commander(multiplayer.get_unique_id(), marche, lacet, tangage, tir, vise)
 	else:
-		entree.rpc_id(1, marche, lacet, tangage, tir, vise)
+		commande_locale = {"marche": marche.limit_length(), "lacet": lacet, "tangage": tangage, "tir": tir, "vise": vise}
+		age_commande_locale = 0.0
+
+@rpc("any_peer", "unreliable_ordered")
+func entrees(lot: Array, session: int) -> void:
+	if multiplayer.is_server():
+		recevoir_commandes(multiplayer.get_remote_sender_id(), lot, session)
+
+func recevoir_commandes(id: int, lot: Array, session: int) -> void:
+	if not est_actif(id) or session != actifs[id].session or lot.is_empty() or lot.size() > LOT_MAX:
+		return
+	var e: Dictionary = actifs[id]
+	var attente: Dictionary = commandes_en_attente.get_or_add(id, {})
+	for valeur: Variant in lot:
+		if not valeur is Dictionary:
+			continue
+		var c: Dictionary = valeur
+		if not c.get("numero") is int or not c.get("marche") is Vector2 or not c.get("lacet") is float or not c.get("tangage") is float or not c.get("tir") is bool or not c.get("vise") is bool:
+			continue
+		# Ni position ni durée fournies par le client : un seul pas serveur par tick.
+		if c.numero <= e.numero or c.numero >= 2147483647 or not c.marche.is_finite() or not is_finite(c.lacet) or not is_finite(c.tangage):
+			continue
+		if not attente.has(c.numero) and attente.size() < Personnage.HISTORIQUE_MAX:
+			attente[c.numero] = {"marche": c.marche.limit_length(), "lacet": wrapf(c.lacet, -PI, PI), "tangage": clampf(c.tangage, -1.45, 1.45), "tir": c.tir, "vise": c.vise}
+			e.entree = horloge
+
+func consommer_commande(id: int) -> bool:
+	var attente: Dictionary = commandes_en_attente.get(id, {})
+	if attente.is_empty():
+		return false
+	var numeros := attente.keys()
+	numeros.sort()
+	var numero: int = numeros[0]
+	var c: Dictionary = attente[numero]
+	attente.erase(numero)
+	var e: Dictionary = actifs[id]
+	e.numero = numero
+	for cle: String in c:
+		e[cle] = c[cle]
+	return true
 
 @rpc("any_peer", "unreliable_ordered")
 func entree(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
@@ -150,6 +194,7 @@ func terminer(id: int) -> void:
 		return
 	var parking: Transform3D = actifs[id].parking
 	actifs.erase(id)
+	commandes_en_attente.erase(id)
 	if karts.has_node(str(id)):
 		combat.teleporter.rpc(id, parking)
 	publier()
@@ -189,7 +234,12 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 		if not actifs.has(id):
 			personnages[id].queue_free()
 			personnages.erase(id)
+			if id == multiplayer.get_unique_id():
+				commande_locale.marche = Vector2.ZERO
+				commande_locale.tir = false
+				age_commande_locale = 1.0
 	for id: int in actifs:
+		var nouveau := not personnages.has(id)
 		if not personnages.has(id):
 			var p := Personnage.new()
 			p.name = "Pilote" + str(id)
@@ -203,9 +253,14 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 					if PILOTES.FICHES[i].id == pilote:
 						indice = i
 				p.visuel.configurer(indice, kart.couleur)
-		personnages[id].position = actifs[id].position
-		personnages[id].lacet = actifs[id].lacet
-		personnages[id].tangage = actifs[id].tangage
+		if nouveau or multiplayer.is_server():
+			personnages[id].position = actifs[id].position
+			personnages[id].lacet = actifs[id].lacet
+			personnages[id].tangage = actifs[id].tangage
+			if nouveau:
+				personnages[id].reset_physics_interpolation()
+		if not multiplayer.is_server():
+			personnages[id].recevoir_pose(actifs[id], id == multiplayer.get_unique_id(), horloge)
 	for kart: Kart in karts.get_children():
 		var id := int(str(kart.name))
 		var avant: bool = kart.get_meta("venerarbre_actif", false)
@@ -291,6 +346,21 @@ func _physics_process(delta: float) -> void:
 			var vitesse: float = p.velocity.length() if multiplayer.is_server() else actifs[id].marche.length() * 6.0
 			p.visuel.animer(vitesse, actifs[id].vise, delta)
 	if not multiplayer.is_server():
+		horloge += delta
+		age_commande_locale += delta
+		publication_entrees += delta
+		var moi := multiplayer.get_unique_id()
+		for id: int in personnages:
+			if id != moi:
+				personnages[id].interpoler(delta, horloge)
+		if personnages.has(moi):
+			var p = personnages[moi]
+			var c := commande_locale
+			p.predire(c.marche if age_commande_locale < 0.25 else Vector2.ZERO, c.lacet, c.tangage, c.tir and age_commande_locale < 0.25, c.vise, delta)
+			if publication_entrees >= 0.04:
+				publication_entrees = 0.0
+				# Répéter les pas récents pour récupérer une perte sans accélérer le serveur.
+				entrees.rpc_id(1, p.historique.slice(maxi(0, p.historique.size() - LOT_MAX)), actifs[moi].session)
 		return
 	if partie.course or partie.phase != "en_cours":
 		if arbre_visible or not actifs.is_empty() or not charges.is_empty():
@@ -316,6 +386,8 @@ func _physics_process(delta: float) -> void:
 		if e.restant <= 0:
 			terminer(id)
 			continue
+		var pas_reseau := commandes_en_attente.has(id)
+		var avancer_reseau := consommer_commande(id) if pas_reseau else true
 		if id < 0:
 			var proche := INF
 			for autre: int in combat.etats:
@@ -334,11 +406,13 @@ func _physics_process(delta: float) -> void:
 		var p = personnages[id]
 		p.lacet = e.lacet
 		p.tangage = e.tangage
-		p.avancer(e.marche, delta)
+		p.avancer(e.marche if avancer_reseau else Vector2.ZERO, delta)
 		e.position = p.position
+		e.vitesse = p.velocity
+		e.instant = horloge
 		if p.position.y < -25:
 			combat.blesser(id, id, 100, "jeté dans le vide")
-		elif e.tir:
+		elif e.tir and avancer_reseau:
 			tirer(id)
 	for id: int in combat.etats:
 		var histoire: Array = historiques.get_or_add(id, [])

@@ -9,8 +9,6 @@ var fusil: Node3D
 var tactile: Control
 var lacet := 0.0
 var tangage := 0.0
-var recul := 0.0
-var age := 0.0
 var age_tir := 0.0
 var suspendu := false
 var silhouette: Node3D
@@ -85,7 +83,8 @@ func _process(delta: float) -> void:
 			precedente = get_viewport().get_camera_3d()
 			camera = Camera3D.new()
 			personnage.add_child(camera)
-			camera.position.y = float(propriete(personnage, "hauteur_vue", 1.55))
+			camera.top_level = true
+			camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			camera.current = true
 			var reticule := Reticule.new()
 			camera.add_child(reticule)
@@ -119,7 +118,7 @@ func _process(delta: float) -> void:
 	var marche := Vector2(force_clavier("p1_droite") - force_clavier("p1_gauche"), force_clavier("p1_freiner") - force_clavier("p1_accelerer"))
 	var tir := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var vise := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	for manette in Input.get_connected_joypads():
+	for manette in manettes_connectees():
 		var stick := Vector2(Input.get_joy_axis(manette, JOY_AXIS_RIGHT_X), Input.get_joy_axis(manette, JOY_AXIS_RIGHT_Y))
 		if stick.length() > .2:
 			lacet -= stick.x * delta * 2.4
@@ -139,18 +138,27 @@ func _process(delta: float) -> void:
 	age_tir -= delta
 	if tir and age_tir <= 0:
 		age_tir = .1
-		recul = .025
 		if is_instance_valid(fusil): fusil.tirer()
-	recul = move_toward(recul, 0, delta * .16)
-	camera.global_rotation = Vector3(tangage + recul, lacet, 0)
+	actualiser_camera(delta)
 	camera.fov = move_toward(camera.fov, 45.0 if vise else 75.0, delta * 180)
 	if is_instance_valid(fusil):
 		fusil.viser(vise)
 		fusil.marcher(marche.limit_length().length(), delta)
-	age += delta
-	if age >= .04:
-		age = 0
-		gestionnaire.commander_local(marche.limit_length(), lacet, tangage, tir, vise)
+	# Échantillonnage à chaque image ; le gestionnaire cadence seul le réseau.
+	gestionnaire.commander_local(marche.limit_length(), lacet, tangage, tir, vise)
+
+func manettes_connectees() -> PackedInt32Array:
+	return Input.get_connected_joypads()
+
+func actualiser_camera(delta: float, fraction := -1.0) -> void:
+	if not is_instance_valid(camera) or not is_instance_valid(personnage):
+		return
+	if personnage.has_method("position_vue"):
+		camera.global_position = personnage.position_vue(delta, fraction)
+	else:
+		camera.global_position = personnage.global_position + Vector3.UP * float(propriete(personnage, "hauteur_vue", 1.55))
+	# Le recul revient sur le fusil uniquement, jamais dans le tangage des entrées.
+	camera.global_rotation = Vector3(tangage, lacet, 0)
 
 func _sortir() -> void:
 	if is_instance_valid(tactile): tactile._relacher()
@@ -160,7 +168,6 @@ func _sortir() -> void:
 	if is_instance_valid(silhouette): silhouette.visible = silhouette_visible
 	silhouette = null
 	age_tir = 0.0
-	recul = 0.0
 	camera = null
 	personnage = null
 	fusil = null

@@ -51,14 +51,27 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
 
 - `partie/venerarbre.gd` possède les charges, les personnages, les échéances,
   l'historique et le tir. Les transitions réseau sont fiables ; les poses
-  serveur partent à 20 Hz. Les entrées client sont normalisées, bornées et
-  cessent de produire marche et tir après 250 ms sans réception.
+  serveur partent à 20 Hz. Le client prédit sa capsule à chaque pas physique
+  et transmet des lots de commandes numérotées à 20 Hz, avec répétition des
+  32 derniers pas non acquittés. Le serveur ne reçoit ni position ni durée
+  client : il normalise les entrées et consomme au plus un pas par tick, une
+  seule fois par numéro. La file et l'historique sont bornés à 128 pas ; une
+  session distingue chaque transformation. Marche et tir sont neutralisés
+  après 250 ms sans nouvelle commande.
 - `partie/personnage_venerarbre.gd` déplace une capsule de 1,75 m et de rayon
   0,35 m. Le serveur cherche un sol et un espace libre autour du kart avant
   d'accepter la descente. Le fusil utilise cette capsule pour toucher le
-  personnage, y compris à hauteur de tête.
+  personnage, y compris à hauteur de tête. Chaque pose acquitte le dernier
+  pas simulé : le client repart de cette pose et rejoue les pas restants.
+  Les autres piétons utilisent le tampon horodaté des karts (60 à 160 ms).
 - `ui/venerarbre_controles.gd` possède seulement la caméra et les entrées
-  locales. Le HUD indique la charge, la durée et la direction de l'arbre.
+  locales. Sa caméra suit la position prédite interpolée entre deux pas
+  physiques, sans interpolation supplémentaire de sa rotation. Un petit
+  désaccord est absorbé à au plus 1,5 m/s ; un écart supérieur à 3 m replace
+  immédiatement la vue. Le recul reste uniquement sur l'arme : il la relève
+  puis revient au repos sans modifier le tangage de la visée, à la souris,
+  à la manette et au tactile. Le HUD indique la charge, la durée et la
+  direction de l'arbre.
 - `effets/pilote_a_pied.gd` reprend les huit têtes et leurs couleurs sur une
   tenue commune. Le fusil et la balise proviennent des GLB reproductibles
   avec `blender -b -P outils/generer_venerarbre.py`. Marche, visée et tir
@@ -93,6 +106,19 @@ Godot s'exécute avec `--headless --audio-driver Dummy --path goo-goo-kart` et
 | `essai_visuels_venerarbre` | Huit pilotes, taille, semelles, marche, recul et réutilisation de la balise |
 | `essai_positions` | Régression du balayage, de l'interpolation et des apparitions |
 | `essai_venerarbre_reseau.py` | Serveur et huit clients WebSocket, arrivée tardive sur sept piétons, activation RPC, poses et dégâts répliqués, expiration réelle, retour et déconnexion |
+| `essai_venerarbre_fluidite` | Prédiction et vrais acquittements, 80 à 150 ms de latence par trajet avec gigue, correction serveur de 40 cm, images à 120 Hz : pas de 3,75 à 5 cm, aucun retour ni image immobile ; interpolation distante, bornage serveur et doublons ; 2 s de tir puis 1 s de repos pour chaque entrée, tangage constant et arme revenue au repos |
+| `essai_venerarbre_web.cjs` | Même banc dans Chromium, WASM/Jolt et GL Compatibility, via un serveur HTTP local et un export d'essai qui inclut les scripts de tests |
+
+La marche reste à 6 m/s, le fusil à 8 dégâts et 10 balles/s, la transformation
+à 15 s. Le recul de caméra passe de 0,025 radian par tir à zéro ; celui de
+l'arme conserve son amplitude de 0,105 radian et son retour à zéro.
+
+Pour le banc navigateur, lancer
+`NODE_PATH=~/.local/share/googookart-outils/node_modules node outils/essai_venerarbre_web.cjs`.
+Le script crée un export temporaire dont la scène principale est le banc et
+inclut les scripts de tests. Il restaure les réglages du projet et de
+l'export avant de démarrer Chromium. Un dossier d'export d'essai existant
+peut être passé en argument pour éviter de le reconstruire.
 
 Le script `tests/capturer_venerarbre.gd` produit les six vues d'arène et les
 vues subjective, visée et extérieure dans le dossier de rendus demandé.
@@ -103,7 +129,11 @@ contrôle manuel du client web. Ce scénario reste inactif en partie normale.
 
 Le réseau est testé sur loopback à huit clients. L'export Web et le rendu GL
 Compatibility sont validés localement ; aucune mesure sur Raspberry Pi ni
-sur téléphone physique n'est effectuée. La marche n'inclut pas de saut et
+sur téléphone physique n'est effectuée. La latence et la gigue sont injectées
+dans le banc déterministe ; le banc WebSocket reste sur loopback sans
+ralentissement réseau. La descente de visée signalée en production n'a pas
+été reproduite en headless avant correction ; le nouveau banc vérifie que
+le tir ne peut plus modifier son tangage. La marche n'inclut pas de saut et
 les bots utilisent une poursuite simple sans navigation spécifique au piéton.
 Le navigateur intégré Orca utilisé pour le contrôle n'a pas accordé le
 verrouillage de souris ; le parcours FPS et pause fonctionne et le glissement
