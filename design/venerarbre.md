@@ -103,3 +103,13 @@ verrouillage de souris ; le parcours FPS et pause fonctionne et le glissement
 au clic droit reste disponible. La capture effective du pointeur reste à
 vérifier dans un navigateur externe. Les scripts des paramètres et des
 captures attendent la libération des lecteurs audio avant de se fermer.
+
+## Finition du HUD
+
+Le panneau Vénérarbre reprend le thème partagé du HUD : fond sapin arrondi,
+police grasse italique et texte citron. Centré en haut à 82 pixels, il affiche
+la charge prête et la commande configurée, puis une jauge sur 15 secondes
+pendant la transformation. Sans charge, seule la direction et la distance
+d'un arbre disponible apparaissent. La mention « emplacement vide » est supprimée.
+Validation : import éditeur Godot sans erreur de script. Les captures en jeu
+aux deux résolutions restent à effectuer pour confirmer les collisions visuelles.

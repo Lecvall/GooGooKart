@@ -40,20 +40,27 @@ var touches: TACTILE
 var pause_menu: Control
 var fermetures: Array[Tween] = []
 var etiquette_arbre := Label.new()
+var panneau_arbre := PanelContainer.new()
+var jauge_arbre := ProgressBar.new()
 
 func _ready() -> void:
 	add_to_group("hud_venerarbre")
-	etiquette_arbre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	etiquette_arbre.add_theme_font_size_override("font_size", 18)
-	etiquette_arbre.add_theme_color_override("font_outline_color", Color("#12382e"))
-	etiquette_arbre.add_theme_constant_override("outline_size", 5)
-	$Interface.add_child(etiquette_arbre)
-	etiquette_arbre.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	etiquette_arbre.offset_left = -190
-	etiquette_arbre.offset_right = 190
-	etiquette_arbre.offset_top = 72
-	etiquette_arbre.offset_bottom = 130
+	panneau_arbre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Interface.add_child(panneau_arbre)
+	panneau_arbre.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panneau_arbre.offset_left = -108
+	panneau_arbre.offset_right = 108
+	panneau_arbre.offset_top = 82
+	var colonne := VBoxContainer.new()
+	panneau_arbre.add_child(colonne)
 	etiquette_arbre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiquette_arbre.add_theme_font_size_override("font_size", 16)
+	etiquette_arbre.add_theme_color_override("font_color", Color("d5ed85"))
+	colonne.add_child(etiquette_arbre)
+	jauge_arbre.max_value = 15
+	jauge_arbre.show_percentage = false
+	jauge_arbre.custom_minimum_size = Vector2(180, 7)
+	colonne.add_child(jauge_arbre)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	pause_menu = preload("res://ui/hud/menu_pause.gd").new()
 	pause_menu.hud = self
@@ -307,13 +314,13 @@ func vider_fil() -> void:
 	echeances.clear()
 
 func _actualiser_arbre() -> void:
-	etiquette_arbre.visible = not partie.course
+	panneau_arbre.visible = not partie.course
 	if partie.course:
 		return
 	var commandes := get_node("/root/Commandes")
 	var gestionnaire := partie.get_node_or_null("Venerarbre")
 	if not gestionnaire or not gestionnaire.has_method("possede"):
-		etiquette_arbre.text = ""
+		panneau_arbre.hide()
 		return
 	var id := multiplayer.get_unique_id()
 	var actif: bool = gestionnaire.est_actif(id)
@@ -324,10 +331,17 @@ func _actualiser_arbre() -> void:
 	for controle in gestionnaire.get_children():
 		if controle.get_script() == preload("res://ui/venerarbre_controles.gd"):
 			controle.tactile = touches
-	etiquette_arbre.text = "Vénérarbre : %.1f s / 15 s" % gestionnaire.secondes_restantes(id) if actif else ("Vénérarbre prêt : " + commandes.texte("venerarbre") if charge else "Vénérarbre : emplacement vide")
+	panneau_arbre.visible = actif or charge or gestionnaire.arbre_visible
+	jauge_arbre.visible = actif
+	jauge_arbre.value = gestionnaire.secondes_restantes(id) if actif else 0
+	etiquette_arbre.text = "♣ Vénérarbre"
+	if actif:
+		etiquette_arbre.text += " · %.1f s" % jauge_arbre.value
+	elif charge:
+		etiquette_arbre.text += "\nPrêt · " + commandes.texte("venerarbre")
 	var camera := get_viewport().get_camera_3d()
-	if gestionnaire.arbre_visible and camera:
+	if gestionnaire.arbre_visible and camera and not actif and not charge:
 		var direction: Vector3 = gestionnaire.position_arbre - camera.global_position
 		var angle := wrapf(atan2(-direction.x, -direction.z) - camera.global_rotation.y, -PI, PI)
 		var fleche := "↑" if absf(angle) < .35 else ("←" if angle > 0 else "→")
-		etiquette_arbre.text += "\n%s Arbre : %d m" % [fleche, roundi(direction.length())]
+		etiquette_arbre.text += "\n%s %d m" % [fleche, roundi(direction.length())]
