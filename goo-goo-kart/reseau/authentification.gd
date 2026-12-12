@@ -3,16 +3,22 @@ extends RefCounted
 const VERSION := "res://reseau/version.json"
 const NOUVELLE_VERSION := "Nouvelle version disponible, recharge la page"
 
+## SHA-256 d'une liste de fichiers vide : aucune source lisible.
+const BUILD_VIDE := "e3b0c44298fc1c149afb"
+
 static var build_editeur := ""
 
 static func identifiant() -> String:
 	# Réservé au binaire éditeur pour les essais de compatibilité sur loopback.
 	if OS.has_feature("editor") and OS.has_environment("GOOGOO_VERSION_TEST"):
 		return OS.get_environment("GOOGOO_VERSION_TEST")
-	if OS.has_feature("editor"):
+	# Le serveur du Pi lance le binaire éditeur avec --main-pack : il doit lire
+	# version.json comme les exports, car le pack ne contient pas les sources.
+	if OS.has_feature("editor") and not "--main-pack" in OS.get_cmdline_args():
 		if build_editeur.is_empty():
 			build_editeur = calculer_build()
-		return build_editeur
+		if build_editeur != BUILD_VIDE:
+			return build_editeur
 	var contenu = JSON.parse_string(FileAccess.get_file_as_string(VERSION))
 	return str(contenu.get("build", "inconnue")) if contenu is Dictionary else "inconnue"
 
