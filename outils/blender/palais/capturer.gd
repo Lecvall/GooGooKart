@@ -62,6 +62,11 @@ func executer() -> void:
 	arene._avancer(40.0)
 	await photo("impact")
 	await create_timer(.9).timeout
+	joueur.reapparaitre(Transform3D(Basis(Vector3.RIGHT, .35),Vector3(-14,1.52,-21)))
+	camera.fov = 52
+	camera.position = Vector3(-13.3,4.7,-14)
+	camera.look_at(Vector3(-14,2.4,-24))
+	await photo("montee")
 	partie.queue_free()
 	camera.queue_free()
 	for i in 4:

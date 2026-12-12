@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plan import volumes, sommets, ecrire_collisions
+from plan import surfaces, volumes, sommets, ecrire_collisions
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from faces_coplanaires import nettoyer
 
@@ -128,6 +128,7 @@ for nom,poly,h in volumes():
             q=b+interieur*.03
             p.y=q.y=hauteur
             tige(p,q,rayon,rayon,teinte,6)
+        if (b-a).length < 2: continue
         nombre=max(1,round((b-a).length/7))
         for i in range(nombre):
             milieu=a.lerp(b,(i+.5)/nombre)
@@ -140,18 +141,6 @@ for nom,poly,h in volumes():
                                      (largeur-.52,1.22,3.08,.075,ACAJOU)]:
                 face([moulure(-w,y0,prof),moulure(w,y0,prof),
                       moulure(w,y1,prof),moulure(-w,y1,prof)],c)
-    elif nom.startswith("Rampe") or nom.startswith("Descente") or nom=="AccesJury":
-        x=sum(p[0] for p in poly)/len(poly)
-        z=sum(p[1] for p in poly)/len(poly)
-        dx=h(x+1,z)-h(x,z)
-        dz=h(x,z+1)-h(x,z)
-        sens=Vector((dx,0,dz)).normalized()
-        travers=Vector((-sens.z,0,sens.x))
-        for k in (-2.3,1.8):
-            p=Vector((x,0,z))+sens*k
-            for signe in (-1,1):
-                coins=[p+travers*signe*u+sens*v for u,v in [(0,.72),(2.6,-.6),(2.6,-1.03),(0,.29)]]
-                face([(q.x,h(q.x,q.z)+.035,q.z) for q in coins],OR)
     elif nom.startswith("Banc"):
         x=sum(p[0] for p in poly)/len(poly)
         z=sum(p[1] for p in poly)/len(poly)
@@ -193,6 +182,10 @@ for nom,poly,h in volumes():
     elif nom=="TableDefense":
         for z in [-4,-1]:
             boite(-23.5,1.68,z,1.3,.14,1.9,CREME)
+for nom, triangles in surfaces():
+    for triangle in triangles:
+        # Deux couleurs réservées au shader pour tisser les galons dans les pentes.
+        face(triangle, "ff00ff" if nom=="Estrade" else "00ff00")
 # Tapis et galons affleurants, incrustation de la rosace sous le marteau.
 def bande(x0,x1,z0,z1,y,c):
     face([(x0,y,z0),(x0,y,z1),(x1,y,z1),(x1,y,z0)],c)
@@ -221,9 +214,6 @@ for k in range(7):
 for x in (-47,-39):
     boite(x,.046,.2,.17,.018,23.5,LAITON)
 # Estrade, lampes, boiseries, grand sceau.
-for x in [-4.8,-2.4,0,2.4,4.8]:
-    boite(x,1.5,-26.96,2.08,1.92,.1,MIEL)
-    boite(x,1.5,-26.88,1.66,1.5,.1,NOYER)
 for x in [-18,-11,11,18]:
     cyl(x,4.8,-39.55,.48,.28,.42,OR)
     cyl(x,5.22,-39.55,.115,.115,1.2,LAITON)
