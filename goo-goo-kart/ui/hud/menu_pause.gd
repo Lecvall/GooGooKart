@@ -1,6 +1,16 @@
 ## Menu commun aux commandes tactiles, au clavier et à la manette.
 extends Control
 
+const SAPIN := Color("#12382e")
+const CREME := Color("#fff4d7")
+const CITRON := Color("#d6ff4b")
+const POLICE := preload("res://ui/polices/titre.tres")
+const PICTOS := preload("res://ui/theme/pictos_pause.svg")
+const ICONES := {"Reprendre": 0, "Paramètres": 1, "Replacer le kart": 2, "Se déconnecter": 3, "Retour": 4, "Annuler": 5}
+
+var vue := ScrollContainer.new()
+var titre_page := Label.new()
+var animation: Tween
 var hud: CanvasLayer
 var liste: VBoxContainer
 var capture := ""
@@ -9,50 +19,80 @@ var bouton_capture: Button
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var fond := ColorRect.new()
-	fond.color = Color("#09251fea")
+	fond.color = Color("#071d22a6")
 	add_child(fond)
 	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var centre := CenterContainer.new()
 	add_child(centre)
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panneau := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#173934")
-	style.border_color = Color("#d6ff4b")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(18)
-	style.content_margin_left = 28
-	style.content_margin_right = 28
-	style.content_margin_top = 18
-	style.content_margin_bottom = 18
-	panneau.add_theme_stylebox_override("panel", style)
+	panneau.add_theme_stylebox_override("panel", boite(SAPIN, 22))
 	centre.add_child(panneau)
-	var vue := ScrollContainer.new()
-	vue.custom_minimum_size = Vector2(480, 330)
+	var pile := VBoxContainer.new()
+	pile.add_theme_constant_override("separation", 0)
+	panneau.add_child(pile)
+	titre_page.add_theme_font_override("font", POLICE)
+	titre_page.add_theme_color_override("font_color", CREME)
+	titre_page.add_theme_font_size_override("font_size", 39)
+	titre_page.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	titre_page.custom_minimum_size.y = 76
+	pile.add_child(titre_page)
+	titre_page.draw.connect(func():
+		for y in 3:
+			for x in 4:
+				if (x + y) % 2 == 0:
+					var pt := Vector2(titre_page.size.x - 67 + x * 11 - y * 3, 21 + y * 11)
+					titre_page.draw_colored_polygon(PackedVector2Array([pt, pt + Vector2(11,0), pt + Vector2(8,11), pt + Vector2(-3,11)]), CITRON))
+	var corps := PanelContainer.new()
+	corps.add_theme_stylebox_override("panel", boite(CREME, 18, 18))
+	pile.add_child(corps)
 	vue.follow_focus = true
-	panneau.add_child(vue)
+	vue.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	corps.add_child(vue)
 	liste = VBoxContainer.new()
 	liste.size_flags_horizontal = SIZE_EXPAND_FILL
-	liste.add_theme_constant_override("separation", 10)
+	liste.add_theme_constant_override("separation", 8)
 	vue.add_child(liste)
 	hide()
 
-func vider(titre: String) -> void:
+func boite(couleur: Color, rayon: int, marge := 0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = couleur
+	style.set_corner_radius_all(rayon)
+	for cote in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		style.set_content_margin(cote, marge)
+	return style
+
+func vider(titre: String, hauteur: int, largeur := 536) -> void:
 	capture = ""
 	for enfant in liste.get_children():
 		liste.remove_child(enfant)
 		enfant.queue_free()
-	var label := Label.new()
-	label.text = titre
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", Color("#d6ff4b"))
-	label.add_theme_font_size_override("font_size", 26)
-	liste.add_child(label)
+	titre_page.text = "  " + titre.to_upper()
+	vue.custom_minimum_size = Vector2(minf(largeur, size.x - 60), minf(hauteur, size.y - 140))
+	vue.scroll_vertical = 0
 
 func bouton(texte: String, rappel: Callable) -> Button:
 	var b := Button.new()
 	b.text = texte
-	b.custom_minimum_size.y = 42
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 70
+	b.add_theme_font_override("font", POLICE)
+	b.add_theme_font_size_override("font_size", 28)
+	for etat in ["normal", "hover", "pressed", "focus"]:
+		var actif: bool = etat != "normal"
+		var style := boite(CITRON if actif else SAPIN, 12)
+		style.content_margin_left = 18
+		b.add_theme_stylebox_override(etat, style)
+		var suffixe: String = "" if not actif else "_" + etat
+		b.add_theme_color_override("font" + suffixe + "_color", SAPIN if actif else CREME)
+		b.add_theme_color_override("icon" + ("_normal" if not actif else suffixe) + "_color", SAPIN if actif else CREME)
+	if ICONES.has(texte):
+		var picto := AtlasTexture.new()
+		picto.atlas = PICTOS
+		picto.region = Rect2(24 * int(ICONES[texte]), 0, 24, 24)
+		b.icon = picto
+		b.add_theme_constant_override("h_separation", 18)
 	liste.add_child(b)
 	b.pressed.connect(rappel)
 	return b
@@ -64,10 +104,15 @@ func basculer(ouvert: bool) -> void:
 		hud.touches.visible = not ouvert
 	if ouvert:
 		move_to_front()
+		if animation:
+			animation.kill()
+		modulate.a = .4
+		animation = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		animation.tween_property(self, "modulate:a", 1.0, .14)
 		accueil()
 
 func accueil() -> void:
-	vider("Pause" if hud.partie.solo else "Menu de partie")
+	vider("Pause" if hud.partie.solo else "Menu de partie", 304)
 	bouton("Reprendre", basculer.bind(false)).grab_focus()
 	bouton("Paramètres", options)
 	bouton("Replacer le kart", func():
@@ -79,31 +124,54 @@ func accueil() -> void:
 	bouton("Se déconnecter", confirmer)
 
 func confirmer() -> void:
-	vider("Se déconnecter de la partie ?")
+	vider("Déconnexion", 190)
+	legende("Se déconnecter de la partie ?", liste)
 	bouton("Annuler", accueil).grab_focus()
 	bouton("Se déconnecter", func():
 		basculer(false)
 		hud.quitter.emit())
 
+func legende(texte: String, parent: Control) -> Label:
+	var label := Label.new()
+	label.text = texte
+	label.add_theme_font_override("font", POLICE)
+	label.add_theme_font_size_override("font_size", 21)
+	label.add_theme_color_override("font_color", SAPIN)
+	parent.add_child(label)
+	return label
+
 func options() -> void:
-	vider("Paramètres")
+	vider("Paramètres", 472, 630)
 	bouton("Retour", accueil).grab_focus()
 	for bus in ["Master", "Sons", "Musique"]:
-		var label := Label.new()
-		label.text = {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus]
-		liste.add_child(label)
+		var ligne := HBoxContainer.new()
+		liste.add_child(ligne)
+		var label := legende({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], ligne)
+		label.custom_minimum_size.x = 158
 		var curseur := HSlider.new()
 		curseur.max_value = 1.0
 		curseur.step = .05
 		var index := AudioServer.get_bus_index(bus)
 		curseur.value = AudioServer.get_bus_volume_linear(index)
-		curseur.custom_minimum_size = Vector2(400, 30)
-		liste.add_child(curseur)
+		curseur.custom_minimum_size = Vector2(80, 46)
+		curseur.size_flags_horizontal = SIZE_EXPAND_FILL
+		curseur.add_theme_stylebox_override("slider", boite(SAPIN, 5, 5))
+		for etat in ["grabber_area", "grabber_area_highlight"]:
+			curseur.add_theme_stylebox_override(etat, boite(Color("#79a623"), 5, 5))
+		ligne.add_child(curseur)
+		var pourcent := legende("%d %%" % roundi(curseur.value * 100), ligne)
+		pourcent.custom_minimum_size.x = 65
+		pourcent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		curseur.value_changed.connect(func(valeur):
+			pourcent.text = "%d %%" % roundi(valeur * 100)
 			AudioServer.set_bus_volume_linear(index, valeur)
 			Commandes.sauver_reglages())
+	legende("Commandes", liste)
 	for action: String in preload("res://ui/grille_depart.gd").ACTIONS:
 		var b := bouton(preload("res://ui/grille_depart.gd").ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size.y = 54
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(func():
 			capture = action
 			bouton_capture = b
