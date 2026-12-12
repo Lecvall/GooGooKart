@@ -23,8 +23,6 @@ func _init(volumes: StaticBody3D) -> void:
 		var b := emprise.end
 		parois.append(PackedVector2Array([a, Vector2(b.x,a.y), b, Vector2(a.x,b.y), a]))
 
-	# Seul le nez du saut est trop raide pour une montée depuis la salle.
-	parois.append(PackedVector2Array([Vector2(-9,-25),Vector2(9,-25)]))
 	for emprise in couverts:
 		var marge := emprise.grow(2.6)
 		for coin in [marge.position, marge.end, Vector2(marge.position.x,marge.end.y),

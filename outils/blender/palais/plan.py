@@ -39,10 +39,11 @@ def surfaces():
             for u in (-12,-9,-7,-5,0,5,7,9,12):
                 if abs(u)>=demi:
                     continue
-                # Le nez court conserve le saut axial, ses épaules rejoignent les joues.
+                # Six mètres au moins pour monter depuis la salle, même sans élan.
+                # Les épaules rejoignent progressivement les joues de l'estrade.
                 facteur = min(1,max(0,(abs(u)-5)/7)) if nom=="Estrade" else 1
                 facteur = facteur*facteur*(3-2*facteur)
-                milieu.append(point(u,y,avant+t*(.8+(profondeur-.8)*facteur)))
+                milieu.append(point(u,y,avant+t*(6+(profondeur-6)*facteur)))
             droite = [point(-p[0],y,p[2]) if nom=="Estrade" else
                       (p[0],y,6-p[2]) for p in reversed(gauche)]
             return gauche + milieu + droite
