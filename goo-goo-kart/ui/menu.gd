@@ -195,6 +195,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		_echec("Adresse inaccessible.")
 
 func _fermer_accueil() -> void:
+	# Le Control plein écran intercepterait encore les clics/taps après ses enfants.
+	$Menu.hide()
 	interface.queue_free()
 	interface = null
 	fondu_musique = create_tween()

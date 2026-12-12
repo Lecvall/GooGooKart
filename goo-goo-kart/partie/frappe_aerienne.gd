@@ -16,6 +16,10 @@ var curseur := Vector2.ZERO
 var mode_souris := Input.MOUSE_MODE_VISIBLE
 var demande := false
 var delai_local := 0.0
+var peripherique := "souris"
+var axes_manettes := {}
+var point_demande := Vector2.ZERO
+var sol_vise := {}
 var contour := PackedVector2Array()
 @onready var pouvoirs := get_parent()
 
@@ -48,6 +52,15 @@ func ouvrir(n: int) -> void:
 	if e.cible != multiplayer.get_unique_id():
 		return
 	numero_local = n
+	demande = false
+	delai_local = 0
+	axes_manettes.clear()
+	for appareil in Input.get_connected_joypads():
+		var axes := {}
+		for axe in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y, JOY_AXIS_TRIGGER_RIGHT]:
+			axes[axe] = Input.get_joy_axis(appareil, axe)
+		axes_manettes[appareil] = axes
+	peripherique = "tactile" if preload("res://ui/hud/commandes_tactiles.gd").disponible() else ("manette" if not Input.get_connected_joypads().is_empty() else "souris")
 	if DisplayServer.get_name() == "headless":
 		return
 	precedente = get_viewport().get_camera_3d()
@@ -64,7 +77,7 @@ func ouvrir(n: int) -> void:
 	camera.rotation_degrees = Vector3(-90, 0, 0)
 	camera.far = 250
 	camera.make_current()
-	curseur = taille * .5
+	curseur = get_viewport().get_mouse_position() if peripherique == "souris" else taille * .5
 	couche = CanvasLayer.new()
 	# Le bouton tactile et le menu du HUD doivent rester au-dessus de la visée.
 	couche.layer = 1
@@ -79,6 +92,8 @@ func fermer(id: int) -> void:
 		return
 	numero_local = 0
 	demande = false
+	sol_vise.clear()
+	axes_manettes.clear()
 	Input.action_release("p1_objet")
 	if is_instance_valid(camera):
 		if is_instance_valid(precedente):
@@ -111,51 +126,102 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	# Le HUD, les boutons et la pause tactile traitent leurs entrées en premier.
 	if menu_ouvert():
 		return
+	var nouveau_tir := false
+	if evenement is InputEventMouse and evenement.device == InputEvent.DEVICE_ID_EMULATION:
+		return # Un tap ne doit pas devenir un second clic ni changer l'aide affichée.
 	if evenement is InputEventMouseMotion:
+		peripherique = "souris"
 		curseur = evenement.position
 	elif evenement is InputEventMouseButton and evenement.button_index == MOUSE_BUTTON_LEFT and evenement.pressed:
+		peripherique = "souris"
 		curseur = evenement.position
-		demande = true
-	elif evenement is InputEventScreenTouch and evenement.pressed:
+		nouveau_tir = true
+	elif evenement is InputEventScreenTouch and evenement.pressed and not evenement.canceled:
+		peripherique = "tactile"
 		curseur = evenement.position
-		demande = true
-	elif evenement.is_action_pressed("p1_objet"):
-		demande = true
+		nouveau_tir = true
+	elif evenement is InputEventJoypadMotion:
+		var axes: Dictionary = axes_manettes.get_or_add(evenement.device, {})
+		var ancien: float = axes.get(evenement.axis, 0.0)
+		axes[evenement.axis] = evenement.axis_value
+		if absf(evenement.axis_value) > .2:
+			peripherique = "manette"
+		if evenement.axis == JOY_AXIS_TRIGGER_RIGHT and evenement.axis_value > .3 and ancien <= .3:
+			nouveau_tir = true
+		elif evenement.is_action_pressed("p1_objet") and absf(ancien) <= .3 and absf(evenement.axis_value) > .3:
+			nouveau_tir = true
+	elif evenement.is_action_pressed("p1_objet") and not evenement.is_echo():
+		peripherique = "manette" if evenement is InputEventJoypadButton else "souris"
+		nouveau_tir = true
 	else:
 		return
+	if nouveau_tir:
+		demande = true
+		# Mémoriser le point du clic/tap : un mouvement avant le tick ne déplace pas ce tir.
+		point_demande = curseur
 	get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera) or get_tree().paused or menu_ouvert():
 		return
 	var taille := get_viewport().get_visible_rect().size
-	for appareil in Input.get_connected_joypads():
-		var stick := Vector2(Input.get_joy_axis(appareil, JOY_AXIS_RIGHT_X), Input.get_joy_axis(appareil, JOY_AXIS_RIGHT_Y))
+	for appareil in axes_manettes if peripherique == "manette" else {}:
+		var axes: Dictionary = axes_manettes[appareil]
+		var stick := Vector2(axes.get(JOY_AXIS_RIGHT_X, 0.0), axes.get(JOY_AXIS_RIGHT_Y, 0.0))
 		if stick.length() < .2:
-			stick = Vector2(Input.get_joy_axis(appareil, JOY_AXIS_LEFT_X), Input.get_joy_axis(appareil, JOY_AXIS_LEFT_Y))
+			stick = Vector2(axes.get(JOY_AXIS_LEFT_X, 0.0), axes.get(JOY_AXIS_LEFT_Y, 0.0))
 		if stick.length() >= .2:
+			peripherique = "manette"
 			curseur += stick.limit_length() * taille.y * .7 * delta
-	curseur = curseur.clamp(Vector2(20, 75), taille - Vector2(20, 60))
+	if peripherique == "manette":
+		curseur = curseur.clamp(Vector2(20, 75), taille - Vector2(20, 60))
 	delai_local = maxf(0, delai_local - delta)
 	ecran.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
-	if not demande or not is_instance_valid(camera):
+	if not is_instance_valid(camera):
+		return
+	if get_tree().paused or menu_ouvert():
+		demande = false
+		return
+	sol_vise = cible_au_sol(curseur)
+	if not demande:
 		return
 	demande = false
-	if get_tree().paused or menu_ouvert():
-		return
 	if delai_local > 0:
 		return
-	var taille := get_viewport().get_visible_rect().size
-	if curseur.y < 66 or curseur.y > taille.y - 46:
-		return
-	var origine := camera.project_ray_origin(curseur)
-	var direction := camera.project_ray_normal(curseur)
-	var sol: Dictionary = pouvoirs.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, origine + direction * 250, 1))
+	var sol := cible_au_sol(point_demande)
 	if not sol.is_empty():
 		demander(sol.position)
 		delai_local = CADENCE
+
+func cible_au_sol(point: Vector2) -> Dictionary:
+	var taille := get_viewport().get_visible_rect().size
+	if point.y < 66 or point.y > taille.y - 46:
+		return {}
+	var origine := camera.project_ray_origin(point)
+	var direction := camera.project_ray_normal(point)
+	var sol: Dictionary = pouvoirs.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, origine + direction * 250, 1))
+	if sol.is_empty() or sol.normal.y < .45:
+		return {}
+	var rect := limites(multiplayer.get_unique_id())
+	var position_sol := Vector2(sol.position.x, sol.position.z)
+	if not rect.has_point(position_sol) or (not contour.is_empty() and not Geometry2D.is_point_in_polygon(position_sol, contour)):
+		return {}
+	return sol
+
+func aide() -> String:
+	var commandes := get_node("/root/Commandes")
+	var touches: Array[String] = []
+	for ev in InputMap.action_get_events("p1_objet"):
+		if peripherique == "souris" and ev is InputEventKey:
+			touches.append(commandes._nom_touche(ev))
+		elif peripherique == "manette" and ev is InputEventJoypadButton:
+			touches.append(commandes.NOMS_BOUTONS.get(ev.button_index, "Bouton %d" % ev.button_index))
+	match peripherique:
+		"tactile": return "Touche le sol pour viser et tirer · 3 missiles"
+		"manette": return "Vise avec les sticks · R2" + (" / " + " / ".join(touches) if not touches.is_empty() else "") + " pour tirer · 3 missiles"
+	return "Vise avec la souris · Clic gauche" + (" / " + " / ".join(touches) if not touches.is_empty() else "") + " pour tirer · 3 missiles"
 
 func demander(cible: Vector3) -> void:
 	if multiplayer.is_server():
