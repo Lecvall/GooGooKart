@@ -140,7 +140,7 @@ func decider() -> void:
 					but = cube.position
 					meilleur = cout
 	var venerarbre := partie.get_node("Venerarbre")
-	if venerarbre.arbre_visible and not venerarbre.possede(id):
+	if venerarbre.arbre_visible and not venerarbre.possede(id) and preload("res://bots/venerarbre.gd").chercher(niveau, kart.position.distance_to(venerarbre.position_arbre)):
 		but = venerarbre.position_arbre
 	var arene := partie.get_node("Arene")
 	if arene.has_method("contourner"):
