@@ -126,17 +126,17 @@ script = ExtResource("1_td8cc")
 metadata/audit_contour = PackedVector2Array(58.649986, 0, 58.649982, 3.8441231, 58.64998, 7.7214165, 58.64999, 11.666208, 58.64998, 15.715214, 58.64999, 19.908989, 58.399467, 24.189854, 56.946716, 28.083012, 54.302982, 31.351843, 50.4704, 33.723248, 45.156742, 34.649986, 39.51075, 34.649998, 34.649986, 34.649986, 30.387224, 34.64999, 26.587866, 34.649982, 23.15239, 34.649998, 20.005173, 34.649982, 17.08748, 34.649986, 14.352498, 34.649998, 11.762086, 34.649986, 9.284439, 34.649994, 6.892314, 34.649998, 4.561761, 34.649998, 2.271079, 34.649998, -1.5145991e-06, 34.64999, -2.2710822, 34.649998, -4.56176, 34.65, -6.892313, 34.649998, -9.284438, 34.649994, -11.762085, 34.649986, -14.352497, 34.649998, -17.08748, 34.649986, -20.005177, 34.64998, -23.152388, 34.65, -26.587866, 34.649982, -30.38722, 34.64999, -34.649986, 34.649986, -39.510754, 34.649994, -45.156742, 34.649986, -50.470406, 33.723244, -54.302982, 31.351847, -56.946716, 28.083008, -58.399467, 24.189856, -58.649994, 19.908987, -58.64998, 15.7152195, -58.64999, 11.666207, -58.64998, 7.72141, -58.649982, 3.844124, -58.649986, -5.1273446e-06, -58.649982, -3.84412, -58.649975, -7.7214203, -58.64999, -11.666204, -58.64998, -15.715216, -58.649994, -19.908983, -58.399467, -24.189852, -56.946712, -28.083017, -54.302982, -31.351841, -50.470398, -33.723248, -45.15677, -34.65, -39.510746, -34.65, -34.649986, -34.649982, -30.387224, -34.64999, -26.587887, -34.65, -23.152397, -34.649994, -20.00517, -34.649982, -17.087482, -34.649986, -14.352504, -34.649998, -11.762078, -34.64999, -9.284436, -34.649998, -6.892315, -34.649998, -4.561766, -34.649998, -2.271076, -34.649998, 4.13197e-07, -34.64999, 2.2710767, -34.649998, 4.5617666, -34.649998, 6.8923163, -34.649998, 9.284437, -34.649994, 11.762079, -34.64999, 14.352506, -34.649994, 17.087482, -34.649982, 20.00517, -34.649982, 23.152382, -34.65, 26.58789, -34.65, 30.387224, -34.64999, 34.64998, -34.64999, 39.510757, -34.64999, 45.15677, -34.65, 50.4704, -33.723248, 54.30298, -31.351854, 56.94672, -28.083002, 58.39947, -24.189852, 58.64999, -19.908995, 58.649982, -15.715201, 58.64999, -11.6662035, 58.64998, -7.7214184, 58.649982, -3.844133)
 metadata/audit_altitudes = Vector2(-1.6, 7)
 metadata/audit_circulation = {
-"couloir": Rect2(-11, -4, 26, 8),
+"couloir": Rect2(-7, -4, 22, 8),
 "rotation": Vector3(34, 0, 10),
 "traversee": PackedVector2Array(-42, 25, 42, 25)
 }
-metadata/audit_rampes = [PackedVector3Array(-23, -1.3, 0, -13, 0, 0), PackedVector3Array(-43, -1.3, 0, -53, 0, 0)]
+metadata/audit_rampes = Array[PackedVector3Array]([PackedVector3Array(-18.3, -1.3, 0, -6.4300003, 0, 0), PackedVector3Array(-42.7, -1.3, 0, -54.57, 0, 0)])
 
 [node name="Ambiance" type="WorldEnvironment" parent="." unique_id=1781225029]
 environment = SubResource("Environment_uglfd")
 
 [node name="ArbreCroupier" type="Marker3D" parent="."]
-transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 13.5, -5.8, -43)
+transform = Transform3D(1.95, 0, 0, 0, 1.95, 0, 0, 0, 1.95, 13.5, -5.8, -45)
 
 [node name="MainCroupier" type="Node3D" parent="."]
 script = ExtResource("15_croupier")
@@ -175,7 +175,7 @@ omni_range = 38.0
 [node name="Pieces" type="Node3D" parent="." unique_id=608505424]
 
 [node name="Plateau" type="Node3D" parent="Pieces" unique_id=1343024691]
-metadata/audit_sondes = PackedVector3Array(14, 0, 0, -52, 0, 0, 0, 0, 33, 0, 2.14, 34.72, 58.72, 2.14, 0)
+metadata/audit_sondes = PackedVector3Array(14, 0, 0, -56, 0, 0, 0, 0, 33, 0, 2.14, 34.72, 58.72, 2.14, 0)
 
 [node name="Feutre" type="MeshInstance3D" parent="Pieces/Plateau" unique_id=765846654]
 mesh = ExtResource("2_p3gqv")
@@ -340,8 +340,8 @@ material_override = SubResource("StandardMaterial3D_l7agd")
 mesh = SubResource("BoxMesh_b2eaa")
 
 [node name="Roulette" type="Node3D" parent="Pieces" unique_id=581245238]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, 0)
-metadata/audit_sondes = PackedVector3Array(17.68, 0.17, 0, 15, -0.44, 0, -10, -1.3, 0, 0, 3.35, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.5, 0, 0)
+metadata/audit_sondes = PackedVector3Array(21.5696, 0.17, 0, 18.3, -0.44, 0, -12.2, -1.3, 0, 0, 3.35, 0)
 
 [node name="Cuvette" type="MeshInstance3D" parent="Pieces/Roulette" unique_id=96693064]
 mesh = ExtResource("7_vp1ex")
@@ -359,7 +359,7 @@ metadata/audit_exception = "Impression animée au ras du disque physique fixe."
 mesh = ExtResource("9_c6rkq")
 
 [node name="Numero" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1107544267]
-transform = Transform3D(0.08480598, 0.9963975, 0, 4.3553918e-08, -3.7069872e-09, 1, 0.9963975, -0.08480598, -4.371139e-08, 9.117037, -1.181, 0.7759742)
+transform = Transform3D(0.08480598, 0.9963975, 0, 4.3553918e-08, -3.7069872e-09, 1, 0.9963975, -0.08480598, -4.371139e-08, 11.122786, -1.181, 0.94668853)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -368,7 +368,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero2" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1792408164]
-transform = Transform3D(0.25197807, 0.96773297, 0, 4.230095e-08, -1.1014311e-08, 1, 0.96773297, -0.25197807, -4.371139e-08, 8.854756, -1.181, 2.3055992)
+transform = Transform3D(0.25197807, 0.96773297, 0, 4.230095e-08, -1.1014311e-08, 1, 0.96773297, -0.25197807, -4.371139e-08, 10.802803, -1.181, 2.8128312)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -377,7 +377,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero3" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1240434399]
-transform = Transform3D(0.41190124, 0.9112285, 0, 3.983106e-08, -1.8004775e-08, 1, 0.9112285, -0.41190124, -4.371139e-08, 8.337741, -1.181, 3.7688963)
+transform = Transform3D(0.41190124, 0.9112285, 0, 3.983106e-08, -1.8004775e-08, 1, 0.9112285, -0.41190124, -4.371139e-08, 10.172044, -1.181, 4.5980535)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -386,7 +386,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero4" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1869624918]
-transform = Transform3D(0.5599748, 0.8285096, 0, 3.6215305e-08, -2.4477275e-08, 1, 0.8285096, -0.5599748, -4.371139e-08, 7.5808635, -1.181, 5.1237693)
+transform = Transform3D(0.5599748, 0.8285096, 0, 3.6215305e-08, -2.4477275e-08, 1, 0.8285096, -0.5599748, -4.371139e-08, 9.248653, -1.181, 6.2509985)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -395,7 +395,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero5" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=694723063]
-transform = Transform3D(0.6919389, 0.7219561, 0, 3.1557704e-08, -3.024561e-08, 1, 0.7219561, -0.6919389, -4.371139e-08, 6.6058984, -1.181, 6.3312407)
+transform = Transform3D(0.6919389, 0.7219561, 0, 3.1557704e-08, -3.024561e-08, 1, 0.7219561, -0.6919389, -4.371139e-08, 8.0591955, -1.181, 7.7241135)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -404,7 +404,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero6" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1082434889]
-transform = Transform3D(0.8039971, 0.5946332, 0, 2.5992243e-08, -3.514383e-08, 1, 0.5946332, -0.8039971, -4.371139e-08, 5.4408937, -1.181, 7.3565736)
+transform = Transform3D(0.8039971, 0.5946332, 0, 2.5992243e-08, -3.514383e-08, 1, 0.5946332, -0.8039971, -4.371139e-08, 6.6378903, -1.181, 8.97502)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -413,7 +413,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero7" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=536689276]
-transform = Transform3D(0.89292586, 0.45020375, 0, 1.967903e-08, -3.903103e-08, 1, 0.45020375, -0.89292586, -4.371139e-08, 4.1193643, -1.181, 8.170272)
+transform = Transform3D(0.89292586, 0.45020375, 0, 1.967903e-08, -3.903103e-08, 1, 0.45020375, -0.89292586, -4.371139e-08, 5.0256243, -1.181, 9.967731)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -422,7 +422,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero8" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1553192077]
-transform = Transform3D(0.95616674, 0.29282275, 0, 1.2799688e-08, -4.1795374e-08, 1, 0.29282275, -0.95616674, -4.371139e-08, 2.6793284, -1.181, 8.748925)
+transform = Transform3D(0.95616674, 0.29282275, 0, 1.2799688e-08, -4.1795374e-08, 1, 0.29282275, -0.95616674, -4.371139e-08, 3.2687807, -1.181, 10.673689)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -431,7 +431,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero9" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1655780621]
-transform = Transform3D(0.99190044, 0.12701783, 0, 5.5521254e-09, -4.3357346e-08, 1, 0.12701783, -0.99190044, -4.371139e-08, 1.1622131, -1.181, 9.075889)
+transform = Transform3D(0.99190044, 0.12701783, 0, 5.5521254e-09, -4.3357346e-08, 1, 0.12701783, -0.99190044, -4.371139e-08, 1.4179, -1.181, 11.072584)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -440,7 +440,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero10" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=2003640044]
-transform = Transform3D(0.99909896, -0.042441204, 0, -1.8551639e-09, -4.3672003e-08, 1, -0.042441204, -0.99909896, -4.371139e-08, -0.38833702, -1.181, 9.141755)
+transform = Transform3D(0.99909896, -0.042441204, 0, -1.8551639e-09, -4.3672003e-08, 1, -0.042441204, -0.99909896, -4.371139e-08, -0.47377115, -1.181, 11.152942)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -449,7 +449,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero11" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1088383422]
-transform = Transform3D(0.9775552, -0.21067926, 0, -9.209083e-09, -4.2730296e-08, 1, -0.21067926, -0.9775552, -4.371139e-08, -1.9277153, -1.181, 8.944631)
+transform = Transform3D(0.9775552, -0.21067926, 0, -9.209083e-09, -4.2730296e-08, 1, -0.21067926, -0.9775552, -4.371139e-08, -2.3518126, -1.181, 10.912449)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -458,7 +458,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero12" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1223701657]
-transform = Transform3D(0.92788905, -0.37285647, 0, -1.6298074e-08, -4.0559318e-08, 1, -0.37285647, -0.92788905, -4.371139e-08, -3.4116368, -1.181, 8.490185)
+transform = Transform3D(0.92788905, -0.37285647, 0, -1.6298074e-08, -4.0559318e-08, 1, -0.37285647, -0.92788905, -4.371139e-08, -4.1621966, -1.181, 10.358026)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -467,7 +467,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero13" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=941597223]
-transform = Transform3D(0.8515291, -0.52430725, 0, -2.2918197e-08, -3.722152e-08, 1, -0.52430725, -0.8515291, -4.371139e-08, -4.7974114, -1.181, 7.7914915)
+transform = Transform3D(0.8515291, -0.52430725, 0, -2.2918197e-08, -3.722152e-08, 1, -0.52430725, -0.8515291, -4.371139e-08, -5.8528423, -1.181, 9.50562)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -476,7 +476,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero14" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1165168975]
-transform = Transform3D(0.7506723, -0.66067475, 0, -2.8879011e-08, -3.2812927e-08, 1, -0.66067475, -0.7506723, -4.371139e-08, -6.0451736, -1.181, 6.8686514)
+transform = Transform3D(0.7506723, -0.66067475, 0, -2.8879011e-08, -3.2812927e-08, 1, -0.66067475, -0.7506723, -4.371139e-08, -7.375112, -1.181, 8.379755)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -485,7 +485,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero15" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=102076574]
-transform = Transform3D(0.62821996, -0.77803576, 0, -3.4009023e-08, -2.7460366e-08, 1, -0.77803576, -0.62821996, -4.371139e-08, -7.119027, -1.181, 5.748213)
+transform = Transform3D(0.62821996, -0.77803576, 0, -3.4009023e-08, -2.7460366e-08, 1, -0.77803576, -0.62821996, -4.371139e-08, -8.685213, -1.181, 7.01282)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -494,7 +494,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero16" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=73214002]
-transform = Transform3D(0.4876949, -0.87301415, 0, -3.816066e-08, -2.131782e-08, 1, -0.87301415, -0.4876949, -4.371139e-08, -7.988079, -1.181, 4.4624085)
+transform = Transform3D(0.4876949, -0.87301415, 0, -3.816066e-08, -2.131782e-08, 1, -0.87301415, -0.4876949, -4.371139e-08, -9.745457, -1.181, 5.4441385)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -503,7 +503,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero17" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1620091135]
-transform = Transform3D(0.33313978, -0.9428775, 0, -4.1214484e-08, -1.4562002e-08, 1, -0.9428775, -0.33313978, -4.371139e-08, -8.627329, -1.181, 3.0482292)
+transform = Transform3D(0.33313978, -0.9428775, 0, -4.1214484e-08, -1.4562002e-08, 1, -0.9428775, -0.33313978, -4.371139e-08, -10.525341, -1.181, 3.7188396)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -512,7 +512,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero18" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1224074490]
-transform = Transform3D(0.16900085, -0.9856159, 0, -4.308264e-08, -7.387262e-09, 1, -0.9856159, -0.16900085, -4.371139e-08, -9.018386, -1.181, 1.5463575)
+transform = Transform3D(0.16900085, -0.9856159, 0, -4.308264e-08, -7.387262e-09, 1, -0.9856159, -0.16900085, -4.371139e-08, -11.00243, -1.181, 1.8865561)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -521,7 +521,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero19" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1703918784]
-transform = Transform3D(-4.371139e-08, -1, 0, -4.371139e-08, 1.9106855e-15, 1, -1, 4.371139e-08, -4.371139e-08, -9.15, -1.181, 1.1205519e-15)
+transform = Transform3D(-4.371139e-08, -1, 0, -4.371139e-08, 1.9106855e-15, 1, -1, 4.371139e-08, -4.371139e-08, -11.163, -1.181, 1.3670733e-15)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -530,7 +530,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero20" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1643850628]
-transform = Transform3D(-0.16900082, -0.9856159, 0, -4.308264e-08, 7.3872606e-09, 1, -0.9856159, 0.16900082, -4.371139e-08, -9.018386, -1.181, -1.5463575)
+transform = Transform3D(-0.16900082, -0.9856159, 0, -4.308264e-08, 7.3872606e-09, 1, -0.9856159, 0.16900082, -4.371139e-08, -11.00243, -1.181, -1.8865561)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -539,7 +539,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero21" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=904367005]
-transform = Transform3D(-0.33313975, -0.9428775, 0, -4.1214484e-08, 1.45620005e-08, 1, -0.9428775, 0.33313975, -4.371139e-08, -8.627329, -1.181, -3.0482292)
+transform = Transform3D(-0.33313975, -0.9428775, 0, -4.1214484e-08, 1.45620005e-08, 1, -0.9428775, 0.33313975, -4.371139e-08, -10.525341, -1.181, -3.7188396)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -548,7 +548,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero22" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=494788941]
-transform = Transform3D(-0.48769498, -0.8730141, 0, -3.8160657e-08, 2.1317824e-08, 1, -0.8730141, 0.48769498, -4.371139e-08, -7.988079, -1.181, -4.4624085)
+transform = Transform3D(-0.48769498, -0.8730141, 0, -3.8160657e-08, 2.1317824e-08, 1, -0.8730141, 0.48769498, -4.371139e-08, -9.745457, -1.181, -5.4441385)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -557,7 +557,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero23" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1709569451]
-transform = Transform3D(-0.62822, -0.77803576, 0, -3.4009023e-08, 2.746037e-08, 1, -0.77803576, 0.62822, -4.371139e-08, -7.119027, -1.181, -5.748213)
+transform = Transform3D(-0.62822, -0.77803576, 0, -3.4009023e-08, 2.746037e-08, 1, -0.77803576, 0.62822, -4.371139e-08, -8.685213, -1.181, -7.01282)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -566,7 +566,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero24" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=625322333]
-transform = Transform3D(-0.7506723, -0.66067475, 0, -2.8879011e-08, 3.2812927e-08, 1, -0.66067475, 0.7506723, -4.371139e-08, -6.0451736, -1.181, -6.8686514)
+transform = Transform3D(-0.7506723, -0.66067475, 0, -2.8879011e-08, 3.2812927e-08, 1, -0.66067475, 0.7506723, -4.371139e-08, -7.375112, -1.181, -8.379755)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -575,7 +575,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero25" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1802471663]
-transform = Transform3D(-0.8515291, -0.52430737, 0, -2.2918202e-08, 3.722152e-08, 1, -0.52430737, 0.8515291, -4.371139e-08, -4.7974114, -1.181, -7.7914915)
+transform = Transform3D(-0.8515291, -0.52430737, 0, -2.2918202e-08, 3.722152e-08, 1, -0.52430737, 0.8515291, -4.371139e-08, -5.8528423, -1.181, -9.50562)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -584,7 +584,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero26" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=143770011]
-transform = Transform3D(-0.92788905, -0.37285638, 0, -1.629807e-08, 4.0559318e-08, 1, -0.37285638, 0.92788905, -4.371139e-08, -3.4116368, -1.181, -8.490185)
+transform = Transform3D(-0.92788905, -0.37285638, 0, -1.629807e-08, 4.0559318e-08, 1, -0.37285638, 0.92788905, -4.371139e-08, -4.1621966, -1.181, -10.358026)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -593,7 +593,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero27" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=413261859]
-transform = Transform3D(-0.9775553, -0.21067919, 0, -9.20908e-09, 4.27303e-08, 1, -0.21067919, 0.9775553, -4.371139e-08, -1.9277153, -1.181, -8.944631)
+transform = Transform3D(-0.9775553, -0.21067919, 0, -9.20908e-09, 4.27303e-08, 1, -0.21067919, 0.9775553, -4.371139e-08, -2.3518126, -1.181, -10.912449)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -602,7 +602,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero28" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1800133632]
-transform = Transform3D(-0.99909896, -0.042441167, 0, -1.8551624e-09, 4.3672003e-08, 1, -0.042441167, 0.99909896, -4.371139e-08, -0.38833702, -1.181, -9.141755)
+transform = Transform3D(-0.99909896, -0.042441167, 0, -1.8551624e-09, 4.3672003e-08, 1, -0.042441167, 0.99909896, -4.371139e-08, -0.47377115, -1.181, -11.152942)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -611,7 +611,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero29" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=833383185]
-transform = Transform3D(-0.99190044, 0.12701781, 0, 5.552125e-09, 4.3357346e-08, 1, 0.12701781, 0.99190044, -4.371139e-08, 1.1622131, -1.181, -9.075889)
+transform = Transform3D(-0.99190044, 0.12701781, 0, 5.552125e-09, 4.3357346e-08, 1, 0.12701781, 0.99190044, -4.371139e-08, 1.4179, -1.181, -11.072584)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -620,7 +620,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero30" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1921574387]
-transform = Transform3D(-0.95616674, 0.29282272, 0, 1.27996875e-08, 4.1795374e-08, 1, 0.29282272, 0.95616674, -4.371139e-08, 2.6793284, -1.181, -8.748925)
+transform = Transform3D(-0.95616674, 0.29282272, 0, 1.27996875e-08, 4.1795374e-08, 1, 0.29282272, 0.95616674, -4.371139e-08, 3.2687807, -1.181, -10.673689)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -629,7 +629,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero31" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=157165568]
-transform = Transform3D(-0.8929259, 0.45020366, 0, 1.9679026e-08, 3.9031033e-08, 1, 0.45020366, 0.8929259, -4.371139e-08, 4.1193643, -1.181, -8.170272)
+transform = Transform3D(-0.8929259, 0.45020366, 0, 1.9679026e-08, 3.9031033e-08, 1, 0.45020366, 0.8929259, -4.371139e-08, 5.0256243, -1.181, -9.967731)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -638,7 +638,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero32" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=2137907136]
-transform = Transform3D(-0.80399704, 0.5946333, 0, 2.5992247e-08, 3.5143827e-08, 1, 0.5946333, 0.80399704, -4.371139e-08, 5.4408937, -1.181, -7.3565736)
+transform = Transform3D(-0.80399704, 0.5946333, 0, 2.5992247e-08, 3.5143827e-08, 1, 0.5946333, 0.80399704, -4.371139e-08, 6.6378903, -1.181, -8.97502)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -647,7 +647,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero33" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1279014129]
-transform = Transform3D(-0.6919388, 0.72195613, 0, 3.1557704e-08, 3.0245605e-08, 1, 0.72195613, 0.6919388, -4.371139e-08, 6.6058984, -1.181, -6.3312407)
+transform = Transform3D(-0.6919388, 0.72195613, 0, 3.1557704e-08, 3.0245605e-08, 1, 0.72195613, 0.6919388, -4.371139e-08, 8.0591955, -1.181, -7.7241135)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -656,7 +656,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero34" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=543438601]
-transform = Transform3D(-0.55997497, 0.8285095, 0, 3.62153e-08, 2.4477282e-08, 1, 0.8285095, 0.55997497, -4.371139e-08, 7.5808635, -1.181, -5.1237693)
+transform = Transform3D(-0.55997497, 0.8285095, 0, 3.62153e-08, 2.4477282e-08, 1, 0.8285095, 0.55997497, -4.371139e-08, 9.248653, -1.181, -6.2509985)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -665,7 +665,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero35" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=1336540208]
-transform = Transform3D(-0.41190127, 0.9112285, 0, 3.983106e-08, 1.8004776e-08, 1, 0.9112285, 0.41190127, -4.371139e-08, 8.337741, -1.181, -3.7688963)
+transform = Transform3D(-0.41190127, 0.9112285, 0, 3.983106e-08, 1.8004776e-08, 1, 0.9112285, 0.41190127, -4.371139e-08, 10.172044, -1.181, -4.5980535)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -674,7 +674,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero36" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=559309529]
-transform = Transform3D(-0.2519779, 0.96773297, 0, 4.230095e-08, 1.1014303e-08, 1, 0.96773297, 0.2519779, -4.371139e-08, 8.854756, -1.181, -2.3055992)
+transform = Transform3D(-0.2519779, 0.96773297, 0, 4.230095e-08, 1.1014303e-08, 1, 0.96773297, 0.2519779, -4.371139e-08, 10.802803, -1.181, -2.8128312)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -683,7 +683,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero37" type="Label3D" parent="Pieces/Roulette/Rotor" unique_id=983854129]
-transform = Transform3D(-0.08480601, 0.9963975, 0, 4.3553918e-08, 3.7069885e-09, 1, 0.9963975, 0.08480601, -4.371139e-08, 9.117037, -1.181, -0.7759742)
+transform = Transform3D(-0.08480601, 0.9963975, 0, 4.3553918e-08, 3.7069885e-09, 1, 0.9963975, 0.08480601, -4.371139e-08, 11.122786, -1.181, -0.94668853)
 pixel_size = 0.013
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -703,7 +703,7 @@ shape = ExtResource("11_g1sw6")
 metadata/audit_exception = "Impression au ras du feutre ; même plan de roulement."
 
 [node name="Numero" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=807041680]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17.333334, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 13.666667, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -712,7 +712,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero2" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=863391369]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -721,7 +721,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero3" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=2143020444]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 22.666666, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20.333334, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -730,7 +730,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero4" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1153232474]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 25.333334, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 23.666666, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -739,7 +739,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero5" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=758948059]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 28, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 27, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -748,7 +748,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero6" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=609203345]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.666666, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.333334, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -757,7 +757,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero7" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1438712499]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.333332, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.666668, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -766,7 +766,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero8" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=717205785]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 36, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 37, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -775,7 +775,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero9" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1570790328]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 38.666668, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 40.333332, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -784,7 +784,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero10" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=447568615]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 41.333332, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 43.666668, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -793,7 +793,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero11" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1963887125]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 44, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 47, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -802,7 +802,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero12" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1260399017]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 46.666668, 0.134, -7.8)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 50.333332, 0.134, -8.8)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -811,7 +811,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero13" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=510773270]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17.333334, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 13.666667, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -820,7 +820,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero14" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1289399717]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -829,7 +829,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero15" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1564871381]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 22.666666, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20.333334, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -838,7 +838,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero16" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=994768647]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 25.333334, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 23.666666, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -847,7 +847,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero17" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1461858089]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 28, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 27, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -856,7 +856,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero18" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1216077226]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.666666, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.333334, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -865,7 +865,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero19" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1330006648]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.333332, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.666668, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -874,7 +874,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero20" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=742106349]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 36, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 37, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -883,7 +883,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero21" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1767905091]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 38.666668, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 40.333332, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -892,7 +892,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero22" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1229082552]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 41.333332, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 43.666668, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -901,7 +901,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero23" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=867875708]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 44, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 47, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -910,7 +910,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero24" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1087102234]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 46.666668, 0.134, 2.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 50.333332, 0.134, 2.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -919,7 +919,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero25" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=769653265]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17.333334, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 13.666667, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -928,7 +928,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero26" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=940448759]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 17, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -937,7 +937,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero27" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1386067102]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 22.666666, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 20.333334, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -946,7 +946,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero28" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1942850324]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 25.333334, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 23.666666, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -955,7 +955,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero29" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=470103739]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 28, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 27, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -964,7 +964,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero30" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1601228665]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.666666, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 30.333334, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -973,7 +973,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero31" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=814345524]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.333332, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 33.666668, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -982,7 +982,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero32" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1830124767]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 36, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 37, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -991,7 +991,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero33" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1227257013]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 38.666668, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 40.333332, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1000,7 +1000,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero34" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=578213301]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 41.333332, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 43.666668, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1009,7 +1009,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero35" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=815137405]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 44, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 47, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1018,7 +1018,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Numero36" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=301166299]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 46.666668, 0.134, 12.2)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 50.333332, 0.134, 13.2)
 pixel_size = 0.023
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1030,7 +1030,7 @@ outline_size = 3
 mesh = ExtResource("12_kkiib")
 
 [node name="Inscription" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=871224504]
-transform = Transform3D(-1, 8.742278e-08, 3.821371e-15, 0, -4.371139e-08, 1, 8.742278e-08, 1, 4.371139e-08, 32, 0.134, -16.9)
+transform = Transform3D(-1, 8.742278e-08, 3.821371e-15, 0, -4.371139e-08, 1, 8.742278e-08, 1, 4.371139e-08, 32, 0.134, -18.4)
 pixel_size = 0.019
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1039,7 +1039,7 @@ font_size = 80
 outline_size = 3
 
 [node name="Inscription2" type="Label3D" parent="Pieces/GrilleDesMises" unique_id=1056927119]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 32, 0.134, 16.9)
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 32, 0.134, 18.4)
 pixel_size = 0.019
 modulate = Color(1, 0.9411765, 0.7294118, 1)
 outline_modulate = Color(0.21960784, 0.13333334, 0.11372549, 1)
@@ -1142,112 +1142,112 @@ mesh = ExtResource("14_npms3")
 [node name="CasesJetons" type="Node3D" parent="." unique_id=7588176]
 
 [node name="Case01" type="Marker3D" parent="CasesJetons" unique_id=1663540381]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.333334, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.666667, 0, -11)
 
 [node name="Case02" type="Marker3D" parent="CasesJetons" unique_id=617755141]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -11)
 
 [node name="Case03" type="Marker3D" parent="CasesJetons" unique_id=1081356291]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.666666, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.333334, 0, -11)
 
 [node name="Case04" type="Marker3D" parent="CasesJetons" unique_id=411973578]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.333334, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.666666, 0, -11)
 
 [node name="Case05" type="Marker3D" parent="CasesJetons" unique_id=440059045]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -11)
 
 [node name="Case06" type="Marker3D" parent="CasesJetons" unique_id=427375198]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.666666, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.333334, 0, -11)
 
 [node name="Case07" type="Marker3D" parent="CasesJetons" unique_id=702536579]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.333332, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.666668, 0, -11)
 
 [node name="Case08" type="Marker3D" parent="CasesJetons" unique_id=1417712050]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, -11)
 
 [node name="Case09" type="Marker3D" parent="CasesJetons" unique_id=992535525]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.666668, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.333332, 0, -11)
 
 [node name="Case10" type="Marker3D" parent="CasesJetons" unique_id=558421105]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.333332, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.666668, 0, -11)
 
 [node name="Case11" type="Marker3D" parent="CasesJetons" unique_id=1667994328]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, -11)
 
 [node name="Case12" type="Marker3D" parent="CasesJetons" unique_id=134687707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.666668, 0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.333332, 0, -11)
 
 [node name="Case13" type="Marker3D" parent="CasesJetons" unique_id=19303434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.333334, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.666667, 0, 0)
 
 [node name="Case14" type="Marker3D" parent="CasesJetons" unique_id=1494978949]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 0)
 
 [node name="Case15" type="Marker3D" parent="CasesJetons" unique_id=926075367]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.666666, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.333334, 0, 0)
 
 [node name="Case16" type="Marker3D" parent="CasesJetons" unique_id=1846639618]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.333334, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.666666, 0, 0)
 
 [node name="Case17" type="Marker3D" parent="CasesJetons" unique_id=726357246]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 0)
 
 [node name="Case18" type="Marker3D" parent="CasesJetons" unique_id=500353143]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.666666, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.333334, 0, 0)
 
 [node name="Case19" type="Marker3D" parent="CasesJetons" unique_id=1038248497]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.333332, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.666668, 0, 0)
 
 [node name="Case20" type="Marker3D" parent="CasesJetons" unique_id=1282693482]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 0)
 
 [node name="Case21" type="Marker3D" parent="CasesJetons" unique_id=2053541800]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.666668, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.333332, 0, 0)
 
 [node name="Case22" type="Marker3D" parent="CasesJetons" unique_id=26452328]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.333332, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.666668, 0, 0)
 
 [node name="Case23" type="Marker3D" parent="CasesJetons" unique_id=954172155]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 0)
 
 [node name="Case24" type="Marker3D" parent="CasesJetons" unique_id=632583015]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.666668, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.333332, 0, 0)
 
 [node name="Case25" type="Marker3D" parent="CasesJetons" unique_id=1166087300]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.333334, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.666667, 0, 11)
 
 [node name="Case26" type="Marker3D" parent="CasesJetons" unique_id=896163110]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 11)
 
 [node name="Case27" type="Marker3D" parent="CasesJetons" unique_id=1836948144]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.666666, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.333334, 0, 11)
 
 [node name="Case28" type="Marker3D" parent="CasesJetons" unique_id=1172537231]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.333334, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.666666, 0, 11)
 
 [node name="Case29" type="Marker3D" parent="CasesJetons" unique_id=2099639696]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 11)
 
 [node name="Case30" type="Marker3D" parent="CasesJetons" unique_id=1883387595]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.666666, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.333334, 0, 11)
 
 [node name="Case31" type="Marker3D" parent="CasesJetons" unique_id=360127170]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.333332, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.666668, 0, 11)
 
 [node name="Case32" type="Marker3D" parent="CasesJetons" unique_id=1450613813]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37, 0, 11)
 
 [node name="Case33" type="Marker3D" parent="CasesJetons" unique_id=281316238]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.666668, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40.333332, 0, 11)
 
 [node name="Case34" type="Marker3D" parent="CasesJetons" unique_id=1914796600]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.333332, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.666668, 0, 11)
 
 [node name="Case35" type="Marker3D" parent="CasesJetons" unique_id=293990151]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 11)
 
 [node name="Case36" type="Marker3D" parent="CasesJetons" unique_id=1591806745]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.666668, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.333332, 0, 11)
 
 [node name="SourcesJetons" type="Node3D" parent="." unique_id=1918556609]
 
@@ -1324,7 +1324,7 @@ transform = Transform3D(-0.3747892, 0, 0.9271101, 0, 1, 0, -0.9271101, 0, -0.374
 transform = Transform3D(0.37478924, 0, 0.9271101, 0, 1, 0, -0.9271101, 0, 0.37478924, 49, 0.045, 19)
 
 [node name="Cube1" type="Marker3D" parent="." unique_id=480374241 groups=["points_cubes"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55, 0.58, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0.58, 15)
 
 [node name="Cube2" type="Marker3D" parent="." unique_id=777959148 groups=["points_cubes"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.58, -22)
@@ -1339,7 +1339,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.58, -24)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.58, 24)
 
 [node name="Cube6" type="Marker3D" parent="." unique_id=88691144 groups=["points_cubes"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0.58, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0.58, 0)
 
 [node name="Arbre1" type="Marker3D" parent="." unique_id=706761060 groups=["emplacements_venerarbre"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 0.03, -26)

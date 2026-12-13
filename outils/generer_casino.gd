@@ -3,7 +3,8 @@ extends SceneTree
 
 const DESTINATION := "res://arenes/casino/casino.tscn"
 const ASSETS := "res://assets/arenes/casino/"
-const CENTRE := Vector3(-33, 0, 0)
+const CENTRE := Vector3(-30.5, 0, 0)
+const ECHELLE_ROULETTE := 1.22
 const PROFIL_CUVETTE := [
 	Vector2(18.5, 0), Vector2(18.32, 0), Vector2(17.92, 0.17), Vector2(17.45, 0.17),
 	Vector2(16.9, 0.04), Vector2(13.45, -0.84), Vector2(11.25, -1.30),
@@ -53,8 +54,8 @@ func executer() -> void:
 	grille(pieces)
 	salon(pieces)
 	reperes()
-	marque(scene, "ArbreCroupier", Vector3(13.5, -5.8, -43))
-	scene.get_node("ArbreCroupier").scale = Vector3.ONE * 1.3
+	marque(scene, "ArbreCroupier", Vector3(13.5, -5.8, -45))
+	scene.get_node("ArbreCroupier").scale = Vector3.ONE * 1.95
 	noeud(scene, "MainCroupier").set_script(load("res://arenes/casino/main_croupier.gd"))
 	scene.set_script(load("res://arenes/casino/casino.gd"))
 	var packed := PackedScene.new()
@@ -207,7 +208,8 @@ func anneau_roulette(rayon: float, y: float) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for i in PAS_ROULETTE:
 		var angle := TAU * i / PAS_ROULETTE
-		points.append(Vector3(cos(angle) * rayon, y, sin(angle) * rayon))
+		points.append(Vector3(cos(angle) * rayon * ECHELLE_ROULETTE, y,
+			sin(angle) * rayon * ECHELLE_ROULETTE))
 	return points
 
 
@@ -228,15 +230,19 @@ func table(parent: Node3D) -> void:
 	scene.set_meta("audit_altitudes", Vector2(-1.6, 7.0))
 	scene.set_meta("audit_circulation", {
 		"traversee": PackedVector2Array([Vector2(-42, 25), Vector2(42, 25)]),
-		"couloir": Rect2(-11, -4, 26, 8),
+		"couloir": Rect2(-7, -4, 22, 8),
 		"rotation": Vector3(34, 0, 10),
 	})
-	scene.set_meta("audit_rampes", [
-		PackedVector3Array([Vector3(-23, -1.30, 0), Vector3(-13, 0, 0)]),
-		PackedVector3Array([Vector3(-43, -1.30, 0), Vector3(-53, 0, 0)]),
-	])
+	var rayon := float(PROFIL_CUVETTE[0].x) * ECHELLE_ROULETTE
+	var rampes: Array[PackedVector3Array] = []
+	for sens: float in [1.0, -1.0]:
+		rampes.append(PackedVector3Array([
+			CENTRE + Vector3(sens * 10 * ECHELLE_ROULETTE, -1.30, 0),
+			CENTRE + Vector3(sens * (rayon + 1.5), 0, 0),
+		]))
+	scene.set_meta("audit_rampes", rampes)
 	plateau.set_meta("audit_sondes", PackedVector3Array([
-		Vector3(14, 0, 0), Vector3(-52, 0, 0), Vector3(0, 0, 33),
+		Vector3(14, 0, 0), Vector3(-56, 0, 0), Vector3(0, 0, 33),
 		Vector3(0, 2.14, 34.72), Vector3(58.72, 2.14, 0),
 	]))
 	var exterieur := PackedVector3Array()
@@ -319,8 +325,8 @@ func roulette(parent: Node3D) -> void:
 	var roue := noeud(parent, "Roulette")
 	roue.position = CENTRE
 	roue.set_meta("audit_sondes", PackedVector3Array([
-		Vector3(17.68, 0.17, 0), Vector3(15, -0.44, 0),
-		Vector3(-10, -1.30, 0), Vector3(0, 3.35, 0),
+		Vector3(17.68 * ECHELLE_ROULETTE, 0.17, 0), Vector3(15 * ECHELLE_ROULETTE, -0.44, 0),
+		Vector3(-10 * ECHELLE_ROULETTE, -1.30, 0), Vector3(0, 3.35, 0),
 	]))
 	var mesh := ArrayMesh.new()
 	var outils := [surface(), surface(), surface(), surface()]
@@ -376,7 +382,8 @@ func rotor(roue: Node3D) -> void:
 	asset(mobile, "Poches", mesh)
 	for i in ORDRE.size():
 		var angle := TAU * (i + 0.5) / ORDRE.size()
-		var p := Vector3(cos(angle) * 9.15, -1.181, sin(angle) * 9.15)
+		var rayon := 9.15 * ECHELLE_ROULETTE
+		var p := Vector3(cos(angle) * rayon, -1.181, sin(angle) * rayon)
 		var chiffre := texte(mobile, "Numero", str(ORDRE[i]), p, 0.013)
 		chiffre.rotation = Vector3(-PI / 2.0, 0, angle - PI / 2.0)
 
@@ -426,28 +433,36 @@ func grille(parent: Node3D) -> void:
 	var fond := surface()
 	var cases_colorees := [surface(), surface()]
 	var mesh := ArrayMesh.new()
-	var pas := 32.0 / 12.0
+	var gauche := 12.0
+	var droite := 52.0
+	var pas := (droite - gauche) / 12.0
+	var profondeur_case := 11.0
+	var demi_case := profondeur_case * 0.5
+	var demi_grille := 3 * demi_case
+	var demi_tapis := demi_grille + 4.0
 	var y := 0.065
-	rectangle(bordure, 15.70, 16, -19.0, 19.0, y)
-	rectangle(bordure, 48, 48.30, -19.0, 19.0, y)
+	rectangle(bordure, gauche - 0.30, gauche, -demi_tapis, demi_tapis, y)
+	rectangle(bordure, droite, droite + 0.30, -demi_tapis, demi_tapis, y)
 	for signe in [-1, 1]:
-		var min_z := -19.0 if signe < 0 else 18.72
-		rectangle(bordure, 16, 48, min_z, min_z + 0.28, y)
-		min_z = -18.72 if signe < 0 else 15.0
-		rectangle(fond, 16, 48, min_z, min_z + 3.72, y)
+		var min_z := -demi_tapis if signe < 0 else demi_tapis - 0.28
+		rectangle(bordure, gauche, droite, min_z, min_z + 0.28, y)
+		min_z = -demi_tapis + 0.28 if signe < 0 else demi_grille
+		rectangle(fond, gauche, droite, min_z, min_z + 3.72, y)
 	for ligne in 3:
 		for colonne in 12:
 			var numero := ligne * 12 + colonne + 1
-			var x := 16 + (colonne + 0.5) * pas
-			var z := (ligne - 1) * 10.0
+			var x := gauche + (colonne + 0.5) * pas
+			var z := (ligne - 1) * profondeur_case
 			var a := x - pas * 0.5
 			var b := x + pas * 0.5
-			rectangle(bordure, a, b, z - 5, z - 4.945, y)
-			rectangle(bordure, a, b, z + 4.945, z + 5, y)
-			rectangle(bordure, a, a + 0.055, z - 4.945, z + 4.945, y)
-			rectangle(bordure, b - 0.055, b, z - 4.945, z + 4.945, y)
+			var haut := z - demi_case
+			var bas := z + demi_case
+			rectangle(bordure, a, b, haut, haut + 0.055, y)
+			rectangle(bordure, a, b, bas - 0.055, bas, y)
+			rectangle(bordure, a, a + 0.055, haut + 0.055, bas - 0.055, y)
+			rectangle(bordure, b - 0.055, b, haut + 0.055, bas - 0.055, y)
 			rectangle(cases_colorees[0 if numero in ROUGES else 1],
-				a + 0.055, b - 0.055, z - 4.945, z + 4.945, y)
+				a + 0.055, b - 0.055, haut + 0.055, bas - 0.055, y)
 			marque(cases, "Case%02d" % numero, Vector3(x, 0, z))
 			var label := texte(tapis, "Numero", str(numero), Vector3(x, 0.134, z + 2.2), 0.023)
 			label.rotation.x = -PI / 2.0
@@ -458,7 +473,7 @@ func grille(parent: Node3D) -> void:
 	asset(tapis, "Mises", mesh)
 	for signe in [-1, 1]:
 		var label := texte(tapis, "Inscription", "◆    R O U L E T T E    ◆",
-			Vector3(32, 0.134, signe * 16.9), 0.019)
+			Vector3((gauche + droite) * 0.5, 0.134, signe * (demi_grille + 1.9)), 0.019)
 		label.rotation.x = -PI / 2.0
 		label.rotation.y = PI if signe == -1 else 0.0
 
@@ -622,8 +637,8 @@ func reperes() -> void:
 	for i in departs.size():
 		marque(scene, "Depart%d" % (i + 1), Vector3(departs[i].x, 0.045, departs[i].y),
 			"points_reapparition")
-	var cubes := [Vector2(-55, 0), Vector2(-10, -22), Vector2(-10, 22),
-		Vector2(31, -24), Vector2(31, 24), Vector2(53, 0)]
+	var cubes := [Vector2(-50, 15), Vector2(-10, -22), Vector2(-10, 22),
+		Vector2(31, -24), Vector2(31, 24), Vector2(55, 0)]
 	for i in cubes.size():
 		marque(scene, "Cube%d" % (i + 1), Vector3(cubes[i].x, 0.58, cubes[i].y), "points_cubes")
 	var arbres := [Vector2(-37, -26), Vector2(-37, 26), Vector2(46, -26), Vector2(46, 26)]
