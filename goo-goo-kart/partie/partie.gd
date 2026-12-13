@@ -315,6 +315,8 @@ func _annoncer_elimination(tireur: int, victime: int, verbe: String) -> void:
 	var nom: String = kart_tireur.get_node("Pseudo").text
 	var texte := "%s s'est %s tout seul" % [nom, verbe] if tireur == victime else (
 		"%s a %s %s" % [nom, verbe, kart_victime.get_node("Pseudo").text])
+	if tireur == victime and verbe == "fait écraser par le croupier":
+		texte = "%s s'est fait écraser par le croupier" % nom
 	print(texte)
 	if hud:
 		# Le fil du HUD abrège les noms pour que la victime reste lisible.
