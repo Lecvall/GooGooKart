@@ -53,6 +53,9 @@ func executer() -> void:
 	grille(pieces)
 	salon(pieces)
 	reperes()
+	marque(scene, "ArbreCroupier", Vector3(13.5, -5.8, -43))
+	scene.get_node("ArbreCroupier").scale = Vector3.ONE * 1.3
+	noeud(scene, "MainCroupier").set_script(load("res://arenes/casino/main_croupier.gd"))
 	scene.set_script(load("res://arenes/casino/casino.gd"))
 	var packed := PackedScene.new()
 	var resultat := packed.pack(scene)

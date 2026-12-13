@@ -36,6 +36,7 @@ var _temps := 0.0
 var _duree := PREMIERE_ATTENTE
 var _pile := -1
 var _case := -1
+var _emplacement_origine := SOURCE
 var _origine := Vector3.ZERO
 var _depart_trajet := Vector3.ZERO
 var _hauteur_remontee := 0.0
@@ -156,6 +157,7 @@ func _commencer_transfert() -> void:
 		_temps = 0.0
 		return
 	_pile = prises[_tirage.randi_range(0, prises.size() - 1)]
+	_emplacement_origine = _emplacements[_pile]
 	_origine = _position_posee(_pile)
 	_depart_trajet = _origine
 	_case = arrivee
@@ -169,6 +171,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _partie.phase != "en_cours":
 		if _pile >= 0:
+			if _emplacements[_pile] == EN_VOL:
+				_emplacements[_pile] = _emplacement_origine
 			_pile = -1
 			_case = -1
 			_transition(Etape.ATTENTE, PREMIERE_ATTENTE)
