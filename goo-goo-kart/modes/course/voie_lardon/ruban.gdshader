@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 pate_doree : source_color = vec4(1.0, 0.76, 0.37, 1.0);
-uniform vec4 pate_claire : source_color = vec4(1.0, 0.89, 0.58, 1.0);
-uniform vec4 pate_grillee : source_color = vec4(0.73, 0.46, 0.18, 1.0);
+uniform vec4 pate_doree : source_color = vec4(1.0, 0.89, 0.62, 1.0);
+uniform vec4 pate_claire : source_color = vec4(1.0, 0.96, 0.78, 1.0);
+uniform vec4 pate_grillee : source_color = vec4(0.85, 0.67, 0.41, 1.0);
 uniform float longueur : hint_range(1.0, 2000.0) = 600.0;
 
 float grain(vec2 cellule) {
@@ -23,7 +23,7 @@ void fragment() {
 	float pli = smoothstep(0.84, 0.99, nervure);
 	float ruban = grain(vec2(clamp(floor(bandes), 0.0, 5.0), 0.0));
 	vec3 pate = mix(pate_doree.rgb, pate_claire.rgb, ruban * 0.45 + (1.0 - nervure) * 0.38);
-	pate = mix(pate, pate_grillee.rgb, pli * 0.72);
+	pate = mix(pate, pate_grillee.rgb, pli * 0.64);
 	float filaments = (sin(TAU * (UV.x * 144.0 + sinuosite)) + sin(TAU * (UV.x * 51.0 - UV.y * 7.0))) * 0.025;
 	float ondulations = sin(TAU * (UV.y * 71.0 + UV.x * 0.65)) * 0.015;
 	pate *= 1.0 + filaments + ondulations;
@@ -53,6 +53,8 @@ void fragment() {
 	float ponctuation = smoothstep(0.84, 0.96, cos(TAU * UV.y * 184.0));
 	vec3 teinte = mix(COLOR.rgb * 0.42 + 0.37, vec3(1.0), COLOR.a);
 	ALBEDO = mix(pate * teinte, neon * mix(0.34, 0.74, halo), garniture);
-	EMISSION = pate * teinte * (1.0 - garniture) * 0.40 + neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
+	// La face roulable garde sa teinte crème même dans l'ombre et à l'envers.
+	float lumiere_pate = mix(0.40, 0.82, COLOR.a);
+	EMISSION = pate * teinte * (1.0 - garniture) * lumiere_pate + neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
 	ROUGHNESS = mix(0.64, 0.31, garniture);
 }
