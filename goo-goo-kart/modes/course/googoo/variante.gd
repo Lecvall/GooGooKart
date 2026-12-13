@@ -7,7 +7,7 @@ const Jardin := preload("res://modes/course/googoo/jardin.gd")
 const FOURCHE := 7
 const JONCTION := 8
 const DEMI_PONT := 4.6
-const BARRIERE := 26.0
+const BARRIERE := 15.0
 const AVERTISSEMENT := 3.0
 const EVACUATION := 13.0
 
@@ -93,7 +93,7 @@ func avancer(tour: int, course: Node) -> bool:
 
 
 func sur_pont(pos: Vector3, d: float) -> bool:
-	if d < 9.0 or d > PONT.get_baked_length() - 3.0 or absf(pos.y) > 4.0:
+	if d < 5.0 or d > PONT.get_baked_length() - 3.0 or absf(pos.y) > 4.0:
 		return false
 	var plat := Vector3(pos.x, 0, pos.z)
 	var sur_bois := PONT.sample_baked(d).distance_to(plat)
@@ -121,12 +121,12 @@ func sens(pos: Vector3) -> Vector3:
 	return -piste.repere(piste.curve.get_closest_offset(pos)).basis.z
 
 
-func cible_bot(pos: Vector3, prefere_pont: bool) -> Vector3:
+func cible_bot(pos: Vector3) -> Vector3:
 	var local := to_local(pos)
 	var d := piste.curve.get_closest_offset(local)
 	var b := PONT.get_closest_offset(local)
 	if not pont_fondu and (sur_pont(local, b) or
-			(prefere_pont and phase < 3 and d >= debut_branche - 6.0 and d <= debut_branche + 15.0)):
+			(phase < 3 and d >= debut_branche - 6.0 and d <= debut_branche + 15.0)):
 		if b + 6.0 < PONT.get_baked_length():
 			return to_global(PONT.sample_baked(b + 6.0))
 		d = fin_branche + b - PONT.get_baked_length()

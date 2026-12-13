@@ -1,38 +1,43 @@
 # Circuit GooGoo
 
-Scène de course `res://modes/course/googoo/googoo.tscn`. Le pilote en tête déclenche l’éruption au début de son deuxième tour et annonce la fonte du pont au début de son troisième. La course se termine après trois tours.
+Le [plan](plan.png) suit le croquis dans le sens horaire. Depuis le [départ](depart.png) à gauche, face au nord, la [grande courbe](courbe.png) sous les lampions rejoint [l'allée de la pagode](allee.png). La chaussée passe de 13 à 38 m dans la [plaine](plaine.png) avec trois rampes, trois accélérateurs et plusieurs trajectoires. Le retour par le sud mène au sanctuaire.
 
-## Tracé
+## Passage du sanctuaire
 
-Le départ est à gauche, face au nord. Le ruban suit la grande courbe du haut, s’élargit dans la plaine à droite puis revient par le sud. La passerelle en bois passe à gauche du contournement de la statue. Le croquis a servi de référence pour la silhouette et la position relative des secteurs.
+- [Tour 1](tour-1.png). La [grille](grille.png) ferme le détour. Le portique et les chevrons conduisent à la [passerelle](pont.png). Un quatrième turbo se trouve sur le bois.
+- [Tour 2](tour-2.png). Le passage en tête déclenche l'éruption. Les cinq premières flaques se développent en décalé, la passerelle reste ouverte.
+- [Tour 3](tour-3.png). Dès le passage du premier kart, la grille se retire et les chevrons indiquent la [déviation](deviation.png). Six autres [flaques](acide.png) apparaissent. La barrière d'entrée du pont attend au moins trois secondes et le dégagement de la zone d'accès. Le serveur conserve le tablier jusqu'à la sortie du dernier kart engagé. À 13 secondes, il replace les éventuels karts immobilisés sur leur dernière porte commune. Pendant la [fonte](fonte.png), les culées fixes portent les deux barrages. La nouvelle manche rétablit le jardin, le pont et la grille.
 
-La chaussée fait au moins 13 m de large. La plaine atteint 38 m pour laisser plusieurs lignes entre les flaques, les rampes et les turbos. Les trajectoires rejoignent les mêmes portes à la bifurcation et à la jonction. Le virage de retour et les entrées de branche sont arrondis pour une lecture plus facile à vitesse de course. La jonction débouche sur une ligne droite assez longue pour loger les huit places de la grille. Les portes vérifient la largeur, la hauteur, le sens et l’ordre de franchissement.
+Les vues de poursuite utilisent le kart standard et KartCamera à 11,90 m/s, sans interface. Le script initialise chaque secteur et son état puis laisse rouler le kart. Les cubes distribués par Partie sont absents de ces vues de la piste seule. Les deux vues hautes montrent le tracé et le détail de la dissolution.
 
-La première barrière attend le dégagement de son accès et le tablier porte les pilotes déjà engagés. Après 13 secondes de phase 3, un pilote immobilisé sur le pont revient à sa dernière porte commune. Le tablier fond ensuite et les deux accès se ferment. Les pilotes retardataires peuvent utiliser le contournement à chaque tour. Le serveur publie la phase, l’âge des transitions et l’état des collisions. Chaque nouvelle manche rétablit le jardin et le pont.
+## Mesures locales
 
-## Essais
+Godot 4.7.2, rendu natif Compatibility. Le test physique distinct des captures fait rouler Rémy Gerbe-bille à 60 % de gaz avec la graine 441. Le bot franchit les neuf portes par tour sans replacement et termine en 174,65 s simulées. La courbe de référence mesure 497,89 m avec le détour de 60,12 m. La passerelle mesure 74,42 m. Les temps ci-dessous incluent les raccords jusqu'aux deux portes communes.
 
-Même bot Rémy Gerbe-bille, graine 441, commandes à 60 % et simulation à 60 Hz. Les distances sont celles des courbes centrales entre les portes communes. Les chronos sont mesurés entre les franchissements réels de ces portes.
+| Tour | Trajet | Temps entre les portes 7 et 8 |
+| --- | --- | ---: |
+| 1 | Passerelle | 8,567 s |
+| 2 | Passerelle | 8,567 s |
+| 3 | Déviation | 8,317 s |
 
-| Branche | Longueur | Tour 1 | Tour 2 |
-| --- | ---: | ---: | ---: |
-| Bois | 74,42 m | 7,333 s | 7,317 s |
-| Contournement | 60,12 m | 7,083 s | 7,067 s |
+- 4 296 sondages du sol sur trois lignes espacés de 40 cm au plus, sans trou détecté. Contrôle du dégagement par rapport aux grilles et des deux extrémités de chaque porte.
+- Le ralentissement et la bordure partagent le même polygone. Les 792 sommets des onze contours à taille maximale tombent sur la chaussée. Le test contrôle aussi l'effet à 99,5 % et 100,5 % de chaque rayon et les sommets des bulles.
+- Le test de fermeture couvre un retardataire au tour 1, l'entrée occupée, la jonction, le rejet d'un passage sous la porte, l'évacuation et la remise à zéro.
+- Le banc WebSocket natif vérifie la grille, les signaux, les collisions, le turbo et l'acide sur serveur et clients. Le premier client observe notamment la déviation ouverte avant fermeture et le pont encore porteur derrière le barrage. Le second arrive après la fonte. Les deux voient la nouvelle manche.
+- Godot signale encore des objets et des ressources en usage à la fermeture des bancs de Partie. Les performances Web et mobile restent à mesurer.
 
-Le turbo compense la majeure partie de l’écart de longueur. Il reste environ 0,25 s d’écart, soit 3,5 % dans cet essai. Les deux parcours ont terminé les trois tours physiques en 175,20 s simulées. Le tour intérieur mesure 497,89 m. Le troisième tour a pris le contournement sans replacement dans les deux parcours.
-
-Le scénario couvre aussi la fermeture avec un retardataire au tour 1, le maintien du sol sous son kart, le franchissement de la jonction, l’évacuation d’un kart immobilisé et le rejet d’un passage sous une porte. Le banc WebSocket vérifie les collisions et le ralentissement sur deux clients natifs, dont un inscrit après la fonte, puis la remise à zéro. L’export Web a été chargé avec Chromium et a rejoint un serveur natif sur le circuit. Une course Web complète et les mesures de performance sur mobile restent à faire.
-
-Le test de progression de La Voie Lardon, les trois tours physiques du Blocus 2 et l’essai de gameplay Bataille ont réussi. L’audit géométrique général a aussi signalé quatre erreurs sur Palais. Godot peut signaler des ressources encore en usage à la fermeture de certains bancs, y compris celui du Blocus 2.
-
-## Lancement
-
-Depuis la racine du dépôt.
+## Reproduction depuis la racine
 
 ```sh
 godot --path goo-goo-kart -- --solo --mode course --piste res://modes/course/googoo/googoo.tscn --bots 3
-godot --headless --path goo-goo-kart -- --serveur --mode course --piste res://modes/course/googoo/googoo.tscn
-godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_googoo.gd -- --mode course --piste res://modes/course/googoo/googoo.tscn --bots 1 --bois
+godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_googoo.gd -- --mode course --piste res://modes/course/googoo/googoo.tscn --bots 1
+godot --disable-vsync --fixed-fps 60 --resolution 1280x720 --path goo-goo-kart -s res://tests/capturer_googoo.gd -- /tmp/captures-googoo
 ```
 
-Retirez `--bois` pour commencer par le contournement dans l’essai. Les captures [tour 1](tour-1.png), [tour 2](tour-2.png) et [tour 3](tour-3.png) présentent le jardin, l’éruption et la déviation dans le même cadrage.
+Lancer les trois processus WebSocket dans des terminaux distincts avec le même port disponible. Lancer le dernier après le message « CLIENT TARDIF » du serveur.
+
+```sh
+GOOGOO_PORT=24894 godot --headless --path goo-goo-kart -s res://tests/essai_googoo_reseau.gd -- --serveur-essai --mode course --piste res://modes/course/googoo/googoo.tscn
+GOOGOO_PORT=24894 godot --headless --path goo-goo-kart -s res://tests/essai_googoo_reseau.gd
+GOOGOO_PORT=24894 godot --headless --path goo-goo-kart -s res://tests/essai_googoo_reseau.gd -- --tardif
+```
