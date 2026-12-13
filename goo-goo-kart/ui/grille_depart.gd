@@ -11,8 +11,11 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
 const NIVEAUX := ["facile", "normal", "difficile"]
+const PISTE_ID := "voie_lardon"
+const PISTE_NOM := "La Voie Lardon"
 var arene_id: String = ARENES.DEFAUT
-var bots := 0
+var mode := "Bataille"
+var bots_par_mode := {"Bataille": 0, "Course": 1}
 var niveau := 1
 var pilotes_uniques := false
 ## Objets que les cubes pourront donner dans le salon créé.
@@ -38,7 +41,7 @@ var pilote := 0
 var adresse_en_attente := ""
 var serveur: Dictionary
 var selection: Dictionary
-const API := "https://googookart.davidtom.ovh/api/salons"
+var url_annuaire := "https://googookart.davidtom.ovh/api/salons"
 var requete := HTTPRequest.new()
 var horloge := Timer.new()
 var lignes: VBoxContainer
@@ -328,8 +331,8 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
-	if ecran not in ["arenes", "options"]:
-		_cartouche(ARENES.nom(arene_id))
+	if ecran not in ["arenes", "options", "creation"]:
+		_cartouche(PISTE_NOM if ecran == "regles" and mode == "Course" else ARENES.nom(arene_id))
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
@@ -525,7 +528,7 @@ func _remplir_liste() -> void:
 
 func actualiser() -> void:
 	if ecran in ["liste", "pilotes"] and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
-		requete.request(API + "?t=" + str(Time.get_unix_time_from_system()))
+		requete.request(url_annuaire + "?t=" + str(Time.get_unix_time_from_system()))
 
 func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: PackedByteArray) -> void:
 	if ecran not in ["liste", "pilotes"] or modal:
@@ -548,9 +551,13 @@ func _creer() -> void:
 	var envoi := HTTPRequest.new()
 	add_child(envoi)
 	envoi.timeout = 10
-	var donnees := {"nom":nom_serveur,"mode":"Bataille","arene":arene_id,"bots":bots,"bots_niveau":NIVEAUX[niveau],"max":places,
+	var donnees := {"nom":nom_serveur,"mode":mode,"bots":bots_par_mode[mode],"bots_niveau":NIVEAUX[niveau],"max":places,
 		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
-	var erreur := envoi.request(API,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
+	if mode == "Course":
+		donnees["piste"] = PISTE_ID
+	else:
+		donnees["arene"] = arene_id
+	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
 	if erreur == OK:
 		var reponse: Array = await envoi.request_completed
 		var salon = JSON.parse_string(reponse[3].get_string_from_utf8()) if not reponse[3].is_empty() else null
@@ -569,6 +576,7 @@ func _creer() -> void:
 ## retour : bouton qui reprend le focus en revenant d’un sous-écran (« arene » ou « regles »).
 func creation(retour := "") -> void:
 	_ouvrir("creation")
+	var cartouche := _cartouche(ARENES.nom(arene_id))
 	var p := _entete("Créer un serveur")
 	_texte(p,"Nom du serveur",22,10,258,42,23,CREME,true)
 	var nom := _champ(p,nom_serveur,"Chez Knacki",278,10,380)
@@ -579,21 +587,20 @@ func creation(retour := "") -> void:
 	secret.max_length = 128
 	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
 	_texte(p,"Mode de jeu",22,100,246,42,23,CREME,true)
-	_texte(p,"Bataille",278,100,120,42,23,CITRON,true)
-	_texte(p,"🔒 Course    🔒 Embrouilles",404,100,253,42,16)
-	_texte(p,"Arène",22,145,250,42,23,CREME,true)
+	var lieu := _texte(p,"Arène",22,145,250,42,23,CREME,true)
 	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,145,380,42,choix_arene,24)
+	var circuit := _texte(p,PISTE_NOM,278,145,380,42,24,CITRON,true)
 	_texte(p,"Joueurs max",22,190,231,42,23,CREME,true)
 	_bouton(p,"‹",278,190,72,42,_places.bind(-1),28)
 	boutons_places = _texte(p,"",350,190,236,42,25,CITRON,true)
 	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bouton(p,"›",586,190,72,42,_places.bind(1),28)
 	_texte(p,"Bots",22,235,231,42,23,CREME,true)
-	var nombre := _texte(p,str(bots),350,235,236,42,25,CITRON,true)
+	var nombre := _texte(p,"",350,235,236,42,25,CITRON,true)
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
-		bots = clampi(bots + delta, 0, 7)
-		nombre.text = str(bots)
+		bots_par_mode[mode] = clampi(bots_par_mode[mode] + delta, 0, 7)
+		nombre.text = str(bots_par_mode[mode])
 	_bouton(p,"‹",278,235,72,42,changer_bots.bind(-1),28)
 	_bouton(p,"›",586,235,72,42,changer_bots.bind(1),28)
 	_texte(p,"Niveau des bots",22,280,250,42,23,CREME,true)
@@ -606,6 +613,34 @@ func creation(retour := "") -> void:
 	regles.add_theme_font_size_override("font_size", taille)
 	aide_places = _texte(p,"",24,365,635,28,18)
 	_places(0)
+	var boutons_modes := {}
+	var choisir_mode := func(valeur: String):
+		mode = valeur
+		var course := mode == "Course"
+		lieu.text = "Circuit" if course else "Arène"
+		arene.visible = not course
+		circuit.visible = course
+		cartouche.text = PISTE_NOM if course else ARENES.nom(arene_id)
+		cartouche.add_theme_font_size_override("font_size", 35)
+		_ajuster(cartouche, 285)
+		nombre.text = str(bots_par_mode[mode])
+		for choix: String in boutons_modes:
+			boutons_modes[choix].set_pressed_no_signal(choix == mode)
+	var bataille := _bouton(p,"Bataille",278,100,112,42,choisir_mode.bind("Bataille"),19)
+	var course := _bouton(p,"Course",400,100,106,42,choisir_mode.bind("Course"),19)
+	bataille.toggle_mode = true
+	course.toggle_mode = true
+	p.move_child(bataille, lieu.get_index())
+	p.move_child(course, lieu.get_index())
+	secret.focus_neighbor_bottom = secret.get_path_to(bataille)
+	bataille.focus_neighbor_top = bataille.get_path_to(secret)
+	course.focus_neighbor_top = course.get_path_to(secret)
+	bataille.focus_neighbor_right = bataille.get_path_to(course)
+	course.focus_neighbor_left = course.get_path_to(bataille)
+	boutons_modes["Bataille"] = bataille
+	boutons_modes["Course"] = course
+	_texte(p,"🔒 Embrouilles",520,100,138,42,16)
+	choisir_mode.call(mode)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
 	_bouton(page,"Créer",810,592,300,44,_creer)

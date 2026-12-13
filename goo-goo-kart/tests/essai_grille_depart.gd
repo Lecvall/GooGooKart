@@ -71,13 +71,153 @@ func _essayer() -> void:
 		_envoyer(event)
 	_verifier(connexions.size() == 3 and grille.pilote == indice, "Entrée doit toujours valider la carte sur PC.")
 
+	await _essayer_creation()
 	grille.queue_free()
 	await create_timer(0.5).timeout
 	for erreur in erreurs:
 		printerr(erreur)
 	if erreurs.is_empty():
-		print("OK : grille tactile et manette, pilote pris, départ solo, connexion réseau et clavier PC")
+		print("OK : grille tactile et manette, départ solo, choix du pilote et création des salons Bataille et Course")
 	quit(0 if erreurs.is_empty() else 1)
+
+
+func _essayer_creation() -> void:
+	var serveur := TCPServer.new()
+	if serveur.listen(0, "127.0.0.1") != OK:
+		_verifier(false, "Le serveur HTTP du test doit pouvoir écouter en local.")
+		return
+	grille.url_annuaire = "http://127.0.0.1:%d/api/salons" % serveur.get_local_port()
+	grille.liste()
+	grille.requete.cancel_request()
+	_manette(JOY_BUTTON_X)
+	await create_timer(0.8).timeout
+	_verifier(grille.ecran == "creation" and _controle("Bataille").button_pressed,
+		"X doit ouvrir la création avec Bataille sélectionné.")
+	_verifier(_controle("🔒 Embrouilles") is Label, "Embrouilles doit rester verrouillé.")
+	_controle("Arène d'essai   ›").grab_focus()
+	_manette(JOY_BUTTON_A)
+	await create_timer(0.8).timeout
+	_verifier(grille.ecran == "arenes", "A doit ouvrir le choix d’arène Bataille.")
+	_manette(JOY_BUTTON_DPAD_RIGHT)
+	_manette(JOY_BUTTON_A)
+	await create_timer(0.8).timeout
+	_verifier(grille.arene_id == "palais" and root.gui_get_focus_owner() == _controle("Palais d'injustice   ›"),
+		"Le choix d’arène doit être conservé et reprendre le focus.")
+	grille.nom_serveur = "Salon de test"
+	grille.mot_de_passe = "secret"
+	grille.places = 4
+	grille.niveau = 2
+	grille.objets.pop_back()
+	_controle("Créer").grab_focus()
+	_manette(JOY_BUTTON_A)
+	var adresse_bataille := "ws://localhost:45556"
+	var bataille := await _recevoir_post(serveur, {"adresse": adresse_bataille, "mode": "Bataille"})
+	if bataille.is_empty():
+		return
+	_verifier(bataille == _payload_attendu("Bataille", 0).merged({"arene": "palais"}),
+		"Le POST Bataille doit conserver le slug d’arène et les paramètres du salon : %s" % bataille)
+	_verifier(grille.ecran == "pilotes" and grille.adresse_en_attente == adresse_bataille and grille.secret_connexion == "secret",
+		"Le POST Bataille doit ouvrir le choix du pilote et transmettre le mot de passe.")
+
+	_manette(JOY_BUTTON_B)
+	grille.requete.cancel_request()
+	_manette(JOY_BUTTON_X)
+	await create_timer(0.8).timeout
+	_manette(JOY_BUTTON_DPAD_DOWN)
+	_manette(JOY_BUTTON_DPAD_DOWN)
+	_verifier(root.gui_get_focus_owner() == _controle("Bataille"), "La croix doit atteindre le choix du mode depuis le nom du salon.")
+	_manette(JOY_BUTTON_DPAD_RIGHT)
+	_verifier(root.gui_get_focus_owner() == _controle("Course"), "La croix doit atteindre Course.")
+	_manette(JOY_BUTTON_A)
+	_verifier(_controle("Course").button_pressed and _controle("Circuit") != null and _controle("La Voie Lardon") != null,
+		"A doit sélectionner Course et afficher Circuit / La Voie Lardon.")
+	_verifier(_controle("Palais d'injustice   ›") == null and _controle("1") != null,
+		"Course doit masquer le choix d’arène et proposer un bot par défaut.")
+	var bots: Label = _controle("1")
+	if bots == null:
+		return
+	var moins: Button
+	for enfant in bots.get_parent().get_children():
+		if enfant is Button and enfant.text == "‹" and enfant.position.y == bots.position.y:
+			moins = enfant
+	moins.grab_focus()
+	_manette(JOY_BUTTON_A)
+	_verifier(bots.text == "0", "Le créateur doit pouvoir choisir zéro bot.")
+	_controle("Bataille").grab_focus()
+	_manette(JOY_BUTTON_A)
+	_verifier(_controle("Palais d'injustice   ›") != null, "Revenir à Bataille doit réafficher l’arène choisie.")
+	_manette(JOY_BUTTON_DPAD_RIGHT)
+	_manette(JOY_BUTTON_A)
+	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
+	_controle("Créer").grab_focus()
+	_manette(JOY_BUTTON_A)
+	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "voie_lardon",
+		"arene": "La Voie Lardon", "nom": "Salon de test"}
+	var course := await _recevoir_post(serveur, salon)
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "voie_lardon"}),
+		"Le POST Course doit envoyer piste=voie_lardon et les paramètres du salon : %s" % course)
+	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
+		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
+	grille.liste_connue = [salon]
+	grille.tactile = true
+	_manette(JOY_BUTTON_B)
+	grille.requete.cancel_request()
+	var ligne: Button = grille.lignes.get_child(0)
+	_verifier(ligne.text.contains("Course · La Voie Lardon"), "L’annuaire doit afficher le mode et le circuit.")
+	_manette(JOY_BUTTON_X)
+	await create_timer(0.8).timeout
+	_taper(_controle("Bataille"))
+	_verifier(_controle("Palais d'injustice   ›") != null, "Un tap doit sélectionner Bataille.")
+	_taper(_controle("Course"))
+	_verifier(_controle("Circuit") != null, "Un tap doit sélectionner Course.")
+	serveur.stop()
+
+
+func _payload_attendu(mode: String, bots: int, secret := "secret") -> Dictionary:
+	return {"nom": "Salon de test", "mode": mode, "bots": float(bots), "bots_niveau": "difficile", "max": 4.0,
+		"pilotes_uniques": false, "objets": Array(grille.objets), "mot_de_passe": secret}
+
+
+func _recevoir_post(serveur: TCPServer, salon: Dictionary) -> Dictionary:
+	var limite := Time.get_ticks_msec() + 3000
+	var client: StreamPeerTCP
+	var requete := ""
+	while Time.get_ticks_msec() < limite:
+		if client == null and serveur.is_connection_available():
+			client = serveur.take_connection()
+			requete = ""
+		if client != null:
+			client.poll()
+			if client.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+				client = null
+				continue
+			var taille := client.get_available_bytes()
+			if taille <= 0:
+				await process_frame
+				continue
+			requete += client.get_utf8_string(taille)
+			var fin_entetes := requete.find("\r\n\r\n")
+			if fin_entetes >= 0 and requete.length() > fin_entetes + 4:
+				var corps := JSON.new()
+				if corps.parse(requete.substr(fin_entetes + 4)) == OK and corps.data is Dictionary:
+					_verifier(requete.begins_with("POST /api/salons HTTP/1.1"), "Créer doit envoyer un POST à l’annuaire.")
+					var reponse := JSON.stringify(salon)
+					client.put_data(("HTTP/1.1 201 Created\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s"
+						% [reponse.to_utf8_buffer().size(), reponse]).to_utf8_buffer())
+					while grille.occupe and Time.get_ticks_msec() < limite:
+						await process_frame
+					return corps.data
+		await process_frame
+	_verifier(false, "Le POST et la réponse de création doivent aboutir sur le serveur de test.")
+	return {}
+
+
+func _controle(texte: String) -> Control:
+	for enfant in grille.page.find_children("*", "Control", true, false):
+		if enfant is Label or enfant is Button:
+			if enfant.visible and enfant.text == texte:
+				return enfant
+	return null
 
 
 func _carte(indice: int) -> Button:
