@@ -24,6 +24,7 @@ var pret_a := 0
 var recharge_en_cours := false
 var ordre := -1
 var recul := 0.0
+var alerte_remy := 0.0
 var course_vue := {}
 var temps_moteur := 0.0
 @onready var concurrents := partie.get_node("Karts")
@@ -132,6 +133,22 @@ func _mon_kart(delta: float) -> void:
 	if recul < 0.0:
 		Sons.jouer("recul", -8.0)
 		recul = 0.55
+	_alerte_remy(kart, delta)
+
+## Un Rémy à tête chercheuse nous vise : bip-bip de plus en plus rapide et aigu à son approche.
+func _alerte_remy(kart: Kart, delta: float) -> void:
+	var distance := INF
+	for e: Dictionary in pouvoirs.effets.values():
+		if e.type == "missile" and e.cible == moi:
+			distance = minf(distance, e.position.distance_to(kart.global_position))
+	if distance == INF or not kart.visible:
+		alerte_remy = 0.0
+		return
+	alerte_remy -= delta
+	if alerte_remy <= 0.0:
+		var proche := clampf(1.0 - distance / 40.0, 0.0, 1.0)
+		Sons.jouer("alerte_remy", -2.0 + 3.0 * proche, 1.0 + 0.25 * proche)
+		alerte_remy = lerpf(0.55, 0.18, proche)
 
 # -------------------------------------------------------------------- combat
 

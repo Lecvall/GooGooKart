@@ -405,6 +405,12 @@ def missile():
 
 
 @son
+def alerte_remy():
+    """Bip-bip couinant : un Rémy te prend en chasse (rejoué de plus en plus vite)."""
+    return suite((0, glisse(86, 90, 0.07, 0.5, 3), 1.0), (0.085, glisse(91, 95, 0.07, 0.5, 3), 1.0))
+
+
+@son
 def ordre():
     """Rémy aboie un ordre dans son mégaphone."""
     x = suite((0, voix((48, 52), 0.14, OU, A, 0.3), 1.0), (0.16, voix((53, 47), 0.26, OU, A, 0.2), 1.0))
