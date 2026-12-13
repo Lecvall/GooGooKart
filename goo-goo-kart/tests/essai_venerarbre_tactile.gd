@@ -11,8 +11,8 @@ class GestionnaireEssai extends Node:
 	var commande := []
 	func est_actif(_id: int) -> bool: return actif
 	func demander_activation() -> void: activation += 1
-	func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
-		commande = [marche, lacet, tangage, tir, vise]
+	func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool, course := false, saut := false) -> void:
+		commande = [marche, lacet, tangage, tir, vise, course, saut]
 
 func verifier(condition: bool, texte: String) -> void:
 	if not condition:
@@ -104,8 +104,10 @@ func essayer() -> void:
 	glisser(1, touches.centre_joystick + Vector2(20, -25), Vector2(20, -25))
 	toucher(3, touches.zones.tir.get_center())
 	toucher(4, touches.zones.vise.get_center())
+	toucher(5, touches.zones.course.get_center())
+	toucher(6, touches.zones.saut.get_center())
 	controle._process(.04)
-	verifier(gestionnaire.commande.size() == 5 and gestionnaire.commande[0].length() > .5 and gestionnaire.commande[3] and gestionnaire.commande[4], "Commande FPS déléguée au gestionnaire")
+	verifier(gestionnaire.commande.size() == 7 and gestionnaire.commande[0].length() > .5 and gestionnaire.commande[3] and gestionnaire.commande[4] and gestionnaire.commande[5] and gestionnaire.commande[6], "Commande FPS déléguée au gestionnaire")
 	verifier(is_equal_approx(controle.age_tir, .1), "Cadence visuelle du tir alignée sur le serveur")
 	paused = true
 	controle._process(.04)

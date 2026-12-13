@@ -17,7 +17,7 @@ class GestionnaireEssai extends Node:
 	var personnages := {}
 	var tirs := 0
 	func est_actif(_id: int) -> bool: return true
-	func commander_local(_marche: Vector2, _lacet: float, _tangage: float, tir: bool, _vise: bool) -> void:
+	func commander_local(_marche: Vector2, _lacet: float, _tangage: float, tir: bool, _vise: bool, _course := false, _saut := false) -> void:
 		if tir: tirs += 1
 
 func verifier(condition: bool, texte: String) -> void:

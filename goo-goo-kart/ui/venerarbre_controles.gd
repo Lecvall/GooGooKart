@@ -196,11 +196,15 @@ func _process(delta: float) -> void:
 	Input.action_release("p1_objet")
 	Input.action_release("p1_retour")
 	var marche := Vector2(force_clavier("p1_droite") - force_clavier("p1_gauche"), force_clavier("p1_freiner") - force_clavier("p1_accelerer"))
+	var saut := Input.is_physical_key_pressed(KEY_SPACE)
+	var course := Input.is_physical_key_pressed(KEY_SHIFT)
 	var tir := souris_capturee and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or clic_avant_image)
 	clic_avant_image = false
 	tir_manette_tactile = false
 	var vise := souris_capturee and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	for manette in manettes_connectees():
+		saut = saut or Input.is_joy_button_pressed(manette, JOY_BUTTON_A)
+		course = course or Input.is_joy_button_pressed(manette, JOY_BUTTON_LEFT_STICK)
 		var stick := Vector2(Input.get_joy_axis(manette, JOY_AXIS_RIGHT_X), Input.get_joy_axis(manette, JOY_AXIS_RIGHT_Y))
 		if stick.length() > .2:
 			lacet -= stick.x * delta * 2.4
@@ -211,6 +215,8 @@ func _process(delta: float) -> void:
 		vise = vise or Input.get_joy_axis(manette, JOY_AXIS_TRIGGER_LEFT) > .3
 	if is_instance_valid(tactile) and tactile.a_pied:
 		marche += tactile.marche
+		saut = saut or "saut" in tactile.doigts.values()
+		course = course or "course" in tactile.doigts.values()
 		lacet -= tactile.regard.x * .003
 		tangage -= tactile.regard.y * .003
 		tactile.regard = Vector2.ZERO
@@ -235,7 +241,7 @@ func _process(delta: float) -> void:
 			age_tir += Venerarbre.CADENCE
 	rafale = tir
 	# Échantillonnage à chaque image ; le gestionnaire cadence seul le réseau.
-	gestionnaire.commander_local(marche.limit_length(), lacet, tangage, tir, vise)
+	gestionnaire.commander_local(marche.limit_length(), lacet, tangage, tir, vise, course, saut)
 
 func delai_rendu_tir(delta: float) -> float:
 	if not OS.has_feature("web"):

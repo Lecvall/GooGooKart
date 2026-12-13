@@ -18,6 +18,8 @@ var commandes := false
 var marche := Vector2.ZERO
 var tangage := 0.0
 var feu := false
+var course := false
+var saut := false
 var accum := 0.0
 var rapport := 0.0
 var active_demande := false
@@ -110,7 +112,10 @@ func scenario() -> void:
 		return
 	if not await attendre(func(): return rapports.size() == 8 and rapports.values().all(func(r): return r.charges.has(tardif)), "ramassage répliqué observé par les huit clients"):
 		return
-	regler.rpc(true, Vector2(1, 0), 0.0, false)
+	regler.rpc(true, Vector2(1, 0), 0.0, false, true, true)
+	if not await attendre(func(): return v.actifs[tardif].vitesse.x > 9.0 and v.actifs[tardif].position.y > 100.3,
+			"saut et course du client simulés par le serveur"):
+		return
 	await delai(0.5)
 	regler.rpc(true, Vector2.ZERO, 0.0, false)
 	if not await attendre(func(): return rapports.size() == 8 and rapports.values().all(func(r): return r.mouvements.size() == 8), "mouvement des huit piétons vu par les huit pairs"):
@@ -180,11 +185,13 @@ func scenario() -> void:
 	finir(0)
 
 @rpc("authority", "call_local", "reliable")
-func regler(actif: bool, deplacement: Vector2, angle: float, tir: bool) -> void:
+func regler(actif: bool, deplacement: Vector2, angle: float, tir: bool, courir := false, sauter := false) -> void:
 	commandes = actif
 	marche = deplacement
 	tangage = angle
 	feu = tir
+	course = courir
+	saut = sauter
 
 @rpc("authority", "reliable")
 func rearmer() -> void:
@@ -254,7 +261,7 @@ func _physics_process(delta: float) -> void:
 	accum += delta
 	if accum >= 0.04 and v.est_actif(moi):
 		accum = 0
-		v.commander_local(marche if commandes else Vector2.ZERO, 0.0, tangage, commandes and feu, false)
+		v.commander_local(marche if commandes else Vector2.ZERO, 0.0, tangage, commandes and feu, false, commandes and course, commandes and saut)
 	rapport += delta
 	if rapport >= 0.2:
 		rapport = 0

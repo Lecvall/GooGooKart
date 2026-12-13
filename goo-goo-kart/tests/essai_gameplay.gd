@@ -63,6 +63,8 @@ func verifier() -> void:
 	quit(0 if valide else 1)
 
 func verifier_popups(victime: Kart, autre: Kart) -> void:
+	exiger(pouvoirs.vitesse_popups(2) == 1.0 and pouvoirs.vitesse_popups(8) == 2.5,
+		"La cadence de la première salve augmente avec le nombre de joueurs.")
 	pouvoirs.objet(1, "Salve de pop-ups")
 	exiger(pouvoirs.actif(2, "popups"), "La première salve doit atteindre la victime.")
 	var numero := 0
@@ -75,16 +77,16 @@ func verifier_popups(victime: Kart, autre: Kart) -> void:
 	pouvoirs.objet(3, "Salve de pop-ups")
 	var e: Dictionary = pouvoirs.effets[numero]
 	var apres_deux: float = e.restant
-	exiger(is_equal_approx(e.vitesse_popups, 1.6), "Le deuxième impact doit accélérer les animations.")
+	exiger(is_equal_approx(e.vitesse_popups, 2.0), "Le deuxième impact doit accélérer les animations.")
 	pouvoirs._physics_process(.2)
 	pouvoirs.ajouter("popups", 4, 2, victime.position)
-	exiger(is_equal_approx(e.vitesse_popups, 2.56) and e.restant < apres_deux - .2, "Le troisième impact doit encore raccourcir la salve.")
+	exiger(is_equal_approx(e.vitesse_popups, 3.2) and e.restant < apres_deux - .2, "Le troisième impact doit encore raccourcir la salve.")
 	var nombre := 0
 	for effet: Dictionary in pouvoirs.effets.values():
 		if effet.type == "popups" and effet.cible == 2:
 			nombre += 1
 	exiger(nombre == 1 and pouvoirs.effets.has(numero), "Trois impacts doivent garder une seule salve, sans remplacement.")
-	# 0,4 + (2,5 - 0,2 - 0,2 × 1,6) / 2,56 = 1,1734375 s.
+	# À trois joueurs, le premier impact est déjà joué à ×1,25.
 	pouvoirs._physics_process(.78)
 	exiger(not pouvoirs.actif(2, "popups"), "Trois salves rapides doivent finir en moins de 1,18 s au lieu de 2,5 s.")
 	pouvoirs.ajouter("bouclier", 2, 2, victime.position)
@@ -141,6 +143,12 @@ func verifier_fenetres_popups() -> void:
 		exiger(visibles <= 4, "Le HUD doit plafonner à quatre fenêtres.")
 		if i == 31:
 			exiger(visibles == 4, "Les quatre fenêtres doivent apparaître une par une.")
+			for a in hud.rectangles.size():
+				for b in range(a + 1, hud.rectangles.size()):
+					var premiere: Control = hud.rectangles[a]
+					var seconde: Control = hud.rectangles[b]
+					exiger(not Rect2(premiere.position, premiere.size).intersects(Rect2(seconde.position, seconde.size)),
+						"Les fenêtres occupent des zones distinctes.")
 		if i == 250:
 			exiger(visibles == 0, "La fermeture doit être comprise dans les 2,5 s.")
 	pouvoirs.vider()

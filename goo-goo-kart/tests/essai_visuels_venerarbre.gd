@@ -65,41 +65,43 @@ func _verifier_tirs_reseau(pilote: Node3D) -> void:
 
 func _essayer() -> void:
 	var pilote := PILOTE.new()
-	pilote.configurer(3, Color.WHITE)
+	pilote.configurer(3)
 	root.add_child(pilote)
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.position = Vector3(3, 2, -3)
-	var tete := pilote.find_child("Tete", true, false) as Node3D
-	var hanche := pilote.find_child("CuisseG", true, false) as Node3D
+	var skin := pilote.get_node("SkinPilote") as Node3D
 	for i in PILOTES.FICHES.size():
-		pilote.configurer(i, Color(PILOTES.FICHES[i].combinaison))
-		pilote.configurer(i, Color(PILOTES.FICHES[i].combinaison))
-		_verifier(tete.get_child_count() == 1, "une tête par pilote")
+		pilote.configurer(i)
+		pilote.configurer(i)
+		_verifier(skin.get_child_count() == 1, "un skin par pilote")
+		var modele := skin.get_child(0) as Node3D
+		_verifier(modele.has_node("Head"), "le skin original contient la tête du pilote")
 		pilote.animer(0, false, 1)
-		var semelle := pilote.find_child("BotteG", true, false) as MeshInstance3D
-		var boite := semelle.global_transform * semelle.get_aabb()
-		_verifier(absf(boite.position.y) < 0.003, "semelles au sol")
 		var sommet := 0.0
-		for morceau: VisualInstance3D in tete.find_children("*", "VisualInstance3D", true, false):
-			var limites := morceau.global_transform * morceau.get_aabb()
-			sommet = maxf(sommet, limites.end.y)
-		_verifier(absf(sommet - 1.8) < 0.02, "hauteur de %s : %.3f m" % [PILOTES.FICHES[i].nom, sommet])
-		var repos := hanche.transform
+		var semelles := INF
+		for morceau: VisualInstance3D in modele.find_children("*", "VisualInstance3D", true, false):
+			if morceau.visible:
+				var limites := morceau.global_transform * PILOTE.bornes_visuel(morceau)
+				sommet = maxf(sommet, limites.end.y)
+				semelles = minf(semelles, limites.position.y)
+		_verifier(absf(sommet - 1.75) < 0.02 and absf(semelles) < 0.02,
+			"skin au sol et à la bonne hauteur pour %s (%.3f à %.3f)" % [PILOTES.FICHES[i].nom, semelles, sommet])
+		var repos := skin.transform
 		for pas in 9:
 			pilote.animer(4.5, true, 1.0 / 60.0)
-		_verifier(not repos.is_equal_approx(hanche.transform), "articulation de la marche")
+		_verifier(not repos.is_equal_approx(skin.transform), "animation de la marche")
 		var cout := _budget(pilote)
 		print("%s : %d surfaces, %d triangles%s." % [PILOTES.FICHES[i].nom, cout.x, cout.y,
 			" + 1 sprite de 2 triangles" if i == 1 else ""])
-		var bras := pilote.find_child("Manches", true, false) as Node3D
+		var bras := pilote.find_child("Fusil", true, false) as Node3D
 		var pose := bras.rotation.x
 		pilote.tirer()
 		_verifier(bras.rotation.x > pose + 0.1, "réaction des bras au tir")
 		var eclair := pilote.find_child("Eclair", true, false) as Node3D
 		_verifier(eclair.is_visible_in_tree(), "éclair de tir à la troisième personne")
 		pilote.hide()
-		_verifier(not tete.is_visible_in_tree() and not eclair.is_visible_in_tree(), "masquage FPS")
+		_verifier(not skin.is_visible_in_tree() and not eclair.is_visible_in_tree(), "masquage FPS")
 		pilote.show()
 		pilote.find_child("Fusil", true, false)._process(0.2)
 	var arme := ARME.new()

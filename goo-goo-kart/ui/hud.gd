@@ -9,8 +9,7 @@ const DUREE_LIGNE := 4.0
 const COLONNES := 3
 
 const INTERVALLE_POPUP := 0.1
-# L'écran est découpé en GRILLE_POPUPS² cases, une par fenêtre.
-const GRILLE_POPUPS := 5
+const GRILLE_POPUPS := 2
 const NB_POPUPS := 4
 const POPUP := preload("res://effets/popup.tscn")
 const FENETRE := preload("res://effets/ecran_mvp.gd")
@@ -164,7 +163,8 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 			cases_popups.shuffle()
 			memes.shuffle()
 		age_popups = maxf(.001, salve.age)
-		var espace := zone_popups.size - Vector2(28, 24)
+		var case_taille := (zone_popups.size - Vector2(28, 24)) / GRILLE_POPUPS
+		var marge := Vector2(12, 12)
 		for i in NB_POPUPS:
 			var rect := rectangles[i]
 			var entree := i * INTERVALLE_POPUP
@@ -175,14 +175,23 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 			if not rect.visible:
 				# Chaque fenêtre garde les proportions de son mème.
 				var meme: Texture2D = memes[i % memes.size()]
-				var cote := sqrt(espace.x * espace.y) * randf_range(.2,.3)
+				var cote := sqrt(case_taille.x * case_taille.y) * randf_range(.48, .64)
 				var racine := sqrt(meme.get_width() / float(meme.get_height()))
 				rect.set("image", meme)
-				rect.size = Vector2(cote * racine, cote / racine + FENETRE.BANDEAU)
+				var taille_image := Vector2(cote * racine, cote / racine)
+				var espace := case_taille - marge
+				var facteur := minf(1.0, minf(maxf(1.0, espace.x) / taille_image.x,
+					maxf(1.0, espace.y - FENETRE.BANDEAU) / taille_image.y))
+				rect.size = taille_image * facteur + Vector2(0, FENETRE.BANDEAU)
 				var numero: int = cases_popups[i]
 				var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
-				rect.position = Vector2(14,12) + (espace - rect.size) * (case_popup + Vector2(randf(),randf())) / GRILLE_POPUPS
+				rect.position = Vector2(14,12) + case_taille * case_popup + marge * 0.5 + (espace - rect.size) * Vector2(randf(), randf())
 				rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
+				rect.set_process(false)
+			var age_secousse := minf(0.2, age_popups - entree)
+			if rect.get("age") != age_secousse:
+				rect.set("age", age_secousse)
+				rect.queue_redraw()
 			rect.pivot_offset = rect.size / 2
 			# Horloge de la salve : entrées ET sorties accélèrent sans tween résiduel.
 			var ouverture := clampf((age_popups - entree) / .22, 0, 1)

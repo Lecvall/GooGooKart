@@ -24,7 +24,7 @@ CAS = {
     "missile": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "missile_arriere": (3, "", ["Effet missile sur B", "Effet ordres_remy sur B", "Ordre "]),
     "drone": (0, "Drone de combat", ["Effet drone sur ", "Drone transféré sur ", "mitraille"]),
-    "margeniol": (4, "", ["Effet frappe sur A", "Effet bouteille sur terrain", "Explosion de bulles d'eau", "PV B 65", "PV C 82"]),
+    "margeniol": (4, "", ["Effet frappe sur A", "Effet bouteille sur terrain", "Explosion de bulles d'eau", "PV B 60", "PV C 80"]),
     "margeniol_delai": (4, "", ["Effet frappe sur A"]),
     "carbo": (6, "", ["Effet carbo sur A", "Effet paralyse sur B", "PV B 55"]),
     "vinaigre": (5, "Bouclier", ["Effet sbire", "PV B 78", "Fin du sbire"]),

@@ -12,7 +12,7 @@ const ZONE_MORTE := 0.13
 const NOMS := {
 	"p1_deraper": "Déraper", "p1_objet": "Objet", "googoo_time": "Pouvoir",
 	"p1_tableau_scores": "Scores", "menu": "Pause", "reprendre": "Reprendre",
-	"p1_venerarbre": "Vénérarbre", "tir": "Tirer", "vise": "Viser",
+	"p1_venerarbre": "Vénérarbre", "tir": "Tirer", "vise": "Viser", "saut": "Sauter", "course": "Courir",
 	"replacer": "Replacer le kart", "quitter": "Quitter la partie"
 }
 
@@ -84,6 +84,8 @@ func _adapter() -> void:
 				zones.erase("googoo_time")
 				zones.tir = Rect2(x-116, y-116, 104, 100)
 				zones.vise = Rect2(x-116, y-208, 104, 78)
+				zones.saut = Rect2(x-222, y-94, 92, 78)
+				zones.course = Rect2(138, y-145, 78, 70)
 			if charge_arbre:
 				zones.p1_venerarbre = Rect2(x-330, y-94, 100, 78)
 	queue_redraw()

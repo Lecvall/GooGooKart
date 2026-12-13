@@ -16,7 +16,7 @@ const CADENCE := 0.1
 const PORTEE := 80.0
 const LOT_MAX := 32
 var commandes_en_attente: Dictionary = {}
-var commande_locale := {"marche": Vector2.ZERO, "lacet": 0.0, "tangage": 0.0, "tir": false, "vise": false}
+var commande_locale := {"marche": Vector2.ZERO, "lacet": 0.0, "tangage": 0.0, "tir": false, "vise": false, "course": false, "saut": false}
 var age_commande_locale := 1.0
 var publication_entrees := 0.0
 var charges: Dictionary = {}
@@ -60,6 +60,39 @@ func cible(id: int) -> Vector3:
 		return personnages[id].position
 	var kart = karts.get_node_or_null(str(id))
 	return kart.position if kart else Vector3.ZERO
+
+func distance_projectile(id: int, depart: Vector3, fin: Vector3, hauteur_kart: float) -> float:
+	var pieds := cible(id)
+	if not est_actif(id):
+		var centre := pieds + Vector3.UP * hauteur_kart
+		return Geometry3D.get_closest_point_to_segment(centre, depart, fin).distance_to(centre)
+	var points := Geometry3D.get_closest_points_between_segments(depart, fin,
+		pieds + Vector3.UP * Personnage.RAYON, pieds + Vector3.UP * (Personnage.HAUTEUR - Personnage.RAYON))
+	return maxf(0.0, points[0].distance_to(points[1]) - Personnage.RAYON)
+
+func heurter_pieton(id: int, p: Personnage, delta: float) -> void:
+	if horloge < actifs[id].get("prochain_choc", 0.0):
+		return
+	for kart: Kart in karts.get_children():
+		var autre := int(str(kart.name))
+		if autre == id or est_actif(autre) or not vivant(autre):
+			continue
+		var poses: Array = historiques.get(autre, [])
+		if poses.is_empty():
+			continue
+		var avant: Vector3 = poses.back()[1]
+		var ecart := kart.position - avant
+		var vitesse := Vector2(ecart.x, ecart.z).length() / delta
+		if ecart.length() > 8.0 or vitesse < 4.0:
+			continue
+		var centre := kart.position + Vector3.UP * 0.45
+		if distance_projectile(id, avant + Vector3.UP * 0.45, centre, 0.0) > 0.75:
+			continue
+		var direction := Vector3(ecart.x, 0, ecart.z).normalized()
+		p.recul = direction * clampf(vitesse * 0.65, 5.0, 15.0)
+		p.velocity.y = maxf(p.velocity.y, 3.8)
+		actifs[id].prochain_choc = horloge + 0.45
+		return
 
 func vivant(id: int) -> bool:
 	return combat.etats.get(id, {}).get("pv", 0) > 0
@@ -116,7 +149,7 @@ func activer(id: int) -> void:
 	charges.erase(id)
 	attente_activation.erase(id)
 	combat.annuler_visee()
-	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "prochain_tir": horloge, "entree": -1.0, "numero": 0, "vitesse": Vector3.ZERO, "instant": horloge, "session": revision + 1}
+	actifs[id] = {"restant": DUREE, "parking": kart.transform, "position": depart, "marche": Vector2.ZERO, "lacet": kart.rotation.y, "tangage": 0.0, "tir": false, "vise": false, "course": false, "saut": false, "prochain_tir": horloge, "entree": -1.0, "numero": 0, "vitesse": Vector3.ZERO, "instant": horloge, "session": revision + 1}
 	publier()
 
 func emplacement_pieton(kart: Kart) -> Vector3:
@@ -142,11 +175,11 @@ func emplacement_pieton(kart: Kart) -> Vector3:
 			return point
 	return Vector3.INF
 
-func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
+func commander_local(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool, course := false, saut := false) -> void:
 	if multiplayer.is_server():
-		commander(multiplayer.get_unique_id(), marche, lacet, tangage, tir, vise)
+		commander(multiplayer.get_unique_id(), marche, lacet, tangage, tir, vise, course, saut)
 	else:
-		commande_locale = {"marche": marche.limit_length(), "lacet": lacet, "tangage": tangage, "tir": tir, "vise": vise}
+		commande_locale = {"marche": marche.limit_length(), "lacet": lacet, "tangage": tangage, "tir": tir, "vise": vise, "course": course, "saut": saut}
 		age_commande_locale = 0.0
 
 @rpc("any_peer", "unreliable_ordered")
@@ -163,13 +196,16 @@ func recevoir_commandes(id: int, lot: Array, session: int) -> void:
 		if not valeur is Dictionary:
 			continue
 		var c: Dictionary = valeur
-		if not c.get("numero") is int or not c.get("marche") is Vector2 or not c.get("lacet") is float or not c.get("tangage") is float or not c.get("tir") is bool or not c.get("vise") is bool:
+		if (not c.get("numero") is int or not c.get("marche") is Vector2
+			or not c.get("lacet") is float or not c.get("tangage") is float
+			or not c.get("tir") is bool or not c.get("vise") is bool
+			or not c.get("course", false) is bool or not c.get("saut", false) is bool):
 			continue
 		# Ni position ni durée fournies par le client : un seul pas serveur par tick.
 		if c.numero <= e.numero or c.numero >= 2147483647 or not c.marche.is_finite() or not is_finite(c.lacet) or not is_finite(c.tangage):
 			continue
 		if not attente.has(c.numero) and attente.size() < Personnage.HISTORIQUE_MAX:
-			attente[c.numero] = {"marche": c.marche.limit_length(), "lacet": wrapf(c.lacet, -PI, PI), "tangage": clampf(c.tangage, -1.45, 1.45), "tir": c.tir, "vise": c.vise}
+			attente[c.numero] = {"marche": c.marche.limit_length(), "lacet": wrapf(c.lacet, -PI, PI), "tangage": clampf(c.tangage, -1.45, 1.45), "tir": c.tir, "vise": c.vise, "course": c.get("course", false), "saut": c.get("saut", false)}
 			e.entree = horloge
 
 func consommer_commande(id: int) -> bool:
@@ -192,7 +228,7 @@ func entree(marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool
 	if multiplayer.is_server():
 		commander(multiplayer.get_remote_sender_id(), marche, lacet, tangage, tir, vise)
 
-func commander(id: int, marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool) -> void:
+func commander(id: int, marche: Vector2, lacet: float, tangage: float, tir: bool, vise: bool, course := false, saut := false) -> void:
 	if not est_actif(id) or not marche.is_finite() or not is_finite(lacet) or not is_finite(tangage):
 		return
 	var e: Dictionary = actifs[id]
@@ -204,6 +240,8 @@ func commander(id: int, marche: Vector2, lacet: float, tangage: float, tir: bool
 	e.tangage = clampf(tangage, -1.45, 1.45)
 	e.tir = tir
 	e.vise = vise
+	e.course = course
+	e.saut = saut
 
 func terminer(id: int) -> void:
 	if not est_actif(id):
@@ -274,6 +312,8 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 			if id == multiplayer.get_unique_id():
 				commande_locale.marche = Vector2.ZERO
 				commande_locale.tir = false
+				commande_locale.course = false
+				commande_locale.saut = false
 				age_commande_locale = 1.0
 	for id: int in actifs:
 		var nouveau := not personnages.has(id)
@@ -289,7 +329,7 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 				for i in PILOTES.FICHES.size():
 					if PILOTES.FICHES[i].id == pilote:
 						indice = i
-				p.visuel.configurer(indice, kart.couleur)
+				p.visuel.configurer(indice)
 		if nouveau or multiplayer.is_server():
 			personnages[id].position = actifs[id].position
 			if not multiplayer.is_server() and id == multiplayer.get_unique_id():
@@ -401,8 +441,8 @@ func _physics_process(delta: float) -> void:
 		var p = personnages[id]
 		p.rotation.y = p.lacet
 		if p.visuel.has_method("animer"):
-			var vitesse: float = p.velocity.length() if multiplayer.is_server() else actifs[id].marche.length() * 6.0
-			p.visuel.animer(vitesse, actifs[id].vise, delta)
+			var vitesse: Vector3 = p.velocity if multiplayer.is_server() or id == moi else actifs[id].vitesse
+			p.visuel.animer(Vector2(vitesse.x, vitesse.z).length(), actifs[id].vise, delta)
 	if not multiplayer.is_server():
 		horloge += delta
 		age_commande_locale += delta
@@ -413,7 +453,9 @@ func _physics_process(delta: float) -> void:
 		if personnages.has(moi):
 			var p = personnages[moi]
 			var c := commande_locale
-			p.predire(c.marche if age_commande_locale < 0.25 else Vector2.ZERO, c.lacet, c.tangage, c.tir and age_commande_locale < 0.25, c.vise, delta)
+			var entree_recente := age_commande_locale < 0.25
+			p.predire(c.marche if entree_recente else Vector2.ZERO, c.lacet, c.tangage,
+				c.tir and entree_recente, c.vise, delta, c.course and entree_recente, c.saut and entree_recente)
 			if publication_entrees >= 0.04:
 				publication_entrees = 0.0
 				# Répéter les pas récents pour récupérer une perte sans accélérer le serveur.
@@ -474,10 +516,15 @@ func _physics_process(delta: float) -> void:
 		elif horloge - e.entree > 0.25:
 			e.marche = Vector2.ZERO
 			e.tir = false
+			e.course = false
+			e.saut = false
 		var p = personnages[id]
 		p.lacet = e.lacet
 		p.tangage = e.tangage
-		p.avancer(e.marche if avancer_reseau else Vector2.ZERO, delta)
+		heurter_pieton(id, p, delta)
+		p.avancer(e.marche if avancer_reseau else Vector2.ZERO, delta, e.course, e.saut)
+		e.recul = p.recul
+		e.saut_maintenu = p.saut_maintenu
 		e.position = p.position
 		e.vitesse = p.velocity
 		e.instant = horloge

@@ -5,7 +5,7 @@ extends Node
 const MISSILES := 3
 const CADENCE := 0.5
 const RAYON := 4.0
-const DEGATS := 35
+const DEGATS := 40
 const HAUTEUR := 26.0
 var camera: Camera3D
 var precedente: Camera3D

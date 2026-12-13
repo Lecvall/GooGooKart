@@ -91,7 +91,9 @@ func obstacle(vers: Vector3, roulable := false) -> bool:
 	return not touche.is_empty() and (not roulable or touche.normal.y < 0.7)
 
 func decider() -> void:
-	var cible: Kart
+	var venerarbre := partie.get_node("Venerarbre")
+	var cible := false
+	var position_cible := Vector3.ZERO
 	var score := INF
 	var derriere := false
 	var proche := INF
@@ -100,25 +102,27 @@ func decider() -> void:
 		if autre == kart or not autre.visible or not partie.get_node("Admin").ciblable(int(str(autre.name))) or (partie.course and not partie.course.actif(int(str(autre.name)))):
 			continue
 		adversaires += 1
-		var distance := kart.position.distance_to(autre.position)
+		var point: Vector3 = venerarbre.cible(int(str(autre.name)))
+		var distance := kart.position.distance_to(point)
 		proche = minf(proche, distance)
-		if distance < 10 and kart.to_local(autre.position).z > 0:
+		if distance < 10 and kart.to_local(point).z > 0:
 			derriere = true
 		var pv: int = combat.etats.get(int(str(autre.name)), {}).get("pv", 100)
 		var valeur := distance + pv * niveau * 0.07
 		# Un obstacle peut seulement augmenter le coût de cette cible.
 		if valeur >= score:
 			continue
-		if niveau > 0 and obstacle(autre.position):
+		if niveau > 0 and obstacle(point):
 			valeur += 15 * niveau
 		if valeur < score:
 			score = valeur
-			cible = autre
+			cible = true
+			position_cible = point
 	var arme: String = combat.etats[id].arme
 	# Pendant la Sauce Lawin, le bot garde sa cible dans le jet au lieu de repartir aux cubes.
 	etat = Etat.CUBE if arme.is_empty() and not pouvoirs.actif(id, "lawin") else Etat.CHASSE
 	if cible:
-		but = cible.position
+		but = position_cible
 		var relatif := kart.to_local(but)
 		match arme:
 			"Knacki froide", "Confiture de fraises", "Confiture de pommes":
@@ -133,7 +137,7 @@ func decider() -> void:
 		var type: String = pouvoirs.prochain.get(id, "")
 		var portee_ok := true
 		match type:
-			"googoo": portee_ok = absf(relatif.x) < pouvoirs.RAYON_FLAQUE * .85 and absf(relatif.z) < pouvoirs.DEPOTS_VOMI[-1] + pouvoirs.RAYON_FLAQUE and not obstacle(cible.position)
+			"googoo": portee_ok = absf(relatif.x) < pouvoirs.RAYON_FLAQUE * .85 and absf(relatif.z) < pouvoirs.DEPOTS_VOMI[-1] + pouvoirs.RAYON_FLAQUE and not obstacle(but)
 			"hmigo", "carbo": portee_ok = proche < 7
 			"vinaigre": portee_ok = adversaires >= 2
 			"dj_alpinus": portee_ok = proche < pouvoirs.RAYON_ONDE * .85
@@ -147,7 +151,6 @@ func decider() -> void:
 				if cout < meilleur:
 					but = cube.position
 					meilleur = cout
-	var venerarbre := partie.get_node("Venerarbre")
 	if venerarbre.arbre_visible and not venerarbre.possede(id) and preload("res://bots/venerarbre.gd").chercher(niveau, kart.position.distance_to(venerarbre.position_arbre)):
 		but = venerarbre.position_arbre
 	var arene := partie.get_node("Arene")

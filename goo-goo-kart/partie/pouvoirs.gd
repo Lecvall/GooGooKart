@@ -357,6 +357,9 @@ func vulnerable(id: int) -> bool:
 static func duree_drone(joueurs: int) -> float:
 	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
 
+static func vitesse_popups(joueurs: int) -> float:
+	return lerpf(1.0, 2.5, clampf((joueurs - 2) / 6.0, 0.0, 1.0))
+
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
 	if type == "popups":
 		if not accepte_popups(cible):
@@ -367,7 +370,9 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 				var vitesse := minf(float(e.get("vitesse_popups", 1.0)) * ACCELERATION_POPUPS, VITESSE_POPUPS_MAX)
 				accelerer_popups.rpc(n, e.age, minf(e.restant, (DUREES.popups - e.age) / vitesse), vitesse)
 				return
-		duree = minf(DUREES.popups, duree) if duree >= 0 else DUREES.popups
+		var vitesse := vitesse_popups(combat.etats.size())
+		duree = (minf(DUREES.popups, duree) if duree >= 0 else DUREES.popups) / vitesse
+		surface = {"vitesse_popups": vitesse}
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca", "bouteille"] and not POTS.has(type):
 		for n: int in effets.keys():
 			var effet: Dictionary = effets[n]
@@ -431,7 +436,7 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":maxf(0, DUREES[type] - duree) if type in ["onde", "bouteille"] else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
-		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "pose_sol":surface}
+		"position_affichee":pos, "sync":INTERVALLE_SYNC_SBIRE, "pose_sol":surface, "vitesse_popups":surface.get("vitesse_popups", 1.0)}
 	if type == "frappe" and kart(cible):
 		kart(cible).frappe_immobile = true
 		frappe.ouvrir(n)
@@ -918,6 +923,7 @@ func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 			combat.blesser(autre, e.source, DEGATS.sbire, "heurté", e.direction * POUSSEE_SBIRE)
 
 func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
+	var venerarbre := get_parent().get_node("Venerarbre")
 	var depart: Vector3 = e.position
 	var fin: Vector3 = depart + e.direction * VITESSE_POT * delta
 	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(depart, fin, 1))
@@ -926,18 +932,19 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 	e.position = fin
 	for autre in adversaires(e.source):
 		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
-		if Geometry3D.get_closest_point_to_segment(point, depart, fin).distance_to(point) > RAYON_POT:
+		if venerarbre.distance_projectile(autre, depart, fin, HAUTEUR_POT) > RAYON_POT:
 			continue
-		e.position = point
+		e.position = Geometry3D.get_closest_point_to_segment(point, depart, fin)
 		eclabousser(n, e)
 		return
 	if not mur.is_empty():
 		eclabousser(n, e)
 
 func eclabousser(n: int, e: Dictionary) -> void:
+	var venerarbre := get_parent().get_node("Venerarbre")
 	for autre in adversaires(e.source):
 		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
-		if point.distance_to(e.position) <= RAYON_ECLABOUSSURE and vulnerable(autre):
+		if venerarbre.distance_projectile(autre, e.position, e.position, HAUTEUR_POT) <= RAYON_ECLABOUSSURE and vulnerable(autre):
 			ajouter(POTS[e.type], e.source, autre, point)
 	retirer.rpc(n)
 
@@ -966,8 +973,8 @@ func touche(e: Dictionary, cible: Kart) -> bool:
 		var point := kart(e.source).to_local(position_cible(int(str(cible.name)), cible.position))
 		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
 	if e.type == "missile":
-		return preload("res://partie/balayage.gd").croise(e.get("position_precedente", e.position),
-			e.position, position_cible(int(str(cible.name)), cible.position), position_cible(int(str(cible.name)), cible.position), CONTACT)
+		return get_parent().get_node("Venerarbre").distance_projectile(int(str(cible.name)),
+			e.get("position_precedente", e.position), e.position, 0.0) <= CONTACT
 	return position_cible(int(str(cible.name)), cible.position).distance_to(e.position) <= (e.get("pose_sol", {}).get("rayon", RAYON_FLAQUE) if e.type == "flaque" else CONTACT)
 
 func impact(e: Dictionary, id: int) -> void:

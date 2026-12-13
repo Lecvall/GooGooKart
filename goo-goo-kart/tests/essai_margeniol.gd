@@ -97,7 +97,7 @@ func verifier() -> void:
 	await physics_frame
 	await physics_frame
 
-	exiger(FRAPPE.degats(0) == 35 and FRAPPE.degats(2) == 18 and FRAPPE.degats(4) == 0, "Dégâts de 35 à 0 sur 4 m.")
+	exiger(FRAPPE.degats(0) == 40 and FRAPPE.degats(2) == 20 and FRAPPE.degats(4) == 0, "Dégâts de 40 à 0 sur 4 m.")
 	var e := debut(1)
 	exiger(a.frappe_immobile and effets("drone").is_empty(), "Margeniol immobilise son kart sans créer de drone.")
 	a.velocity = Vector3(5,0,9)
@@ -124,7 +124,7 @@ func verifier() -> void:
 	exiger((bouteille.position + bouteille.direction).is_equal_approx(Vector3.ZERO), "L'altitude d'impact vient du serveur.")
 	pouvoirs.ajouter("bouclier", 3, 3, c.position)
 	exploser_bouteilles()
-	exiger(combat.etats[2].pv == 65 and combat.etats[3].pv == 100 and not pouvoirs.actif(3,"bouclier"), "35 dégâts au centre, bouclier absorbé.")
+	exiger(combat.etats[2].pv == 60 and combat.etats[3].pv == 100 and not pouvoirs.actif(3,"bouclier"), "40 dégâts au centre, bouclier absorbé.")
 	exiger(combat.etats[1].pv == 100 and combat.etats[4].pv == 100, "Préserver le lanceur et les joueurs hors rayon.")
 	e.age = .49
 	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
@@ -132,7 +132,7 @@ func verifier() -> void:
 	e.age = .5
 	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
 	exploser_bouteilles()
-	exiger(combat.etats[3].pv == 82, "Dégâts dégressifs à 2 m.")
+	exiger(combat.etats[3].pv == 80, "Dégâts dégressifs à 2 m.")
 	e.age = 1.0
 	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
 	exiger(not a.frappe_immobile and not pouvoirs.actif(1,"frappe"), "Le troisième tir rend immédiatement la conduite.")

@@ -59,6 +59,7 @@ func _etat_initial() -> Dictionary:
 	return {"pv": 100, "arme": "", "eliminations": 0, "morts": 0, "protection": 0}
 
 func vider_roquettes() -> void:
+	var venerarbre := get_parent().get_node("Venerarbre")
 	for n: int in roquettes.keys():
 		retirer.rpc(n)
 
@@ -300,6 +301,7 @@ func _physics_process(delta: float) -> void:
 		if kart and not arme.is_empty() and (cube2 == null or kart.position.z < cube2.position.z - 5.0):
 			tir_auto = false
 			demander_tir(kart)
+	var venerarbre := get_parent().get_node("Venerarbre")
 	for n: int in roquettes.keys():
 		var r: Dictionary = roquettes[n]
 		var visuel: Node3D = r.visuel
@@ -317,7 +319,11 @@ func _physics_process(delta: float) -> void:
 			for cible: Kart in karts.get_children():
 				if not cible.visible or (cible == tireur and r.age < 0.1):
 					continue
-				var centre: Vector3 = get_parent().get_node("Venerarbre").cible(int(str(cible.name))) + Vector3.UP * 0.42
+				var cible_id := int(str(cible.name))
+				if venerarbre.est_actif(cible_id):
+					# La capsule physique est déjà balayée par le projectile.
+					continue
+				var centre: Vector3 = venerarbre.cible(cible_id) + Vector3.UP * 0.42
 				var avant: Vector3 = positions_precedentes.get(cible.name, centre)
 				var touche := Balayage.croise(visuel.position, bout, avant, centre, 0.42 + RAYON_PROJECTILE)
 				var contact := centre
@@ -374,7 +380,8 @@ func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 		var id := int(str(kart.name))
 		if not etats.has(id):
 			continue
-		var perte := degats(centre.distance_to(get_parent().get_node("Venerarbre").cible(id) + Vector3.UP * 0.42))
+		var distance: float = get_parent().get_node("Venerarbre").distance_projectile(id, centre, centre, 0.42)
+		var perte := degats(distance)
 		if perte > 0 and not touches.has(id):
 			# Le bouclier et la protection absorbent aussi toute la salve.
 			touches[id] = true
