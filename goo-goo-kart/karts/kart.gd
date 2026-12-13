@@ -8,6 +8,8 @@
 class_name Kart
 extends CharacterBody3D
 
+enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME }
+
 signal saut
 signal atterrissage(force: float)
 signal derapage_debut(sens: int)
@@ -72,7 +74,6 @@ var coups_reveil := 0
 ## Vitesse horizontale imposée de l'extérieur (élastique de confiture), nulle le reste du temps.
 var traction := Vector3.ZERO
 var ordre := -1
-var dernier_ordre := -1
 var turbo_restant := 0.0
 ## Empêche de conduire (compte à rebours, fin de course).
 var bloque := false
@@ -190,13 +191,11 @@ func _physics_process(delta: float) -> void:
 		commandes.gaz = 1.0
 	elif ordre >= 0:
 		commandes.remettre_a_zero()
-		commandes.direction = -1.0 if ordre == 0 else 0.0
-		commandes.gaz = 0.0 if ordre == 1 else 1.0
-		commandes.frein = 1.0 if ordre == 1 else 0.0
-		commandes.derapage_appui = ordre == 2 and dernier_ordre != ordre
+		commandes.direction = -1.0 if ordre == OrdreRemy.GAUCHE else 0.0
+		commandes.gaz = 0.0 if ordre == OrdreRemy.FREIN else 1.0
+		commandes.frein = 1.0 if ordre == OrdreRemy.FREIN else 0.0
 	elif inverse:
 		commandes.direction *= -1
-	dernier_ordre = ordre
 	if commandes.objet_appui:
 		tir_demande.emit()
 	var gaz := commandes.gaz

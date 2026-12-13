@@ -7,6 +7,7 @@ const PALE := Color("#c8e7dd")
 const BORD := Color("#639584")
 const ROUGE := Color("#ff5969")
 const TITRE := preload("res://ui/polices/gras_italique.tres")
+const POUVOIRS := preload("res://partie/pouvoirs.gd")
 const OBJETS := {"Knacki froide":"knacki", "Eau gazeuse à prouts":"eau", "Salve de pop-ups":"popups", "Bouclier":"bouclier", "Mine glitch":"mine",
 	"Confiture de fraises":"fraises", "Confiture de pommes":"pommes",
 	"Crâne FAAAH":"crane", "Sauce Lawin":"lawin", "Caca boudin":"caca", "Drone de combat":"drone"}
@@ -134,7 +135,8 @@ func _draw() -> void:
 			texte("Classement 0123456789:./ᵉʳ",0,35,taille,Color.WHITE,true)
 		boite(0,0,8,8,Color("#352321"),20,Color("#ffc278"))
 		texte("ORDRE DE RÉMY",0,20,18)
-		texte("À GAUCHE ! FREINE ! SAUTE ! TOUT DROIT !",0,56,31,Color.WHITE,true)
+		for ordre: String in POUVOIRS.ORDRES:
+			texte(ordre,0,56,31,Color.WHITE,true)
 		return
 	if rubrique.is_empty() or donnees.is_empty(): return
 	var facteur := minf(size.x/1920,size.y/1080)
@@ -150,7 +152,10 @@ func alerte() -> void:
 	var message: String = donnees.alerte
 	if not message.is_empty():
 		var remy := message.begins_with("ORDRE")
-		var w := 280 if remy or message.length()>6 else 176
+		var libelle := message.get_slice(" · ",1) if remy else message
+		var w := 280 if message.length()>6 else 176
+		if remy:
+			w = maxi(w, ceili(TITRE.get_string_size(libelle,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x) + 88)
 		var h := 76 if remy else 56
 		var x := (largeur-w)/2
 		var y := hauteur*.36-h/2.0
@@ -164,7 +169,7 @@ func alerte() -> void:
 		if remy:
 			image("remy",x+22,y+15,46)
 			texte("ORDRE DE RÉMY",x+72,y+25,18,Color("#ffdcbd"),false,w-88,HORIZONTAL_ALIGNMENT_CENTER)
-		texte(message.get_slice(" · ",1) if remy else message,x+(72 if remy else 8),y+h-15,31,Color("#ffe0ac"),true,w-(88 if remy else 16),HORIZONTAL_ALIGNMENT_CENTER)
+		texte(libelle,x+(72 if remy else 8),y+h-15,31,Color("#ffe0ac"),true,w-(88 if remy else 16),HORIZONTAL_ALIGNMENT_CENTER)
 
 func classement() -> void:
 	var lignes: Array = donnees.lignes

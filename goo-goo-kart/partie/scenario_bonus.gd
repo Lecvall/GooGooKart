@@ -313,12 +313,10 @@ func verifier_conduite(k: Kart) -> void:
 			Input.action_press("p1_droite")
 			conduite_verifiee = k.paralyse and is_zero_approx(k.commandes.direction)
 		"missile","missile_arriere":
-			if k.ordre >= 0 and k.dernier_ordre == k.ordre:
-				match k.ordre:
-					0: conduite_verifiee = k.commandes.direction == -1
-					1: conduite_verifiee = k.commandes.frein == 1
-					2: conduite_verifiee = k.commandes.derapage_appui or k.velocity.y > 0
-					3: conduite_verifiee = k.commandes.gaz == 1 and k.commandes.direction == 0
+			match k.ordre:
+				Kart.OrdreRemy.GAUCHE: conduite_verifiee = k.commandes.direction == -1
+				Kart.OrdreRemy.FREIN: conduite_verifiee = k.commandes.frein == 1
+				Kart.OrdreRemy.TOUT_DROIT: conduite_verifiee = k.commandes.gaz == 1 and k.commandes.direction == 0
 		"pommes":
 			Input.action_press("p1_droite")
 			conduite_verifiee = k.evanoui and k.commandes.gaz == 1 and is_zero_approx(k.commandes.direction)

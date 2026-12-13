@@ -26,7 +26,7 @@ const VITESSE_RALENTIE := 0.55
 const RAYON_ONDE := 18.0
 const DEGATS_ONDE := 20
 const POUSSEE_ONDE := 3.0
-const ORDRES := ["À GAUCHE !", "FREINE !", "SAUTE !", "TOUT DROIT !"]
+const ORDRES := ["À GAUCHE !", "FREINE !", "TOUT DROIT !", "UTILISE TON ITEM !", "UTILISE TON GOOGOO TIME !"]
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
@@ -101,6 +101,7 @@ var recharge := {}
 var effets := {}
 var immunites_popups := {}
 var recharges_popups := {}
+var hasard_ordres := RandomNumberGenerator.new()
 var numero := 0
 var formes := VISUELS.new()
 var tirage_affiche := ""
@@ -373,7 +374,33 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 	numero += 1
 	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction, surface)
 	if type == "ordres_remy":
-		ordonner.rpc(numero, randi_range(0, ORDRES.size()-1))
+		donner_ordre(numero)
+
+func tirer_ordre(id: int, precedent: int) -> int:
+	var poids := PackedFloat32Array([1.0, 1.0, 1.0, 0.0, 0.0])
+	if not combat.etats.get(id, {}).get("arme", "").is_empty():
+		poids[Kart.OrdreRemy.ITEM] = 1.0
+	if prochain.get(id, "") in TIRAGES and secondes_recharge(id) == 0:
+		poids[Kart.OrdreRemy.GOOGOO_TIME] = 0.25
+	if precedent >= 0:
+		poids[precedent] = 0.0
+	return hasard_ordres.rand_weighted(poids)
+
+func donner_ordre(n: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var e: Dictionary = effets[n]
+	var id: int = e.cible
+	var ordre := tirer_ordre(id, e.ordre)
+	ordonner.rpc(n, ordre)
+	# Les RPC d'affichage, y compris à l'inscription, ne rejouent jamais l'action.
+	match ordre:
+		Kart.OrdreRemy.ITEM:
+			var cible := kart(id)
+			if cible:
+				combat._tirer(id, -cible.global_basis.z)
+		Kart.OrdreRemy.GOOGOO_TIME:
+			activer_pour(id, false)
 
 @rpc("authority", "call_local", "reliable")
 func accelerer_popups(n: int, age: float, restant: float, vitesse: float) -> void:
@@ -689,7 +716,7 @@ func simuler(n: int, e: Dictionary) -> void:
 		"ordres_remy":
 			if e.age >= e.prochain_ordre:
 				e.prochain_ordre += INTERVALLE_ORDRE
-				ordonner.rpc(n, (e.ordre + randi_range(1, ORDRES.size()-1)) % ORDRES.size())
+				donner_ordre(n)
 		"drone":
 			if e.age >= e.salve:
 				e.salve += INTERVALLE_SALVE
