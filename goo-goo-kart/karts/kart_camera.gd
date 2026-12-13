@@ -24,6 +24,8 @@ var _secousse := 0.0
 var _secousse_effet := 0.0
 var _position_precedente := Vector3.ZERO
 var _retard_hauteur := 0.0
+var _recalage := true
+var _rig: KartRig
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func secouer(force: float) -> void:
 
 
 func _brancher() -> void:
+	_rig = cible.get_node_or_null("KartRig") as KartRig
 	cible.choc.connect(_sur_choc)
 	cible.atterrissage.connect(_sur_atterrissage)
 	cible.replace.connect(_recaler)
@@ -57,11 +60,7 @@ func _sur_atterrissage(force: float) -> void:
 
 
 func _recaler() -> void:
-	var t := cible.global_transform
-	_repere_suivi = _repere_de(t)
-	_position_precedente = t.origin
-	_retard_hauteur = 0.0
-	_decalage = 0.0
+	_recalage = true
 	_secousse = 0.0
 	_secousse_effet = 0.0
 
@@ -70,20 +69,30 @@ func _process(delta: float) -> void:
 	if cible == null:
 		return
 	var t := cible.get_global_transform_interpolated()
+	var ancrage := t.origin
+	if cible.piste_gravite and is_instance_valid(_rig):
+		# La suspension et la caméra lisent la même pose de rendu.
+		ancrage = _rig.get_global_transform_interpolated().origin
 	var vitesse := clampf(absf(cible.ratio_vitesse()), 0.0, 1.5)
 
 	var stats := cible.stats
 	var suivi := 1.0 - exp(-stats.camera_suivi_cap * delta)
 	var repere := _repere_de(t)
+	if _recalage:
+		_repere_suivi = repere
+		_position_precedente = ancrage
+		_retard_hauteur = 0.0
+		_decalage = 0.0
+		_recalage = false
 	_repere_suivi = _repere_suivi.slerp(repere, suivi).orthonormalized()
 	_decalage = lerpf(_decalage, -cible.sens_derapage * stats.camera_decalage_derapage, suivi)
 
 	# On absorbe le relief, sans prendre de retard latéral sur le kart en virage.
 	var haut := _repere_suivi.y
-	_retard_hauteur += (_position_precedente - t.origin).dot(haut)
+	_retard_hauteur += (_position_precedente - ancrage).dot(haut)
 	_retard_hauteur *= exp(-stats.camera_suivi_hauteur * delta)
-	_position_precedente = t.origin
-	var pivot := t.origin + haut * _retard_hauteur
+	_position_precedente = ancrage
+	var pivot := ancrage + haut * _retard_hauteur
 	var avant := -_repere_suivi.z
 	var droite := _repere_suivi.x
 	var recul := stats.camera_distance + stats.camera_recul_vitesse * vitesse

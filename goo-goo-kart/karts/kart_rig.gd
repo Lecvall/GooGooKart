@@ -55,6 +55,8 @@ var _ressorts := {}
 var _danse := 0.0
 var _temps_danse := 0.0
 var _tete_repos := 0.0
+var _position_chassis := Vector3.ZERO
+var _debattement := 0.0
 var _couche_eclairage := 0
 var _appoint_arriere: OmniLight3D
 var _appoint_avant: OmniLight3D
@@ -63,6 +65,10 @@ var _appoint_avant: OmniLight3D
 func _ready() -> void:
 	kart = get_parent() as Kart
 	assert(kart != null, "KartRig doit être enfant d'un Kart")
+	# Échantillonne le châssis après la conduite ou la pose du tampon réseau.
+	process_physics_priority = 1
+	kart.replace.connect(_recaler_suspension)
+	_recaler_suspension()
 	kart.saut.connect(func(): _impulsion("ecrasement", -ecrasement_saut * 10.0))
 	kart.atterrissage.connect(func(force: float):
 		_impulsion("ecrasement", minf(force, 15.0) * ecrasement_atterrissage * 10.0))
@@ -171,6 +177,7 @@ func _physics_process(delta: float) -> void:
 	if kart == null or modele == null:
 		return
 	var vitesse := kart.vitesse_avant
+	_actualiser_suspension(delta)
 
 	# Sur les pistes magnétiques, le parent fournit déjà le roulis, même en réseau.
 	var inclinaison := Quaternion.IDENTITY
@@ -240,6 +247,29 @@ func _physics_process(delta: float) -> void:
 		# Le buste part à contretemps de la caisse.
 		var penche := -regard * deg_to_rad(penche_pilote) - balancement * deg_to_rad(pilote_danse)
 		pilote.rotation.z = lerp_angle(pilote.rotation.z, penche, 1.0 - exp(-8.0 * delta))
+
+
+func _recaler_suspension() -> void:
+	_position_chassis = kart.global_position
+	_debattement = 0.0
+	if position.y != 0.0:
+		position.y = 0.0
+		reset_physics_interpolation()
+
+
+func _actualiser_suspension(delta: float) -> void:
+	var origine := kart.global_position
+	if kart.piste_gravite:
+		# Sur le ruban, amortit les petites corrections de contact selon son haut local.
+		# Limite le débattement du modèle à 3,5 cm au-dessus et au-dessous du châssis.
+		if kart.au_sol:
+			_debattement += (_position_chassis - origine).dot(kart.global_basis.y)
+		_debattement = clampf(_debattement * exp(-24.0 * delta), -0.035, 0.035)
+	else:
+		_debattement = 0.0
+	if not is_equal_approx(position.y, _debattement):
+		position.y = _debattement
+	_position_chassis = origine
 
 
 func _ressort(nom: String, cible: float, delta: float, souplesse := 1.0) -> float:
