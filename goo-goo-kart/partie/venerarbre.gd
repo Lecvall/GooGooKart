@@ -61,11 +61,16 @@ func cible(id: int) -> Vector3:
 	var kart = karts.get_node_or_null(str(id))
 	return kart.position if kart else Vector3.ZERO
 
+func cible_a_hauteur(id: int, hauteur: float) -> Vector3:
+	var kart := karts.get_node_or_null(str(id)) as Kart
+	var haut := kart.haut_effets() if kart and not est_actif(id) else Vector3.UP
+	return cible(id) + haut * hauteur
+
 func distance_projectile(id: int, depart: Vector3, fin: Vector3, hauteur_kart: float) -> float:
-	var pieds := cible(id)
 	if not est_actif(id):
-		var centre := pieds + Vector3.UP * hauteur_kart
+		var centre := cible_a_hauteur(id, hauteur_kart)
 		return Geometry3D.get_closest_point_to_segment(centre, depart, fin).distance_to(centre)
+	var pieds := cible(id)
 	var points := Geometry3D.get_closest_points_between_segments(depart, fin,
 		pieds + Vector3.UP * Personnage.RAYON, pieds + Vector3.UP * (Personnage.HAUTEUR - Personnage.RAYON))
 	return maxf(0.0, points[0].distance_to(points[1]) - Personnage.RAYON)

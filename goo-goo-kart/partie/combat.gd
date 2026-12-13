@@ -256,8 +256,9 @@ func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) 
 	e.arme = ""
 	publier(id)
 	var salve := numero + 1
-	var cote := direction.cross(Vector3.UP).normalized()
-	var centre := kart.position + Vector3.UP * .42
+	var haut := kart.haut_effets()
+	var cote := direction.cross(haut).normalized()
+	var centre := kart.position + haut * .42
 	for decalage in [-.85, 0.0, .85]:
 		var origine: Vector3 = centre + cote * decalage
 		var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(centre, origine, 1)) if decalage != 0 else {}
@@ -323,7 +324,7 @@ func _physics_process(delta: float) -> void:
 				if venerarbre.est_actif(cible_id):
 					# La capsule physique est déjà balayée par le projectile.
 					continue
-				var centre: Vector3 = venerarbre.cible(cible_id) + Vector3.UP * 0.42
+				var centre: Vector3 = venerarbre.cible_a_hauteur(cible_id, 0.42)
 				var avant: Vector3 = positions_precedentes.get(cible.name, centre)
 				var touche := Balayage.croise(visuel.position, bout, avant, centre, 0.42 + RAYON_PROJECTILE)
 				var contact := centre
@@ -346,7 +347,7 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		positions_precedentes.clear()
 		for kart: Kart in karts.get_children():
-			var centre: Vector3 = get_parent().get_node("Venerarbre").cible(int(str(kart.name))) + Vector3.UP * 0.42
+			var centre: Vector3 = venerarbre.cible_a_hauteur(int(str(kart.name)), 0.42)
 			positions_precedentes[kart.name] = centre
 			var histoire: Array = historiques.get_or_add(kart.name, [])
 			histoire.append([Engine.get_physics_frames() / float(Engine.physics_ticks_per_second), centre])
@@ -386,7 +387,7 @@ func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 			# Le bouclier et la protection absorbent aussi toute la salve.
 			touches[id] = true
 			if pouvoirs.vulnerable(id):
-				blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
+				blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + kart.haut_effets() * 4)
 
 func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO, decor := false) -> void:
 	if not multiplayer.is_server() or get_parent().get_node("Admin").protege(id):

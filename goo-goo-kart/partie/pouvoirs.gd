@@ -312,8 +312,8 @@ func objet(id: int, arme: String, cote_mine := 1.0, direction := Vector3.FORWARD
 		"Eau gazeuse à prouts": ajouter("boost", id, id, k.position)
 		"Bouclier": ajouter("bouclier", id, id, k.position)
 		"Mine glitch": return deposer("mine", id, cote_mine)
-		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
-		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + Vector3.UP * HAUTEUR_POT, direction)
+		"Confiture de fraises": ajouter("pot_fraises", id, 0, k.position + k.haut_effets() * HAUTEUR_POT, direction)
+		"Confiture de pommes": ajouter("pot_pommes", id, 0, k.position + k.haut_effets() * HAUTEUR_POT, direction)
 		"Crâne FAAAH": ajouter("faaah", id, id, k.position)
 		"Sauce Lawin": ajouter("lawin", id, id, k.position)
 		"Caca boudin": tirer_mortier(id, direction, charge)
@@ -985,7 +985,7 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 		fin = mur.position
 	e.position = fin
 	for autre in adversaires(e.source):
-		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
+		var point: Vector3 = venerarbre.cible_a_hauteur(autre, HAUTEUR_POT)
 		if venerarbre.distance_projectile(autre, depart, fin, HAUTEUR_POT) > RAYON_POT:
 			continue
 		e.position = Geometry3D.get_closest_point_to_segment(point, depart, fin)
@@ -999,7 +999,7 @@ func eclabousser(n: int, e: Dictionary) -> void:
 	# Les pommes endorment sans infliger de dégâts. Leur impact peut interrompre la visée.
 	var menace := Menace.POMMES if e.type == "pot_pommes" else Menace.COMBAT
 	for autre in adversaires(e.source):
-		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
+		var point: Vector3 = venerarbre.cible_a_hauteur(autre, HAUTEUR_POT)
 		if venerarbre.distance_projectile(autre, e.position, e.position, HAUTEUR_POT) <= RAYON_ECLABOUSSURE and vulnerable(autre, menace):
 			ajouter(POTS[e.type], e.source, autre, point)
 	retirer.rpc(n)

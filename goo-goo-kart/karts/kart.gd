@@ -160,6 +160,9 @@ func turbo(duree: float) -> void:
 func pousser(impulsion: Vector3) -> void:
 	velocity += impulsion
 
+func haut_effets() -> Vector3:
+	return global_basis.y.normalized() if piste_gravite else Vector3.UP
+
 ## Remplace la composante qui entre dans le bouclier et conserve l'élan tangent.
 func rebondir(normale: Vector3, vitesse: float) -> void:
 	if not visible or course_bloquee or frappe_immobile or get_meta("venerarbre_actif", false):
