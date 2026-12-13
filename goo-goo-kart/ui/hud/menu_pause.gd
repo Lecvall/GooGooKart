@@ -215,7 +215,7 @@ func graphismes() -> void:
 	choix("Qualité", detailler.call(Commandes.changer_qualite))
 	choix("Particules", detailler.call(Commandes.changer_particules))
 	choix("Images/s", Commandes.changer_limite)
-	choix("Couleurs", Commandes.changer_negatif)
+	choix("Filtre", Commandes.changer_filtre)
 	liste.move_child(detail, -1)
 
 func options() -> void:

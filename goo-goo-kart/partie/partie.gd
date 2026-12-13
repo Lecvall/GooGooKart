@@ -157,6 +157,7 @@ func _ready() -> void:
 		var qualite := preload("res://core/qualite_adaptative.gd").new()
 		qualite.name = "Qualite"
 		add_child(qualite)
+		add_child(preload("res://core/filtre_ecran.gd").new())
 	$Apparitions.spawn_function = _creer_kart
 	multiplayer.peer_disconnected.connect(_depart)
 	$Karts.child_entered_tree.connect(_apparition)

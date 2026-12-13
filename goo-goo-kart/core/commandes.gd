@@ -71,7 +71,6 @@ func _ready() -> void:
 
 	charger_reglages()
 	if DisplayServer.get_name() != "headless":
-		_preparer_negatif()
 		get_tree().node_added.connect(func(noeud: Node):
 			if noeud is GPUParticles3D or noeud is CPUParticles3D:
 				# Après le réglage de l’émetteur par son créateur (nombre, one_shot…).
@@ -157,9 +156,11 @@ const DETAILS_QUALITES := ["Baisse les ombres puis la définition seulement si l
 ## 0 = toutes, 1 = réduites de moitié, 2 = aucune (sauf celles qui renseignent le jeu).
 var particules := 0
 const PARTICULES := ["Toutes", "Réduites", "Aucune"]
-## Couleurs de tout l’écran inversées, interface comprise.
-var negatif := false
-var _calque_negatif: CanvasLayer
+## Filtre drôle sur le monde du jeu (core/filtre.gdshaderinc), jamais sur l’interface ; 0 = aucun.
+var filtre := 0
+const FILTRES := ["Aucun", "Négatif", "Noir et blanc", "Vieux film", "Arc-en-ciel", "Pixels",
+	"Mal de mer", "Thermique", "Rétro vert"]
+signal filtre_change
 const DETAILS_PARTICULES := ["Fumées, flammes et étincelles au complet.", "Moitié moins d’effets.",
 	"Seuls le dérapage et le feu de Lawin restent, réduits."]
 const LIMITES := [0, 60, 30]
@@ -182,7 +183,9 @@ func charger_reglages() -> void:
 	souris_sans_verrou = cfg.get_value("souris", "sans_verrou", souris_sans_verrou)
 	qualite = clampi(int(cfg.get_value("graphismes", "qualite", -1)), -1, QUALITES.size() - 2)
 	particules = clampi(int(cfg.get_value("graphismes", "particules", 0)), 0, PARTICULES.size() - 1)
-	negatif = bool(cfg.get_value("graphismes", "negatif", false))
+	# Les anciens réglages n’avaient que le négatif.
+	filtre = 1 if cfg.get_value("graphismes", "negatif", false) else 0
+	filtre = clampi(int(cfg.get_value("graphismes", "filtre", filtre)), 0, FILTRES.size() - 1)
 	images_max = int(cfg.get_value("graphismes", "images_max", 0))
 	if images_max not in LIMITES:
 		images_max = 0
@@ -227,7 +230,7 @@ func sauver_reglages() -> void:
 	cfg.set_value("graphismes", "qualite", qualite)
 	cfg.set_value("graphismes", "images_max", images_max)
 	cfg.set_value("graphismes", "particules", particules)
-	cfg.set_value("graphismes", "negatif", negatif)
+	cfg.set_value("graphismes", "filtre", filtre)
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		cfg.set_value("commandes", nom, InputMap.action_get_events(nom))
@@ -261,33 +264,12 @@ func changer_particules(pas: int) -> String:
 				_regler_particules(noeud)
 	return PARTICULES[particules]
 
-func changer_negatif(pas: int) -> String:
+func changer_filtre(pas: int) -> String:
 	if pas:
-		negatif = pas > 0
+		filtre = clampi(filtre + pas, 0, FILTRES.size() - 1)
 		sauver_reglages()
-		if _calque_negatif:
-			_calque_negatif.visible = negatif
-	return "Négatif" if negatif else "Normales"
-
-## Au-dessus de tout : il relit l’image déjà dessinée et en inverse les couleurs.
-func _preparer_negatif() -> void:
-	_calque_negatif = CanvasLayer.new()
-	_calque_negatif.layer = 128
-	_calque_negatif.visible = negatif
-	add_child(_calque_negatif)
-	var filtre := ColorRect.new()
-	filtre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	filtre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shader := Shader.new()
-	shader.code = """shader_type canvas_item;
-uniform sampler2D ecran : hint_screen_texture, filter_nearest;
-void fragment() {
-	COLOR = vec4(vec3(1.0) - texture(ecran, SCREEN_UV).rgb, 1.0);
-}"""
-	var matiere := ShaderMaterial.new()
-	matiere.shader = shader
-	filtre.material = matiere
-	_calque_negatif.add_child(filtre)
+		filtre_change.emit()
+	return FILTRES[filtre]
 
 ## Les émetteurs marqués « indispensable » renseignent le jeu : jamais masqués, au pire réduits.
 ## Sans type : l’émetteur a pu être libéré avant cet appel différé.

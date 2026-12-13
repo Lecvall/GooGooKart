@@ -38,6 +38,8 @@ func _ready() -> void:
 	if not OS.has_feature("web") and Commandes.qualite < 2:
 		vue.msaa_3d = Viewport.MSAA_2X
 	add_child(vue)
+	Commandes.filtre_change.connect(_filtrer)
+	_filtrer()
 	# Tout bouge à chaque image : lissée entre deux pas de physique, la route repartirait
 	# en arrière au moment de boucler. Le réglage ne se transmet qu’une fois la vue en place.
 	vue.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -191,3 +193,14 @@ func _process(delta: float) -> void:
 		(roue.get_node("Mesh") as Node3D).rotation.x -= avance / roue.position.y
 		if nom.begins_with("WheelF"):
 			roue.rotation.y = -0.22 * virage
+
+
+## Le filtre drôle des options se voit déjà sur l’aperçu du menu, pas sur les boutons.
+func _filtrer() -> void:
+	if Commandes.filtre == 0:
+		material = null
+		return
+	if material == null:
+		material = ShaderMaterial.new()
+		material.shader = preload("res://core/filtre_vitrine.gdshader")
+	material.set_shader_parameter("mode", Commandes.filtre)

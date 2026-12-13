@@ -451,7 +451,7 @@ func _options_graphismes() -> void:
 	_reglage(p, "Qualité", 4, avec_detail.call(Commandes.changer_qualite))
 	_reglage(p, "Particules", 54, avec_detail.call(Commandes.changer_particules))
 	_reglage(p, "Limite d’images", 104, Commandes.changer_limite)
-	_reglage(p, "Couleurs", 154, Commandes.changer_negatif)
+	_reglage(p, "Filtre", 154, Commandes.changer_filtre)
 	detailler.call()
 
 ## Ligne « titre ‹ valeur › » : changer(pas) avance d’un cran (0 pour lire) et rend le texte affiché.
