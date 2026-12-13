@@ -137,6 +137,9 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_A)
 	_verifier(grille.piste_id == "blocus_2" and _controle("Le Blocus 2") != null,
 		"La manette doit pouvoir sélectionner le second circuit.")
+	_manette(JOY_BUTTON_A)
+	_verifier(grille.piste_id == "googoo" and _controle("Circuit GooGoo") != null,
+		"La manette doit pouvoir sélectionner le troisième circuit.")
 	var bots: Label = _controle("1")
 	if bots == null:
 		return
@@ -155,10 +158,10 @@ func _essayer_creation() -> void:
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
-	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "blocus_2",
-		"arene": "Le Blocus 2", "nom": "Salon de test"}
+	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
+		"arene": "Circuit GooGoo", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "blocus_2"}),
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "googoo"}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
@@ -167,7 +170,7 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
-	_verifier(ligne.text.contains("Course · Le Blocus 2"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Course · Circuit GooGoo"), "L’annuaire doit afficher le mode et le circuit.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))
