@@ -10,6 +10,8 @@ extends CharacterBody3D
 
 enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME }
 
+const FACTEUR_GRAVITE_VIDE := 0.4
+
 signal saut
 signal atterrissage(force: float)
 signal derapage_debut(sens: int)
@@ -44,6 +46,8 @@ var piste_gravite: Path3D:
 		piste_gravite = valeur
 		_distance_piste = -1.0
 		_contact_a_reprendre = true
+		var largeur = valeur.get("largeur") if valeur else null
+		_demi_largeur_piste = float(largeur) * 0.5 if largeur is float or largeur is int else INF
 		var rig := get_node_or_null("KartRig") as KartRig
 		if rig and rig.is_node_ready():
 			rig.actualiser_eclairage()
@@ -106,6 +110,8 @@ var _contact_sol := KinematicCollision3D.new()
 var _distance_piste := -1.0
 var _position_piste := Vector3.ZERO
 var _contact_a_reprendre := false
+var _demi_largeur_piste := INF
+var _hors_ruban := false
 
 
 func _ready() -> void:
@@ -288,9 +294,13 @@ func _physics_process(delta: float) -> void:
 	if au_sol:
 		vertical = Vector3.ZERO
 	else:
-		# Le petit saut retombe sec, sauf s'il finit dans le vide : c'est alors une chute.
+		# Le petit saut retombe sec au-dessus de la piste. Dans le vide, le kart
+		# conserve son élan plus longtemps avant le replacement par Course.
 		var petit_saut := _saut_en_cours and vertical.dot(up_direction) > -stats.saut
-		vertical -= up_direction * (stats.gravite if petit_saut else stats.gravite_chute) * delta
+		var gravite := stats.gravite if petit_saut else stats.gravite_chute
+		if _hors_ruban:
+			gravite = stats.gravite_chute * FACTEUR_GRAVITE_VIDE
+		vertical -= up_direction * gravite * delta
 	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
 
 	if traction != Vector3.ZERO:
@@ -324,6 +334,7 @@ func _physics_process(delta: float) -> void:
 
 func _actualiser_gravite() -> void:
 	var haut := Vector3.UP
+	_hors_ruban = false
 	if is_instance_valid(piste_gravite) and piste_gravite.curve:
 		var courbe := piste_gravite.curve
 		var longueur := courbe.get_baked_length()
@@ -339,6 +350,8 @@ func _actualiser_gravite() -> void:
 					_distance_piste - portee, _distance_piste + portee, longueur)
 			_position_piste = position_locale
 			var repere: Transform3D = piste_gravite.call("repere", _distance_piste)
+			var ecart := position_locale - repere.origin
+			_hors_ruban = absf(ecart.dot(repere.basis.x)) > _demi_largeur_piste or ecart.dot(repere.basis.y) < -0.75
 			haut = (piste_gravite.global_basis * repere.basis.y).normalized()
 	if not piste_gravite and up_direction == Vector3.UP:
 		return

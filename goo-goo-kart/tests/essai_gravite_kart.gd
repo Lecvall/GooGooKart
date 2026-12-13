@@ -8,6 +8,7 @@ const LONGUEUR_VRILLE := 75.0
 
 class Ruban extends Path3D:
 	var vrille: bool
+	var largeur := LARGEUR
 
 	func _init(vrille_: bool) -> void:
 		vrille = vrille_
@@ -238,6 +239,12 @@ func _essai_vrille() -> void:
 		await physics_frame
 	_verifier(not kart.is_on_floor() and (kart.global_position - bord.origin).dot(droite) > 1.2,
 			"Bord : le kart peut quitter le ruban")
+	commandes.gaz = 0.0
+	var chute_ruban := await _mesurer_chute(piste, 45.0, 0.0)
+	var chute_vide := await _mesurer_chute(piste, 45.0, LARGEUR * 0.5 + 1.0)
+	_verifier(chute_vide > 0.1 and chute_vide < chute_ruban * 0.55 and chute_ruban > 1.4,
+			"Chute : le vide ralentit la descente dans le repère inversé")
+	print("Chute après 0,35 s : %.2f m au-dessus du ruban, %.2f m dans le vide" % [chute_ruban, chute_vide])
 	kart._point_retour = retour
 	commandes.retour_appui = true
 	await physics_frame
@@ -249,6 +256,14 @@ func _essai_vrille() -> void:
 			kart.global_position.distance_to(retour.origin) < 0.2,
 			"Replacement : retrouve le repère Course et le contact inversé")
 	await _essai_camera_reseau(piste, retour)
+
+
+func _mesurer_chute(piste: Ruban, distance: float, cote: float) -> float:
+	var depart := _pose(piste, distance, cote).translated_local(Vector3.UP * 4.0)
+	kart.reapparaitre(depart)
+	for _i in 21:
+		await physics_frame
+	return (depart.origin - kart.global_position).dot(depart.basis.y)
 
 
 func _essai_camera_reseau(piste: Ruban, retour: Transform3D) -> void:
