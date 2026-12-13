@@ -15,6 +15,9 @@ ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = 120  # Deux minutes consécutives sans joueur humain.
 NIVEAUX = ("facile", "normal", "difficile")
+PISTES = {
+    "voie_lardon": ("La Voie Lardon", "res://modes/course/voie_lardon/voie_lardon.tscn"),
+}
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone")
 BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
@@ -24,7 +27,8 @@ creations = {}
 verrou = threading.Lock()
 
 
-def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_uniques=False, objets=OBJETS):
+def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
+           *, mode="Bataille"):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -34,13 +38,19 @@ def lancer(port, nom, maximum, secret, arene, nom_arene, bots, niveau, pilotes_u
     if secret:
         sel = secrets.token_hex(16)
         env.update(GOOGOO_SEL=sel, GOOGOO_EMPREINTE=hashlib.sha256((sel + secret).encode()).hexdigest())
+    if mode == "Course":
+        options_terrain = ["--mode", "course", "--piste", PISTES[terrain][1], "--attendre-humain"]
+        identifiant = {"piste_id": terrain}
+    else:
+        options_terrain = ["--arene", terrain]
+        identifiant = {"arene_id": terrain}
     processus = subprocess.Popen([RACINE / "godot", "--headless", "--audio-driver", "Dummy",
         "--main-pack", RACINE / "goo.pck", "--", "--serveur", "--statut", statut,
-        "--joueurs-max", str(maximum), "--arene", arene, "--bots", str(bots), "--bots-niveau", niveau,
+        "--joueurs-max", str(maximum), *options_terrain, "--bots", str(bots), "--bots-niveau", niveau,
         "--objets", ",".join(objets), *(["--pilotes-uniques"] if pilotes_uniques else [])], env=env)
-    entree = dict(nom=nom, adresse=URL if officiel else f"{URL}/{port}", mode="Bataille",
-                  arene=nom_arene, arene_id=arene, max=maximum, mot_de_passe=bool(secret), bots=bots, bots_niveau=niveau,
-                  pilotes_uniques=pilotes_uniques, objets=list(objets))
+    entree = dict(nom=nom, adresse=URL if officiel else f"{URL}/{port}", mode=mode,
+                  arene=nom_terrain, max=maximum, mot_de_passe=bool(secret), bots=bots, bots_niveau=niveau,
+                  pilotes_uniques=pilotes_uniques, objets=list(objets), **identifiant)
     salons[port] = dict(entree=entree, statut=statut, processus=processus, vide=time.monotonic())
     return entree
 
@@ -53,8 +63,11 @@ def etat(salon):
     try:
         valeurs = json.loads(salon["statut"].read_text())
         if time.time() - valeurs["horodatage"] < 15:
-            return dict(joueurs=valeurs["joueurs"], etat=valeurs["etat"], bots_presents=valeurs.get("bots", 0), arene=valeurs["arene"],
-                        pilotes_pris=valeurs.get("pilotes_pris", []), build=valeurs.get("build", ""))
+            courant = dict(joueurs=valeurs["joueurs"], etat=valeurs["etat"], bots_presents=valeurs.get("bots", 0),
+                           pilotes_pris=valeurs.get("pilotes_pris", []), build=valeurs.get("build", ""))
+            if salon["entree"]["mode"] == "Bataille":
+                courant["arene"] = valeurs["arene"]
+            return courant
     except (OSError, ValueError, KeyError):
         pass
     return dict(joueurs=0, etat="demarrage", bots_presents=0)
@@ -127,27 +140,34 @@ class API(BaseHTTPRequestHandler):
             bots, niveau = d.get("bots", 0), d.get("bots_niveau", "normal")
             pilotes_uniques = d.get("pilotes_uniques", False)
             objets = d.get("objets", list(OBJETS))
-            arene = d["arene"]
-            # Les anciens clients envoient le libellé de la seule arène disponible.
-            if arene == "Arène d’essai":
-                arene = "essai"
+            mode = d["mode"]
+            terrain = d["piste"] if mode == "Course" else d["arene"]
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})
-            if (type(maximum) is not int or not 2 <= maximum <= 8 or d["mode"] != "Bataille"
+            if (type(maximum) is not int or not 2 <= maximum <= 8 or mode not in ("Bataille", "Course")
                     or type(bots) is not int or not 0 <= bots <= 7 or niveau not in NIVEAUX
                     or type(pilotes_uniques) is not bool
                     or type(objets) is not list or not objets or not set(objets) <= set(OBJETS)
-                    or not isinstance(arene, str) or not isinstance(secret, str) or len(secret) > 128):
+                    or not isinstance(terrain, str) or not isinstance(secret, str) or len(secret) > 128):
                 raise ValueError()
         except (ValueError, KeyError, TypeError, AttributeError):
             return self.repondre(400, {"erreur": "Paramètres de salon invalides."})
-        # Le processus officiel publie la liste blanche des scènes présentes dans le pack.
-        try:
-            arenes = json.loads((RACINE / "web/statut.json").read_text())["arenes_disponibles"]
-        except (OSError, KeyError, ValueError):
-            return self.repondre(503, {"erreur": "Catalogue des arènes en préparation."})
-        if arene not in arenes:
-            return self.repondre(400, {"erreur": "Arène inconnue ou à venir."})
+        if mode == "Course":
+            if terrain not in PISTES:
+                return self.repondre(400, {"erreur": "Piste inconnue ou à venir."})
+            nom_terrain, _ = PISTES[terrain]
+        else:
+            # Les anciens clients envoient le libellé de la seule arène disponible.
+            if terrain == "Arène d’essai":
+                terrain = "essai"
+            # Le processus officiel publie la liste blanche des scènes présentes dans le pack.
+            try:
+                arenes = json.loads((RACINE / "web/statut.json").read_text())["arenes_disponibles"]
+            except (OSError, KeyError, ValueError):
+                return self.repondre(503, {"erreur": "Catalogue des arènes en préparation."})
+            if terrain not in arenes:
+                return self.repondre(400, {"erreur": "Arène inconnue ou à venir."})
+            nom_terrain = arenes[terrain]
         ip = self.headers.get("X-Adresse-Joueur", self.client_address[0])
         with verrou:
             maintenant = time.monotonic()
@@ -160,8 +180,8 @@ class API(BaseHTTPRequestHandler):
             if len(salons) >= LIMITE:
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
-            entree = lancer(port, nom, maximum, secret, arene, arenes[arene], bots, niveau, pilotes_uniques,
-                            [o for o in OBJETS if o in objets])
+            entree = lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques,
+                            [o for o in OBJETS if o in objets], mode=mode)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 

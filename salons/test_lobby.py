@@ -1,0 +1,116 @@
+"""Vérifie les contrats HTTP du lobby sans lancer de processus Godot."""
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+from http.client import HTTPConnection
+from unittest.mock import patch
+
+with patch.dict(os.environ, RUNTIME_DIRECTORY=tempfile.gettempdir()):
+    from salons import lobby
+
+
+class API(unittest.TestCase):
+    def setUp(self):
+        ressources = ExitStack()
+        self.addCleanup(ressources.close)
+        racine = Path(ressources.enter_context(tempfile.TemporaryDirectory()))
+        (racine / "web").mkdir()
+        self.officiel = racine / "web/statut.json"
+        ressources.enter_context(patch.multiple(lobby, RACINE=racine, ETATS=racine, salons={}, creations={}, LIMITE=6))
+        self.popen = ressources.enter_context(patch.object(lobby.subprocess, "Popen"))
+        serveur = ressources.enter_context(lobby.ThreadingHTTPServer(("127.0.0.1", 0), lobby.API))
+        thread = threading.Thread(target=serveur.serve_forever)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(serveur.shutdown)
+        self.connexion = HTTPConnection("127.0.0.1", serveur.server_port, timeout=2)
+        self.addCleanup(self.connexion.close)
+
+    def requete(self, donnees=None):
+        if donnees is None:
+            self.connexion.request("GET", "/api/salons")
+        else:
+            self.connexion.request("POST", "/api/salons", json.dumps(donnees), {"Content-Type": "application/json"})
+        reponse = self.connexion.getresponse()
+        return reponse.status, json.loads(reponse.read())
+
+    def course(self, **options):
+        return self.requete(dict(nom="Course privée", mode="Course", max=2, piste="voie_lardon") | options)
+
+    def test_course_et_etat_godot(self):
+        code, entree = self.course(bots=1, bots_niveau="difficile", mot_de_passe="secret",
+                                   pilotes_uniques=True, objets=["mine", "eau"])
+        self.assertEqual(code, 201)
+        self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
+                                     max=2, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
+                                     objets=["eau", "mine"]))
+        commande, = self.popen.call_args.args
+        self.assertEqual(commande[commande.index("--mode"):], [
+            "--mode", "course", "--piste", "res://modes/course/voie_lardon/voie_lardon.tscn",
+            "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
+            "--objets", "eau,mine", "--pilotes-uniques",
+        ])
+        self.assertNotIn("--arene", commande)
+        env = self.popen.call_args.kwargs["env"]
+        self.assertEqual(env["GOOGOO_EMPREINTE"], hashlib.sha256((env["GOOGOO_SEL"] + "secret").encode()).hexdigest())
+        self.assertEqual(self.requete(), (200, [entree | dict(joueurs=0, etat="demarrage", bots_presents=0)]))
+
+        lobby.salons[9101]["statut"].write_text(json.dumps(dict(horodatage=time.time(), joueurs=1, etat="course",
+                                                               bots=1, arene="", pilotes_pris=["pilote"], build="abc")))
+        self.assertEqual(self.requete(), (200, [entree | dict(joueurs=1, etat="course", bots_presents=1,
+                                                            pilotes_pris=["pilote"], build="abc")]))
+
+    def test_piste_requise_et_chemins_refuses(self):
+        donnees = dict(nom="Course", mode="Course", max=2)
+        for options in ({}, {"arene": "voie_lardon"}, {"piste": ["voie_lardon"]}, {"piste": "piste_test"},
+                        {"piste": "../voie_lardon.tscn"},
+                        {"piste": "res://modes/course/voie_lardon/voie_lardon.tscn"}):
+            with self.subTest(options=options):
+                self.assertEqual(self.requete(donnees | options)[0], 400)
+        self.popen.assert_not_called()
+
+    def test_annuaire_bataille(self):
+        lobby.lancer_officiel()
+        officiel = self.requete()[1][0]
+        self.assertEqual((officiel["mode"], officiel["arene_id"], officiel["adresse"]), ("Bataille", "essai", lobby.URL))
+        commande, = self.popen.call_args.args
+        self.assertEqual(commande[commande.index("--arene") + 1], "essai")
+        for option in ("--mode", "--piste", "--attendre-humain"):
+            self.assertNotIn(option, commande)
+        donnees = dict(nom="Arène", mode="Bataille", max=2, arene="Arène d’essai")
+        self.assertEqual(self.requete(donnees)[0], 503)
+        self.officiel.write_text(json.dumps({"arenes_disponibles": {"essai": "Arène d'essai", "docks": "Docks"}}))
+        self.assertEqual(self.requete(donnees | {"arene": "voie_lardon"})[0], 400)
+        code, entree = self.requete(donnees)
+        self.assertEqual(code, 201)
+        self.assertEqual((entree["mode"], entree["arene_id"], entree["arene"]), ("Bataille", "essai", "Arène d'essai"))
+        self.assertNotIn("piste_id", entree)
+        lobby.salons[9101]["statut"].write_text(json.dumps(dict(horodatage=time.time(), joueurs=1, etat="attente",
+                                                               arene="Docks")))
+        self.assertEqual(self.requete()[1][1]["arene"], "Docks")
+
+    def test_validations_communes(self):
+        for options in ({"max": 9}, {"bots": 8}, {"bots_niveau": "expert"}, {"objets": []},
+                        {"pilotes_uniques": 1}, {"mot_de_passe": "a" * 129}, {"mode": "course"}):
+            with self.subTest(options=options):
+                self.assertEqual(self.course(**options)[0], 400)
+        self.popen.assert_not_called()
+
+    def test_limites_communes(self):
+        with patch.object(lobby, "LIMITE", 1):
+            self.assertEqual(self.course()[0], 201)
+            self.assertEqual(self.course()[0], 409)
+        for _ in range(4):
+            self.assertEqual(self.course()[0], 201)
+        self.assertEqual(self.course()[0], 429)
+
+
+if __name__ == "__main__":
+    unittest.main()
