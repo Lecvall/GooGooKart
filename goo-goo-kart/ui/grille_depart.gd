@@ -959,6 +959,12 @@ func _input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if pad and pad.button_index == JOY_BUTTON_A and focus is Button:
 		get_viewport().set_input_as_handled()
+		if tactile and ecran == "pilotes" and focus == badges_pris[pilote_apercu].get_parent():
+			# Un tap sur la carte consulte le pilote, A confirme le pilote en surbrillance.
+			if not _pilote_pris(pilote_apercu):
+				_son_bouton("menu_valider")
+				_valider_pilote(pilote_apercu)
+			return
 		if not focus.disabled:
 			focus.pressed.emit()
 		return
