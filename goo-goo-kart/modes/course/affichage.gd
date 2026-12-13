@@ -14,6 +14,10 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		info = str(maxi(1,ceili(partie._temps_restant_ms()/1000.0)))
 	elif partie.phase == "attente": info = "EN ATTENTE"
 	elif partie.phase == "en_cours" and maintenant < 900: info = "PARTEZ !"
+	elif partie.phase == "en_cours" and course.variante and course.variante.age_phase < 4.0:
+		match course.variante.phase:
+			2: info = "ÉRUPTION !"
+			3: info = "LE PONT FOND !"
 	if not is_same(hud.dernier_instantane, course.lignes):
 		hud.dernier_instantane = course.lignes
 		hud.classement_course = []

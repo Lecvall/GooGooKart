@@ -15,6 +15,7 @@ var partie
 var gel_ms := 2000
 var chrono := 0
 var reception := 0
+var variante: Node
 
 func configurer(parent: Node, scene: String) -> bool:
 	partie = parent
@@ -31,10 +32,11 @@ func configurer(parent: Node, scene: String) -> bool:
 	parent.get_node("Arene").free()
 	add_to_group("gestion_course")
 	parent.add_child(piste)
+	variante = piste.get_node_or_null("Variante")
 	if not piste._get_configuration_warnings().is_empty():
 		push_error(str(piste._get_configuration_warnings()))
 		return false
-	tours = parent._option_entier("--tours", piste.tours, 99)
+	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
 	gel_ms = parent._option_entier("--arret", 2, 30) * 1000
 	var args := OS.get_cmdline_user_args()
@@ -50,6 +52,8 @@ func commencer() -> void:
 	pilotes.clear()
 	lignes.clear()
 	limite = 0
+	if variante:
+		variante.reinitialiser()
 	for id: int in partie.places:
 		inscrire(id)
 	partie._changer_phase("depart", 3)
@@ -103,6 +107,7 @@ func avancer() -> void:
 	if partie.phase != "en_cours":
 		return
 	var restants := 0
+	var tour_en_tete := 1
 	for id: int in pilotes:
 		var e: Dictionary = pilotes[id]
 		if e.temps or e.abandon:
@@ -110,8 +115,11 @@ func avancer() -> void:
 		var kart: Kart = partie.get_node("Karts/"+str(id))
 		if actif(id):
 			mesurer(e, kart.global_position, maintenant)
+		tour_en_tete = maxi(tour_en_tete, e.tour)
 		if not e.temps:
 			restants += 1
+	if variante and variante.avancer(tour_en_tete, self):
+		publier_a = 0
 	if restants == 0 or (limite and maintenant >= limite):
 		publier()
 		partie.get_node("Pouvoirs").vider()
@@ -132,6 +140,11 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 		rayon = minf(2.0 + 2.0 * precedent.distance_to(pos), minf(12.0, longueur / 4.0))
 		d = piste.abscisse_locale(piste.to_local(pos), e.abscisse, rayon)
 		if hors_piste_magnetique(pos, d):
+			replacer(e)
+			return
+	elif variante:
+		d = variante.abscisse(piste.to_local(pos), e)
+		if pos.y < piste.global_position.y - 4.0:
 			replacer(e)
 			return
 	else:
@@ -155,7 +168,8 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 		sur_la_branche = variation > 0.0 and absf(ecart_porte) <= rayon
 	if sur_la_branche and avant.z >= 0 and apres.z < 0:
 		var passage := avant.lerp(apres, avant.z/(avant.z-apres.z))
-		if absf(passage.x) <= piste.largeur/2 and absf(passage.y) <= 3:
+		var dans_porte: bool = variante.dans_porte(suivant, passage) if variante else absf(passage.x) <= piste.largeur / 2 and absf(passage.y) <= 3
+		if dans_porte:
 			e.porte = suivant
 			var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
 			if e.id > 0 and e.id != multiplayer.get_unique_id():
@@ -198,6 +212,8 @@ func turbo_pour(kart: Kart) -> void:
 		kart.turbo(1.0)
 
 func dans_le_sens(kart: Kart) -> bool:
+	if variante:
+		return variante.sens(piste.to_local(kart.global_position)).dot(piste.global_basis.inverse() * -kart.global_basis.z) > 0.0
 	var sens: Vector3 = piste.global_basis * -piste.repere(abscisse_kart(kart)).basis.z
 	return sens.dot(-kart.global_basis.z) > 0.0
 
@@ -229,13 +245,16 @@ func publier() -> void:
 		ligne.points = bareme[i] if e.temps else 0
 		affichage.append(ligne)
 	var ecoule := maxi(0,Time.get_ticks_msec()-debut) if partie.phase == "en_cours" else 0
-	etat(affichage,tours,ecoule)
+	var evolution: Array = variante.instantane() if variante else []
+	etat(affichage,tours,ecoule,evolution)
 	for id: int in partie.places:
 		if id > 0 and id != multiplayer.get_unique_id():
-			etat.rpc_id(id,affichage,tours,ecoule)
+			etat.rpc_id(id,affichage,tours,ecoule,evolution)
 
 @rpc("authority","reliable")
-func etat(liste: Array, total: int, temps: int) -> void:
+func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
+	if variante and not evolution.is_empty():
+		variante.appliquer(evolution)
 	lignes = liste
 	tours = total
 	chrono = temps

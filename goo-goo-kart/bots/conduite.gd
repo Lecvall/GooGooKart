@@ -20,6 +20,7 @@ var point_temoin := Vector3.ZERO
 var observation := 0.0
 var recul := 0.0
 var tentatives := 0
+@onready var preferer_pont := id % 2 != 0
 
 func _ready() -> void:
 	rayon_obstacle.collision_mask = 1
@@ -38,7 +39,8 @@ func lire(delta: float) -> void:
 	if partie.course:
 		var piste = partie.course.piste
 		var distance: float = partie.course.abscisse_kart(kart)
-		var point: Vector3 = piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
+		var variante: Node = partie.course.variante
+		var point: Vector3 = variante.cible_bot(kart.global_position, preferer_pont) if variante else piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
 		var local := kart.to_local(point)
 		if piste.gravite_piste:
 			var repere: Transform3D = piste.global_transform * piste.repere(distance)

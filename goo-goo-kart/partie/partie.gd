@@ -124,6 +124,7 @@ func charger_course(chemin: String) -> void:
 func _raccorder_kart_course(kart: Kart) -> void:
 	kart.en_course = course != null
 	kart.course_bloquee = kart.en_course
+	kart.terrain_course = course.variante if course else null
 	if "piste_gravite" in kart:
 		kart.set("piste_gravite", course.piste if course and course.piste.gravite_piste else null)
 
@@ -501,6 +502,8 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 				$Cubes.synchroniser(id)
 				$Venerarbre.synchroniser(id)
 				recevoir_phase.rpc_id(id, phase, _temps_restant_ms(), resultat)
+				if id != multiplayer.get_unique_id() and course and course.variante and phase not in ["depart", "en_cours"]:
+					course.etat.rpc_id(id, course.lignes, course.tours, 0, course.variante.instantane())
 			return true
 		break
 	return false

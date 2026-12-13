@@ -72,6 +72,7 @@ var course_bloquee := false:
 			turbo_restant = 0.0
 		course_bloquee = valeur
 var zones_lentes := 0
+var terrain_course: Node
 var hors_piste := false
 var derape := false
 ## -1 = dérapage à gauche, 1 = à droite.
@@ -425,7 +426,7 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	var vmax := stats.vitesse_max * facteur_glisse
 	if turbo_actif():
 		vmax *= stats.turbo_multiplicateur
-	elif hors_piste or zones_lentes > 0:
+	elif hors_piste or zones_lentes > 0 or (terrain_course and terrain_course.ralentit(global_position)):
 		vmax *= stats.hors_piste
 	# En descente, la pente pousse le kart et relève son plafond.
 	vmax *= 1.0 + stats.bonus_descente * descente

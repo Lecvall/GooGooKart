@@ -16,6 +16,8 @@ signal reperes_generes
 		rangees = valeur
 		_planifier()
 @export_range(1, 99) var tours := 3
+## Ancrages facultatifs sur le tracé, après la ligne d'arrivée.
+@export var ancrages_portes := PackedVector3Array()
 @export var gravite_piste := false:
 	set(valeur):
 		gravite_piste = valeur
@@ -107,9 +109,11 @@ func generer() -> void:
 				cumul += _points_bakes[i - 1].distance_to(_points_bakes[i])
 				_distances_bakees[i] = cumul
 		var longueur := curve.get_baked_length()
-		var nombre := maxi(2, ceili(longueur / espacement))
+		var nombre := ancrages_portes.size() + 1 if not ancrages_portes.is_empty() else maxi(2, ceili(longueur / espacement))
 		for i in nombre:
 			var d := longueur * i / nombre
+			if i > 0 and not ancrages_portes.is_empty():
+				d = curve.get_closest_offset(ancrages_portes[i - 1])
 			distances.append(d)
 			var point := marque("Arrivee" if i == 0 else "Checkpoint%d" % i, repere(d))
 			portes.append(point)

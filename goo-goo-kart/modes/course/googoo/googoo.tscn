@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/course/piste.gd" id="1"]
+[ext_resource type="Curve3D" path="res://modes/course/googoo/trace.tres" id="2"]
+[ext_resource type="Script" path="res://modes/course/googoo/variante.gd" id="3"]
+[ext_resource type="Script" path="res://modes/course/googoo/jardin.gd" id="4"]
+
+[node name="CircuitGooGoo" type="Path3D"]
+curve = ExtResource("2")
+script = ExtResource("1")
+largeur = 13.0
+ancrages_portes = PackedVector3Array(-64, 0, -49, -32, 0, -79, 32, 0, -76, 69, 0, -30, 66, 0, 29, 29, 0, 78, -31, 0, 61, -64, 0, 13)
+rangees = PackedFloat32Array()
+metadata/nom = "Circuit GooGoo"
+
+[node name="Variante" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Jardin" type="Node3D" parent="Variante"]
+script = ExtResource("4")
