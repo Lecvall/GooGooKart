@@ -13,7 +13,6 @@ largeur = 18.0
 rangees = PackedFloat32Array(0.17, 0.45)
 gravite_piste = true
 metadata/nom = "La Voie Lardon"
-metadata/eclairage_karts = true
 
 [node name="Chaussee" parent="." instance=ExtResource("3_chaussee")]
 

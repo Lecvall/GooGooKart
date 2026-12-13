@@ -48,9 +48,6 @@ var piste_gravite: Path3D:
 		_contact_a_reprendre = true
 		var largeur = valeur.get("largeur") if valeur else null
 		_demi_largeur_piste = float(largeur) * 0.5 if largeur is float or largeur is int else INF
-		var rig := get_node_or_null("KartRig") as KartRig
-		if rig and rig.is_node_ready():
-			rig.actualiser_eclairage()
 
 # --- État public, lu par le visuel, les effets, la caméra et le HUD ---
 ## Vitesse le long de l'avant du kart (m/s, négative en marche arrière).

@@ -6,7 +6,10 @@ extends Node3D
 
 signal modele_change(modele: Node3D)
 
-const COUCHE_ECLAIRAGE_KART := 20
+# Couches visuelles réservées aux huit karts d'une partie.
+const PREMIERE_COUCHE_ECLAIRAGE := 13
+const DERNIERE_COUCHE_ECLAIRAGE := 20
+const GROUPE_ECLAIRAGE := &"eclairage_karts"
 
 @export_group("Ressorts")
 ## Raideur et amortissement des ressorts de caisse : plus raide = plus sec, moins amorti = plus élastique.
@@ -52,7 +55,9 @@ var _ressorts := {}
 var _danse := 0.0
 var _temps_danse := 0.0
 var _tete_repos := 0.0
-var _eclairage: OmniLight3D
+var _couche_eclairage := 0
+var _appoint_arriere: OmniLight3D
+var _appoint_avant: OmniLight3D
 
 
 func _ready() -> void:
@@ -84,7 +89,7 @@ func charger_skin(skin: KartSkin) -> void:
 		modele = preload("res://karts/visual/modele_googoo.tscn").instantiate()
 	add_child(modele)
 	appliquer_couleur()
-	actualiser_eclairage()
+	_installer_eclairage()
 	corps = modele.get_node_or_null("Body")
 	pilote = modele.get_node_or_null("Body/Driver")
 	tete = modele.get_node_or_null("Body/Driver/Head")
@@ -104,28 +109,62 @@ func charger_skin(skin: KartSkin) -> void:
 	modele_change.emit(modele)
 
 
-func actualiser_eclairage() -> void:
-	if not modele or DisplayServer.get_name() == "headless":
+func _installer_eclairage() -> void:
+	if DisplayServer.get_name() == "headless":
 		return
-	var piste := kart.piste_gravite
-	var actif := is_instance_valid(piste) and bool(piste.get_meta("eclairage_karts", false))
-	if not actif and not _eclairage:
+	if _couche_eclairage == 0:
+		var couches_occupees := 0
+		for rig: KartRig in get_tree().get_nodes_in_group(GROUPE_ECLAIRAGE):
+			if rig.get_world_3d() == get_world_3d() and not rig.kart.is_queued_for_deletion():
+				couches_occupees |= 1 << (rig._couche_eclairage - 1)
+		for couche in range(PREMIERE_COUCHE_ECLAIRAGE, DERNIERE_COUCHE_ECLAIRAGE + 1):
+			if (couches_occupees & (1 << (couche - 1))) == 0:
+				_couche_eclairage = couche
+				break
+		if _couche_eclairage == 0:
+			return
+		add_to_group(GROUPE_ECLAIRAGE)
+		# Deux directions locales couvrent les deux côtés du pilote, même en tonneau.
+		_appoint_arriere = _ajouter_appoint(Vector3(-0.95, 1.65, 1.25))
+		_appoint_avant = _ajouter_appoint(Vector3(0.95, 0.60, -1.25))
+		get_world_3d().changed.connect(_doser_appoint)
+		_doser_appoint()
+
+	for visuel: GeometryInstance3D in modele.find_children("*", "GeometryInstance3D", true, false):
+		visuel.set_layer_mask_value(_couche_eclairage, true)
+
+
+func _ajouter_appoint(position_locale: Vector3) -> OmniLight3D:
+	var lumiere := OmniLight3D.new()
+	lumiere.light_cull_mask = 1 << (_couche_eclairage - 1)
+	lumiere.light_specular = 0.0
+	lumiere.light_bake_mode = Light3D.BAKE_DISABLED
+	lumiere.omni_range = 3.2
+	lumiere.omni_attenuation = 1.0
+	lumiere.position = position_locale
+	add_child(lumiere)
+	return lumiere
+
+
+func _doser_appoint() -> void:
+	if not is_inside_tree():
 		return
-	for visuel: VisualInstance3D in modele.find_children("*", "VisualInstance3D", true, false):
-		visuel.set_layer_mask_value(COUCHE_ECLAIRAGE_KART, actif)
-	if not actif:
-		_eclairage.queue_free()
-		_eclairage = null
-	elif not _eclairage:
-		# La lumière suit le roulis du pilote et éclaire uniquement les karts.
-		_eclairage = OmniLight3D.new()
-		_eclairage.light_cull_mask = 1 << (COUCHE_ECLAIRAGE_KART - 1)
-		_eclairage.light_color = Color("#fff5e3")
-		_eclairage.light_energy = 3.0
-		_eclairage.light_specular = 0.32
-		_eclairage.omni_range = 6.0
-		_eclairage.position = Vector3(-1.6, 2.6, 2.0)
-		add_child(_eclairage)
+	var monde := get_world_3d()
+	var environnement := monde.environment if monde.environment else monde.fallback_environment
+	var ambiance := 0.0
+	if environnement:
+		match environnement.ambient_light_source:
+			Environment.AMBIENT_SOURCE_COLOR:
+				ambiance = environnement.ambient_light_energy * environnement.ambient_light_color.get_luminance()
+			Environment.AMBIENT_SOURCE_SKY:
+				ambiance = environnement.ambient_light_energy
+			Environment.AMBIENT_SOURCE_BG:
+				if environnement.background_mode == Environment.BG_SKY:
+					ambiance = environnement.ambient_light_energy
+	# L'ambiance de la carte donne une borne simple à l'appoint diffus.
+	var dosage := lerpf(1.0, 0.2, smoothstep(0.35, 0.76, ambiance))
+	_appoint_arriere.light_energy = 1.45 * dosage
+	_appoint_avant.light_energy = 0.85 * dosage
 
 
 func _physics_process(delta: float) -> void:
