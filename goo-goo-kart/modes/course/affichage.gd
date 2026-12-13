@@ -64,5 +64,6 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 			var valeurs := [str(rang),e.pseudo,temps(e.temps) if e.temps else "Abandon",temps(e.meilleur) if e.meilleur else "—",str(e.points)]
 			for i in valeurs.size():
 				hud._cellule(valeurs[i],Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,280 if i == 1 else 0)
+		hud._afficher_humpty(partie.resultat.get("position_humpty", -1), 1)
 	elif not final:
 		hud.tableau_final_affiche = false

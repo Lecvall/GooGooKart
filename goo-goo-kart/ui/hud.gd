@@ -196,6 +196,7 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 var partie: Node
 var dernier_classement: Array[Dictionary] = []
 var dernier_titre := ""
+var derniere_position_humpty := -1
 var tableau_final_affiche := false
 
 func basculer_menu_tactile(ouvert: bool) -> void:
@@ -260,15 +261,17 @@ func _process(delta: float) -> void:
 		return
 	var lignes: Array[Dictionary] = []
 	var titre := "Tableau des scores"
+	var position_humpty := -1
 	if final:
 		titre = partie.resultat.titre
+		position_humpty = partie.resultat.get("position_humpty", -1)
 		for ligne: Dictionary in partie.resultat.lignes:
 			if etats.has(ligne.id):
 				lignes.append(ligne)
 	else:
 		lignes.assign(classement)
-	if titre != dernier_titre or lignes != dernier_classement:
-		_afficher_classement(titre, lignes)
+	if titre != dernier_titre or lignes != dernier_classement or position_humpty != derniere_position_humpty:
+		_afficher_classement(titre, lignes, position_humpty)
 	if final and partie.journal and not tableau_final_affiche:
 		tableau_final_affiche = true
 		var details := PackedStringArray()
@@ -276,12 +279,15 @@ func _process(delta: float) -> void:
 			details.append("%s %d/%d" % [ligne.pseudo, ligne.eliminations, ligne.morts])
 		print("Tableau final reçu : %s | %s" % [titre, ", ".join(details)])
 
-func _afficher_classement(titre: String, lignes: Array[Dictionary]) -> void:
+func _afficher_classement(titre: String, lignes: Array[Dictionary], position_humpty := -1) -> void:
 	dernier_titre = titre
 	dernier_classement = lignes
+	derniere_position_humpty = position_humpty
 	%Titre.text = titre
-	for indice in range(COLONNES, %Lignes.get_child_count()):
-		%Lignes.get_child(indice).queue_free()
+	var grille: GridContainer = %Lignes
+	for enfant in grille.get_children().slice(COLONNES):
+		grille.remove_child(enfant)
+		enfant.queue_free()
 	for ligne in lignes:
 		var gagnant: bool = ligne.get("gagnant", false)
 		var nom: String = "★ " + ligne.pseudo if gagnant else ligne.pseudo
@@ -290,6 +296,19 @@ func _afficher_classement(titre: String, lignes: Array[Dictionary]) -> void:
 		var couleur_score := Color.WHEAT if gagnant else Color.WHITE
 		_cellule(str(ligne.eliminations), couleur_score, HORIZONTAL_ALIGNMENT_CENTER)
 		_cellule(str(ligne.morts), couleur_score, HORIZONTAL_ALIGNMENT_CENTER)
+	_afficher_humpty(position_humpty, 0)
+
+func _afficher_humpty(position: int, colonne_nom: int) -> void:
+	if position < 0:
+		return
+	var grille: GridContainer = %Lignes
+	var debut := grille.get_child_count()
+	var insertion := mini((position + 1) * grille.columns, debut)
+	for colonne in grille.columns:
+		var texte := "Humpty Dumpty" if colonne == colonne_nom else "—"
+		var alignement := HORIZONTAL_ALIGNMENT_LEFT if colonne_nom == 0 and colonne == 0 else HORIZONTAL_ALIGNMENT_CENTER
+		_cellule(texte, Color.WHEAT, alignement)
+		grille.move_child(grille.get_child(debut + colonne), insertion + colonne)
 
 func _cellule(texte: String, couleur: Color, alignement: HorizontalAlignment, largeur := 0) -> void:
 	var cellule := Label.new()

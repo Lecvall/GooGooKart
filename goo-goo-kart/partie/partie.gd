@@ -251,6 +251,9 @@ func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
 		for indice in lignes.size():
 			lignes[indice].gagnant = indice < gagnants
 		bilan = {"titre": titre_final(lignes, gagnants), "lignes": lignes}
+	# Publier le même emplacement à tous les clients sans toucher aux résultats officiels.
+	if nouvelle_phase == "scores" and randi_range(1, 100) == 1:
+		bilan.position_humpty = randi_range(0, bilan.lignes.size())
 	recevoir_phase.rpc(nouvelle_phase, _temps_restant_ms(), bilan)
 	if journal:
 		print("Partie %s joueurs=%d" % [phase, places.size()])
