@@ -32,6 +32,7 @@ var phase_publiee := false
 var resultat := {}
 var joueurs_min := _option_entier("--joueurs-min", JOUEURS_MIN, COULEURS.size())
 var maximum := _option_entier("--joueurs-max", 8, 8)
+var attendre_humain := "--attendre-humain" in OS.get_cmdline_user_args()
 var pilotes_uniques := "--pilotes-uniques" in OS.get_cmdline_user_args()
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
 var musique: AudioStreamPlayer
@@ -54,8 +55,9 @@ func _publier_statut(chemin: String) -> void:
 	var nom := OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel"
 	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
+	var lieu: String = course.piste.get_meta("nom", "") if course else ARENES.nom(arene_id)
 	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
-		"arene":"" if course else ARENES.nom(arene_id), "arenes_disponibles":arenes_disponibles,
+		"arene":lieu, "arenes_disponibles":arenes_disponibles,
 		"joueurs":places.size() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
 		"version":1, "build":Reseau.AUTH.identifiant(), "horodatage":int(Time.get_unix_time_from_system())}))
 	fichier.close()
@@ -231,7 +233,8 @@ func _physics_process(_delta: float) -> void:
 		course.avancer()
 		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
-		if places.size() >= joueurs_min:
+		var createur_present := not attendre_humain or course == null or places.size() > _bots().size()
+		if places.size() >= joueurs_min and createur_present:
 			_commencer()
 		elif phase != "attente" or not phase_publiee:
 			_changer_phase("attente", 0)
