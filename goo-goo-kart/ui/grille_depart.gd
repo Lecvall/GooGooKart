@@ -627,25 +627,27 @@ func choix_arene() -> void:
 
 	var bouton_initial: Button
 	var ids := ARENES.ARENES.keys()
+	var colonnes := maxi(3, ceili(ids.size() / 2.0))
+	var largeur_carte := floori((1116.0 - 14 * colonnes) / colonnes)
 	for i in ids.size():
 		var id := str(ids[i])
 		var disponible := ARENES.disponible(id)
-		var colonne := i % 3
+		var colonne := i % colonnes
 		@warning_ignore("integer_division")
-		var rangee := i / 3
-		var bouton := _bouton(page, "", 25 + colonne * 372, 112 + rangee * 226,
-			358, 210, _valider_arene.bind(id))
+		var rangee := i / colonnes
+		var bouton := _bouton(page, "", 25 + colonne * (largeur_carte + 14), 112 + rangee * 226,
+			largeur_carte, 210, _valider_arene.bind(id))
 		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
 		image.texture = load("res://ui/vitrine/arenes/%s.webp" % id)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(image, bouton, 13, 12, 332, 146)
-		var nom := _texte(bouton, ARENES.nom(id), 8, 158, 342, 42, 28, CREME, true)
+		_placer(image, bouton, 13, 12, largeur_carte - 26, 146)
+		var nom := _texte(bouton, ARENES.nom(id), 8, 158, largeur_carte - 16, 42, 28 if colonnes == 3 else 24, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
-			var badge := _panneau(bouton, 243, 15, 100, 25, SOMBRE)
+			var badge := _panneau(bouton, largeur_carte - 115, 15, 100, 25, SOMBRE)
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var mention := _texte(badge, "À venir", 0, 0, 100, 25, 16, CREME, true)
 			mention.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
