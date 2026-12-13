@@ -656,6 +656,10 @@ func _process(delta: float) -> void:
 	if delai > 0.0:
 		return
 	delai = 0.1
-	for kart in $Karts.get_children():
-		print("POSITION %s %.3f %.3f %.3f %.3f" % [kart.get_node("Pseudo").text,
-			Time.get_unix_time_from_system(), kart.position.x, kart.position.y, kart.position.z])
+	for kart: Kart in $Karts.get_children():
+		var id := int(str(kart.name))
+		var a_pied: bool = $Venerarbre.est_actif(id)
+		var point: Vector3 = $Venerarbre.cible(id) if a_pied else kart.position
+		var etiquette := "POSITION_PIETON" if a_pied else "POSITION"
+		print("%s %s %.3f %.3f %.3f %.3f" % [etiquette, kart.get_node("Pseudo").text,
+			Time.get_unix_time_from_system(), point.x, point.y, point.z])
