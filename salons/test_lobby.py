@@ -76,6 +76,12 @@ class API(unittest.TestCase):
                 self.assertEqual(self.requete(donnees | options)[0], 400)
         self.popen.assert_not_called()
 
+    def test_blocus_2(self):
+        code, entree = self.course(piste="blocus_2")
+        self.assertEqual((code, entree["piste_id"], entree["arene"]), (201, "blocus_2", "Le Blocus 2"))
+        commande, = self.popen.call_args.args
+        self.assertEqual(commande[commande.index("--piste") + 1], "res://modes/course/blocus_2/blocus_2.tscn")
+
     def test_annuaire_bataille(self):
         lobby.lancer_officiel()
         officiel = self.requete()[1][0]

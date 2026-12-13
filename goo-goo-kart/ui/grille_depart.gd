@@ -11,9 +11,9 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
 const NIVEAUX := ["facile", "normal", "difficile"]
-const PISTE_ID := "voie_lardon"
-const PISTE_NOM := "La Voie Lardon"
+const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2"}
 var arene_id: String = ARENES.DEFAUT
+var piste_id := "voie_lardon"
 var mode := "Bataille"
 var bots_par_mode := {"Bataille": 0, "Course": 1}
 var niveau := 1
@@ -332,7 +332,7 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
 	if ecran not in ["arenes", "options", "creation"]:
-		_cartouche(PISTE_NOM if ecran == "regles" and mode == "Course" else ARENES.nom(arene_id))
+		_cartouche(PISTES[piste_id] if ecran == "regles" and mode == "Course" else ARENES.nom(arene_id))
 	return _panneau(page,396,137,682,402,SOMBRE)
 
 func _cartouche(valeur: String) -> Label:
@@ -554,7 +554,7 @@ func _creer() -> void:
 	var donnees := {"nom":nom_serveur,"mode":mode,"bots":bots_par_mode[mode],"bots_niveau":NIVEAUX[niveau],"max":places,
 		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
 	if mode == "Course":
-		donnees["piste"] = PISTE_ID
+		donnees["piste"] = piste_id
 	else:
 		donnees["arene"] = arene_id
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
@@ -589,7 +589,21 @@ func creation(retour := "") -> void:
 	_texte(p,"Mode de jeu",22,100,246,42,23,CREME,true)
 	var lieu := _texte(p,"Arène",22,145,250,42,23,CREME,true)
 	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,145,380,42,choix_arene,24)
-	var circuit := _texte(p,PISTE_NOM,278,145,380,42,24,CITRON,true)
+	var circuit := _texte(p,PISTES[piste_id],350,145,236,42,24,CITRON,true)
+	circuit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var actualiser_cartouche := func():
+		cartouche.text = PISTES[piste_id] if mode == "Course" else ARENES.nom(arene_id)
+		cartouche.add_theme_font_size_override("font_size", 35)
+		_ajuster(cartouche, 285)
+	var changer_piste := func(delta: int):
+		var ids := PISTES.keys()
+		piste_id = ids[posmod(ids.find(piste_id) + delta, ids.size())]
+		circuit.text = PISTES[piste_id]
+		circuit.add_theme_font_size_override("font_size", 24)
+		_ajuster(circuit, 226)
+		actualiser_cartouche.call()
+	var piste_precedente := _bouton(p,"‹",278,145,72,42,changer_piste.bind(-1),28)
+	var piste_suivante := _bouton(p,"›",586,145,72,42,changer_piste.bind(1),28)
 	_texte(p,"Joueurs max",22,190,231,42,23,CREME,true)
 	_bouton(p,"‹",278,190,72,42,_places.bind(-1),28)
 	boutons_places = _texte(p,"",350,190,236,42,25,CITRON,true)
@@ -620,9 +634,9 @@ func creation(retour := "") -> void:
 		lieu.text = "Circuit" if course else "Arène"
 		arene.visible = not course
 		circuit.visible = course
-		cartouche.text = PISTE_NOM if course else ARENES.nom(arene_id)
-		cartouche.add_theme_font_size_override("font_size", 35)
-		_ajuster(cartouche, 285)
+		piste_precedente.visible = course
+		piste_suivante.visible = course
+		actualiser_cartouche.call()
 		nombre.text = str(bots_par_mode[mode])
 		for choix: String in boutons_modes:
 			boutons_modes[choix].set_pressed_no_signal(choix == mode)
@@ -635,8 +649,13 @@ func creation(retour := "") -> void:
 	secret.focus_neighbor_bottom = secret.get_path_to(bataille)
 	bataille.focus_neighbor_top = bataille.get_path_to(secret)
 	course.focus_neighbor_top = course.get_path_to(secret)
+	course.focus_neighbor_bottom = course.get_path_to(piste_suivante)
 	bataille.focus_neighbor_right = bataille.get_path_to(course)
 	course.focus_neighbor_left = course.get_path_to(bataille)
+	piste_precedente.focus_neighbor_top = piste_precedente.get_path_to(course)
+	piste_suivante.focus_neighbor_top = piste_suivante.get_path_to(course)
+	piste_precedente.focus_neighbor_right = piste_precedente.get_path_to(piste_suivante)
+	piste_suivante.focus_neighbor_left = piste_suivante.get_path_to(piste_precedente)
 	boutons_modes["Bataille"] = bataille
 	boutons_modes["Course"] = course
 	_texte(p,"🔒 Embrouilles",520,100,138,42,16)

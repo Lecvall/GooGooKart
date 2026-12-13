@@ -133,6 +133,10 @@ func _essayer_creation() -> void:
 		"A doit sélectionner Course et afficher Circuit / La Voie Lardon.")
 	_verifier(_controle("Palais d'injustice   ›") == null and _controle("1") != null,
 		"Course doit masquer le choix d’arène et proposer un bot par défaut.")
+	_manette(JOY_BUTTON_DPAD_DOWN)
+	_manette(JOY_BUTTON_A)
+	_verifier(grille.piste_id == "blocus_2" and _controle("Le Blocus 2") != null,
+		"La manette doit pouvoir sélectionner le second circuit.")
 	var bots: Label = _controle("1")
 	if bots == null:
 		return
@@ -151,11 +155,11 @@ func _essayer_creation() -> void:
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
-	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "voie_lardon",
-		"arene": "La Voie Lardon", "nom": "Salon de test"}
+	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "blocus_2",
+		"arene": "Le Blocus 2", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "voie_lardon"}),
-		"Le POST Course doit envoyer piste=voie_lardon et les paramètres du salon : %s" % course)
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "blocus_2"}),
+		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
 	grille.liste_connue = [salon]
@@ -163,7 +167,7 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
-	_verifier(ligne.text.contains("Course · La Voie Lardon"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Course · Le Blocus 2"), "L’annuaire doit afficher le mode et le circuit.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))
