@@ -48,7 +48,7 @@ func masquer_main() -> void:
 	_voyant.hide()
 
 
-func animer_main(pose: Vector3, prise: float, cible: Vector3, signaler: bool, report: bool, temps: float) -> void:
+func animer_main(pose: Vector3, prise: float, cible: Vector3, signaler: bool, temps: float) -> void:
 	_main.show()
 	_branche.show()
 	_main.position = pose
@@ -66,7 +66,7 @@ func animer_main(pose: Vector3, prise: float, cible: Vector3, signaler: bool, re
 	if signaler:
 		_voyant.position = cible + Vector3.UP * 0.034
 		var pulsation := 0.5 + 0.5 * cos(temps * TAU * 1.8)
-		var couleur := Color("#ff655b") if report else Color("#ffcd59")
+		var couleur := Color("#ffcd59")
 		_anneau.albedo_color = couleur.lerp(Color("#fff0b0"), 0.46 * pulsation)
 		_halo.albedo_color = Color(couleur, 0.13 + pulsation * 0.15)
 

@@ -15,10 +15,10 @@ const INTERVALLE := 3.8
 const PREMIERE_ATTENTE := 5.0
 const VISUEL := preload("res://arenes/casino/visuel_croupier.gd")
 
-enum Etape { ATTENTE, APPROCHE, PRISE, LEVAGE, TRAJET, SURVOL, DESCENTE, REMONTEE,
+enum Etape { ATTENTE, APPROCHE, PRISE, LEVAGE, TRAJET, SURVOL, DESCENTE,
 	RELACHE, RETRAIT }
 
-const DUREES := [INTERVALLE, 0.95, 0.36, 0.72, 1.75, 0.65, 0.76, 0.48, 0.32, 0.85]
+const DUREES := [INTERVALLE, 0.95, 0.36, 0.72, 1.75, 0.65, 0.76, 0.32, 0.85]
 
 var _sources := PackedVector3Array()
 var _cases := PackedVector3Array()
@@ -38,9 +38,6 @@ var _pile := -1
 var _case := -1
 var _emplacement_origine := SOURCE
 var _origine := Vector3.ZERO
-var _depart_trajet := Vector3.ZERO
-var _hauteur_remontee := 0.0
-var _reports := 0
 
 
 func _ready() -> void:
@@ -96,10 +93,9 @@ func _installer_collisions() -> void:
 		corps.add_child(collision)
 		add_child(corps)
 		_corps.append(corps)
-	# La requête décor commence au-dessus du tapis. La seconde inclut une
-	# marge latérale pour les joueurs en mouvement et les karts répliqués.
-	_requete_decor = _requete(DECOR, RAYON + 0.08, HAUTEUR - 0.08)
-	_requete_joueurs = _requete(JOUEURS, RAYON + 1.20, 3.6)
+	# La requête décor commence au-dessus du tapis.
+	_requete_decor = _requete(DECOR, _cylindre(RAYON + 0.08, HAUTEUR - 0.08))
+	_requete_joueurs = _requete(JOUEURS, forme)
 
 
 func _cylindre(rayon: float, hauteur: float) -> CylinderShape3D:
@@ -109,9 +105,9 @@ func _cylindre(rayon: float, hauteur: float) -> CylinderShape3D:
 	return forme
 
 
-func _requete(masque: int, rayon: float, hauteur: float) -> PhysicsShapeQueryParameters3D:
+func _requete(masque: int, forme: Shape3D) -> PhysicsShapeQueryParameters3D:
 	var requete := PhysicsShapeQueryParameters3D.new()
-	requete.shape = _cylindre(rayon, hauteur)
+	requete.shape = forme
 	requete.collision_mask = masque
 	requete.margin = 0.0
 	return requete
@@ -121,14 +117,13 @@ func _case_libre(indice: int) -> bool:
 	var espace := get_world_3d().direct_space_state
 	var base := _cases[indice]
 	_requete_decor.transform = global_transform.translated_local(base + Vector3.UP * ((HAUTEUR + 0.08) * 0.5))
-	_requete_joueurs.transform = global_transform.translated_local(base + Vector3.UP * 1.5)
-	return espace.intersect_shape(_requete_joueurs, 1).is_empty() and espace.intersect_shape(_requete_decor, 1).is_empty()
+	return espace.intersect_shape(_requete_decor, 1).is_empty()
 
 
-func _choisir_case(exclue := -1) -> int:
+func _choisir_case() -> int:
 	var libres: Array[int] = []
 	for i in _cases.size():
-		if i != exclue and not _emplacements.has(i):
+		if not _emplacements.has(i):
 			libres.append(i)
 	while not libres.is_empty():
 		var indice: int = libres.pop_at(_tirage.randi_range(0, libres.size() - 1))
@@ -159,9 +154,7 @@ func _commencer_transfert() -> void:
 	_pile = prises[_tirage.randi_range(0, prises.size() - 1)]
 	_emplacement_origine = _emplacements[_pile]
 	_origine = _position_posee(_pile)
-	_depart_trajet = _origine
 	_case = arrivee
-	_reports = 0
 	_transition(Etape.APPROCHE)
 
 
@@ -178,11 +171,6 @@ func _physics_process(delta: float) -> void:
 			_transition(Etape.ATTENTE, PREMIERE_ATTENTE)
 		return
 	_temps += delta
-	if _etape == Etape.DESCENTE and not _case_libre(_case):
-		_hauteur_remontee = _hauteur_descente(minf(_temps / _duree, 1.0))
-		_reports += 1
-		_transition(Etape.REMONTEE)
-		return
 	if _temps < _duree:
 		return
 	match _etape:
@@ -195,16 +183,12 @@ func _physics_process(delta: float) -> void:
 			_transition(Etape.LEVAGE)
 		Etape.LEVAGE:
 			_transition(Etape.TRAJET)
-		Etape.TRAJET, Etape.REMONTEE:
+		Etape.TRAJET:
 			_transition(Etape.SURVOL)
 		Etape.SURVOL:
-			if _case_libre(_case):
-				_reports = 0
-				_transition(Etape.DESCENTE)
-			else:
-				_reporter_pose()
+			_transition(Etape.DESCENTE)
 		Etape.DESCENTE:
-			# Dernier contrôle effectué ci-dessus au même pas physique.
+			_ecraser_joueurs(_cases[_case])
 			_emplacements[_pile] = _case
 			_transition(Etape.RELACHE)
 		Etape.RELACHE:
@@ -215,17 +199,27 @@ func _physics_process(delta: float) -> void:
 			_transition(Etape.ATTENTE)
 
 
-func _reporter_pose() -> void:
-	_reports += 1
-	if _reports >= 2:
-		var arrivee := _choisir_case(_case)
-		if arrivee != -1:
-			_depart_trajet = _cases[_case]
-			_case = arrivee
-			_reports = 0
-			_transition(Etape.TRAJET)
-			return
-	_transition(Etape.SURVOL)
+func _ecraser_joueurs(pied: Vector3) -> void:
+	var karts := _partie.get_node("Karts")
+	var arbre := _partie.get_node("Venerarbre")
+	var combat := _partie.get_node("Combat")
+	# Seul le corps piloté compte, même si le kart garé est sous la pile.
+	var pilotes: Dictionary[Node3D, Kart] = {}
+	for kart: Kart in karts.get_children():
+		var id := int(str(kart.name))
+		var corps: Node3D = arbre.personnages.get(id) if arbre.est_actif(id) else kart
+		if corps:
+			pilotes[corps] = kart
+	if pilotes.is_empty():
+		return
+	_requete_joueurs.transform = global_transform.translated_local(pied + Vector3.UP * (HAUTEUR * 0.5))
+	var espace := get_world_3d().direct_space_state
+	# Compter aussi les personnages en attente de suppression dans ce pas physique.
+	var maximum := karts.get_child_count() + arbre.get_child_count()
+	for contact in espace.intersect_shape(_requete_joueurs, maximum):
+		var kart: Kart = pilotes.get(contact.collider)
+		if kart:
+			combat.tuer_par_decor(kart, "fait écraser par le croupier")
 
 
 func _transition(etape: Etape, duree := -1.0) -> void:
@@ -244,7 +238,6 @@ func reinitialiser_decor() -> void:
 	_emplacements.fill(SOURCE)
 	_pile = -1
 	_case = -1
-	_reports = 0
 	_transition(Etape.ATTENTE, PREMIERE_ATTENTE)
 
 
@@ -260,12 +253,12 @@ func synchroniser_decor(id: int) -> void:
 
 func _envoyer_etat(id: int) -> void:
 	_recevoir_etat.rpc_id(id, _emplacements, _etape, _pile, _case,
-		_origine, _depart_trajet, _hauteur_remontee, _reports, _temps, _duree)
+		_origine, _temps, _duree)
 
 
 @rpc("authority", "reliable")
 func _recevoir_etat(emplacements: PackedInt32Array, etape: Etape, pile: int, case_cible: int,
-		origine: Vector3, depart_trajet: Vector3, hauteur: float, reports: int, temps: float, duree: float) -> void:
+		origine: Vector3, temps: float, duree: float) -> void:
 	if emplacements.size() != _corps.size():
 		push_error("MainCroupier : les repères SourcesJetons diffèrent du serveur")
 		return
@@ -274,9 +267,6 @@ func _recevoir_etat(emplacements: PackedInt32Array, etape: Etape, pile: int, cas
 	_pile = pile
 	_case = case_cible
 	_origine = origine
-	_depart_trajet = depart_trajet
-	_hauteur_remontee = hauteur
-	_reports = reports
 	_temps = temps
 	_duree = duree
 	_appliquer_piles()
@@ -331,14 +321,12 @@ func _actualiser_visuel(interpolation: float) -> void:
 			ancrage = _origine
 			hauteur = ALTITUDE_VOL * mouvement
 		Etape.TRAJET:
-			ancrage = _depart_trajet.lerp(cible, mouvement)
+			ancrage = _origine.lerp(cible, mouvement)
 			hauteur = ALTITUDE_VOL + 0.9 * sin(t * PI)
 		Etape.SURVOL:
 			hauteur = ALTITUDE_VOL
 		Etape.DESCENTE:
 			hauteur = _hauteur_descente(t)
-		Etape.REMONTEE:
-			hauteur = lerpf(_hauteur_remontee, ALTITUDE_VOL, mouvement)
 		Etape.RELACHE:
 			prise = 1.0 - mouvement
 		Etape.RETRAIT:
@@ -346,6 +334,6 @@ func _actualiser_visuel(interpolation: float) -> void:
 			hauteur = ALTITUDE_VOL * mouvement
 			prise = 0.0
 	var pose := ancrage + Vector3.UP * hauteur
-	_visuel.animer_main(pose, prise, cible, _etape < Etape.RELACHE, _reports > 0, _temps + interpolation)
+	_visuel.animer_main(pose, prise, cible, _etape < Etape.RELACHE, _temps + interpolation)
 	if _emplacements[_pile] == EN_VOL:
 		_visuel.poser_pile(_pile, pose, true)
