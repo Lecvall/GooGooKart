@@ -52,19 +52,22 @@ func _essayer() -> void:
 	var quitte := [false]
 	partie.quitter.connect(func(): quitte[0] = true)
 	_bouton(0, JOY_BUTTON_BACK, true)
-	_bouton(0, JOY_BUTTON_RIGHT_STICK, true)
-	_bouton(0, JOY_BUTTON_START, true)
+	_bouton(0, JOY_BUTTON_DPAD_DOWN, true)
 	Input.flush_buffered_events()
 	for tick in 2:
 		await physics_frame
 		retours += int(commandes.retour_appui)
 	if retours != 1:
-		erreurs.append("R3 n’a pas replacé le kart")
+		erreurs.append("Bas de la croix n’a pas replacé le kart")
 	if not Input.is_action_pressed("p1_tableau_scores"):
 		erreurs.append("Back n’a pas ouvert le tableau des scores")
+	_bouton(0, JOY_BUTTON_DPAD_DOWN, false)
+	_bouton(0, JOY_BUTTON_START, true)
+	Input.flush_buffered_events()
+	await process_frame
 	if not quitte[0]:
 		erreurs.append("Start n’a pas quitté la partie")
-	for bouton in [JOY_BUTTON_BACK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_START]:
+	for bouton in [JOY_BUTTON_BACK, JOY_BUTTON_START]:
 		_bouton(0, bouton, false)
 
 	for enfant in partie.get_children():
@@ -76,7 +79,7 @@ func _essayer() -> void:
 	for message in erreurs:
 		printerr(message)
 	if erreurs.is_empty():
-		print("OK : Y, A, RB et LB sur les manettes 0, 1 et 2 ; R3, Back et Start")
+		print("OK : Y, A, RB et LB sur les manettes 0, 1 et 2 ; bas de la croix, Back et Start")
 	quit(0 if erreurs.is_empty() else 1)
 
 

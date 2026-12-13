@@ -61,7 +61,7 @@ var prefs := ConfigFile.new()
 var dernier_geste := 0
 const ACTIONS := {"accelerer": "Accélérer", "freiner": "Freiner", "gauche": "Gauche", "droite": "Droite",
 	"deraper": "Déraper", "objet": "Objet", "googoo_time": "GooGoo Time", "venerarbre": "Vénérarbre", "retour": "Replacer le kart",
-	"tableau_scores": "Scores"}
+	"vue_arriere": "Vue arrière (maintenir)", "tableau_scores": "Scores"}
 var boutons_actions := {}
 ## Cartes de l'écran « Choisir un pilote » et leur badge « Pris ».
 var badges_pris: Array[Panel] = []

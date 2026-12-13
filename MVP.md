@@ -188,7 +188,8 @@ Repris de `core/commandes.gd` de `gougoukart-tmp` (joueur `p1` uniquement) :
 | Sauter / déraper | Espace / Maj | RB |
 | Googoo time | F | Y |
 | Utiliser l'arme | E / Ctrl | LB |
-| Se replacer | R | R3 (clic du stick droit) |
+| Se replacer | R | Bas de la croix directionnelle |
+| Vue arrière (maintenir) | C | R3 (clic du stick droit) |
 | Tableau des scores | Tab | Back / Select |
 | Quitter la partie | Échap | Start |
 | Menus : parcourir / valider / retour | Flèches / Entrée / Échap | Croix ou stick gauche / A / B |

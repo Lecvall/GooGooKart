@@ -3,6 +3,8 @@
 class_name PlayerKartInput
 extends KartInput
 
+var menu_ouvert := false
+
 func lire(_delta: float) -> void:
 	gaz = Input.get_action_strength("p1_accelerer")
 	frein = Input.get_action_strength("p1_freiner")
@@ -10,4 +12,8 @@ func lire(_delta: float) -> void:
 	derapage = Input.is_action_pressed("p1_deraper")
 	derapage_appui = Input.is_action_just_pressed("p1_deraper")
 	objet_appui = Input.is_action_just_pressed("p1_objet")
-	retour_appui = Input.is_action_just_pressed("p1_retour")
+	retour_appui = not menu_ouvert and Input.is_action_just_pressed("p1_retour")
+
+
+func vue_arriere() -> bool:
+	return not menu_ouvert and Input.is_action_pressed("p1_vue_arriere")

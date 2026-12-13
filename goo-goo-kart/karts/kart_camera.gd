@@ -64,8 +64,14 @@ func _process(delta: float) -> void:
 	var avant := Vector3.FORWARD.rotated(Vector3.UP, _cap)
 	var droite := Vector3.RIGHT.rotated(Vector3.UP, _cap)
 	var recul := stats.camera_distance + stats.camera_recul_vitesse * vitesse
+	var avance_regard := stats.camera_regard_avance
+	var pilote := cible.commandes as PlayerKartInput
+	if is_current() and pilote and pilote.vue_arriere():
+		avant = -avant
+		droite = -droite
+		avance_regard = 0.0
 	var voulue := pivot - avant * recul + Vector3.UP * stats.camera_hauteur + droite * _decalage
-	var regard := pivot + Vector3.UP * stats.camera_regard_hauteur + avant * stats.camera_regard_avance
+	var regard := pivot + Vector3.UP * stats.camera_regard_hauteur + avant * avance_regard
 	global_position = _eviter_decor(t.origin + Vector3.UP * stats.camera_regard_hauteur, voulue)
 	look_at(regard, Vector3.UP)
 

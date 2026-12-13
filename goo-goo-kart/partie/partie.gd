@@ -170,6 +170,9 @@ func _ready() -> void:
 ## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
 ## physique et décale les échéances calculées avec l'horloge réelle du moteur.
 func menu_tactile(ouvert: bool) -> void:
+	var kart := get_node_or_null("Karts/%d" % multiplayer.get_unique_id()) as Kart
+	if kart and kart.commandes is PlayerKartInput:
+		kart.commandes.menu_ouvert = ouvert
 	if not solo:
 		return
 	if ouvert:

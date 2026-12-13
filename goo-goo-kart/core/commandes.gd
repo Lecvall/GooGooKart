@@ -12,6 +12,7 @@ const CLAVIER := {
 	"venerarbre": [KEY_V],
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
+	"vue_arriere": [KEY_C],
 	"tableau_scores": [KEY_TAB],
 	"quitter": [KEY_ESCAPE],
 }
@@ -24,7 +25,8 @@ const BOUTONS := {
 	"googoo_time": [JOY_BUTTON_Y],
 	"venerarbre": [JOY_BUTTON_LEFT_STICK],
 	"objet": [JOY_BUTTON_LEFT_SHOULDER],
-	"retour": [JOY_BUTTON_RIGHT_STICK],
+	"retour": [JOY_BUTTON_DPAD_DOWN],
+	"vue_arriere": [JOY_BUTTON_RIGHT_STICK],
 	"tableau_scores": [JOY_BUTTON_BACK],
 	"quitter": [JOY_BUTTON_START],
 }
@@ -160,6 +162,30 @@ func charger_reglages() -> void:
 			InputMap.action_erase_events(nom)
 			for ev in cfg.get_value("commandes", nom):
 				InputMap.action_add_event(nom, ev)
+	if not cfg.has_section_key("commandes", "p1_vue_arriere"):
+		_ajouter_vue_arriere_aux_anciens_reglages()
+
+
+func _ajouter_vue_arriere_aux_anciens_reglages() -> void:
+	var bas := InputEventJoypadButton.new()
+	bas.button_index = JOY_BUTTON_DPAD_DOWN
+	bas.device = -1
+	# Libère l’ancien R3 de replacement si la croix est disponible.
+	for ev in InputMap.action_get_events("p1_vue_arriere"):
+		var action := _action_utilisant(ev)
+		if action == "p1_retour" and ev is InputEventJoypadButton and _action_utilisant(bas).is_empty():
+			InputMap.action_erase_event(action, ev)
+			InputMap.action_add_event(action, bas)
+		elif not action.is_empty():
+			InputMap.action_erase_event("p1_vue_arriere", ev)
+
+
+func _action_utilisant(entree: InputEvent) -> String:
+	for action in CLAVIER:
+		var nom := nom_action(action)
+		if nom != "p1_vue_arriere" and InputMap.action_has_event(nom, entree):
+			return nom
+	return ""
 
 func sauver_reglages() -> void:
 	var cfg := ConfigFile.new()
