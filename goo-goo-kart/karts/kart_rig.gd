@@ -105,14 +105,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var vitesse := kart.vitesse_avant
 
-	# Inclinaison suivant le sol, lissée (le corps physique ne tourne qu'en lacet).
-	var cible_normale := kart.normale_sol if kart.au_sol else Vector3.UP
-	_normale = _normale.lerp(cible_normale, 1.0 - exp(-10.0 * delta)).normalized()
-	var haut_local := (kart.global_basis.inverse() * _normale).normalized()
+	# Sur les pistes magnétiques, le parent fournit déjà le roulis, même en réseau.
 	var inclinaison := Quaternion.IDENTITY
-	var axe := Vector3.UP.cross(haut_local)
-	if axe.length() > 0.0001:
-		inclinaison = Quaternion(axe.normalized(), Vector3.UP.angle_to(haut_local))
+	if not kart.piste_gravite:
+		var cible_normale := kart.normale_sol if kart.au_sol else Vector3.UP
+		_normale = _normale.lerp(cible_normale, 1.0 - exp(-10.0 * delta)).normalized()
+		var haut_local := (kart.global_basis.inverse() * _normale).normalized()
+		var axe := Vector3.UP.cross(haut_local)
+		if axe.length() > 0.0001:
+			inclinaison = Quaternion(axe.normalized(), Vector3.UP.angle_to(haut_local))
 
 	# Le nez reste engagé, même lorsqu'on ouvre la trajectoire au volant.
 	var cible_lacet := 0.0

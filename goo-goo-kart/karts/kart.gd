@@ -38,6 +38,13 @@ signal tombe
 ## Altitude sous laquelle le kart est replacé sur la piste.
 @export var altitude_chute := -25.0
 
+## Affectée par Partie sur les circuits à gravité locale.
+var piste_gravite: Path3D:
+	set(valeur):
+		piste_gravite = valeur
+		_distance_piste = -1.0
+		_contact_a_reprendre = true
+
 # --- État public, lu par le visuel, les effets, la caméra et le HUD ---
 ## Vitesse le long de l'avant du kart (m/s, négative en marche arrière).
 var vitesse_avant := 0.0
@@ -93,6 +100,9 @@ var _sur_glace := false
 var _chute_signalee := false
 var _rayon_sol := PhysicsRayQueryParameters3D.new()
 var _contact_sol := KinematicCollision3D.new()
+var _distance_piste := -1.0
+var _position_piste := Vector3.ZERO
+var _contact_a_reprendre := false
 
 
 func _ready() -> void:
@@ -107,6 +117,7 @@ func _ready() -> void:
 	floor_snap_length = distance_sonde + 0.05
 	floor_max_angle = deg_to_rad(55.0)
 	floor_stop_on_slope = true
+	_actualiser_gravite()
 	_point_retour = global_transform
 
 
@@ -176,6 +187,10 @@ func replacer() -> void:
 	_saut_en_cours = false
 	_envol = false
 	au_sol = false
+	_distance_piste = -1.0
+	_contact_a_reprendre = true
+	_actualiser_gravite()
+	normale_sol = up_direction
 	_annuler_derapage()
 	turbo_restant = 0.0
 	_chute_signalee = false
@@ -185,6 +200,7 @@ func replacer() -> void:
 
 func _physics_process(delta: float) -> void:
 	vitesse_approche = Vector3.ZERO
+	_actualiser_gravite()
 	if frappe_immobile:
 		velocity = Vector3.ZERO
 		vitesse_avant = 0.0
@@ -217,11 +233,17 @@ func _physics_process(delta: float) -> void:
 		gaz = 0.0
 		frein = 0.0
 
-	_sonder_sol()
+	if piste_gravite and _contact_a_reprendre:
+		# is_on_floor() décrit encore le dernier déplacement avant le replacement.
+		_contact_a_reprendre = false
+		au_sol = false
+		normale_sol = up_direction
+	else:
+		_sonder_sol()
 	if _envol:
 		_envol = false
 		au_sol = false
-		normale_sol = Vector3.UP
+		normale_sol = up_direction
 	# En dérapage, le volant est plus progressif : de petites touches au clavier dosent l'arc.
 	var course := stats.derapage_reactivite_volant if derape else stats.reactivite_volant
 	volant = move_toward(volant, direction, course * delta)
@@ -237,11 +259,11 @@ func _physics_process(delta: float) -> void:
 	var droite := avant.cross(haut).normalized()
 	vitesse_avant = plan.dot(avant)
 	vitesse_laterale = plan.dot(droite)
-	descente = maxf(-avant.y, 0.0) if au_sol else 0.0
+	descente = maxf(-avant.dot(up_direction), 0.0) if au_sol else 0.0
 
 	if commandes.derapage_appui and au_sol and not derape and not bloque:
 		# L'impulsion verticale ne pousse pas de côté sur un dévers.
-		vertical = Vector3.UP * stats.saut
+		vertical = up_direction * stats.saut
 		au_sol = false
 		_saut_en_cours = true
 		_delai_derapage = stats.derapage_tolerance
@@ -261,25 +283,28 @@ func _physics_process(delta: float) -> void:
 		vertical = Vector3.ZERO
 	else:
 		# Le petit saut retombe sec, sauf s'il finit dans le vide : c'est alors une chute.
-		var petit_saut := _saut_en_cours and vertical.y > -stats.saut
-		vertical += Vector3.DOWN * (stats.gravite if petit_saut else stats.gravite_chute) * delta
+		var petit_saut := _saut_en_cours and vertical.dot(up_direction) > -stats.saut
+		vertical -= up_direction * (stats.gravite if petit_saut else stats.gravite_chute) * delta
 	velocity = avant * vitesse_avant + droite * vitesse_laterale + vertical
 
 	if traction != Vector3.ZERO:
-		velocity = Vector3(traction.x, velocity.y, traction.z)
+		velocity = traction.slide(up_direction) + up_direction * velocity.dot(up_direction)
 	else:
 		vitesse_approche = velocity
 	var vitesse_avant_choc := velocity
 	move_and_slide()
-	# Au sol, Godot aplatit une vitesse qui descend (velocity.slide(UP)) : en pente,
+	# Au sol, Godot aplatit une vitesse qui descend selon up_direction : en pente,
 	# le kart perdrait cos² de sa vitesse à chaque frame. On la recolle au plan où elle
 	# a été construite (la normale de Godot reste celle du plat tant qu'on est sur l'arête).
-	if au_sol and is_on_floor() and vitesse_avant_choc.y < 0.0 and haut.y > 0.01:
-		velocity.y = -(velocity.x * haut.x + velocity.z * haut.z) / haut.y
+	var alignement := haut.dot(up_direction)
+	var vitesse_verticale := vitesse_avant_choc.dot(up_direction)
+	if au_sol and is_on_floor() and vitesse_verticale < 0.0 and alignement > 0.01:
+		velocity = velocity.slide(up_direction)
+		velocity -= up_direction * (velocity.dot(haut) / alignement)
 	# Dans un creux on accompagne le sol. En sortant d'une rampe en montée,
 	# la vitesse tangente doit emmener le kart au-dessus de la lèvre.
 	if au_sol and not is_on_floor():
-		if vitesse_avant_choc.y > 0.0:
+		if vitesse_verticale > 0.0:
 			_sonder_sol()
 		if au_sol:
 			apply_floor_snap()
@@ -289,6 +314,90 @@ func _physics_process(delta: float) -> void:
 	if traction == Vector3.ZERO:
 		_traiter_chocs(vitesse_avant_choc)
 	_surveiller_retour(delta)
+
+
+func _actualiser_gravite() -> void:
+	var haut := Vector3.UP
+	if is_instance_valid(piste_gravite) and piste_gravite.curve:
+		var courbe := piste_gravite.curve
+		var longueur := courbe.get_baked_length()
+		if longueur > 0.0:
+			var position_locale := piste_gravite.to_local(global_position)
+			if _distance_piste < 0.0:
+				_distance_piste = _abscisse_initiale(courbe, position_locale, longueur)
+			else:
+				# Une branche voisine ne peut prendre le relais que si on l'atteint
+				# en parcourant la courbe. On suit aussi les déplacements en marche arrière.
+				var portee := 1.0 + 2.0 * position_locale.distance_to(_position_piste)
+				_distance_piste = _projeter_piste(courbe, position_locale,
+					_distance_piste - portee, _distance_piste + portee, longueur)
+			_position_piste = position_locale
+			var repere: Transform3D = piste_gravite.call("repere", _distance_piste)
+			haut = (piste_gravite.global_basis * repere.basis.y).normalized()
+	if not piste_gravite and up_direction == Vector3.UP:
+		return
+	var ancien_haut := global_basis.y.normalized()
+	if not ancien_haut.is_equal_approx(haut):
+		# Transporte le cap sur le nouveau plan tangent sans lacet Monde.
+		var rotation_gravite := Quaternion(ancien_haut, haut)
+		if ancien_haut.dot(haut) < -0.99999:
+			rotation_gravite = Quaternion(global_basis.z.normalized(), PI)
+		var avant := rotation_gravite * -global_basis.z
+		global_basis = Basis.looking_at(avant.slide(haut).normalized(), haut)
+		if au_sol:
+			velocity = rotation_gravite * velocity
+			normale_sol = rotation_gravite * normale_sol
+	up_direction = haut
+
+
+func _abscisse_initiale(courbe: Curve3D, position_locale: Vector3, longueur: float) -> float:
+	var distance := courbe.get_closest_offset(position_locale)
+	var repere: Transform3D = piste_gravite.call("repere", distance)
+	var haut := (piste_gravite.global_basis * repere.basis.y).normalized()
+	if haut.dot(global_basis.y) > 0.98:
+		return distance
+	# Le repère de départ / checkpoint départage des rubans superposés.
+	# Une orientation opposée pénalise la branche de passage même si elle est
+	# légèrement plus proche que le véritable ruban du checkpoint.
+	var meilleur_score := repere.origin.distance_squared_to(position_locale) + 9.0 * (1.0 - haut.dot(global_basis.y))
+	var nombre := maxi(1, ceili(longueur))
+	for i in nombre:
+		var debut := i * longueur / nombre
+		var fin := (i + 1) * longueur / nombre
+		var candidat := _projeter_piste(courbe, position_locale, debut, fin, longueur)
+		var ecart := courbe.sample_baked(candidat).distance_squared_to(position_locale)
+		if ecart >= meilleur_score:
+			continue
+		repere = piste_gravite.call("repere", candidat)
+		haut = (piste_gravite.global_basis * repere.basis.y).normalized()
+		var score := ecart + 9.0 * (1.0 - haut.dot(global_basis.y))
+		if score < meilleur_score:
+			meilleur_score = score
+			distance = candidat
+	return distance
+
+
+func _projeter_piste(courbe: Curve3D, pos: Vector3, debut: float, fin: float, longueur: float) -> float:
+	if not courbe.closed:
+		debut = clampf(debut, 0.0, longueur)
+		fin = clampf(fin, 0.0, longueur)
+	var nombre := maxi(1, ceili((fin - debut) / 0.5))
+	var distance := debut
+	var meilleur_ecart := INF
+	var a := courbe.sample_baked(fposmod(debut, longueur) if courbe.closed else debut)
+	for i in nombre:
+		var suivante := lerpf(debut, fin, float(i + 1) / nombre)
+		var b := courbe.sample_baked(fposmod(suivante, longueur) if courbe.closed else suivante)
+		var segment := b - a
+		var poids := 0.0
+		if segment.length_squared() > 0.000001:
+			poids = clampf((pos - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+		var ecart := pos.distance_squared_to(a + segment * poids)
+		if ecart < meilleur_ecart:
+			meilleur_ecart = ecart
+			distance = suivante - (1.0 - poids) * (fin - debut) / nombre
+		a = b
+	return fposmod(distance, longueur) if courbe.closed else distance
 
 
 func _accelerer(delta: float, gaz: float, frein: float) -> void:
@@ -362,7 +471,11 @@ func _tourner(delta: float) -> void:
 	if not au_sol:
 		taux *= stats.controle_air
 	_taux_lacet = lerpf(_taux_lacet, taux, 1.0 - exp(-stats.reactivite_lacet * delta))
-	rotate_y(-deg_to_rad(_taux_lacet) * delta)
+	var angle := -deg_to_rad(_taux_lacet) * delta
+	if piste_gravite:
+		rotate_object_local(Vector3.UP, angle)
+	else:
+		rotate_y(angle)
 
 
 func _adherer(delta: float) -> void:
@@ -454,7 +567,7 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		var n := collision.get_normal()
-		if n.dot(Vector3.UP) > cos(floor_max_angle):
+		if n.dot(up_direction) > cos(floor_max_angle):
 			continue
 		var impact := -vitesse_avant_choc.dot(n)
 		if impact < 1.5:
@@ -479,42 +592,45 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 func _sonder_sol() -> void:
 	_sur_glace = false
 	if not au_sol and not is_on_floor():
-		normale_sol = Vector3.UP
+		normale_sol = up_direction
 		hors_piste = false
 		return
-	var haut := global_basis.y
-	_rayon_sol.from = global_position + haut * 0.5
-	_rayon_sol.to = global_position - haut * distance_sonde
+	var haut := up_direction
+	var axe_sonde := haut if piste_gravite else global_basis.y
+	_rayon_sol.from = global_position + axe_sonde * 0.5
+	_rayon_sol.to = global_position - axe_sonde * distance_sonde
 	_rayon_sol.collision_mask = collision_mask
 	var touche := get_world_3d().direct_space_state.intersect_ray(_rayon_sol)
 	# La sonde prolonge un contact existant sur une jointure. Une fois en l'air,
 	# seul le contact de move_and_slide() peut faire atterrir le kart.
-	if not is_on_floor() and touche.is_empty():
+	var rayon_sur_sol := not touche.is_empty() and (touche.normal as Vector3).dot(haut) > cos(floor_max_angle)
+	if not is_on_floor() and (touche.is_empty() or (piste_gravite and not rayon_sur_sol)):
 		# En montée, la capsule horizontale porte par son nez : le rayon central
 		# peut manquer le sol alors que le volume le touche encore. Prolonger ce
 		# contact sur le même plan, sans retenir le kart à la sortie d'un tremplin.
-		if test_move(global_transform, Vector3.DOWN * 0.05, _contact_sol):
+		if test_move(global_transform, -haut * 0.05, _contact_sol):
 			var n := _contact_sol.get_normal()
-			if n.y > cos(floor_max_angle) and n.dot(normale_sol) > 0.999:
+			if n.dot(haut) > cos(floor_max_angle) and n.dot(normale_sol) > 0.999:
 				return
 		au_sol = false
-		normale_sol = Vector3.UP
+		normale_sol = haut
 		hors_piste = false
 		return
 	au_sol = true
-	if touche.is_empty():
+	if touche.is_empty() or (piste_gravite and not rayon_sur_sol):
 		normale_sol = get_floor_normal()
 		hors_piste = false
 		return
 	var n: Vector3 = touche.normal
-	normale_sol = n if n.dot(Vector3.UP) > cos(floor_max_angle) else Vector3.UP
+	normale_sol = n if rayon_sur_sol else haut
 	var sol: Object = touche.collider
 	hors_piste = sol is Node and (sol as Node).is_in_group("hors_piste")
 	_sur_glace = sol is Node and (sol as Node).is_in_group("sol_glace")
 
 
 func _surveiller_retour(delta: float) -> void:
-	var dans_le_vide := global_position.y < altitude_chute
+	# Course surveille les sorties de ruban dans son propre repère.
+	var dans_le_vide := not piste_gravite and global_position.y < altitude_chute
 	if commandes.retour_appui or (dans_le_vide and tombe.get_connections().is_empty()):
 		replacer()
 		return
@@ -524,6 +640,6 @@ func _surveiller_retour(delta: float) -> void:
 			tombe.emit()
 		return
 	_minuteur_retour -= delta
-	if not en_course and au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(Vector3.UP) > 0.9:
+	if not en_course and au_sol and not hors_piste and _minuteur_retour <= 0.0 and normale_sol.dot(up_direction) > 0.9:
 		_minuteur_retour = 0.5
 		_point_retour = global_transform

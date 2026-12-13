@@ -25,7 +25,8 @@ func reinitialiser(point: Transform3D) -> void:
 	generation_attendue += 1
 	if is_multiplayer_authority():
 		generation = generation_attendue
-	cible = point
+	# Le kart magnétique a déjà recalé son châssis sur la normale du checkpoint.
+	cible = kart.transform if kart.piste_gravite else point
 	tampon.vider()
 	reception = 0
 
