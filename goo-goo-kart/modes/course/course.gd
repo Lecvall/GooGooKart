@@ -163,6 +163,9 @@ func replacer(e: Dictionary) -> void:
 @rpc("authority","reliable")
 func turbo() -> void:
 	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
+	turbo_pour(kart)
+
+func turbo_pour(kart: Kart) -> void:
 	# À contresens ou en marche arrière, la plaque laisse le kart à sa vitesse normale.
 	if kart and kart.vitesse_avant >= 0.0 and dans_le_sens(kart):
 		kart.turbo(1.0)

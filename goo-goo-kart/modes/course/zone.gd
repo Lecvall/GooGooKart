@@ -18,7 +18,10 @@ func _entrer(corps: Node3D) -> void:
 	if not multiplayer.is_server() or not course or not course.actif(id):
 		return
 	if effet == 0:
-		course.turbo.rpc_id(id)
+		if corps.is_multiplayer_authority():
+			course.turbo_pour(corps)
+		else:
+			course.turbo.rpc_id(id)
 	else:
 		course.replacer(course.pilotes[id])
 
