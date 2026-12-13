@@ -34,7 +34,8 @@ func _ready() -> void:
 	vue.own_world_3d = true
 	vue.handle_input_locally = false
 	# Sur navigateur, l’anticrénelage coûte plus de la moitié du rendu de la vitrine.
-	if not OS.has_feature("web"):
+	# Une qualité basse choisie dans les options s’en passe aussi.
+	if not OS.has_feature("web") and Commandes.qualite < 2:
 		vue.msaa_3d = Viewport.MSAA_2X
 	add_child(vue)
 	# Tout bouge à chaque image : lissée entre deux pas de physique, la route repartirait

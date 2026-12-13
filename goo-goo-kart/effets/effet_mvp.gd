@@ -230,6 +230,7 @@ func _ready() -> void:
 			flammes.local_coords = true
 			flammes.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 			flammes.emission_points = PackedVector3Array([Vector3(-.57,.42,.71), Vector3(.57,.42,.71)])
+			flammes.set_meta("indispensable", true)
 			flammes.amount = 18
 			flammes.lifetime = .42
 			flammes.direction = Vector3(0,1,.25)
@@ -725,6 +726,8 @@ func jet_de_feu() -> CPUParticles3D:
 	p.gravity = Vector3.UP * 3
 	p.scale_amount_min = 1.1
 	p.scale_amount_max = 1.7
+	# Il montre la zone de dégâts : l’option sans particules le garde.
+	p.set_meta("indispensable", true)
 	add_child(p)
 	p.emitting = true
 	return p

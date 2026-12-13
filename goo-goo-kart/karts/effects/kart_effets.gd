@@ -59,6 +59,8 @@ func _installer(modele: Node3D) -> void:
 		if marqueur == null:
 			continue
 		_etincelles.append(_ajouter(marqueur, scene_etincelles, func(): return FabriqueEffets.etincelles()))
+		# Leur couleur annonce le palier du turbo : l’option sans particules les garde.
+		_etincelles[-1].set_meta("indispensable", true)
 		var eclat := _ajouter(marqueur, scene_etincelles, func(): return FabriqueEffets.etincelles())
 		eclat.one_shot = true
 		eclat.amount = 40

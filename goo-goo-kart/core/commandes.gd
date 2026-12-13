@@ -70,6 +70,12 @@ func _ready() -> void:
 				_axe(nom, JOY_AXIS_LEFT_X, 1.0)
 
 	charger_reglages()
+	if DisplayServer.get_name() != "headless":
+		_preparer_negatif()
+		get_tree().node_added.connect(func(noeud: Node):
+			if noeud is GPUParticles3D or noeud is CPUParticles3D:
+				# Après le réglage de l’émetteur par son créateur (nombre, one_shot…).
+				_regler_particules.call_deferred(noeud))
 
 func _axe(nom: String, axe: JoyAxis, sens: float) -> void:
 	var ev := InputEventJoypadMotion.new()
@@ -140,6 +146,24 @@ const FICHIER := "user://reglages.cfg"
 ## Multiplicateur de la visée souris à pied (menu pause), 1 = réglage d'origine.
 var sensibilite_souris := 1.0
 var souris_sans_verrou := false
+## Qualité graphique imposée : -1 = automatique, sinon niveau de core/qualite_adaptative.gd.
+var qualite := -1
+## Images par seconde au plus, 0 = sans limite.
+var images_max := 0
+const QUALITES := ["Automatique", "Élevée", "Moyenne", "Basse", "Très basse", "Minimale"]
+const DETAILS_QUALITES := ["Baisse les ombres puis la définition seulement si le jeu ralentit.",
+	"Rendu complet, sans jamais baisser.", "Ombres simplifiées.", "Sans ombres.",
+	"Sans ombres, image 3D à 75 %.", "Sans ombres, image 3D à 50 %."]
+## 0 = toutes, 1 = réduites de moitié, 2 = aucune (sauf celles qui renseignent le jeu).
+var particules := 0
+const PARTICULES := ["Toutes", "Réduites", "Aucune"]
+## Couleurs de tout l’écran inversées, interface comprise.
+var negatif := false
+var _calque_negatif: CanvasLayer
+const DETAILS_PARTICULES := ["Fumées, flammes et étincelles au complet.", "Moitié moins d’effets.",
+	"Seuls le dérapage et le feu de Lawin restent, réduits."]
+const LIMITES := [0, 60, 30]
+signal graphismes_changes
 
 func charger_reglages() -> void:
 	for bus in ["Sons", "Musique"]:
@@ -156,6 +180,13 @@ func charger_reglages() -> void:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
 	sensibilite_souris = clampf(float(cfg.get_value("souris", "sensibilite", 1.0)), .25, 3.0)
 	souris_sans_verrou = cfg.get_value("souris", "sans_verrou", souris_sans_verrou)
+	qualite = clampi(int(cfg.get_value("graphismes", "qualite", -1)), -1, QUALITES.size() - 2)
+	particules = clampi(int(cfg.get_value("graphismes", "particules", 0)), 0, PARTICULES.size() - 1)
+	negatif = bool(cfg.get_value("graphismes", "negatif", false))
+	images_max = int(cfg.get_value("graphismes", "images_max", 0))
+	if images_max not in LIMITES:
+		images_max = 0
+	_appliquer_limite()
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		if cfg.has_section_key("commandes", nom):
@@ -193,9 +224,91 @@ func sauver_reglages() -> void:
 		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
 	cfg.set_value("souris", "sensibilite", sensibilite_souris)
 	cfg.set_value("souris", "sans_verrou", souris_sans_verrou)
+	cfg.set_value("graphismes", "qualite", qualite)
+	cfg.set_value("graphismes", "images_max", images_max)
+	cfg.set_value("graphismes", "particules", particules)
+	cfg.set_value("graphismes", "negatif", negatif)
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		cfg.set_value("commandes", nom, InputMap.action_get_events(nom))
 	if cfg.save(FICHIER) != OK:
 		push_warning("Impossible de sauvegarder les réglages")
 	# Godot synchronise automatiquement les écritures user:// vers IndexedDB sur le web.
+
+
+## Les menus d'options avancent d'un cran (pas = -1 ou 1, 0 pour lire) et affichent le texte rendu.
+func changer_qualite(pas: int) -> String:
+	if pas:
+		qualite = clampi(qualite + pas, -1, QUALITES.size() - 2)
+		sauver_reglages()
+		graphismes_changes.emit()
+	return QUALITES[qualite + 1]
+
+func changer_limite(pas: int) -> String:
+	if pas:
+		images_max = LIMITES[clampi(LIMITES.find(images_max) + pas, 0, LIMITES.size() - 1)]
+		_appliquer_limite()
+		sauver_reglages()
+		graphismes_changes.emit()
+	return "Aucune" if images_max == 0 else "%d images/s" % images_max
+
+func changer_particules(pas: int) -> String:
+	if pas:
+		particules = clampi(particules + pas, 0, PARTICULES.size() - 1)
+		sauver_reglages()
+		for type in ["GPUParticles3D", "CPUParticles3D"]:
+			for noeud in get_tree().root.find_children("*", type, true, false):
+				_regler_particules(noeud)
+	return PARTICULES[particules]
+
+func changer_negatif(pas: int) -> String:
+	if pas:
+		negatif = pas > 0
+		sauver_reglages()
+		if _calque_negatif:
+			_calque_negatif.visible = negatif
+	return "Négatif" if negatif else "Normales"
+
+## Au-dessus de tout : il relit l’image déjà dessinée et en inverse les couleurs.
+func _preparer_negatif() -> void:
+	_calque_negatif = CanvasLayer.new()
+	_calque_negatif.layer = 128
+	_calque_negatif.visible = negatif
+	add_child(_calque_negatif)
+	var filtre := ColorRect.new()
+	filtre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	filtre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+uniform sampler2D ecran : hint_screen_texture, filter_nearest;
+void fragment() {
+	COLOR = vec4(vec3(1.0) - texture(ecran, SCREEN_UV).rgb, 1.0);
+}"""
+	var matiere := ShaderMaterial.new()
+	matiere.shader = shader
+	filtre.material = matiere
+	_calque_negatif.add_child(filtre)
+
+## Les émetteurs marqués « indispensable » renseignent le jeu : jamais masqués, au pire réduits.
+## Sans type : l’émetteur a pu être libéré avant cet appel différé.
+func _regler_particules(p) -> void:
+	if not is_instance_valid(p) or (particules == 0 and not p.has_meta("particules_origine")):
+		return
+	var niveau := mini(particules, 1) if p.has_meta("indispensable") else particules
+	if not p.has_meta("particules_origine"):
+		p.set_meta("particules_origine", p.amount)
+	var origine: int = p.get_meta("particules_origine")
+	var nombre: int = [origine, maxi(1, ceili(origine / 2.0)), 1][niveau]
+	if p.amount != nombre:
+		p.amount = nombre
+	if niveau == 2:
+		p.set_meta("particules_masquees", true)
+		p.hide()
+	elif p.has_meta("particules_masquees"):
+		p.remove_meta("particules_masquees")
+		p.show()
+
+func _appliquer_limite() -> void:
+	# Le serveur garde sa cadence, quels que soient les réglages du poste.
+	if DisplayServer.get_name() != "headless" and "--serveur" not in OS.get_cmdline_user_args():
+		Engine.max_fps = images_max

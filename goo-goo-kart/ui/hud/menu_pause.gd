@@ -74,7 +74,7 @@ func vider(titre: String, hauteur: int, largeur := 536) -> void:
 	vue.custom_minimum_size = Vector2(minf(largeur, size.x - 60), minf(hauteur, size.y - 140))
 	vue.scroll_vertical = 0
 
-func bouton(texte: String, rappel: Callable) -> Button:
+func bouton(texte: String, rappel: Callable, parent: Control = null) -> Button:
 	var b := Button.new()
 	b.text = texte
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -95,7 +95,7 @@ func bouton(texte: String, rappel: Callable) -> Button:
 		picto.region = Rect2(24 * int(ICONES[texte]), 0, 24, 24)
 		b.icon = picto
 		b.add_theme_constant_override("h_separation", 18)
-	liste.add_child(b)
+	(parent if parent else liste).add_child(b)
 	b.pressed.connect(rappel)
 	return b
 
@@ -167,9 +167,61 @@ func reglage(titre: String, mini: float, maxi: float, actuelle: float, appliquer
 		appliquer.call(valeur)
 		Commandes.sauver_reglages())
 
+## Ligne « titre ‹ valeur › » : changer(pas) avance d’un cran (0 pour lire) et rend le texte affiché.
+func choix(titre: String, changer: Callable) -> void:
+	var ligne := HBoxContainer.new()
+	liste.add_child(ligne)
+	legende(titre, ligne).custom_minimum_size.x = 158
+	var valeur := legende(changer.call(0), ligne)
+	valeur.size_flags_horizontal = SIZE_EXPAND_FILL
+	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var moins := bouton("‹", func(): valeur.text = changer.call(-1), ligne)
+	var plus := bouton("›", func(): valeur.text = changer.call(1), ligne)
+	ligne.move_child(moins, 1)
+	for b in [moins, plus]:
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size = Vector2(64, 46)
+		for etat in ["normal", "hover", "pressed", "focus"]:
+			b.get_theme_stylebox(etat).content_margin_left = 0
+
+## Onglets Général / Graphismes en tête des paramètres ; le choisi est en citron.
+func onglets(actif: String) -> void:
+	var ligne := HBoxContainer.new()
+	ligne.add_theme_constant_override("separation", 8)
+	liste.add_child(ligne)
+	for nom in ["Général", "Graphismes"]:
+		var b := bouton(nom, options if nom == "Général" else graphismes, ligne)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size.y = 50
+		b.add_theme_font_size_override("font_size", 22)
+		if nom == actif:
+			b.add_theme_color_override("font_color", CITRON)
+
+## Réglages pour les machines modestes, appliqués aussitôt à la partie.
+func graphismes() -> void:
+	vider("Paramètres", 472, 630)
+	bouton("Retour", accueil)
+	onglets("Graphismes")
+	(liste.get_child(1).get_child(1) as Button).grab_focus()
+	var detail := legende("", liste)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_font_size_override("font_size", 17)
+	var detailler := func(changer: Callable) -> Callable:
+		return func(pas: int):
+			var texte: String = changer.call(pas)
+			detail.text = Commandes.DETAILS_QUALITES[Commandes.qualite + 1] + "\n" + Commandes.DETAILS_PARTICULES[Commandes.particules]
+			return texte
+	choix("Qualité", detailler.call(Commandes.changer_qualite))
+	choix("Particules", detailler.call(Commandes.changer_particules))
+	choix("Images/s", Commandes.changer_limite)
+	choix("Couleurs", Commandes.changer_negatif)
+	liste.move_child(detail, -1)
+
 func options() -> void:
 	vider("Paramètres", 472, 630)
 	bouton("Retour", accueil).grab_focus()
+	onglets("Général")
 	for bus in ["Master", "Sons", "Musique"]:
 		var index := AudioServer.get_bus_index(bus)
 		reglage({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 0.0, 1.0,

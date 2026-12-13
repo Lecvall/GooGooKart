@@ -366,50 +366,104 @@ func liste(avis := "") -> void:
 	actualiser()
 	horloge.start(5)
 
-func options() -> void:
+const ONGLETS_OPTIONS := {"general": "Général", "graphismes": "Graphismes"}
+var onglet_options := "general"
+var contenu_options: Control
+var boutons_onglets := {}
+
+## Deux onglets : Général (sons, commandes) et Graphismes (réglages des machines modestes).
+func options(onglet := "general") -> void:
 	_ouvrir("options")
 	var panneau := _entete("Options")
+	boutons_onglets.clear()
+	var x := 26
+	for nom: String in ONGLETS_OPTIONS:
+		boutons_onglets[nom] = _bouton(panneau, ONGLETS_OPTIONS[nom], x, 12, 306, 42, _onglet.bind(nom), 22)
+		x += 324
+	contenu_options = Control.new()
+	_placer(contenu_options, panneau, 14, 64, 654, 326)
+	_onglet(onglet)
+	boutons_onglets[onglet].grab_focus()
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
+	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
+	_texte(page,"LB RB   Onglet       Ⓐ   Modifier",585,592,420,44,22,CREME,true)
+
+func _onglet(nom: String) -> void:
+	onglet_options = nom
+	capture = ""
+	for enfant in contenu_options.get_children():
+		contenu_options.remove_child(enfant)
+		enfant.queue_free()
+	for autre: String in boutons_onglets:
+		var bouton: Button = boutons_onglets[autre]
+		if autre == nom:
+			bouton.add_theme_color_override("font_color", CITRON)
+		else:
+			bouton.remove_theme_color_override("font_color")
+	if nom == "general":
+		_options_general()
+	else:
+		_options_graphismes()
+
+func _options_general() -> void:
 	var vue := ScrollContainer.new()
-	_placer(vue, panneau, 14, 16, 654, 370)
+	_placer(vue, contenu_options, 0, 0, 654, 326)
 	vue.follow_focus = true
 	var p := Control.new()
 	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 3))
 	vue.add_child(p)
-	var premier: Button
+	var y := 6
 	for bus in ["Master", "Sons", "Musique"]:
-		var y_volume: int = {"Master": 6, "Sons": 56, "Musique": 106}[bus]
-		_texte(p, {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 12, y_volume, 240, 42, 23, CREME, true)
-		var volume := _texte(p, "", 340, y_volume, 208, 42, 25, CITRON, true)
-		volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var index := AudioServer.get_bus_index(bus)
-		var changer_volume := func(delta: int):
-			var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(index) * 10) + delta, 0, 10)
+		_reglage(p, {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], y, func(pas: int):
+			var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(index) * 10) + pas, 0, 10)
 			AudioServer.set_bus_volume_linear(index, dixiemes / 10.0)
-			volume.text = "%d %%" % (dixiemes * 10)
-			if delta != 0:
+			if pas != 0:
 				Commandes.sauver_reglages()
-		changer_volume.call(0)
-		var moins := _bouton(p, "‹", 268, y_volume, 72, 42, changer_volume.bind(-1), 28)
-		var plus := _bouton(p, "›", 548, y_volume, 72, 42, changer_volume.bind(1), 28)
-		moins.focus_neighbor_right = moins.get_path_to(plus)
-		plus.focus_neighbor_left = plus.get_path_to(moins)
-		if premier == null:
-			premier = moins
-	premier.grab_focus()
+			return "%d %%" % (dixiemes * 10))
+		y += 50
 	boutons_actions.clear()
-	var y := 156
 	if tactile:
 		p.custom_minimum_size.y = 240
-		_texte(p, "Commandes tactiles en piste", 12, 172, 612, 50, 23, CITRON, true)
+		_texte(p, "Commandes tactiles en piste", 12, y + 16, 612, 50, 23, CITRON, true)
 	else:
 		for action: String in ACTIONS:
 			_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)
 			boutons_actions[action] = _bouton(p, "", 268, y, 352, 42, _capturer.bind(action), 20)
 			y += 50
 	_afficher_touches()
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
-	_texte(page,"✚   Parcourir       Ⓐ   Modifier",585,592,400,44,22,CREME,true)
+
+## Réglages pour les machines modestes ; le détail suit la qualité et les particules choisies.
+func _options_graphismes() -> void:
+	var p := contenu_options
+	var detail_qualite := _texte(p, "", 12, 206, 620, 54, 19, CREME)
+	var detail_particules := _texte(p, "", 12, 264, 620, 54, 19, CREME)
+	for detail in [detail_qualite, detail_particules]:
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var detailler := func():
+		detail_qualite.text = "Qualité : " + Commandes.DETAILS_QUALITES[Commandes.qualite + 1]
+		detail_particules.text = "Particules : " + Commandes.DETAILS_PARTICULES[Commandes.particules]
+	var avec_detail := func(changer: Callable) -> Callable:
+		return func(pas: int):
+			var texte: String = changer.call(pas)
+			detailler.call()
+			return texte
+	_reglage(p, "Qualité", 4, avec_detail.call(Commandes.changer_qualite))
+	_reglage(p, "Particules", 54, avec_detail.call(Commandes.changer_particules))
+	_reglage(p, "Limite d’images", 104, Commandes.changer_limite)
+	_reglage(p, "Couleurs", 154, Commandes.changer_negatif)
+	detailler.call()
+
+## Ligne « titre ‹ valeur › » : changer(pas) avance d’un cran (0 pour lire) et rend le texte affiché.
+func _reglage(p: Control, titre: String, y: int, changer: Callable) -> Button:
+	_texte(p, titre, 12, y, 250, 42, 23, CREME, true)
+	var valeur := _texte(p, changer.call(0), 340, y, 208, 42, 25, CITRON, true)
+	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var moins := _bouton(p, "‹", 268, y, 72, 42, func(): valeur.text = changer.call(-1), 28)
+	var plus := _bouton(p, "›", 548, y, 72, 42, func(): valeur.text = changer.call(1), 28)
+	moins.focus_neighbor_right = moins.get_path_to(plus)
+	plus.focus_neighbor_left = plus.get_path_to(moins)
+	return moins
 
 func _capturer(action: String) -> void:
 	capture = action
@@ -937,6 +991,9 @@ func _input(event: InputEvent) -> void:
 			accueil()
 		else:
 			return
+	elif ecran == "options" and not modal and pad and pad.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		_onglet("graphismes" if onglet_options == "general" else "general")
+		boutons_onglets[onglet_options].grab_focus()
 	elif ecran == "liste" and not modal and pad and pad.button_index == JOY_BUTTON_X:
 		creation()
 	elif ecran == "liste" and not modal and pad and pad.button_index == JOY_BUTTON_Y:
