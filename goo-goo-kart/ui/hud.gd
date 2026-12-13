@@ -253,7 +253,8 @@ func _process(delta: float) -> void:
 		donnees.lignes.append(ligne_hud(ligne,str(ligne.eliminations)))
 	if not final:
 		tableau_final_affiche = false
-	%Tableau.visible = final or (partie.phase == "en_cours" and Input.is_action_pressed("p1_tableau_scores"))
+	%Tableau.visible = final or (partie.phase == "en_cours" and not partie.commandes_locales_suspendues
+		and Input.is_action_pressed("p1_tableau_scores"))
 	donnees.tableau = %Tableau.visible
 	$Interface/Grille.afficher(donnees)
 	if not %Tableau.visible:

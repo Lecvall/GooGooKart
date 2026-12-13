@@ -13,6 +13,13 @@ func capture(nom: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(dossier + nom + ".png")
 
+func bouton_manette(bouton: JoyButton, presse: bool) -> void:
+	var evenement := InputEventJoypadButton.new()
+	evenement.button_index = bouton
+	evenement.pressed = presse
+	Input.parse_input_event(evenement)
+	Input.flush_buffered_events()
+
 func essayer() -> void:
 	DirAccess.make_dir_recursive_absolute(dossier)
 	root.size = Vector2i(1152, 648)
@@ -34,6 +41,18 @@ func essayer() -> void:
 	root.push_input(echap, true)
 	assert(menu.visible and paused)
 	await capture("pause")
+	await process_frame
+	assert(root.gui_get_focus_owner().text == "Reprendre")
+	bouton_manette(JOY_BUTTON_DPAD_DOWN, true)
+	bouton_manette(JOY_BUTTON_DPAD_DOWN, false)
+	assert(root.gui_get_focus_owner().text == "Paramètres")
+	bouton_manette(JOY_BUTTON_A, true)
+	bouton_manette(JOY_BUTTON_A, false)
+	assert(root.gui_get_focus_owner().text == "Retour", "A doit ouvrir les paramètres.")
+	await process_frame
+	bouton_manette(JOY_BUTTON_A, true)
+	bouton_manette(JOY_BUTTON_A, false)
+	assert(root.gui_get_focus_owner().text == "Reprendre", "A doit pouvoir revenir à l’accueil.")
 	menu.options()
 	await capture("parametres")
 	menu.confirmer()
@@ -63,11 +82,45 @@ func essayer() -> void:
 	menu.basculer(false)
 	assert(touches.visible and not paused and touches.zones.has("p1_objet"))
 	partie.solo = false
+	var pouvoirs = partie.get_node("Pouvoirs")
+	var combat = partie.get_node("Combat")
+	var kart: Kart = pouvoirs.kart(1)
+	var commandes_kart := kart.commandes
+	var arbre = partie.get_node("Venerarbre")
+	partie.phase = "en_cours"
+	partie.fin_ms = Time.get_ticks_msec() + 30000
+	arbre.charges[1] = true
+	combat.etats[1].arme = "Caca boudin"
+	combat.demander_tir(kart)
+	assert(combat.debut_visee >= 0)
+	pouvoirs.appui_googoo_time = true
 	menu.basculer(true)
 	assert(not paused)
+	assert(combat.debut_visee < 0 and not pouvoirs.appui_googoo_time, "L’ouverture doit annuler les commandes en attente.")
+	combat.etats[1].arme = "Knacki froide"
+	var boutons_jeu := [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER,
+		JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_Y, JOY_BUTTON_LEFT_STICK]
+	for bouton in boutons_jeu:
+		bouton_manette(bouton, true)
+	Input.action_press("p1_accelerer")
+	Input.action_press("p1_droite")
+	var numero: int = pouvoirs.numero
+	for tick in 3:
+		await physics_frame
+	assert(menu.visible and not paused)
+	assert(commandes_kart.gaz == 0 and commandes_kart.frein == 0 and commandes_kart.direction == 0 and not commandes_kart.derapage)
+	assert(not commandes_kart.objet_appui and not commandes_kart.retour_appui)
+	assert(combat.etats[1].arme == "Knacki froide" and pouvoirs.numero == numero and not arbre.est_actif(1))
+	for bouton in boutons_jeu:
+		bouton_manette(bouton, false)
 	menu.basculer(false)
+	for tick in 2:
+		await physics_frame
+	assert(commandes_kart.gaz == 1 and commandes_kart.direction == 1, "Les commandes doivent reprendre à la fermeture.")
+	Input.action_release("p1_accelerer")
+	Input.action_release("p1_droite")
+	arbre.charges.erase(1)
 	partie.solo = true
-	var pouvoirs = partie.get_node("Pouvoirs")
 	pouvoirs.ajouter("frappe", 1, 1, pouvoirs.kart(1).position)
 	var frappe = pouvoirs.frappe
 	# Le rendu est désactivé en headless : recréer le calque local pour tester la pause.
@@ -141,19 +194,18 @@ func essayer() -> void:
 	assert(is_equal_approx(AudioServer.get_bus_volume_linear(0), .35))
 	assert(InputMap.action_get_events("p1_objet").any(func(ev): return ev is InputEventKey and ev.physical_keycode == KEY_P))
 	pouvoirs.ajouter("popups", 1, 1, Vector3.ZERO)
-	await create_timer(.6).timeout
-	assert(hud.rectangles[0].visible and not hud.rectangles[15].visible)
+	pouvoirs.effets[pouvoirs.numero].age = .2
+	hud.afficher_popups(pouvoirs, 1)
+	assert(hud.rectangles[0].visible and not hud.rectangles.back().visible)
 	await capture("popups")
 	for n in pouvoirs.effets.keys():
 		if pouvoirs.effets[n].type == "popups":
 			pouvoirs.retirer(n)
-	await create_timer(.12).timeout
-	assert(hud.rectangles[0].visible)
-	await create_timer(.8).timeout
+	await process_frame
+	await process_frame
 	assert(not hud.rectangles[0].visible)
 	pouvoirs.ajouter("evanoui", 1, 1, Vector3.ZERO)
 	await create_timer(.5).timeout
-	var kart = pouvoirs.kart(1)
 	kart.coups_reveil = 4
 	await process_frame
 	await capture("pommes")

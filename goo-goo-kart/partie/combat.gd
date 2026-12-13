@@ -147,6 +147,8 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 
 func demander_tir(kart: Kart) -> void:
 	var id := int(str(kart.name))
+	if id == multiplayer.get_unique_id() and get_parent().commandes_locales_suspendues:
+		return
 	if pouvoirs.actif(id, "brouille"):
 		return
 	if etats.get(id, {}).get("arme", "") == "Caca boudin":

@@ -36,12 +36,12 @@ func _essayer() -> void:
 
 	for solo in [true, false]:
 		partie.solo = solo
-		partie.menu_tactile(true)
+		partie.basculer_pause(true)
 		await _envoyer(stick, true)
 		if _camera_devant(camera, kart):
 			erreurs.append("Vue arrière activée pendant le menu (solo : %s)" % solo)
 		await _envoyer(stick, false)
-		partie.menu_tactile(false)
+		partie.basculer_pause(false)
 
 	var autre_camera := Camera3D.new()
 	partie.add_child(autre_camera)

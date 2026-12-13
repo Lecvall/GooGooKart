@@ -101,8 +101,7 @@ func bouton(texte: String, rappel: Callable) -> Button:
 
 func basculer(ouvert: bool) -> void:
 	visible = ouvert
-	hud.partie.get_node("Pouvoirs").frappe.suspendre_visee(ouvert)
-	hud.partie.menu_tactile(ouvert)
+	hud.partie.basculer_pause(ouvert)
 	if hud.touches:
 		hud.touches.visible = not ouvert
 	if ouvert:
@@ -198,7 +197,15 @@ func options() -> void:
 			b.text = "Appuyez sur une touche…")
 
 func _input(ev: InputEvent) -> void:
-	if not visible or capture.is_empty() or not ev.is_pressed() or ev.is_echo():
+	if not is_visible_in_tree() or not ev.is_pressed() or ev.is_echo():
+		return
+	if capture.is_empty():
+		# Godot fournit les directions de manette dans ui_*, mais pas le bouton A.
+		var focus := get_viewport().gui_get_focus_owner()
+		if ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_A and focus is Button and is_ancestor_of(focus):
+			get_viewport().set_input_as_handled()
+			if not focus.disabled:
+				focus.pressed.emit()
 		return
 	if ev.is_action("p1_quitter"):
 		capture = ""

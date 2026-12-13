@@ -122,10 +122,20 @@ func viser_pixels(pixels: Vector2) -> void:
 
 func bloque() -> bool:
 	var partie := gestionnaire.get_parent() if is_instance_valid(gestionnaire) else null
-	var hud: Node = get_tree().get_first_node_in_group("hud_venerarbre")
-	# get() direct : propriete() parcourt toute la liste des propriétés à chaque événement.
-	var pause: Variant = hud.get("pause_menu") if is_instance_valid(hud) else null
-	return get_tree().paused or (is_instance_valid(partie) and partie.get("phase") == "scores" and not partie.get_node("Admin").valide) or (is_instance_valid(pause) and pause.visible)
+	return get_tree().paused or (is_instance_valid(partie) and (partie.get("commandes_locales_suspendues") or (partie.get("phase") == "scores" and not partie.get_node("Admin").valide)))
+
+func suspendre() -> void:
+	if suspendu:
+		return
+	clic_avant_image = false
+	clic_avant_physique = false
+	tir_manette_tactile = false
+	rafale = false
+	gestionnaire.commander_local(Vector2.ZERO, lacet, tangage, false, false)
+	liberer_souris()
+	if is_instance_valid(tactile):
+		tactile._relacher()
+	suspendu = true
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(gestionnaire) or not gestionnaire.has_method("est_actif"):
@@ -172,15 +182,7 @@ func _process(delta: float) -> void:
 	if not camera:
 		return
 	if bloque():
-		if not suspendu:
-			clic_avant_image = false
-			clic_avant_physique = false
-			tir_manette_tactile = false
-			rafale = false
-			gestionnaire.commander_local(Vector2.ZERO, lacet, tangage, false, false)
-			liberer_souris()
-			if is_instance_valid(tactile): tactile._relacher()
-			suspendu = true
+		suspendre()
 		return
 	var souris_capturee := not OS.has_feature("web")
 	if souris_web:

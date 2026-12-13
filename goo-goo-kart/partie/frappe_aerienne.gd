@@ -113,12 +113,13 @@ func _exit_tree() -> void:
 func suspendre_visee(ouvert: bool) -> void:
 	# Aucun clic du menu, ni tir en attente, ne doit devenir un missile à la reprise.
 	demande = false
+	if ouvert:
+		axes_manettes.clear()
 	if is_instance_valid(couche):
 		couche.visible = not ouvert
 
 func menu_ouvert() -> bool:
-	var hud: Node = pouvoirs.get_parent().get("hud")
-	return hud != null and hud.pause_menu.visible
+	return pouvoirs.get_parent().commandes_locales_suspendues
 
 func _unhandled_input(evenement: InputEvent) -> void:
 	if not numero_local or get_tree().paused:

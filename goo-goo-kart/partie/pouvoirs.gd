@@ -547,7 +547,8 @@ func vider() -> void:
 	recharges_popups.clear()
 
 func _input(evenement: InputEvent) -> void:
-	if not evenement.is_action_pressed("googoo_time") or get_parent().phase != "en_cours":
+	var partie := get_parent()
+	if partie.commandes_locales_suspendues or not evenement.is_action_pressed("googoo_time") or partie.phase != "en_cours":
 		return
 	var joueur := kart(multiplayer.get_unique_id())
 	if joueur:

@@ -19,6 +19,7 @@ var serveur := false
 var solo := false
 var pilote_solo := 0
 var debut_pause := 0
+var commandes_locales_suspendues := false
 var scenario := ""
 var places := {}
 var inscriptions_en_attente := {}
@@ -169,10 +170,22 @@ func _ready() -> void:
 
 ## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
 ## physique et décale les échéances calculées avec l'horloge réelle du moteur.
-func menu_tactile(ouvert: bool) -> void:
-	var kart := get_node_or_null("Karts/%d" % multiplayer.get_unique_id()) as Kart
-	if kart and kart.commandes is PlayerKartInput:
-		kart.commandes.menu_ouvert = ouvert
+func basculer_pause(ouvert: bool) -> void:
+	if commandes_locales_suspendues == ouvert:
+		return
+	commandes_locales_suspendues = ouvert
+	var local := multiplayer.get_unique_id()
+	var joueur: Kart = $Pouvoirs.kart(local)
+	if joueur and joueur.commandes is PlayerKartInput:
+		joueur.commandes.suspendu = ouvert
+	$Pouvoirs.frappe.suspendre_visee(ouvert)
+	if ouvert:
+		$Pouvoirs.appui_googoo_time = false
+		$Combat.annuler_visee()
+		$Combat.charges.erase(local)
+		var controle: Node = $Venerarbre.controle
+		if controle and is_instance_valid(controle.camera):
+			controle.suspendre()
 	if not solo:
 		return
 	if ouvert:
@@ -514,7 +527,9 @@ func _creer_kart(donnees: Array) -> Node:
 	elif id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
-		kart.commandes = PlayerKartInput.new()
+		var commandes := PlayerKartInput.new()
+		commandes.suspendu = commandes_locales_suspendues
+		kart.commandes = commandes
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
 		camera.cible = kart

@@ -38,7 +38,7 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 			donnees.rang = str(i+1) + ("ᵉʳ" if i==0 else "ᵉ")
 			donnees.tour = "%d / %d" % [e.tour,course.tours]
 			donnees.record = temps(e.meilleur) if e.meilleur else "—"
-			if Input.is_action_pressed("p1_tableau_scores") and not e.temps and partie.phase == "en_cours":
+			if not partie.commandes_locales_suspendues and Input.is_action_pressed("p1_tableau_scores") and not e.temps and partie.phase == "en_cours":
 				donnees.tour_ecoule = temps(maxi(0,maintenant-e.debut_tour))
 			if e.temps:
 				donnees.temps = temps(e.temps)
