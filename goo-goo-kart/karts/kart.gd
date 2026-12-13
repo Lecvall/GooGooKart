@@ -43,6 +43,8 @@ signal tombe
 var vitesse_avant := 0.0
 ## Glisse latérale (m/s, positive vers la droite).
 var vitesse_laterale := 0.0
+## Vitesse volontaire avant le contact, répliquée pour les rebonds décidés par le serveur.
+var vitesse_approche := Vector3.ZERO
 ## Sinus de la pente descendue dans l'axe du kart (0 sur le plat, en montée ou en l'air).
 var descente := 0.0
 ## Volant lissé, de -1 à 1.
@@ -147,6 +149,14 @@ func turbo(duree: float) -> void:
 func pousser(impulsion: Vector3) -> void:
 	velocity += impulsion
 
+## Remplace la composante qui entre dans le bouclier et conserve l'élan tangent.
+func rebondir(normale: Vector3, vitesse: float) -> void:
+	if not visible or course_bloquee or frappe_immobile or get_meta("venerarbre_actif", false):
+		return
+	velocity += normale * maxf(0.0, vitesse - velocity.dot(normale))
+	vitesse_approche = velocity
+	_annuler_derapage()
+
 
 ## Envol depuis un tremplin : la vitesse verticale échappe au collage au sol.
 func propulser(vitesse: Vector3) -> void:
@@ -158,6 +168,7 @@ func propulser(vitesse: Vector3) -> void:
 func replacer() -> void:
 	global_transform = _point_retour
 	velocity = Vector3.ZERO
+	vitesse_approche = Vector3.ZERO
 	vitesse_avant = 0.0
 	vitesse_laterale = 0.0
 	volant = 0.0
@@ -173,6 +184,7 @@ func replacer() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	vitesse_approche = Vector3.ZERO
 	if frappe_immobile:
 		velocity = Vector3.ZERO
 		vitesse_avant = 0.0
@@ -255,6 +267,8 @@ func _physics_process(delta: float) -> void:
 
 	if traction != Vector3.ZERO:
 		velocity = Vector3(traction.x, velocity.y, traction.z)
+	else:
+		vitesse_approche = velocity
 	var vitesse_avant_choc := velocity
 	move_and_slide()
 	# Au sol, Godot aplatit une vitesse qui descend (velocity.slide(UP)) : en pente,

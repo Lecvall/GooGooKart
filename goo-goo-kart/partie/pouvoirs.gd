@@ -6,6 +6,8 @@ signal pot_casse(position_impact: Vector3) # Accroche audio spatiale.
 signal atterrissage_faaah(position_impact: Vector3) # Accroche audio spatiale.
 signal caca_ecrase(position_impact: Vector3) # Accroche audio spatiale.
 
+enum Menace { COMBAT, POMMES, DECOR }
+
 const Pilotes := preload("res://karts/pilotes.gd")
 const TIRAGES := ["googoo", "hmigo", "remy", "margeniol", "carbo", "vinaigre", "dj_alpinus"]
 const DUREES := {"boost":2.0, "popups":2.5, "bouclier":9.0, "mine":30.0, "ecran_pixelise":3.0,
@@ -31,6 +33,10 @@ const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
 const CONTACT := 2.1
+const RAYON_REBOND_BOUCLIER := 1.95
+const MARGE_REBOND_BOUCLIER := .4
+const VITESSE_CHARGE_BOUCLIER := 8.0
+const DELAI_REBOND_BOUCLIER := .4
 const RAYON_FLAQUE := 3.0
 # Trois flaques jointives : zone dangereuse sur environ dix mètres.
 const DEPOTS_VOMI := [2.2, 4.7, 7.2]
@@ -340,18 +346,54 @@ func actif(id: int, type: String) -> bool:
 			return true
 	return false
 
-func vulnerable(id: int) -> bool:
+func annuler_frappe(id: int) -> void:
+	for n: int in effets:
+		if effets[n].type == "frappe" and effets[n].cible == id:
+			retirer.rpc(n)
+			return
+
+func vulnerable(id: int, menace := Menace.COMBAT) -> bool:
 	if get_parent().course and not get_parent().course.actif(id):
 		return false
 	if not combat.etats.has(id) or combat.etats[id].pv <= 0 or Time.get_ticks_msec() < combat.etats[id].protection:
 		return false
+	var en_frappe := actif(id, "frappe")
+	if en_frappe and menace == Menace.COMBAT:
+		return false
 	for n: int in effets:
 		if effets[n].type == "bouclier" and effets[n].cible == id:
+			if en_frappe and menace == Menace.POMMES:
+				return false
 			if get_parent().journal:
 				print("Coup annulé par le bouclier")
 			retirer.rpc(n)
 			return false
 	return true
+
+func repousser_charges(e: Dictionary) -> void:
+	var porteur := kart(e.cible)
+	if not porteur or porteur.collision_layer == 0 or (get_parent().course and not get_parent().course.actif(e.cible)):
+		return
+	for autre in adversaires(e.cible):
+		var chargeur := kart(autre)
+		if not chargeur or chargeur.collision_layer == 0 or chargeur.frappe_immobile or (get_parent().course and not get_parent().course.actif(autre)):
+			continue
+		var ecart := chargeur.position - porteur.position
+		var normale := ecart.slide(Vector3.UP).normalized()
+		if absf(ecart.y) > 1.0 or ecart.length() > RAYON_REBOND_BOUCLIER:
+			# Il faut aussi s'écarter de la bulle avant de pouvoir la heurter à nouveau.
+			if ecart.length() > RAYON_REBOND_BOUCLIER + MARGE_REBOND_BOUCLIER and e.age >= e.touches.get(autre, 0.0):
+				e.touches.erase(autre)
+			continue
+		var vitesse := chargeur.vitesse_approche
+		var impact := -vitesse.dot(normale)
+		if e.touches.has(autre) or not vitesse.is_finite() or impact < VITESSE_CHARGE_BOUCLIER or (porteur.velocity - vitesse).dot(normale) < VITESSE_CHARGE_BOUCLIER:
+			continue
+		var mur := PhysicsRayQueryParameters3D.create(porteur.position + Vector3.UP * .42, chargeur.position + Vector3.UP * .42, 1)
+		if not get_world_3d().direct_space_state.intersect_ray(mur).is_empty():
+			continue
+		e.touches[autre] = e.age + DELAI_REBOND_BOUCLIER
+		combat.rebond_bouclier(autre, normale, clampf(impact * .65, 6.0, 20.0))
 
 # Entre 4 s à deux joueurs et 12 s à huit joueurs, durée figée au lancement.
 static func duree_drone(joueurs: int) -> float:
@@ -433,6 +475,8 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		"cible_visible": type == "caca" and source == multiplayer.get_unique_id()})
 	if visuel and type == "mine":
 		visuel.hide()
+	if visuel and type in ["bouclier", "frappe"]:
+		visuel.visible = cible == multiplayer.get_unique_id() or get_parent().get_node("Admin").ciblable(cible)
 	effets[n] = {"type":type, "source":source, "cible":cible, "position":pos, "direction":direction,
 		"restant":duree, "age":maxf(0, DUREES[type] - duree) if type in ["onde", "bouteille"] else 0.0, "visuel":visuel, "touches":{}, "ordre":-1,
 		"prochain_ordre":INTERVALLE_ORDRE, "salve":INTERVALLE_SALVE, "transfert":0.0,
@@ -483,9 +527,9 @@ func retirer(n: int) -> void:
 	if e.type == "brulure" and e.restant <= 0 and get_parent().journal:
 		print("Fin de la brûlure sur ", kart(e.cible).get_node("Pseudo").text if kart(e.cible) else e.cible)
 	if e.visuel:
-		if e.type == "bouclier":
+		if e.type == "bouclier" and e.visuel.visible:
 			formes.lancer(self, "eclatement", e.visuel.position + Vector3.UP * .72,
-				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65})
+				{"temporaire": true, "duree": .48, "rayon": 2.4 if e.restant > .16 else 1.65, "couleur": Color("#a5ec46")})
 		formes.arreter(e.visuel)
 	effets.erase(n)
 	if e.type == "frappe":
@@ -546,6 +590,9 @@ func oublier(id: int) -> void:
 	pilotes.erase(id)
 	prochain.erase(id)
 	recharge.erase(id)
+	for e: Dictionary in effets.values():
+		if e.type == "bouclier":
+			e.touches.erase(id)
 
 func nettoyer(id: int, mort := false) -> void:
 	for n: int in effets.keys():
@@ -677,6 +724,8 @@ func _physics_process(delta: float) -> void:
 		if cible and cible.is_multiplayer_authority() and e.type == "ordres_remy":
 			cible.ordre = e.ordre
 		if e.visuel:
+			if e.type in ["bouclier", "frappe"]:
+				e.visuel.visible = e.cible == local or get_parent().get_node("Admin").ciblable(e.cible)
 			formes.placer(e, cible, joueur, LONGUEUR_BRAS * minf(1, e.age / EXTENSION), DISTANCE_MINE, rayon_onde(e.age) if e.type == "onde" else 0.0, kart(e.source))
 		if multiplayer.is_server():
 			simuler(n, e)
@@ -684,6 +733,9 @@ func _physics_process(delta: float) -> void:
 func simuler(n: int, e: Dictionary) -> void:
 	match e.type:
 		"frappe": frappe.simuler(n, e)
+		"bouclier":
+			if get_parent().phase == "en_cours":
+				repousser_charges(e)
 		"onde": propager_onde(e)
 		"brouille":
 			if e.age >= e.salve:
@@ -762,6 +814,8 @@ func simuler(n: int, e: Dictionary) -> void:
 				e.touches[autre] = true
 				if e.type == "flaque" and actif(autre, "commandes_folles"):
 					continue # Le chevauchement ne cumule ni dégâts ni durée.
+				if e.type == "boost" and actif(autre, "bouclier"):
+					continue # Une charge est repoussée sans dépenser le bouclier.
 				if vulnerable(autre):
 					impact(e, autre)
 				if e.type in ["mine","missile"]:
@@ -942,9 +996,11 @@ func deplacer_pot(n: int, e: Dictionary, delta: float) -> void:
 
 func eclabousser(n: int, e: Dictionary) -> void:
 	var venerarbre := get_parent().get_node("Venerarbre")
+	# Les pommes endorment sans infliger de dégâts. Leur impact peut interrompre la visée.
+	var menace := Menace.POMMES if e.type == "pot_pommes" else Menace.COMBAT
 	for autre in adversaires(e.source):
 		var point := position_cible(autre) + Vector3.UP * HAUTEUR_POT
-		if venerarbre.distance_projectile(autre, e.position, e.position, HAUTEUR_POT) <= RAYON_ECLABOUSSURE and vulnerable(autre):
+		if venerarbre.distance_projectile(autre, e.position, e.position, HAUTEUR_POT) <= RAYON_ECLABOUSSURE and vulnerable(autre, menace):
 			ajouter(POTS[e.type], e.source, autre, point)
 	retirer.rpc(n)
 

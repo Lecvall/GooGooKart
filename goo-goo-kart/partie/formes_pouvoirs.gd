@@ -9,6 +9,7 @@ const SCENES := {
 	"brouille": preload("res://effets/dj_brouille.tscn"),
 	"boost": preload("res://effets/eau_gazeuse.tscn"),
 	"bouclier": preload("res://effets/bouclier.tscn"),
+	"frappe": preload("res://effets/bouclier_frappe.tscn"),
 	"mine": preload("res://effets/mine_glitch.tscn"),
 	"flaque": preload("res://effets/googoo_flaque.tscn"),
 	"commandes_folles": preload("res://effets/googoo_spirale.tscn"),

@@ -388,8 +388,10 @@ func exploser(centre: Vector3, tireur: int, touches: Dictionary = {}) -> void:
 			if pouvoirs.vulnerable(id):
 				blesser(id, tireur, perte, "knacké", (kart.position - centre).normalized() * 3 + Vector3.UP * 4)
 
-func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO) -> void:
+func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3.ZERO, decor := false) -> void:
 	if not multiplayer.is_server() or get_parent().get_node("Admin").protege(id):
+		return
+	if not decor and pouvoirs.actif(id, "frappe"):
 		return
 	if get_parent().course and not get_parent().course.actif(id):
 		return
@@ -442,19 +444,36 @@ func _tuer_par_decor(id: int, verbe: String) -> void:
 		get_parent().get_node("Venerarbre").terminer(id)
 		for point in get_tree().get_nodes_in_group("points_reapparition"):
 			if get_parent()._depart_libre(point):
+				pouvoirs.annuler_frappe(id)
 				teleporter.rpc(id, point.global_transform)
 				return
 		var kart := karts.get_node_or_null(str(id)) as Kart
 		if kart and kart.has_meta("apparition_sure"):
+			pouvoirs.annuler_frappe(id)
 			teleporter.rpc(id, kart.get_meta("apparition_sure"))
 		return
 	if etats.has(id) and etats[id].pv > 0:
-		blesser(id, id, etats[id].pv, verbe)
+		blesser(id, id, etats[id].pv, verbe, Vector3.ZERO, true)
 
 @rpc("authority", "reliable")
 func pousser(impulsion: Vector3) -> void:
 	var kart := karts.get_node(str(multiplayer.get_unique_id())) as Kart
 	kart.pousser(impulsion)
+
+func rebond_bouclier(id: int, normale: Vector3, vitesse: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var kart := karts.get_node(str(id)) as Kart
+	if kart.is_multiplayer_authority():
+		kart.rebondir(normale, vitesse)
+	else:
+		recevoir_rebond_bouclier.rpc_id(id, normale, vitesse)
+
+@rpc("authority", "reliable")
+func recevoir_rebond_bouclier(normale: Vector3, vitesse: float) -> void:
+	var kart := karts.get_node_or_null(str(multiplayer.get_unique_id())) as Kart
+	if kart:
+		kart.rebondir(normale, vitesse)
 
 @rpc("authority", "call_local", "reliable")
 func annoncer(tireur: int, victime: int, verbe: String) -> void:

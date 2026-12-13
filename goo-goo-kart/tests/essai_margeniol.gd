@@ -48,11 +48,13 @@ func sol_ou_mur(pos: Vector3, taille: Vector3) -> void:
 func effets(type: String) -> Array:
 	return pouvoirs.effets.values().filter(func(e): return e.type == type)
 
-func debut(id: int) -> Dictionary:
+func debut(id: int, avec_bouclier := false) -> Dictionary:
 	pouvoirs.vider()
 	pouvoirs.pilotes[id] = "margeniol"
 	pouvoirs.prochain[id] = "margeniol"
 	pouvoirs.recharge[id] = 0
+	if avec_bouclier:
+		pouvoirs.ajouter("bouclier", id, id, pouvoirs.kart(id).position)
 	pouvoirs.activer_pour(id, false)
 	return effets("frappe")[0]
 
@@ -98,7 +100,14 @@ func verifier() -> void:
 	await physics_frame
 
 	exiger(FRAPPE.degats(0) == 40 and FRAPPE.degats(2) == 20 and FRAPPE.degats(4) == 0, "Dégâts de 40 à 0 sur 4 m.")
-	var e := debut(1)
+	var e := debut(1, true)
+	var bouclier_initial: Dictionary = effets("bouclier")[0]
+	combat.exploser(a.position + Vector3.UP * .42, 2)
+	combat.blesser(1, 2, 120, "caca-boudiné")
+	exiger(combat.etats[1].pv == 100 and effets("bouclier") == [bouclier_initial],
+		"La frappe bloque projectile et coup létal dès l'activation, en préservant l'objet.")
+	exiger(not pouvoirs.vulnerable(1, POUVOIRS.Menace.POMMES) and effets("bouclier") == [bouclier_initial],
+		"Pendant la frappe, le bouclier existant empêche l'évanouissement et reste actif.")
 	exiger(a.frappe_immobile and effets("drone").is_empty(), "Margeniol immobilise son kart sans créer de drone.")
 	a.velocity = Vector3(5,0,9)
 	a._physics_process(.1)
@@ -136,6 +145,9 @@ func verifier() -> void:
 	e.age = 1.0
 	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
 	exiger(not a.frappe_immobile and not pouvoirs.actif(1,"frappe"), "Le troisième tir rend immédiatement la conduite.")
+	exiger(effets("bouclier") == [bouclier_initial], "Le même objet survit à la fin de la frappe.")
+	combat.exploser(a.position + Vector3.UP * .42, 2)
+	exiger(combat.etats[1].pv == 100 and effets("bouclier").is_empty(), "Après la frappe, le projectile consomme l'objet.")
 	pouvoirs.frappe.tirer_pour(1, Vector3.ZERO)
 	exiger(effets("bouteille").size() == 1, "Aucun quatrième missile.")
 	pouvoirs.vider()
@@ -195,6 +207,60 @@ func verifier() -> void:
 	var drone: Dictionary = effets("drone")[0]
 	exiger(is_equal_approx(drone.restant, POUVOIRS.duree_drone(5)), "Le drone conserve sa durée selon le nombre de joueurs.")
 	pouvoirs.vider()
+	verifier_rebond(a, b)
+
+	debut(1, true)
+	var point_sur := Transform3D(Basis.IDENTITY, Vector3(-25, .08, 0))
+	a.set_meta("apparition_sure", point_sur)
+	admin.invincibles[1] = true
+	combat.tuer_par_decor(a, "jeté dans le vide")
+	await process_frame
+	await process_frame
+	exiger(combat.etats[1].pv == 100 and not a.frappe_immobile and a.position.distance_to(point_sur.origin) < .35 and pouvoirs.actif(1, "bouclier"),
+		"Le décor téléporte l'admin invincible et libère la conduite en préservant l'objet. PV=%s position=%s frappe=%s objet=%s" %
+		[combat.etats[1].pv, a.position, a.frappe_immobile, pouvoirs.actif(1, "bouclier")])
+	admin.invincibles.erase(1)
+	debut(1)
+	combat.tuer_par_decor(a, "jeté dans le vide")
+	await process_frame
+	await process_frame
+	exiger(combat.etats[1].pv == 0 and not a.frappe_immobile and not pouvoirs.actif(1, "frappe"),
+		"Le décor tue et termine la frappe comme hors visée.")
 	partie.free()
 	print("Margeniol : frappe serveur, cadence, protections, bots, arrêt et objet drone validés")
 	quit(0 if valide else 1)
+
+func verifier_rebond(porteur: Kart, chargeur: Kart) -> void:
+	combat.etats[2] = combat._etat_initial()
+	combat.publier(2)
+	chargeur.set_physics_process(false)
+	porteur.position = Vector3(15, .08, 0)
+	porteur.velocity = Vector3.ZERO
+	chargeur.position = Vector3(16.8, .08, 0)
+	pouvoirs.ajouter("bouclier", 1, 1, porteur.position)
+	var bouclier: Dictionary = effets("bouclier")[0]
+	chargeur.velocity = Vector3.LEFT * 5
+	chargeur.vitesse_approche = chargeur.velocity
+	pouvoirs.repousser_charges(bouclier)
+	exiger(chargeur.velocity.x == -5, "Un contact lent ne déclenche pas de rebond.")
+	chargeur.velocity = Vector3.LEFT * 16
+	chargeur.vitesse_approche = chargeur.velocity
+	pouvoirs.repousser_charges(bouclier)
+	exiger(chargeur.velocity.x > 9 and porteur.velocity == Vector3.ZERO,
+		"La charge renvoie le kart entrant en arrière et ne pousse pas le porteur.")
+	chargeur.velocity = Vector3.LEFT * 16
+	chargeur.vitesse_approche = chargeur.velocity
+	bouclier.age = 1.0
+	pouvoirs.repousser_charges(bouclier)
+	exiger(chargeur.velocity.x == -16, "Un chevauchement continu ne rebondit qu'une fois.")
+	chargeur.position.x += 2.0
+	pouvoirs.repousser_charges(bouclier)
+	chargeur.position.x -= 2.0
+	pouvoirs.repousser_charges(bouclier)
+	exiger(chargeur.velocity.x > 9, "Une nouvelle charge rebondit après séparation.")
+	pouvoirs.ajouter("boost", 2, 2, chargeur.position)
+	var boost: Dictionary = effets("boost")[0]
+	pouvoirs.simuler(pouvoirs.numero, boost)
+	exiger(combat.etats[1].pv == 100 and effets("bouclier") == [bouclier],
+		"Une charge turbo ne tue pas et ne consomme pas le bouclier.")
+	pouvoirs.vider()

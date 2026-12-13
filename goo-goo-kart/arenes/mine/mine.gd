@@ -49,11 +49,11 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var position_cible: Vector3 = combat.pouvoirs.position_cible(id)
 		if position_cible.y < -1.05:
-			combat.blesser(id, 0, 100, "")
+			combat.blesser(id, 0, 100, "", Vector3.ZERO, true)
 		elif maintenant >= dernier_choc.get(id, 0) and absf(position_cible.z) < 2.0 and position_cible.y < 3.1:
 			for wagon: Node3D in wagonnets:
 				if absf(wagon.position.x - position_cible.x) < 3.0:
 					dernier_choc[id] = maintenant + 1600
 					var sens := 1 if fposmod(restant * VITESSE_WAGON, 4 * DEMI_TRAJET) > 2 * DEMI_TRAJET else -1
-					combat.blesser(id, 0, 30, "", Vector3(sens * 9, 3, 0))
+					combat.blesser(id, 0, 30, "", Vector3(sens * 9, 3, 0), true)
 					break

@@ -529,7 +529,7 @@ func _physics_process(delta: float) -> void:
 		e.vitesse = p.velocity
 		e.instant = horloge
 		if p.position.y < -25:
-			combat.blesser(id, id, 100, "jeté dans le vide")
+			combat.blesser(id, id, 100, "jeté dans le vide", Vector3.ZERO, true)
 		elif e.tir and avancer_reseau:
 			tirer(id)
 	for id: int in combat.etats:

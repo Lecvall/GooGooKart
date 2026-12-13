@@ -37,7 +37,7 @@ func _tomber_a_l_eau(corps: Node3D) -> void:
 			var volume := $Eau/Surface as CollisionShape3D
 			var forme := volume.shape as BoxShape3D
 			if AABB(-forme.size / 2, forme.size).grow(1.0).has_point(volume.to_local(corps.global_position)):
-				get_node("../Combat").blesser(id, id, 100, "noyé")
+				get_node("../Combat").blesser(id, id, 100, "noyé", Vector3.ZERO, true)
 		return
 	if corps.get_meta("venerarbre_actif", false):
 		return

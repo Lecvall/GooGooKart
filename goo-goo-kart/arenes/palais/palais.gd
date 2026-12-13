@@ -134,8 +134,8 @@ func _frapper() -> void:
 		var id := int(str(kart.name))
 		var ecart: Vector3 = (combat.pouvoirs.position_cible(id)-DISQUE).slide(Vector3.UP)
 		var perte := degats(ecart.length())
-		if perte > 0 and combat.pouvoirs.vulnerable(id):
-			combat.blesser(id,id,perte,"condamné",ecart.normalized()*6+Vector3.UP*4)
+		if perte > 0 and combat.pouvoirs.vulnerable(id, combat.pouvoirs.Menace.DECOR):
+			combat.blesser(id,id,perte,"condamné",ecart.normalized()*6+Vector3.UP*4,true)
 
 func contourner(depart: Vector3, arrivee: Vector3) -> Vector3:
 	var etape := navigation.guider(depart,arrivee)

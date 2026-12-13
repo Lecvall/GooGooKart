@@ -13,7 +13,7 @@ class CombatEssai extends Node:
 		coups.append(degats)
 
 class PouvoirsEssai extends Pouvoirs:
-	func vulnerable(_id: int) -> bool:
+	func vulnerable(_id: int, _menace := Menace.COMBAT) -> bool:
 		return true
 	func kart(_id: int) -> Kart:
 		return null

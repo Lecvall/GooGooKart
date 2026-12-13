@@ -78,8 +78,10 @@ func _ready() -> void:
 			gouttes = nuage("bague", VERT, 9)
 			traines = nuage("boite", Color("#e2ff94"), 6)
 		"bouclier":
-			forme("bouclier", BLEU, Vector3(0,.82,0), Vector3(2.85, 2.45, 3.45))
-			forme("bague", BLEU, Vector3(0,.14,0), Vector3(2.45,.07,2.85))
+			forme("bouclier", VERT, Vector3(0,.82,0), Vector3(2.85, 2.45, 3.45))
+		"frappe":
+			forme("bouclier", Color("#69d8ff80"), Vector3(0,.92,0), Vector3(3.35, 2.75, 4.0))
+			forme("bague", Color("#7eeaffb0"), Vector3(0,.16,0), Vector3(3.35,.07,4.0))
 		"mine":
 			pieces.append($Modele)
 			var panneau := forme("glitch", ROSE, Vector3(0,.32,0), Vector3(.49,.23,.49), $Modele)
@@ -670,8 +672,8 @@ static func maillage(genre: String, teinte: Color) -> PrimitiveMesh:
 			mesh = disque
 		"bulle", "bouclier":
 			var sph := SphereMesh.new()
-			sph.radial_segments = 20 if genre == "bouclier" else 12
-			sph.rings = 12 if genre == "bouclier" else 6
+			sph.radial_segments = 32 if genre == "bouclier" else 12
+			sph.rings = 18 if genre == "bouclier" else 6
 			mesh = sph
 		_: mesh = BoxMesh.new()
 	if genre in ["bouclier","glitch","anneau_son"]:
