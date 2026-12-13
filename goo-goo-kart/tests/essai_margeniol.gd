@@ -147,6 +147,29 @@ func verifier() -> void:
 	pouvoirs.nettoyer(1, true)
 	exiger(not a.frappe_immobile and effets("frappe").is_empty(), "Une mort restaure la conduite et la caméra.")
 
+	a.commandes = KartInput.new()
+	a.add_child(a.commandes)
+	debut(1)
+	exiger(pouvoirs.objet(2, "Confiture de pommes", 1.0, Vector3.LEFT), "Le pilote adverse lance le pot de pommes.")
+	pouvoirs._physics_process(.35)
+	exiger(pouvoirs.actif(1, "evanoui") and not pouvoirs.actif(1, "frappe") and not a.frappe_immobile,
+		"Un impact de pommes interrompt la visée aérienne et libère le kart.")
+	exiger(pouvoirs.frappe.numero_local == 0 and not is_instance_valid(pouvoirs.frappe.camera),
+		"La caméra aérienne est rendue au pilote dès l’impact.")
+	pouvoirs.recharge[1] = 0
+	pouvoirs.activer_pour(1, false)
+	exiger(not pouvoirs.actif(1, "frappe") and pouvoirs.recharge[1] == 0,
+		"Margeniol endormi ne peut pas retrouver une visée immobile.")
+	for appui in POUVOIRS.COUPS_REVEIL:
+		pouvoirs._physics_process(1.0 / 60)
+		a.commandes.derapage_appui = true
+		a._physics_process(1.0 / 60)
+	pouvoirs._physics_process(1.0 / 60)
+	exiger(not pouvoirs.actif(1, "evanoui"), "Les dix appuis de saut réveillent Margeniol avant le délai.")
+	pouvoirs.activer_pour(1, false)
+	exiger(pouvoirs.actif(1, "frappe"), "La frappe est de nouveau accessible après le réveil.")
+	pouvoirs.vider()
+
 	sol_ou_mur(Vector3(1,1,0), Vector3(.2,2,5))
 	await physics_frame
 	await physics_frame

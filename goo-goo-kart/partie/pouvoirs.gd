@@ -229,7 +229,10 @@ func activer_pour(id: int, arriere: bool) -> void:
 					distance = trajet.length_squared()
 					cible = autre
 			ajouter("missile", id, cible, k.position, dir)
-		"margeniol": ajouter("frappe", id, id, k.position)
+		"margeniol":
+			if actif(id, "evanoui"):
+				return
+			ajouter("frappe", id, id, k.position)
 	if get_parent().journal:
 		print("Pouvoir activé ", type)
 	var perso: String = pilotes[id]
@@ -367,7 +370,13 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 		duree = minf(DUREES.popups, duree) if duree >= 0 else DUREES.popups
 	if type not in ["mine", "flaque", "missile", "drone", "sbire", "onde", "caca", "bouteille"] and not POTS.has(type):
 		for n: int in effets.keys():
-			if effets[n].type == type and effets[n].cible == cible:
+			var effet: Dictionary = effets[n]
+			if effet.cible != cible:
+				continue
+			# L'immobilisation de la frappe empêche les sauts qui réveillent le pilote.
+			if type == "evanoui" and effet.type == "frappe":
+				retirer.rpc(n)
+			elif effet.type == type:
 				if type == "brulure":
 					return # Le feu continu ne décale ni ne multiplie les trois ticks.
 				retirer.rpc(n)
