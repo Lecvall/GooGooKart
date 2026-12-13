@@ -16,6 +16,16 @@ godot --path goo-goo-kart -- --rejoindre 127.0.0.1 --pseudo Camille
 
 Deux joueurs déclenchent le compte à rebours de 3 secondes. Les arrivées tardives attendent la manche suivante. Les temps utilisent l’horloge monotone du serveur. Un kart en chute ou éloigné de plus d’une largeur du tracé revient au dernier passage, de même qu’avec la touche de replacement. Après le premier arrivé, les autres disposent de 30 secondes. Un abandon vaut zéro point. Les résultats restent visibles 10 secondes.
 
+## La Voie Lardon
+
+Le circuit de Carbo-man forme un huit de 904 m, avec deux niveaux au croisement et une section où les karts roulent à l’envers. L’option **Gravité piste** oriente le kart et les repères selon l’inclinaison de la courbe. Pour lancer la course en solo avec trois bots depuis la racine du dépôt :
+
+```sh
+godot --path goo-goo-kart -- --solo --mode course --piste res://modes/course/voie_lardon/voie_lardon.tscn --bots 3
+```
+
+En réseau, passez le même chemin à `--piste` au lancement du serveur.
+
 | Argument serveur | Valeur par défaut |
 | --- | --- |
 | `--tours N` | Valeur de la piste (3) |

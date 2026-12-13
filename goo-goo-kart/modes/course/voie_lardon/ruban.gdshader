@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 pate_doree : source_color = vec4(0.98, 0.62, 0.18, 1.0);
-uniform vec4 pate_claire : source_color = vec4(1.0, 0.78, 0.36, 1.0);
-uniform vec4 pate_grillee : source_color = vec4(0.58, 0.29, 0.075, 1.0);
+uniform vec4 pate_doree : source_color = vec4(1.0, 0.76, 0.37, 1.0);
+uniform vec4 pate_claire : source_color = vec4(1.0, 0.89, 0.58, 1.0);
+uniform vec4 pate_grillee : source_color = vec4(0.73, 0.46, 0.18, 1.0);
 uniform float longueur : hint_range(1.0, 2000.0) = 600.0;
 
 float grain(vec2 cellule) {
@@ -53,6 +53,6 @@ void fragment() {
 	float ponctuation = smoothstep(0.84, 0.96, cos(TAU * UV.y * 184.0));
 	vec3 teinte = mix(COLOR.rgb * 0.42 + 0.37, vec3(1.0), COLOR.a);
 	ALBEDO = mix(pate * teinte, neon * mix(0.34, 0.74, halo), garniture);
-	EMISSION = pate * teinte * (1.0 - garniture) * 0.22 + neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
+	EMISSION = pate * teinte * (1.0 - garniture) * 0.40 + neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
 	ROUGHNESS = mix(0.64, 0.31, garniture);
 }
