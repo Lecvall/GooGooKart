@@ -130,33 +130,60 @@ func verifier_fenetres_popups() -> void:
 		hud.zone_popups.add_child(rect)
 		rect.hide()
 		hud.rectangles.append(rect)
-	pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
-	var e: Dictionary = pouvoirs.effets[pouvoirs.numero]
-	for i in 251:
-		e.age = i / 100.0
-		e.restant = 2.5 - e.age
-		hud.afficher_popups(pouvoirs, 2)
-		var visibles := 0
-		for rect: Control in hud.rectangles:
-			if rect.visible:
-				visibles += 1
-		exiger(visibles <= 4, "Le HUD doit plafonner à quatre fenêtres.")
-		if i == 31:
-			exiger(visibles == 4, "Les quatre fenêtres doivent apparaître une par une.")
-			for a in hud.rectangles.size():
-				for b in range(a + 1, hud.rectangles.size()):
-					var premiere: Control = hud.rectangles[a]
-					var seconde: Control = hud.rectangles[b]
-					exiger(not Rect2(premiere.position, premiere.size).intersects(Rect2(seconde.position, seconde.size)),
-						"Les fenêtres occupent des zones distinctes.")
-		if i == 250:
-			exiger(visibles == 0, "La fermeture doit être comprise dans les 2,5 s.")
-	pouvoirs.vider()
+	var etats_initiaux: Dictionary = combat.etats
+	for joueurs in [2, 8]:
+		combat.etats = {}
+		for id in range(1, joueurs + 1):
+			combat.etats[id] = combat._etat_initial()
+		pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
+		verifier_cadence_fenetres(hud, joueurs, 2.5 if joueurs == 2 else 1.0)
+		pouvoirs.vider()
+		if joueurs == 8:
+			pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
+			pouvoirs.ajouter("popups", 3, 2, Vector3.ZERO)
+			verifier_cadence_fenetres(hud, joueurs, .625)
+			pouvoirs.vider()
+	combat.etats = etats_initiaux
 	hud.zone_popups.free()
 	hud.etiquette_arbre.free()
 	hud.panneau_arbre.free()
 	hud.jauge_arbre.free()
 	hud.free()
+
+func verifier_cadence_fenetres(hud: Node, joueurs: int, duree: float) -> void:
+	const PAS := 1.0 / 60.0
+	var ouvertes := {}
+	var en_fermeture := {}
+	var pic := 0
+	var temps := 0.0
+	var e: Dictionary = pouvoirs.effets[pouvoirs.numero]
+	exiger(is_equal_approx(e.restant, duree), "La durée de la salve doit correspondre à la cadence des pilotes et des impacts.")
+	hud.afficher_popups(pouvoirs, 2)
+	exiger(hud.rectangles[0].visible and not hud.rectangles.back().visible, "Les entrées doivent être échelonnées.")
+	while pouvoirs.actif(2, "popups") and temps < 3.0:
+		pouvoirs._physics_process(PAS)
+		temps += PAS
+		hud.afficher_popups(pouvoirs, 2)
+		var visibles := 0
+		for rect: Control in hud.rectangles:
+			if not rect.visible:
+				continue
+			visibles += 1
+			if is_equal_approx(rect.scale.x, 1.0):
+				ouvertes[rect] = true
+			elif ouvertes.has(rect) and not en_fermeture.has(rect):
+				exiger(ouvertes.size() == 25, "Les sorties doivent attendre que les 25 fenêtres soient ouvertes.")
+				en_fermeture[rect] = true
+		if visibles == 25 and pic < 25:
+			var ecran := Rect2(Vector2.ZERO, hud.zone_popups.size)
+			for rect: Control in hud.rectangles:
+				exiger(ecran.encloses(Rect2(rect.position, rect.size)) and rect.size.x >= 90 and rect.size.y >= 80,
+					"Les mèmes doivent rester reconnaissables et les fenêtres doivent tenir dans le HUD.")
+		pic = maxi(pic, visibles)
+	exiger(ouvertes.size() == 25 and pic == 25 and en_fermeture.size() == 25,
+		"À %d pilotes et %.3f s, les 25 fenêtres doivent apparaître ensemble et chacune doit animer sa fermeture." % [joueurs, duree])
+	exiger(absf(temps - duree) <= PAS + .00001 and hud.rectangles.all(func(rect: Control): return not rect.visible),
+		"La fin de la salve doit libérer le HUD sans animation résiduelle.")
 
 func verifier_vomi(lanceur: Kart, victime: Kart) -> void:
 	pouvoirs.effet_declenche.connect(func(type: String, _id: int):

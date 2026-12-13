@@ -8,9 +8,12 @@ const CAPACITE_FIL := 5
 const DUREE_LIGNE := 4.0
 const COLONNES := 3
 
-const INTERVALLE_POPUP := 0.1
-const GRILLE_POPUPS := 2
-const NB_POPUPS := 4
+const GRILLE_POPUPS := 5
+const NB_POPUPS := GRILLE_POPUPS * GRILLE_POPUPS
+const INTERVALLE_ENTREE_POPUP := .045
+const INTERVALLE_SORTIE_POPUP := .03
+const DUREE_OUVERTURE_POPUP := .22
+const DUREE_FERMETURE_POPUP := .18
 const POPUP := preload("res://effets/popup.tscn")
 const FENETRE := preload("res://effets/ecran_mvp.gd")
 const PIXEL := preload("res://effets/mine_ecran.tscn")
@@ -18,7 +21,7 @@ const TIRAGE := preload("res://effets/aleatoire_hud.tscn")
 const FLASH := preload("res://effets/kart_flash.tscn")
 const PAUPIERES := preload("res://effets/pommes_ecran.tscn")
 var rectangles: Array[Control] = []
-var cases_popups: Array = range(GRILLE_POPUPS * GRILLE_POPUPS)
+var cases_popups: Array = range(NB_POPUPS)
 var memes := FENETRE.MEMES.duplicate()
 var age_popups := 0.0
 var pixel: Control
@@ -163,29 +166,33 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 			cases_popups.shuffle()
 			memes.shuffle()
 		age_popups = maxf(.001, salve.age)
-		var case_taille := (zone_popups.size - Vector2(28, 24)) / GRILLE_POPUPS
-		var marge := Vector2(12, 12)
+		var marge := Vector2(14, 12)
+		var espace := (zone_popups.size - 2 * marge).max(Vector2.ONE)
+		var case_taille := espace / GRILLE_POPUPS
+		var debut_sorties: float = pouvoirs.DUREES.popups - DUREE_FERMETURE_POPUP - (NB_POPUPS - 1) * INTERVALLE_SORTIE_POPUP
 		for i in NB_POPUPS:
 			var rect := rectangles[i]
-			var entree := i * INTERVALLE_POPUP
-			var sortie: float = pouvoirs.DUREES.popups - .48 + i * INTERVALLE_POPUP
-			if age_popups < entree or age_popups >= sortie + .18:
+			var entree := i * INTERVALLE_ENTREE_POPUP
+			var sortie := debut_sorties + i * INTERVALLE_SORTIE_POPUP
+			if age_popups < entree or age_popups >= sortie + DUREE_FERMETURE_POPUP:
 				rect.hide()
 				continue
 			if not rect.visible:
 				# Chaque fenêtre garde les proportions de son mème.
 				var meme: Texture2D = memes[i % memes.size()]
-				var cote := sqrt(case_taille.x * case_taille.y) * randf_range(.48, .64)
+				var cote := sqrt(case_taille.x * case_taille.y) * randf_range(.82, 1.05)
 				var racine := sqrt(meme.get_width() / float(meme.get_height()))
 				rect.set("image", meme)
 				var taille_image := Vector2(cote * racine, cote / racine)
-				var espace := case_taille - marge
-				var facteur := minf(1.0, minf(maxf(1.0, espace.x) / taille_image.x,
-					maxf(1.0, espace.y - FENETRE.BANDEAU) / taille_image.y))
+				# Les fenêtres peuvent légèrement déborder de leur case.
+				var taille_max := case_taille * 1.1
+				var facteur := minf(1.0, minf(taille_max.x / taille_image.x,
+					maxf(1.0, taille_max.y - FENETRE.BANDEAU) / taille_image.y))
 				rect.size = taille_image * facteur + Vector2(0, FENETRE.BANDEAU)
 				var numero: int = cases_popups[i]
 				var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
-				rect.position = Vector2(14,12) + case_taille * case_popup + marge * 0.5 + (espace - rect.size) * Vector2(randf(), randf())
+				var centre := case_taille * (case_popup + Vector2(randf_range(.42, .58), randf_range(.42, .58)))
+				rect.position = marge + (centre - rect.size / 2).clamp(Vector2.ZERO, (espace - rect.size).max(Vector2.ZERO))
 				rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
 				rect.set_process(false)
 			var age_secousse := minf(0.2, age_popups - entree)
@@ -194,8 +201,8 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 				rect.queue_redraw()
 			rect.pivot_offset = rect.size / 2
 			# Horloge de la salve : entrées ET sorties accélèrent sans tween résiduel.
-			var ouverture := clampf((age_popups - entree) / .22, 0, 1)
-			var fermeture := clampf((age_popups - sortie) / .18, 0, 1)
+			var ouverture := clampf((age_popups - entree) / DUREE_OUVERTURE_POPUP, 0, 1)
+			var fermeture := clampf((age_popups - sortie) / DUREE_FERMETURE_POPUP, 0, 1)
 			rect.scale = Vector2.ONE * lerpf(.71, 1.0, ouverture) * (1.0 - fermeture)
 	else:
 		age_popups = 0
