@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/course/piste.gd" id="1_piste"]
+[ext_resource type="Curve3D" path="res://modes/course/voie_lardon/trace.tres" id="2_trace"]
+[ext_resource type="PackedScene" path="res://modes/course/voie_lardon/chaussee.scn" id="3_chaussee"]
+
+[node name="VoieLardon" type="Path3D"]
+curve = ExtResource("2_trace")
+script = ExtResource("1_piste")
+espacement = 36.0
+largeur = 18.0
+rangees = PackedFloat32Array(0.17, 0.45)
+gravite_piste = true
+metadata/nom = "La Voie Lardon"
+
+[node name="Chaussee" parent="." instance=ExtResource("3_chaussee")]
