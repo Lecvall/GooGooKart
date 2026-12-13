@@ -16,12 +16,18 @@ signal reperes_generes
 		rangees = valeur
 		_planifier()
 @export_range(1, 99) var tours := 3
+@export var gravite_piste := false:
+	set(valeur):
+		gravite_piste = valeur
+		_planifier()
 @export_tool_button("Régénérer les repères") var regeneration := generer
 var portes: Array[Marker3D] = []
 var grille: Array[Marker3D] = []
 var distances := PackedFloat32Array()
 var genere: Node3D
 var prevu := false
+var _points_bakes := PackedVector3Array()
+var _distances_bakees := PackedFloat32Array()
 
 func _ready() -> void:
 	curve_changed.connect(_planifier)
@@ -35,8 +41,41 @@ func _planifier() -> void:
 func repere(distance: float) -> Transform3D:
 	var longueur := curve.get_baked_length()
 	var d := fposmod(distance, longueur)
+	if gravite_piste and curve.up_vector_enabled:
+		var tangente := curve.sample_baked(fposmod(d + 0.1, longueur), true) - curve.sample_baked(fposmod(d - 0.1, longueur), true)
+		var normale := curve.sample_baked_up_vector(d, true)
+		return Transform3D(Basis.looking_at(tangente.normalized(), normale), curve.sample_baked(d))
 	var avant := curve.sample_baked(fposmod(d + 0.1, longueur)) - curve.sample_baked(fposmod(d - 0.1, longueur))
 	return Transform3D(Basis.looking_at(avant.normalized()), curve.sample_baked(d))
+
+func distance_depart(place: int) -> float:
+	return -2.5 - place * 2.2
+
+## Projette sur la portion joignable depuis l'abscisse précédente, raccord compris.
+func abscisse_locale(position_locale: Vector3, origine: float, rayon: float) -> float:
+	var longueur := curve.get_baked_length()
+	var debut := origine - rayon
+	var fin := origine + rayon
+	var debut_bake := fposmod(debut, longueur)
+	var segment := clampi(_distances_bakees.bsearch(debut_bake) - 1, 0, _points_bakes.size() - 2)
+	var depart := debut - debut_bake + _distances_bakees[segment]
+	var meilleur := origine
+	var ecart_min := INF
+	while depart < fin:
+		var a := _points_bakes[segment]
+		var vecteur := _points_bakes[segment + 1] - a
+		var taille := _distances_bakees[segment + 1] - _distances_bakees[segment]
+		if taille > 0.0:
+			var bas := clampf((debut - depart) / taille, 0.0, 1.0)
+			var haut := minf((fin - depart) / taille, 1.0)
+			var fraction := clampf((position_locale - a).dot(vecteur) / vecteur.length_squared(), bas, haut)
+			var ecart := position_locale.distance_squared_to(a + vecteur * fraction)
+			if ecart < ecart_min:
+				ecart_min = ecart
+				meilleur = depart + taille * fraction
+		depart += taille
+		segment = (segment + 1) % (_points_bakes.size() - 1)
+	return fposmod(meilleur, longueur)
 
 func marque(nom: String, pose: Transform3D, groupe := "") -> Marker3D:
 	var point := Marker3D.new()
@@ -57,7 +96,16 @@ func generer() -> void:
 	portes.clear()
 	grille.clear()
 	distances.clear()
+	_points_bakes.clear()
+	_distances_bakees.clear()
 	if curve and curve.point_count >= 3 and curve.get_baked_length() > 2:
+		if gravite_piste:
+			_points_bakes = curve.get_baked_points()
+			_distances_bakees.resize(_points_bakes.size())
+			var cumul := 0.0
+			for i in range(1, _points_bakes.size()):
+				cumul += _points_bakes[i - 1].distance_to(_points_bakes[i])
+				_distances_bakees[i] = cumul
 		var longueur := curve.get_baked_length()
 		var nombre := maxi(2, ceili(longueur / espacement))
 		for i in nombre:
@@ -67,7 +115,7 @@ func generer() -> void:
 			portes.append(point)
 			peindre(point, Vector3(largeur, 0.05, 0.65 if i == 0 else 0.15), Color.WHITE if i == 0 else Color.GOLD)
 		for i in 8:
-			var pose := repere(-2.5 - i * 2.2)
+			var pose := repere(distance_depart(i))
 			pose = pose.translated_local(Vector3((-1 if i % 2 == 0 else 1) * largeur * 0.23, 0.15, 0))
 			var place := marque("Depart%d" % i, pose, "points_reapparition")
 			grille.append(place)
@@ -94,6 +142,8 @@ func _get_configuration_warnings() -> PackedStringArray:
 	var erreurs := PackedStringArray()
 	if not curve or not curve.closed or curve.point_count < 3:
 		erreurs.append("Fermez le tracé et placez au moins trois points.")
+	if gravite_piste and curve and not curve.up_vector_enabled:
+		erreurs.append("Activez les vecteurs verticaux de la courbe pour la gravité de piste.")
 	if not curve or portes.is_empty() or portes[0].name != &"Arrivee" or not portes[0].position.is_equal_approx(curve.sample_baked(0)):
 		erreurs.append("La ligne d’arrivée manque.")
 	if grille.size() != 8:

@@ -37,9 +37,15 @@ func lire(delta: float) -> void:
 		return
 	if partie.course:
 		var piste = partie.course.piste
-		var distance: float = partie.course.abscisse(kart.global_position)
+		var distance: float = partie.course.abscisse_kart(kart)
 		var point: Vector3 = piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
 		var local := kart.to_local(point)
+		if piste.gravite_piste:
+			var repere: Transform3D = piste.global_transform * piste.repere(distance)
+			var normale := repere.basis.y.normalized()
+			var avant := (-kart.global_basis.z).slide(normale).normalized()
+			var vers := (point - kart.global_position).slide(normale)
+			local = Vector3(vers.dot(avant.cross(normale)), 0.0, -vers.dot(avant))
 		direction = clampf(atan2(local.x, -local.z) * 2.0, -1.0, 1.0)
 		gaz = 0.6
 		return

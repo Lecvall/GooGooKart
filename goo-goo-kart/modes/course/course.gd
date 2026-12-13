@@ -57,15 +57,28 @@ func commencer() -> void:
 
 func inscrire(id: int) -> void:
 	var point: Marker3D = piste.grille[partie.places[id]]
+	var d: float = piste.distance_depart(partie.places[id]) if piste.gravite_piste else abscisse(point.global_position)
 	pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
 		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
 		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
-		"recul":0.0, "abscisse":abscisse(point.global_position), "gel":0, "abandon":false}
+		"recul":0.0, "abscisse":d, "gel":0, "abandon":false}
 	partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
 	publier()
 
 func abscisse(pos: Vector3) -> float:
 	return piste.curve.get_closest_offset(piste.to_local(pos))
+
+func abscisse_kart(kart: Kart) -> float:
+	var e: Dictionary = pilotes.get(int(str(kart.name)), {})
+	if piste.gravite_piste and not e.is_empty():
+		return e.abscisse
+	return abscisse(kart.global_position)
+
+func hors_piste_magnetique(pos: Vector3, d: float) -> bool:
+	var repere: Transform3D = piste.global_transform * piste.repere(d)
+	var ecart := repere.affine_inverse() * pos
+	# L'écart longitudinal détecte aussi un kart au-delà de la portion projetée.
+	return ecart.y < -5.0 or ecart.y > piste.largeur or Vector2(ecart.x, ecart.z).length() > piste.largeur
 
 func depart(id: int) -> void:
 	if pilotes.has(id) and not pilotes[id].temps:
@@ -112,11 +125,21 @@ func avancer() -> void:
 
 func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	var longueur: float = piste.curve.get_baked_length()
-	var d := abscisse(pos)
-	var centre: Vector3 = piste.to_global(piste.curve.sample_baked(d))
-	if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur:
-		replacer(e)
-		return
+	var d: float
+	var rayon := 0.0
+	if piste.gravite_piste:
+		var precedent: Vector3 = e.precedent
+		rayon = minf(2.0 + 2.0 * precedent.distance_to(pos), minf(12.0, longueur / 4.0))
+		d = piste.abscisse_locale(piste.to_local(pos), e.abscisse, rayon)
+		if hors_piste_magnetique(pos, d):
+			replacer(e)
+			return
+	else:
+		d = abscisse(pos)
+		var centre: Vector3 = piste.to_global(piste.curve.sample_baked(d))
+		if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur:
+			replacer(e)
+			return
 	var variation := wrapf(d - float(e.abscisse), -longueur/2, longueur/2)
 	e.recul = clampf(float(e.recul) - variation, 0, 5)
 	e.inverse = e.recul > 2.5
@@ -126,12 +149,16 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	var avant := porte.to_local(e.precedent)
 	var apres := porte.to_local(pos)
 	e.precedent = pos
-	if avant.z >= 0 and apres.z < 0:
+	var sur_la_branche := true
+	if piste.gravite_piste:
+		var ecart_porte := wrapf(d - piste.distances[suivant], -longueur / 2.0, longueur / 2.0)
+		sur_la_branche = variation > 0.0 and absf(ecart_porte) <= rayon
+	if sur_la_branche and avant.z >= 0 and apres.z < 0:
 		var passage := avant.lerp(apres, avant.z/(avant.z-apres.z))
 		if absf(passage.x) <= piste.largeur/2 and absf(passage.y) <= 3:
 			e.porte = suivant
 			var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
-			if e.id > 0:
+			if e.id > 0 and e.id != multiplayer.get_unique_id():
 				point_retour.rpc_id(e.id, retour)
 			else:
 				partie.get_node("Karts/"+str(e.id))._point_retour = retour
@@ -155,7 +182,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 func replacer(e: Dictionary) -> void:
 	var retour: Transform3D = piste.portes[e.porte].global_transform.translated_local(Vector3(0,0.2,-1))
 	e.precedent = retour.origin
-	e.abscisse = abscisse(retour.origin)
+	e.abscisse = piste.abscisse_locale(piste.to_local(retour.origin), piste.distances[e.porte], 2.0) if piste.gravite_piste else abscisse(retour.origin)
 	e.recul = 0.0
 	e.inverse = false
 	partie.get_node("Combat").teleporter.rpc(e.id, retour)
@@ -171,7 +198,7 @@ func turbo_pour(kart: Kart) -> void:
 		kart.turbo(1.0)
 
 func dans_le_sens(kart: Kart) -> bool:
-	var sens: Vector3 = piste.global_basis * -piste.repere(abscisse(kart.global_position)).basis.z
+	var sens: Vector3 = piste.global_basis * -piste.repere(abscisse_kart(kart)).basis.z
 	return sens.dot(-kart.global_basis.z) > 0.0
 
 @rpc("authority","reliable")

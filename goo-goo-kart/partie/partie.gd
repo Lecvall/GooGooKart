@@ -114,7 +114,16 @@ func charger_course(chemin: String) -> void:
 		else:
 			refus.emit("Piste indisponible")
 		return
+	# Le spawner peut avoir répliqué les karts déjà présents avant l'inscription.
+	for kart: Kart in $Karts.get_children():
+		_raccorder_kart_course(kart)
 	$Cubes.charger_points()
+
+func _raccorder_kart_course(kart: Kart) -> void:
+	kart.en_course = course != null
+	kart.course_bloquee = kart.en_course
+	if "piste_gravite" in kart:
+		kart.set("piste_gravite", course.piste if course and course.piste.gravite_piste else null)
 
 func _ready() -> void:
 	var admin := preload("res://partie/admin.gd").new()
@@ -515,8 +524,7 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.transform = donnees[3]
 	kart.set_meta("apparition_sure", donnees[3])
 	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
-	kart.en_course = course != null
-	kart.course_bloquee = kart.en_course
+	_raccorder_kart_course(kart)
 	kart.couleur = COULEURS[donnees[2]]
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
@@ -577,6 +585,13 @@ func _surveillance_apparitions() -> void:
 			continue
 		var point: Transform3D = kart.get_meta("apparition_sure")
 		var pos := kart.global_position
+		if course and course.piste.gravite_piste:
+			if phase in ["attente", "depart"]:
+				var id := int(str(kart.name))
+				var d: float = course.piste.distance_depart(places[id])
+				if course.hors_piste_magnetique(pos, d):
+					$Combat.teleporter.rpc(id, point)
+			continue
 		var dehors := contour.size() >= 3 and not Geometry2D.is_point_in_polygon(Vector2(pos.x, pos.z), contour)
 		var haut := Vector3(pos.x, maxf(point.origin.y, pos.y) + 0.6, pos.z)
 		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 12.0, 1))
