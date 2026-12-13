@@ -6,6 +6,8 @@ extends Node3D
 
 signal modele_change(modele: Node3D)
 
+const COUCHE_ECLAIRAGE_KART := 20
+
 @export_group("Ressorts")
 ## Raideur et amortissement des ressorts de caisse : plus raide = plus sec, moins amorti = plus élastique.
 @export var raideur := 180.0
@@ -50,6 +52,7 @@ var _ressorts := {}
 var _danse := 0.0
 var _temps_danse := 0.0
 var _tete_repos := 0.0
+var _eclairage: OmniLight3D
 
 
 func _ready() -> void:
@@ -81,6 +84,7 @@ func charger_skin(skin: KartSkin) -> void:
 		modele = preload("res://karts/visual/modele_googoo.tscn").instantiate()
 	add_child(modele)
 	appliquer_couleur()
+	actualiser_eclairage()
 	corps = modele.get_node_or_null("Body")
 	pilote = modele.get_node_or_null("Body/Driver")
 	tete = modele.get_node_or_null("Body/Driver/Head")
@@ -98,6 +102,30 @@ func charger_skin(skin: KartSkin) -> void:
 		# Contrat : origine du modèle au sol, pivot au centre de la roue => hauteur = rayon.
 		rayons_roues[nom] = maxf(pivot.position.y, 0.1)
 	modele_change.emit(modele)
+
+
+func actualiser_eclairage() -> void:
+	if not modele or DisplayServer.get_name() == "headless":
+		return
+	var piste := kart.piste_gravite
+	var actif := is_instance_valid(piste) and bool(piste.get_meta("eclairage_karts", false))
+	if not actif and not _eclairage:
+		return
+	for visuel: VisualInstance3D in modele.find_children("*", "VisualInstance3D", true, false):
+		visuel.set_layer_mask_value(COUCHE_ECLAIRAGE_KART, actif)
+	if not actif:
+		_eclairage.queue_free()
+		_eclairage = null
+	elif not _eclairage:
+		# La lumière suit le roulis du pilote et éclaire uniquement les karts.
+		_eclairage = OmniLight3D.new()
+		_eclairage.light_cull_mask = 1 << (COUCHE_ECLAIRAGE_KART - 1)
+		_eclairage.light_color = Color("#fff5e3")
+		_eclairage.light_energy = 3.0
+		_eclairage.light_specular = 0.32
+		_eclairage.omni_range = 6.0
+		_eclairage.position = Vector3(-1.6, 2.6, 2.0)
+		add_child(_eclairage)
 
 
 func _physics_process(delta: float) -> void:
