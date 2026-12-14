@@ -154,6 +154,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 			replacer(e)
 			return
 	var variation := wrapf(d - float(e.abscisse), -longueur/2, longueur/2)
+	var ancienne: float = e.abscisse
 	e.recul = clampf(float(e.recul) - variation, 0, 5)
 	e.inverse = e.recul > 2.5
 	e.abscisse = d
@@ -166,29 +167,37 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	if piste.gravite_piste:
 		var ecart_porte := wrapf(d - piste.distances[suivant], -longueur / 2.0, longueur / 2.0)
 		sur_la_branche = variation > 0.0 and absf(ecart_porte) <= rayon
+	var dans_porte := false
 	if sur_la_branche and avant.z >= 0 and apres.z < 0:
 		var passage := avant.lerp(apres, avant.z/(avant.z-apres.z))
-		var dans_porte: bool = variante.dans_porte(suivant, passage) if variante else absf(passage.x) <= piste.largeur / 2 and absf(passage.y) <= 3
-		if dans_porte:
-			e.porte = suivant
-			var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
-			if e.id > 0 and e.id != multiplayer.get_unique_id():
-				point_retour.rpc_id(e.id, retour)
+		dans_porte = variante.dans_porte(suivant, passage) if variante else absf(passage.x) <= piste.largeur / 2 and absf(passage.y) <= 3
+	# Une corde ou un saut frôle la porte : l'abscisse la dépasse alors sans
+	# à-coup. Un raccourci par l'intérieur la fait sauter et reste refusé.
+	var vers_porte := wrapf(piste.distances[suivant] - ancienne, -longueur / 2.0, longueur / 2.0)
+	var glisse := variation > 0.0 and variation < 8.0 and vers_porte > 0.0 and vers_porte <= variation
+	if glisse and variante:
+		var axe: Vector3 = piste.to_global(piste.curve.sample_baked(d))
+		glisse = Vector2(pos.x - axe.x, pos.z - axe.z).length() <= piste.largeur
+	if dans_porte or glisse:
+		e.porte = suivant
+		var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
+		if e.id > 0 and e.id != multiplayer.get_unique_id():
+			point_retour.rpc_id(e.id, retour)
+		else:
+			partie.get_node("Karts/"+str(e.id))._point_retour = retour
+		if suivant == 0:
+			var chrono := maintenant - debut
+			var tour := chrono - int(e.debut_tour)
+			e.meilleur = mini(e.meilleur, tour) if e.meilleur else tour
+			e.debut_tour = chrono
+			if e.tour == tours:
+				e.temps = maxi(1, chrono)
+				if partie.journal:
+					print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
+				if not limite:
+					limite = maintenant + delai*1000
 			else:
-				partie.get_node("Karts/"+str(e.id))._point_retour = retour
-			if suivant == 0:
-				var chrono := maintenant - debut
-				var tour := chrono - int(e.debut_tour)
-				e.meilleur = mini(e.meilleur, tour) if e.meilleur else tour
-				e.debut_tour = chrono
-				if e.tour == tours:
-					e.temps = maxi(1, chrono)
-					if partie.journal:
-						print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
-					if not limite:
-						limite = maintenant + delai*1000
-				else:
-					e.tour += 1
+				e.tour += 1
 	var borne: float = piste.distances[e.porte]
 	var fin: float = longueur if e.porte == piste.portes.size()-1 else piste.distances[e.porte+1]
 	e.distance = d-longueur if e.porte == 0 and d > piste.distances[-1] else clampf(d, borne, fin)
