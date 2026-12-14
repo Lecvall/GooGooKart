@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func essayer() -> void:
 	await collisions()
-	for piste in ["voie_lardon", "blocus_2", "googoo"]:
+	for piste in ["hmigo", "voie_lardon", "blocus_2", "googoo"]:
 		for cc: int in Cylindree.FACTEURS:
 			await tour(piste, cc)
 	quit(int(erreurs > 0))

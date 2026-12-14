@@ -607,6 +607,10 @@ func _depart(id: int) -> void:
 ## Filet de sécurité limité aux 2,5 premières secondes. La correction est
 ## décidée par le serveur et invalide les états réseau de l'ancienne position.
 func _surveillance_apparitions() -> void:
+	# Dès le départ, Course surveille les chutes par rapport au tracé.
+	# La cave de Hmigo descend sous la portée de la sonde de la grille.
+	if course and phase == "en_cours":
+		return
 	var espace := get_world_3d().direct_space_state
 	var decor: Node3D = course.piste if course else get_node("Arene")
 	var contour: PackedVector2Array = decor.get_meta("audit_contour", PackedVector2Array())
