@@ -444,7 +444,7 @@ func _options_general() -> void:
 	_placer(vue, contenu_options, 0, 0, 654, 326)
 	vue.follow_focus = true
 	var p := Control.new()
-	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 3))
+	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 4))
 	vue.add_child(p)
 	var y := 6
 	for bus in ["Master", "Sons", "Musique"]:
@@ -458,13 +458,18 @@ func _options_general() -> void:
 		y += 50
 	boutons_actions.clear()
 	if tactile:
-		p.custom_minimum_size.y = 240
+		p.custom_minimum_size.y = 290
+		_reglage(p, "Aide à la visée", y, Commandes.changer_aide_visee)
+		y += 50
 		_texte(p, "Commandes tactiles en piste", 12, y + 16, 612, 50, 23, CITRON, true)
 	else:
 		for action: String in ACTIONS:
 			_texte(p, ACTIONS[action], 12, y, 250, 42, 23, CREME, true)
 			boutons_actions[action] = _bouton(p, "", 268, y, 352, 42, _capturer.bind(action), 20)
 			y += 50
+			if action == "venerarbre":
+				_reglage(p, "Aide à la visée", y, Commandes.changer_aide_visee)
+				y += 50
 	_afficher_touches()
 
 ## Réglages pour les machines modestes ; le détail suit la qualité et les particules choisies.

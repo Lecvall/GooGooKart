@@ -3,7 +3,7 @@ extends RefCounted
 
 const REACTION := [1.1, 0.45, 0.22]
 const ROTATION := [65.0, 130.0, 220.0]
-const DISPERSION := [9.0, 2.5, 1.8]
+const DISPERSION := [9.0, 3.9, 2.7]
 const RAFALE := [0.2, 0.4, 0.6]
 const PAUSE := [1.2, 0.65, 0.35]
 const SUIVI := [0.3, 0.16, 0.08]

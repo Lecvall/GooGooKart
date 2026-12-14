@@ -32,6 +32,54 @@ GooGoo Time ni son objet de kart.
 
 Les règles des autres armes gardent leurs valeurs existantes.
 
+## Volumes de tir et aide à la visée
+
+Le serveur interpole la position et l’orientation du kart 80 ms avant le tir.
+Le déplacement compensé reste limité à 2 m et ne franchit pas un changement
+entre kart et piéton. Le premier contact direct avant le décor a priorité.
+La boîte orientée du châssis mesure 1,32 × 0,84 × 1,94 m (largeur, hauteur,
+longueur), roues et échappements compris. Son centre local est à (0, 0,42, 0,05) m.
+Une ou deux boîtes supplémentaires couvrent le torse et la tête assise.
+Les volumes suivent la pose du kart, sans les oscillations cosmétiques.
+
+Les huit modèles à pied sont redimensionnés à 1,75 m, avec des largeurs
+différentes. Les capsules de tir ont des extrémités aplaties de 11 cm,
+centrées à 4 cm et 1,72 m pour couvrir les pieds et le rebond de marche.
+Les rayons incluent les membres et accessoires du modèle au repos, hors fusil.
+
+| Pilote | Sommet assis (m) | Rayon à pied (m) |
+| --- | ---: | ---: |
+| GooGoo | 1,45 | 0,82 |
+| Aléatoire | 1,26 | 0,88 |
+| Hmigo | 1,55 | 0,82 |
+| Rémy | 1,38 | 1,07 |
+| Margeniol | 1,36 | 0,80 |
+| Vinaigre | 1,30 | 0,91 |
+| Carbo-man | 1,29 | 0,65 |
+| DJ Alpinus | 1,28 | 0,93 |
+
+« Aide à la visée » est activée par défaut dans les paramètres généraux
+de l’accueil et de la pause. La préférence accompagne les commandes du joueur.
+Après dispersion, si le tir manque, le serveur accepte la plus petite
+correction vers un volume visible sous 1,75° et à 60 cm au maximum du rayon.
+Le trajet corrigé doit aussi être libre. Les bots ne bénéficient d’aucune correction.
+Leur [dispersion par difficulté](rapport-bots-venerarbre.md) vaut ±9°, ±3,9°
+ou ±2,7° par axe.
+
+Seul le stick droit en mouvement bénéficie d’une sensibilité réduite à 72 %
+au survol direct. Il reprend 18 % du déplacement angulaire de la cible,
+limités à 0,18 rad/s. Relâcher le stick arrête le suivi. La souris et le
+tactile gardent leur rotation libre. Le réticule devient rouge au survol
+direct, même sans aide. Une croix jaune de 140 ms et un son bref confirment
+la perte de PV signalée par le serveur. La tête reçoit les mêmes 8 dégâts.
+
+En version de débogage, lancer avec `-- --debug-volumes-venerarbre` pour voir
+le châssis en cyan, les pilotes assis en jaune et les piétons en vert.
+Depuis `goo-goo-kart`, `nice -n 10 godot -s tests/capturer_volumes_venerarbre.gd`
+produit `/tmp/volumes-venerarbre.png` pour les [huit modèles dans les deux poses](../captures/arbre/volumes-venerarbre.png).
+Le contrôle géométrique se lance avec
+`nice -n 10 godot --headless -s tests/essai_visee_venerarbre.gd`.
+
 ## Commandes
 
 V au clavier et L3 à la manette activent la charge. L'action est modifiable
@@ -65,8 +113,8 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   après 250 ms sans nouvelle commande.
 - `partie/personnage_venerarbre.gd` déplace une capsule de 1,75 m et de rayon
   0,35 m. Le serveur cherche un sol et un espace libre autour du kart avant
-  d'accepter la descente. Le fusil utilise cette capsule pour toucher le
-  personnage, y compris à hauteur de tête. Chaque pose acquitte le dernier
+  d'accepter la descente. Les volumes du fusil sont définis séparément
+  dans `partie/volumes_venerarbre.gd`. Chaque pose acquitte le dernier
   pas simulé : le client repart de cette pose et rejoue les pas restants.
   Le propriétaire initialise son regard depuis le cap du kart garé. Le serveur
   réserve le lacet et le tangage répliqués aux autres clients, dont les piétons

@@ -7,7 +7,8 @@ var cerveaux: Dictionary = {}
 var attente_activation: Dictionary = {}
 
 const Personnage := preload("res://partie/personnage_venerarbre.gd")
-const Balayage := preload("res://partie/balayage.gd")
+const Volumes := preload("res://partie/volumes_venerarbre.gd")
+const ANGLE_AIDE := deg_to_rad(1.75)
 const PILOTES := preload("res://karts/pilotes.gd")
 const DUREE := 15.0
 const RETOUR := 60.0
@@ -32,6 +33,7 @@ var publication := 0.0
 var revision := 0
 var visuel_arbre: Node3D
 var controle: Node
+var debug_volumes: Node3D
 @onready var partie := get_parent()
 @onready var combat := partie.get_node("Combat")
 @onready var karts := partie.get_node("Karts")
@@ -42,6 +44,9 @@ func niveau_bot(id: int) -> int:
 
 func _ready() -> void:
 	add_to_group("venerarbre")
+	if OS.is_debug_build() and "--debug-volumes-venerarbre" in OS.get_cmdline_user_args():
+		debug_volumes = load("res://effets/debug_volumes_venerarbre.gd").new()
+		add_child(debug_volumes)
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("dedicated_server") and ResourceLoader.exists("res://effets/apparition_venerarbre.gd"):
 		visuel_arbre = load("res://effets/apparition_venerarbre.gd").new()
 		add_child(visuel_arbre)
@@ -204,13 +209,13 @@ func recevoir_commandes(id: int, lot: Array, session: int) -> void:
 		if (not c.get("numero") is int or not c.get("marche") is Vector2
 			or not c.get("lacet") is float or not c.get("tangage") is float
 			or not c.get("tir") is bool or not c.get("vise") is bool
-			or not c.get("course", false) is bool or not c.get("saut", false) is bool):
+			or not c.get("aide", true) is bool or not c.get("course", false) is bool or not c.get("saut", false) is bool):
 			continue
 		# Ni position ni durée fournies par le client : un seul pas serveur par tick.
 		if c.numero <= e.numero or c.numero >= 2147483647 or not c.marche.is_finite() or not is_finite(c.lacet) or not is_finite(c.tangage):
 			continue
 		if not attente.has(c.numero) and attente.size() < Personnage.HISTORIQUE_MAX:
-			attente[c.numero] = {"marche": c.marche.limit_length(), "lacet": wrapf(c.lacet, -PI, PI), "tangage": clampf(c.tangage, -1.45, 1.45), "tir": c.tir, "vise": c.vise, "course": c.get("course", false), "saut": c.get("saut", false)}
+			attente[c.numero] = {"aide": c.get("aide", true), "marche": c.marche.limit_length(), "lacet": wrapf(c.lacet, -PI, PI), "tangage": clampf(c.tangage, -1.45, 1.45), "tir": c.tir, "vise": c.vise, "course": c.get("course", false), "saut": c.get("saut", false)}
 			e.entree = horloge
 
 func consommer_commande(id: int) -> bool:
@@ -329,7 +334,7 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 			personnages[id] = p
 			var kart = karts.get_node_or_null(str(id))
 			if p.visuel.has_method("configurer") and kart:
-				var pilote: StringName = partie.get_node("Pouvoirs").pilotes.get(id, &"googoo")
+				var pilote: StringName = pilote_cible(id)
 				var indice := 0
 				for i in PILOTES.FICHES.size():
 					if PILOTES.FICHES[i].id == pilote:
@@ -371,6 +376,79 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 			kart.collision_layer = 2 if vivant(id) else 0
 			kart.set_physics_process(vivant(id) and kart.is_multiplayer_authority())
 
+func orientation(id: int) -> Basis:
+	var kart := karts.get_node_or_null(str(id)) as Kart
+	return kart.basis.orthonormalized() if kart and not est_actif(id) else Basis.IDENTITY
+
+func pose_cible(id: int, compenser: bool) -> Transform3D:
+	var actuelle := Transform3D(orientation(id), cible(id))
+	if not compenser:
+		return actuelle
+	var histoire: Array = historiques.get(id, [])
+	var apres := actuelle
+	var temps := horloge
+	for i in range(histoire.size() - 1, -1, -1):
+		var pose: Array = histoire[i]
+		if pose[3] != est_actif(id):
+			break
+		var avant := Transform3D(pose[2], pose[1])
+		if pose[0] <= horloge - .08:
+			var fraction := inverse_lerp(pose[0], temps, horloge - .08)
+			var vue := avant.interpolate_with(apres, fraction)
+			vue.origin = actuelle.origin + (vue.origin - actuelle.origin).limit_length(2.0)
+			return vue
+		apres = avant
+		temps = pose[0]
+	return actuelle
+
+func pilote_cible(id: int) -> String:
+	# Les clients ne reçoivent la fiche de pouvoir que pour leur propre pilote.
+	var kart := karts.get_node_or_null(str(id))
+	return kart.get_meta("pilote", &"googoo") if kart else "googoo"
+
+func obstacle(origine: Vector3, fin: Vector3) -> Dictionary:
+	var rayon := PhysicsRayQueryParameters3D.create(origine, fin, 1)
+	rayon.hit_from_inside = true
+	return get_world_3d().direct_space_state.intersect_ray(rayon)
+
+## Même requête pour le réticule local (sans aide ni recul) et le tir serveur.
+func tracer(id: int, origine: Vector3, direction: Vector3, compenser: bool, aide: bool) -> Dictionary:
+	var fin := origine + direction * PORTEE
+	var mur := obstacle(origine, fin)
+	fin = mur.get("position", fin)
+	var resultat := {"id": 0, "fin": fin, "impact": not mur.is_empty()}
+	if origine.is_equal_approx(fin):
+		return resultat
+	var distance := origine.distance_to(fin)
+	var angle := ANGLE_AIDE
+	for autre: int in combat.etats:
+		if autre == id or not vivant(autre) or not karts.has_node(str(autre)):
+			continue
+		var visible: bool = partie.get_node("Admin").ciblable(autre)
+		if not compenser and not visible:
+			continue
+		var pose := pose_cible(autre, compenser)
+		var assister := aide and id > 0 and visible and angle > 0.0
+		for point in Volumes.contacts(pose, pilote_cible(autre), est_actif(autre), origine, fin, assister):
+			var vers := point - origine
+			var profondeur := vers.dot(direction)
+			if profondeur < 0 or profondeur >= distance or vers.length() > PORTEE:
+				continue
+			var ecart := (vers - direction * profondeur).length()
+			var deviation := 0.0
+			if ecart > .0001:
+				if not assister or ecart > Volumes.MARGE_AIDE:
+					continue
+				deviation = atan2(ecart, profondeur)
+				if deviation >= angle or not obstacle(origine, point).is_empty():
+					continue
+			else:
+				# Un contact direct prime toujours, même derrière une cible assistée.
+				distance = profondeur
+			angle = deviation
+			resultat = {"id": autre, "fin": point, "impact": true}
+	return resultat
+
 func tirer(id: int) -> void:
 	var e: Dictionary = actifs[id]
 	if horloge + 0.00001 < e.prochain_tir:
@@ -379,40 +457,23 @@ func tirer(id: int) -> void:
 	var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
 	var dispersion := deg_to_rad(Bot.DISPERSION[niveau_bot(id)]) if id < 0 else 0.006
 	var direction := Basis.from_euler(Vector3(e.tangage + randf_range(-dispersion, dispersion), e.lacet + randf_range(-dispersion, dispersion), 0)) * Vector3.FORWARD
-	var fin := origine + direction * PORTEE
-	var mur := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(origine, fin, 1))
-	fin = mur.get("position", fin)
-	var victime := 0
-	var distance := origine.distance_to(fin)
-	for autre: int in combat.etats:
-		if autre == id or not vivant(autre):
-			continue
-		var centre := cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42)
-		var histoire: Array = historiques.get(autre, [])
-		for pose: Array in histoire:
-			if pose[0] <= horloge - 0.08:
-				centre = cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42) + (pose[1] - cible(autre)).limit_length(2.0)
-		var touche := Balayage.croise(origine, fin, centre, centre, 0.55)
-		if est_actif(autre):
-			# Capsule verticale identique au corps physique : un tir horizontal
-			# à hauteur de tête doit toucher un pilote debout sur le même sol.
-			var extremites := Geometry3D.get_closest_points_between_segments(origine, fin,
-				centre + Vector3.DOWN * 0.55, centre + Vector3.UP * 0.5)
-			touche = extremites[0].distance_to(extremites[1]) <= 0.35
-		if touche and origine.distance_to(centre) < distance:
-			victime = autre
-			distance = origine.distance_to(centre)
-			fin = Geometry3D.get_closest_point_to_segment(centre, origine, fin)
+	var resultat := tracer(id, origine, direction, true, e.get("aide", true))
+	var victime: int = resultat.id
+	var blesse := false
 	if victime != 0 and partie.get_node("Pouvoirs").vulnerable(victime):
+		var avant: int = combat.etats[victime].pv
 		combat.blesser(victime, id, DEGATS, "vénérarbré")
-	coup.rpc(id, origine, fin, victime != 0 or not mur.is_empty())
+		blesse = combat.etats[victime].pv < avant
+	coup.rpc(id, origine, resultat.fin, resultat.impact, blesse)
 
 @rpc("authority", "call_local", "unreliable")
-func coup(id: int, origine: Vector3, fin: Vector3, impact: bool) -> void:
+func coup(id: int, origine: Vector3, fin: Vector3, impact: bool, blesse := false) -> void:
 	tir_effectue.emit(id)
 	if DisplayServer.get_name() == "headless" or OS.has_feature("dedicated_server") or not ResourceLoader.exists("res://effets/tir_venerarbre.gd"):
 		return
 	var personnel := id == multiplayer.get_unique_id()
+	if personnel and blesse and controle:
+		controle.marquer_touche()
 	if personnel and not impact:
 		return
 	var effet = load("res://effets/tir_venerarbre.gd").new()
@@ -427,6 +488,16 @@ func coup(id: int, origine: Vector3, fin: Vector3, impact: bool) -> void:
 		personnages[id].visuel.tirer()
 
 func _physics_process(delta: float) -> void:
+	if debug_volumes:
+		debug_volumes.visible = false
+		for id: int in combat.etats:
+			if vivant(id) and karts.has_node(str(id)):
+				if not debug_volumes.visible:
+					debug_volumes.commencer()
+					debug_volumes.visible = true
+				debug_volumes.ajouter(pose_cible(id, multiplayer.is_server()), pilote_cible(id), est_actif(id))
+		if debug_volumes.visible:
+			debug_volumes.terminer()
 	if DisplayServer.get_name() != "headless" and not controle and ResourceLoader.exists("res://ui/venerarbre_controles.gd"):
 		controle = load("res://ui/venerarbre_controles.gd").new()
 		add_child(controle)
@@ -440,6 +511,7 @@ func _physics_process(delta: float) -> void:
 		var tir_local: bool = controle.tir_au_pas()
 		if multiplayer.is_server():
 			actifs[moi].tir = tir_local
+			actifs[moi].aide = get_node("/root/Commandes").aide_visee
 		else:
 			commande_locale.tir = tir_local
 	for id: int in personnages:
@@ -461,6 +533,7 @@ func _physics_process(delta: float) -> void:
 			var entree_recente := age_commande_locale < 0.25
 			p.predire(c.marche if entree_recente else Vector2.ZERO, c.lacet, c.tangage,
 				c.tir and entree_recente, c.vise, delta, c.course and entree_recente, c.saut and entree_recente)
+			p.historique.back()["aide"] = get_node("/root/Commandes").aide_visee
 			if publication_entrees >= 0.04:
 				publication_entrees = 0.0
 				# Répéter les pas récents pour récupérer une perte sans accélérer le serveur.
@@ -539,7 +612,7 @@ func _physics_process(delta: float) -> void:
 			tirer(id)
 	for id: int in combat.etats:
 		var histoire: Array = historiques.get_or_add(id, [])
-		histoire.append([horloge, cible(id)])
+		histoire.append([horloge, cible(id), orientation(id), est_actif(id)])
 		if histoire.size() > 16:
 			histoire.pop_front()
 	publication += delta

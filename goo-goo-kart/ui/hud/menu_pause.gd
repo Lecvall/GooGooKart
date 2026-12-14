@@ -247,6 +247,15 @@ func options() -> void:
 			capture = action
 			bouton_capture = b
 			b.text = "Appuyez sur une touche…")
+		if action == "venerarbre":
+			var aide := CheckButton.new()
+			aide.text = "Aide à la visée"
+			aide.button_pressed = Commandes.aide_visee
+			aide.add_theme_color_override("font_color", SAPIN)
+			aide.toggled.connect(func(active):
+				Commandes.aide_visee = active
+				Commandes.sauver_reglages())
+			liste.add_child(aide)
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree() or not ev.is_pressed() or ev.is_echo():

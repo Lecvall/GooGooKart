@@ -240,6 +240,21 @@ func essayer() -> void:
 		verifier(is_equal_approx(controle.tangage, sens * 1.25) and is_equal_approx(controle.lacet, -0.06),
 			"Les deux axes répondent dès le retour de butée")
 	souris(false)
+	controle.survol = 2
+	controle.suivi = Vector2(.1, 0)
+	controle.lacet = 0.0
+	reglages.aide_visee = true
+	controle.viser_stick(Vector2.ZERO, .01)
+	verifier(is_zero_approx(controle.lacet), "Stick relâché, aucun suivi")
+	controle.viser_stick(Vector2.RIGHT, .01)
+	verifier(is_equal_approx(controle.lacet, -.024 * .72 + .0018), "Friction et suivi plafonné")
+	controle.lacet = 0.0
+	controle.viser_pixels(Vector2.RIGHT * 10)
+	verifier(is_equal_approx(controle.lacet, -.025), "Souris sans friction")
+	reglages.aide_visee = false
+	controle.lacet = 0.0
+	controle.viser_stick(Vector2.RIGHT, .01)
+	verifier(is_equal_approx(controle.lacet, -.024), "Stick sans aide")
 	monde.queue_free()
 	await get_tree().process_frame
 	print("Essai fluidité Vénérarbre : %d échec(s)" % echecs)
