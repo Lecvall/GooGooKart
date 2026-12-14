@@ -31,6 +31,7 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 | Argument serveur | Valeur par défaut |
 | --- | --- |
 | `--cylindree N` | 150cc (50, 100, 150, 200, 500 ou 1000). Le serveur simule les commandes et impose la classe à tous les pilotes. |
+| `--bot-or` | Désactivé. En Course, un des bots devient le Bot or. Il compte dans `--bots` et cède sa place aux humains. Avec zéro bot, cette option en ajoute un. |
 | `--tours N` | Valeur de la piste (3) |
 | `--balade N` | 10 secondes entre « tous prêts » et la mise en grille (0 : pas de balade, départ direct) |
 | `--delai-arrivee N` | 30 secondes |

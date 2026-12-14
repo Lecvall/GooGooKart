@@ -180,12 +180,15 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_DPAD_RIGHT)
 	_manette(JOY_BUTTON_A)
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
+	_controle("Bot or · Désactivé").grab_focus()
+	_manette(JOY_BUTTON_A)
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
-	var salon := {"cylindree": 200.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
+	_verifier(_controle("Bot or · Activé") != null and bots.text == "1", "Le bot or occupe une place.")
+	var salon := {"bot_or": true, "cylindree": 200.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
 		"arene": "Circuit GooGoo", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "googoo", "cylindree": 200.0}),
+	_verifier(course == _payload_attendu("Course", 1, "").merged({"bot_or": true, "piste": "googoo", "cylindree": 200.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
@@ -202,6 +205,7 @@ func _essayer_creation() -> void:
 	var ligne: Button = grille.lignes.get_child(0)
 	_verifier_apercu("googoo")
 	_verifier(ligne.text.contains("Course · Circuit GooGoo · 200cc"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Bot or"), "L’annuaire doit annoncer le bot or.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))

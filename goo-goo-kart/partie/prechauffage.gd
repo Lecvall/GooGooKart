@@ -57,6 +57,11 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 
 
 func _pilotes() -> void:
+	var dore := preload("res://karts/kart.tscn").instantiate() as Kart
+	dore.get_node("KartRig").dore = true
+	dore.position.y = 3
+	add_child(dore)
+	dore.set_physics_process(false)
 	# Garder le rig, le modèle entier et les deux éclairages d'appoint de chaque kart.
 	for i in PILOTES.FICHES.size():
 		var kart := preload("res://karts/kart.tscn").instantiate() as Kart
