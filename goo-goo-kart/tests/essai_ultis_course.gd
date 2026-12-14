@@ -36,8 +36,23 @@ func preparer(piste := "") -> void:
 	pouvoirs.set_physics_process(false)
 	if partie.course:
 		partie.course.commencer()
-	partie.phase = "en_cours"
+		franchir_balade()
+		partie.fin_ms = 0
+		partie.course.avancer()
+	else:
+		partie.phase = "en_cours"
 	combat.etats[-2].protection = 0
+
+func franchir_balade() -> void:
+	if partie.phase == "balade":
+		pouvoirs.activer_pour(-1, false)
+		partie.course.ultis.decider_bot(-1, a)
+		verifier(pouvoirs.effets.is_empty() and pouvoirs.secondes_recharge(-1) == 0, "Aucun ulti pendant la balade")
+		partie.fin_ms = 0
+		partie.course.avancer()
+	verifier(partie.phase == "depart" and partie.course.pilotes.size() == 2, "Mise en grille des deux bots")
+	# Le test saute les trois secondes du décompte et donc le délai de publication précédent.
+	partie.course.publier_a = 0
 
 func lancer(type: String, tirage := "") -> void:
 	pouvoirs.vider()
@@ -174,6 +189,7 @@ func voie_lardon() -> void:
 	verifier(not pouvoirs.actif(-2, "brouille") and b.velocity.is_zero_approx(), "Ni brouillage ni poussée")
 	pouvoirs.vider()
 	partie._commencer()
+	franchir_balade()
 	partie.fin_ms = 0
 	partie.set_physics_process(true)
 	pouvoirs.set_physics_process(true)
