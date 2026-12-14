@@ -77,9 +77,9 @@ func essayer() -> void:
 		if bilan.circuits.size() == n:
 			break
 		await create_timer(.05).timeout
-	assert(bilan.circuits.size() == n and bilan.debloque == (n == 4))
+	assert(bilan.circuits.size() == n and bilan.debloque == (n == bilan.total))
 	assert(not await Annuaire.debloque(partie, "Inconnu"))
-	if n == 4:
+	if n == bilan.total:
 		assert(await Annuaire.debloque(partie, "Camille"))
 		if captures:
 			await photo("classement")
@@ -100,7 +100,7 @@ func essayer() -> void:
 			camera.queue_free()
 	partie.queue_free()
 	await process_frame
-	if n in [2, 4]:
+	if n in [2, bilan.total]:
 		RenderingServer.render_loop_enabled = true
 		var menu = load("res://ui/grille_depart.gd").new()
 		menu.url_annuaire = "http://127.0.0.1:" + OS.get_environment("GOOGOO_PORT_ANNUAIRE") + "/api/salons"
@@ -117,10 +117,10 @@ func essayer() -> void:
 		await create_timer(.4).timeout
 		for bouton in menu.page.find_children("*", "Button", true, false):
 			if bouton.text.begins_with("Kart standard"):
-				assert(bouton.visible == (n == 4))
+				assert(bouton.visible == (n == bilan.total))
 				if bouton.visible:
 					bouton.pressed.emit()
-		assert(menu.kart_or == (n == 4))
+		assert(menu.kart_or == (n == bilan.total))
 		if captures:
 			await photo("progression" if n == 2 else "choix")
 		menu.queue_free()

@@ -108,7 +108,7 @@ class API(unittest.TestCase):
             self.assertEqual(envoyer(piste), 200)
             self.assertEqual(envoyer(piste), 200)
             lobby.initialiser()
-            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=4, debloque=n == 4))
+            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=len(lobby.PISTES), debloque=n == len(lobby.PISTES)))
         self.assertFalse(lobby.progression("zoé")["debloque"])
         self.assertEqual(lobby.classement("googoo", 150, "Zoé")["personnel"]["temps"], 12345)
 
