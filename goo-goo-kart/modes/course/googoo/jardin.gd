@@ -417,7 +417,7 @@ func plaque(base: Basis, pos: Vector3, parent: Node3D = self) -> Area3D:
 	zone.get_node("Plaque").material_override = tons["turbo"]
 	for i in 3:
 		for cote in [-1, 1]:
-			var pose := Transform3D(Basis(Vector3.UP, cote * 0.62), Vector3(cote * 0.55, 0.036, i * 1.0 - 1.0))
+			var pose := Transform3D(Basis(Vector3.UP, -cote * 0.62), Vector3(cote * 0.55, 0.036, i * 1.0 - 1.0))
 			boite(Vector3(1.55, 0.02, 0.19), "ivoire", zone, pose)
 	return zone
 
