@@ -33,7 +33,7 @@ salons = {}
 creations = {}
 verrou = threading.Lock()
 BASE = Path.home() / ".local/share/googookart/speedrun.sqlite3"
-# Régénéré à chaque démarrage, uniquement transmis aux enfants Speedrun.
+# Régénéré à chaque démarrage, uniquement transmis aux courses classées ou avec défi or.
 JETON = secrets.token_hex(32)
 
 
@@ -45,6 +45,24 @@ def initialiser():
             meilleur INTEGER, passages TEXT, date TEXT,
             PRIMARY KEY (piste, cc, pseudo))""")
         db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste, cc, temps, pseudo)")
+        db.execute("""CREATE TABLE IF NOT EXISTS victoires_or (
+            pseudo TEXT NOT NULL, piste TEXT NOT NULL, date TEXT NOT NULL,
+            PRIMARY KEY (pseudo, piste))""")
+
+
+def progression(pseudo, victoire=None):
+    if not isinstance(pseudo, str) or not pseudo.strip() or len(pseudo) > 24 or not pseudo.isprintable():
+        raise ValueError()
+    with closing(sqlite3.connect(BASE)) as db, db:
+        if victoire is not None:
+            piste, cc = victoire["piste"], victoire["cylindree"]
+            if piste not in PISTES or type(cc) is not int or cc != 1000:
+                raise ValueError()
+            db.execute("""INSERT INTO victoires_or VALUES (?,?,datetime('now'))
+                ON CONFLICT(pseudo,piste) DO NOTHING""", (pseudo, piste))
+        battus = {r[0] for r in db.execute("SELECT piste FROM victoires_or WHERE pseudo=?", (pseudo,))}
+        return {"circuits": [p for p in PISTES if p in battus], "total": len(PISTES),
+                "debloque": bool(PISTES) and PISTES.keys() <= battus}
 
 
 def classement(piste, cc, pseudo, course=None):
@@ -101,6 +119,7 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
         options_terrain = ["--mode", "course", "--piste", PISTES[terrain][1],
                            "--cylindree", str(cylindree), "--attendre-humain"]
         if bot_or:
+            env["GOOGOO_SPEEDRUN"] = JETON
             options_terrain.append("--bot-or")
             bots = max(1, bots)
         identifiant = {"piste_id": terrain, "cylindree": cylindree, "bot_or": bot_or}
@@ -190,10 +209,13 @@ class API(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/api/classement":
+        if self.path.split("?")[0] in ("/api/classement", "/api/or"):
             try:
                 q = parse_qs(urlsplit(self.path).query)
-                resultat = classement(q["piste"][0], int(q["cylindree"][0]), q.get("pseudo", [""])[0])
+                if urlsplit(self.path).path == "/api/or":
+                    resultat = progression(q["pseudo"][0])
+                else:
+                    resultat = classement(q["piste"][0], int(q["cylindree"][0]), q.get("pseudo", [""])[0])
             except (KeyError, ValueError):
                 return self.repondre(400, {})
             except sqlite3.Error:
@@ -221,7 +243,10 @@ class API(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(taille))
             if interne:
                 try:
-                    resultat = classement(d["piste"], d["cylindree"], d["pseudo"], d)
+                    if d.get("victoire_or") is True:
+                        resultat = progression(d["pseudo"], d)
+                    else:
+                        resultat = classement(d["piste"], d["cylindree"], d["pseudo"], d)
                 except sqlite3.Error:
                     return self.repondre(503, {})
                 return self.repondre(200, resultat)

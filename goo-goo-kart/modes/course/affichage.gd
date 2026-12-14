@@ -75,21 +75,24 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		for enfant in grille.get_children():
 			grille.remove_child(enfant)
 			enfant.queue_free()
+		var resultats: Array = partie.resultat.get("lignes", [])
 		if course.speedrun:
 			if termine:
-				_afficher_speedrun(hud,course.bilan,grille,donnees.temps)
+				_afficher_speedrun(hud,course.bilan,grille,donnees.temps, resultats.size() == 1)
 			else:
 				hud.get_node("%Titre").text = "Speedrun • Course non terminée"
-			return
+			if resultats.size() == 1:
+				return
 		grille.columns = 5
-		for entete in ["Rang","Pilote","Total","Meilleur tour","Points"]:
+		for entete in ["Rang","Pilote","Temps total","Meilleur tour","Points"]:
 			hud._cellule(entete,Color.WHEAT,HORIZONTAL_ALIGNMENT_CENTER)
 		var rang := 0
-		for e: Dictionary in partie.resultat.get("lignes",[]):
+		for e: Dictionary in resultats:
 			rang += 1
-			var valeurs := [str(rang),e.pseudo,temps(e.temps) if e.temps else "Abandon",temps(e.meilleur) if e.meilleur else "—",str(e.points)]
+			var couleur := Color.GOLD if e.get("bot_or", false) else Color.WHITE
+			var valeurs := [str(rang) if e.temps else "—",e.pseudo,temps(e.temps) if e.temps else "Non classé",temps(e.meilleur) if e.meilleur else "—",str(e.points)]
 			for i in valeurs.size():
-				hud._cellule(valeurs[i],Color.WHITE,HORIZONTAL_ALIGNMENT_CENTER,280 if i == 1 else 0)
+				hud._cellule(valeurs[i],couleur,HORIZONTAL_ALIGNMENT_CENTER,280 if i == 1 else 0)
 		hud._afficher_humpty(partie.resultat.get("position_humpty", -1), 1)
 	elif not final:
 		hud.tableau_final_affiche = false
@@ -98,7 +101,7 @@ static func personnage(id: String) -> String:
 	var fiche := preload("res://karts/pilotes.gd").fiche_par_id(id)
 	return fiche.get("nom_court", fiche.get("nom", id))
 
-static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: GridContainer, total: String) -> void:
+static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: GridContainer, total: String, solo: bool) -> void:
 	var titre: Label = hud.get_node("%Titre")
 	if bilan.is_empty() or bilan.has("erreur"):
 		titre.text = total + (" • Classement indisponible" if bilan.has("erreur") else " • Enregistrement…")
@@ -106,6 +109,8 @@ static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: Grid
 	titre.text = "%s   ·   Rang %d\n%s   ·   Meilleur tour   %s" % [
 		"Nouveau record personnel !" if bilan.record else "Speedrun", bilan.rang,
 		temps(bilan.temps), temps(bilan.meilleur)]
+	if not solo:
+		return
 	grille.columns = 5
 	for entete in ["Top 10","Pseudo","Pilote","Total","Meilleur tour"]:
 		hud._cellule(entete,Color.WHEAT,HORIZONTAL_ALIGNMENT_CENTER)

@@ -627,7 +627,7 @@ func appliquer(tour: int, age: float, eruption: float, acces_ferme: bool, fondu:
 	voie_secours.visible = tour == 3
 	fond_pont.visible = not fondu
 	turbo_pont.visible = not fondu
-	turbo_pont.collision_mask = 0 if fondu else 2
+	turbo_pont.collision_mask = 0 if fondu else (2 | Kart.CALQUE_FANTOME)
 	panneau.text = "DÉVIATION  →" if tour == 3 else "←  PASSERELLE"
 	panneau.modulate = Color("ffdb47") if tour == 3 else Color("fff4d8")
 	gerbe.visible = phase >= 2

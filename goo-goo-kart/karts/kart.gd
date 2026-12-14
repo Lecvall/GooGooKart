@@ -10,6 +10,9 @@ extends CharacterBody3D
 
 enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME, DROITE }
 
+const CALQUE_FANTOME := 4
+var fantome := false
+
 const FACTEUR_GRAVITE_VIDE := 0.4
 
 signal saut

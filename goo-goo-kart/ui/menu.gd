@@ -6,6 +6,7 @@ var interface: Control
 var salon: Dictionary
 var secret := ""
 var pilote := -1
+var kart_or := false
 var chargement: EcranChargement
 var musique: AudioStreamPlayer
 var fondu_musique: Tween
@@ -156,6 +157,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	salon = interface.selection
 	secret = interface.secret_connexion
 	pilote = interface.pilote
+	kart_or = interface.kart_or
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
@@ -244,7 +246,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 
 func _connecte() -> void:
 	BANC.marquer("connecte")
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret)
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or)
 	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):

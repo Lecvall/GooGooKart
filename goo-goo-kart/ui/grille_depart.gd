@@ -18,6 +18,7 @@ var arene_id: String = ARENES.DEFAUT
 var piste_id := "voie_lardon"
 var mode := "Bataille"
 var bot_or := false
+var kart_or := false
 var bouton_or: Button
 var speedrun := false
 var or_speedrun := false
@@ -574,7 +575,7 @@ func _remplir_liste() -> void:
 			if entree.has("cylindree"):
 				lieu += " · %dcc" % int(entree.cylindree)
 			if entree.get("bot_or", false):
-				libelle += "  ·  Bot or"
+				libelle += "  ·  Bot or fantôme"
 			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 			if entree.get("mot_de_passe",false):
 				libelle += "    🔒 Protégé"
@@ -635,6 +636,7 @@ func classements(focus_cc := false) -> void:
 		_dialogue("Pseudo",pseudo,false,func(valeur):
 			_memoriser(valeur.strip_edges().left(24))
 			classements()),21)
+	_progression(_texte(page,"",35,478,323,90,18,Color.GOLD,true))
 	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
 	var lecture := HTTPRequest.new()
 	p.add_child(lecture)
@@ -814,6 +816,7 @@ func creation(retour := "") -> void:
 		else:
 			bot_or = not bot_or
 		afficher_or.call()
+		_places(0)
 	bouton_or = _bouton(suite,"",447,90,211,42,basculer_or,19)
 	bouton_or.toggle_mode = true
 	_texte(suite,"Options",22,135,250,42,23,CREME,true)
@@ -935,7 +938,35 @@ func _valider_arene(id: String) -> void:
 		else:
 			creation("arene")
 
+func _progression(texte: Label, bouton: Button = null) -> void:
+	var nom := pseudo.strip_edges()
+	if nom.is_empty():
+		return
+	var lecture := HTTPRequest.new()
+	texte.add_child(lecture)
+	lecture.timeout = 5
+	var url := url_annuaire.trim_suffix("/salons") + "/or?pseudo=" + nom.uri_encode()
+	var resultat = null
+	if lecture.request(url) == OK:
+		var reponse: Array = await lecture.request_completed
+		if reponse[1] == 200:
+			resultat = JSON.parse_string(reponse[3].get_string_from_utf8())
+	lecture.queue_free()
+	if not resultat is Dictionary or not resultat.has("debloque"):
+		texte.text = "Défi or indisponible"
+		return
+	texte.text = "Bot or battu : %d/%d circuits en 1000cc" % [resultat.circuits.size(), resultat.total]
+	if bouton:
+		bouton.visible = resultat.debloque
+		if resultat.debloque:
+			texte.text = "Défi réussi • %d/%d" % [resultat.total, resultat.total]
+	else:
+		texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if resultat.debloque:
+			texte.text += "\nKart or débloqué !"
+
 func choix_pilote(adresse := "") -> void:
+	kart_or = false
 	adresse_en_attente = adresse
 	_ouvrir("pilotes")
 	badges_pris.clear()
@@ -1025,6 +1056,14 @@ func choix_pilote(adresse := "") -> void:
 			func(): _valider_pilote(pilote_apercu))
 	else:
 		_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
+	if not adresse.is_empty():
+		var statut := _texte(page,"",211,592,368,44,17,Color.GOLD,true)
+		var peinture := _bouton(page,"Kart standard  ›",380,592,195,44,func(): pass,18)
+		peinture.visible = false
+		peinture.pressed.connect(func():
+			kart_or = not kart_or
+			peinture.text = "Kart or  ›" if kart_or else "Kart standard  ›")
+		_progression(statut, peinture)
 	bouton_initial.grab_focus()
 	_marquer_pilotes()
 	if selection.get("pilotes_uniques", false):
@@ -1154,6 +1193,9 @@ func _afficher_regles() -> void:
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
+	if mode == "Course" and (or_speedrun if speedrun else bot_or):
+		aide_places.text = "Bot or fantôme • Bats-le sur chaque circuit à 1000cc pour le kart or !"
+		return
 	if mode == "Course" and speedrun:
 		aide_places.text = "Speedrun activé • Seuls les joueurs humains sont classés."
 		return

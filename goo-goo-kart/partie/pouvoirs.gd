@@ -188,7 +188,7 @@ func secondes_recharge(id: int) -> int:
 func adversaires(id: int) -> Array[int]:
 	var autres: Array[int] = []
 	for autre: int in combat.etats:
-		if autre != id and combat.etats[autre].pv > 0:
+		if autre != id and autre != get_parent().id_bot_or and combat.etats[autre].pv > 0:
 			autres.append(autre)
 	return autres
 
@@ -201,7 +201,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 		return
 	if not multiplayer.is_server() or get_parent().phase != "en_cours":
 		return
-	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.actif(id)):
+	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.ciblable(id)):
 		return
 	if not pilotes.has(id) or combat.etats[id].pv <= 0:
 		return
@@ -377,7 +377,7 @@ func annuler_frappe(id: int) -> void:
 			return
 
 func vulnerable(id: int, menace := Menace.COMBAT) -> bool:
-	if get_parent().course and not get_parent().course.actif(id):
+	if get_parent().course and not get_parent().course.ciblable(id):
 		return false
 	if not combat.etats.has(id) or combat.etats[id].pv <= 0 or Time.get_ticks_msec() < combat.etats[id].protection:
 		return false
@@ -396,11 +396,11 @@ func vulnerable(id: int, menace := Menace.COMBAT) -> bool:
 
 func repousser_charges(e: Dictionary) -> void:
 	var porteur := kart(e.cible)
-	if not porteur or porteur.collision_layer == 0 or (get_parent().course and not get_parent().course.actif(e.cible)):
+	if not porteur or porteur.collision_layer == 0 or (get_parent().course and not get_parent().course.ciblable(e.cible)):
 		return
 	for autre in adversaires(e.cible):
 		var chargeur := kart(autre)
-		if not chargeur or chargeur.collision_layer == 0 or chargeur.frappe_immobile or (get_parent().course and not get_parent().course.actif(autre)):
+		if not chargeur or chargeur.collision_layer == 0 or chargeur.frappe_immobile or (get_parent().course and not get_parent().course.ciblable(autre)):
 			continue
 		var ecart := chargeur.position - porteur.position
 		var normale := ecart.slide(Vector3.UP).normalized()

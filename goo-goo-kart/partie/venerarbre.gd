@@ -448,7 +448,7 @@ func tracer(id: int, origine: Vector3, direction: Vector3, compenser: bool, aide
 	var distance := origine.distance_to(fin)
 	var angle := ANGLE_AIDE
 	for autre: int in combat.etats:
-		if autre == id or not vivant(autre) or not karts.has_node(str(autre)):
+		if autre == id or autre == partie.id_bot_or or not vivant(autre) or not karts.has_node(str(autre)):
 			continue
 		var visible: bool = partie.get_node("Admin").ciblable(autre)
 		if not compenser and not visible:
@@ -617,7 +617,7 @@ func _physics_process(delta: float) -> void:
 			var trajet := Vector3.FORWARD
 			var origine: Vector3 = personnages[id].position + Vector3.UP * 1.55
 			for autre: int in combat.etats:
-				if autre == id or not vivant(autre) or not partie.get_node("Admin").ciblable(autre):
+				if autre == id or autre == partie.id_bot_or or not vivant(autre) or not partie.get_node("Admin").ciblable(autre):
 					continue
 				var vers := cible(autre) + Vector3.UP * (0.9 if est_actif(autre) else 0.42) - origine
 				if vers.length() < proche:

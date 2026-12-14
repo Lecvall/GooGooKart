@@ -39,3 +39,25 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 | `--points 10,8,6,5,4,3,2,1` | Barème indiqué pour les huit rangs |
 | `--ponderation` | Désactivé. Ajoute 0,5 au poids du turbo et de la salve par adversaire actif devant. |
 | `--statut chemin.json` | Écriture facultative de l’état du serveur |
+
+## Bot or et trajectoires optimisées
+
+Le fantôme conserve les statistiques standard de sa cylindrée. Il traverse les karts et les projectiles, sans consommer les cubes ni déclencher de pouvoir. Les volumes de piste détectent aussi son calque (valeur 4). Le serveur applique ses commandes à 60 Hz, mesure ses portes, son meilleur tour et son temps total comme pour tous les pilotes. Le score de chaque concurrent figure dans le bilan commun. Un pilote n'ayant pas fini est non classé, mais garde son meilleur tour complet. Seuls les humains alimentent les records Speedrun.
+
+Battez le Bot or en 1000cc sur tous les circuits pour obtenir la peinture or dans le choix du pilote en réseau. Consultez [le guide du défi](../../../salons/SPEEDRUN.md) pour le stockage et les vérifications.
+
+### Régénération
+
+Après modification d'une courbe, de la grille, des collisions, des plaques, des portes ou de la physique, régénérez le fichier 1000cc du circuit concerné. De 50 à 500cc, le Bot or garde son pilote autonome sans TAS. Depuis `goo-goo-kart/`, avec le même Godot que le serveur et les ressources importées, exécutez séquentiellement les commandes ci-dessous. Remplacez `hmigo` par `googoo`, `voie_lardon` ou `blocus_2` selon le cas.
+
+```sh
+nice -n 10 timeout 900 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo
+nice -n 10 timeout 300 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo --verifier
+nice -n 10 timeout 300 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo --ecart
+```
+
+Le rendu à 10 images/s groupe six pas de physique par image. Le chronomètre de comparaison utilise le nombre de pas, indépendamment de la charge de la machine. Le générateur rejoue le circuit complet depuis la première case avec plusieurs réglages de corde, d'anticipation, d'entrée en dérapage et de palier de sortie. Il élimine les essais avec replacement ou plus lents que le meilleur temps et conserve les commandes, les positions de référence et les indices de passage dans `bots/tas/<circuit>_1000.res`. Versionnez ces ressources avec la modification de piste.
+
+Le pilote recale la lecture dans le secteur et le tour validés par le serveur. Il corrige la direction selon l'écart latéral et son évolution. Au-delà de quatre mètres, en cas de cap incompatible ou en l'absence de trace, le pilote autonome reprend la main jusqu'à pouvoir raccrocher. La trace ne fixe jamais la position du kart.
+
+Le test `--verifier` exige le même nombre de pas que la trajectoire, sans replacement ni pilotage de secours. Le test `--ecart` décale le kart de 4,5 m au départ et exige que le pilote de secours intervienne, que le kart raccroche la trajectoire et qu’il termine sans replacement.

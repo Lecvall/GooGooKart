@@ -3,6 +3,7 @@ extends Area3D
 @export_enum("Turbo", "Chute", "Hors piste") var effet := 0
 
 func _ready() -> void:
+	collision_mask |= Kart.CALQUE_FANTOME
 	body_entered.connect(_entrer)
 	body_exited.connect(_sortir)
 

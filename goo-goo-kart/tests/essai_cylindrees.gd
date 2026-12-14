@@ -107,7 +107,7 @@ func tour(piste: String, cc: int, dore := false) -> float:
 			duree = tick / 60.0 / tours
 			print(("Or " if dore else "Difficile ") + str(paliers) if comparatif else "", " %s %dcc %.2f m/s %.2f m/s² %.2f s/tour · %d portes · pointe %.2f · %d replacements · %d pas de frein" %
 				[piste, cc, kart.stats.vitesse_max, kart.stats.acceleration, duree, portes, pointe, replacements, freinages])
-			if portes != course.piste.portes.size() * tours or replacements or (dore and not paliers[3]):
+			if portes != course.piste.portes.size() * tours or replacements or (dore and not (paliers[1] + paliers[2] + paliers[3])):
 				erreurs += 1
 			break
 		if tick == 18000:

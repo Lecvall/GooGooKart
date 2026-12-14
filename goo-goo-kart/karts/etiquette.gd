@@ -14,7 +14,7 @@ func _ready() -> void:
 	if not visible or DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
-	var court := Pilotes.nom_affiche(text)
+	var court := "Bot or · Fantôme" if get_parent() is Kart and get_parent().fantome else Pilotes.nom_affiche(text)
 	# Label3D ne propose pas de troncature horizontale.
 	while court.length() > 1 and nom.font.get_string_size(court,HORIZONTAL_ALIGNMENT_LEFT,-1,nom.font_size).x > 225:
 		court = court.trim_suffix("…").left(-1) + "…"

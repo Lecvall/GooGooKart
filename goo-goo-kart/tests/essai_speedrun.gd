@@ -11,14 +11,14 @@ func _photo(nom: String) -> void:
 	assert(root.get_texture().get_image().save_png(captures.path_join(nom + ".png")) == OK)
 
 # Trajectoire déterministe sur la ligne centrale, en passant toutes les portes.
-func _rouler(course: Node, id: int) -> void:
+static func _rouler(course: Node, id: int, pas_ms := 24) -> void:
 	var pilote: Dictionary = course.pilotes[id]
 	var piste: Path3D = course.piste
 	var d: float = piste.distance_depart(course.partie.places[id])
 	var instant: int = course.debut
 	while d < piste.curve.get_baked_length() * course.tours + 3 and not pilote.temps:
 		d += 0.6
-		instant += 24
+		instant += pas_ms
 		var point: Transform3D = piste.repere(d)
 		course.mesurer(pilote,piste.to_global(point * (Vector3.UP * 0.5)),instant)
 	assert(pilote.temps > 0)

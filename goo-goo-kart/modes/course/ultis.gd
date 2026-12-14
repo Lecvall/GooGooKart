@@ -35,7 +35,7 @@ func avancer(surface: Dictionary, pos: Vector3, rayon: float) -> void:
 		surface.pont = sur_pont(pos)
 
 func meme_branche(surface: Dictionary, id: int, centre: Vector3) -> bool:
-	if not course.actif(id):
+	if not course.ciblable(id):
 		return false
 	var k: Kart = pouvoirs.kart(id)
 	if course.variante:
@@ -131,7 +131,7 @@ func ralentir(e: Dictionary, id: int, type: String, facteur: float, duree := 1.5
 	pouvoirs.ajouter(type, e.source, id, pouvoirs.position_cible(id), Vector3.ZERO, duree, {"ulti_course": true, "facteur": facteur})
 
 func decider_bot(id: int, k: Kart) -> void:
-	if not course.actif(id) or pouvoirs.secondes_recharge(id) > 0:
+	if not course.ciblable(id) or pouvoirs.secondes_recharge(id) > 0:
 		return
 	var type: String = pouvoirs.prochain.get(id, "")
 	if type == "carbo":
