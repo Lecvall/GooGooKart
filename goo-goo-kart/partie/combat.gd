@@ -169,9 +169,15 @@ func demander_tir(kart: Kart) -> void:
 			commencer_charge.rpc_id(1)
 		return
 	if multiplayer.is_server():
-		_tirer(id, -kart.global_basis.z)
+		_tirer(id, direction_tir(kart))
 		return
-	tirer.rpc_id(1, -kart.global_basis.z)
+	tirer.rpc_id(1, direction_tir(kart))
+
+## Avant du kart, ou arrière si le pilote humain freine ou recule au moment
+## du tir, comme le pouvoir de Rémy. Les bots tirent toujours devant eux.
+func direction_tir(kart: Kart) -> Vector3:
+	var arriere := int(str(kart.name)) > 0 and (kart.vitesse_avant < -0.5 or (kart.commandes != null and kart.commandes.frein > 0.5))
+	return kart.global_basis.z if arriere else -kart.global_basis.z
 
 @rpc("any_peer", "reliable")
 func commencer_charge() -> void:
@@ -198,9 +204,9 @@ func actualiser_visee() -> void:
 	if not Input.is_action_pressed("p1_objet"):
 		annuler_visee()
 		if multiplayer.is_server():
-			_tirer(id, -joueur.global_basis.z)
+			_tirer(id, direction_tir(joueur))
 		else:
-			tirer.rpc_id(1, -joueur.global_basis.z)
+			tirer.rpc_id(1, direction_tir(joueur))
 		return
 	# Cet aperçu reste local : aucun RPC ne le crée chez les autres pilotes.
 	if DisplayServer.get_name() != "headless":
@@ -209,7 +215,7 @@ func actualiser_visee() -> void:
 			add_child(apercu)
 		var charge := clampf((Time.get_ticks_msec() - debut_visee) / (pouvoirs.CHARGE_CACA * 1000), 0, 1)
 		apercu.actualiser(joueur.position + Vector3.UP * pouvoirs.HAUTEUR_MORTIER,
-			pouvoirs.cibles_mortier(joueur, -joueur.global_basis.z, charge), pouvoirs.RAYON_CACA)
+			pouvoirs.cibles_mortier(joueur, direction_tir(joueur), charge), pouvoirs.RAYON_CACA)
 
 @rpc("any_peer", "reliable")
 func tirer(direction: Vector3) -> void:
