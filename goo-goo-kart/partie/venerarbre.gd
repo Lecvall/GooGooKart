@@ -369,7 +369,8 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 			kart.set_physics_process(false)
 		else:
 			kart.collision_layer = 2 if vivant(id) else 0
-			kart.set_physics_process(vivant(id) and kart.is_multiplayer_authority())
+			# En Course, le client prédit son kart même si le serveur en a l’autorité.
+			kart.set_physics_process(vivant(id) and kart.simule())
 
 func tirer(id: int) -> void:
 	var e: Dictionary = actifs[id]
