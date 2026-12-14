@@ -2,6 +2,8 @@ extends Node
 
 const PISTE_TEST := "res://modes/course/piste_test.tscn"
 const Cylindree := preload("res://modes/course/cylindree.gd")
+const Annuaire := preload("res://modes/course/annuaire.gd")
+var defi_or := 0
 var speedrun := false
 var bilan := {}
 var reference: Array = []
@@ -84,6 +86,7 @@ func commencer() -> void:
 	mettre_en_grille()
 
 func mettre_en_grille() -> void:
+	defi_or = partie.id_bot_or if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) else 0
 	prets.clear()
 	lancement = 0
 	for id: int in partie.places:
@@ -94,7 +97,7 @@ func mettre_en_grille() -> void:
 func inscrire(id: int) -> void:
 	var point: Marker3D = piste.grille[partie.places[id]]
 	var d: float = piste.distance_depart(partie.places[id]) if piste.gravite_piste else abscisse(point.global_position)
-	pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
+	pilotes[id] = {"id":id, "bot_or":partie.get_node("Karts/"+str(id)).fantome, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
 		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
 		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
 		"passages":[], "recul":0.0, "abscisse":d, "gel":0, "abandon":false}
@@ -123,6 +126,9 @@ func depart(id: int) -> void:
 	if pilotes.has(id) and not pilotes[id].temps:
 		pilotes[id].abandon = true
 
+func ciblable(id: int) -> bool:
+	return id != partie.id_bot_or and actif(id)
+
 func actif(id: int) -> bool:
 	return partie.phase == "en_cours" and pilotes.has(id) and not pilotes[id].abandon and pilotes[id].temps == 0 and pilotes[id].gel <= Time.get_ticks_msec()
 
@@ -131,7 +137,7 @@ func devant(id: int, autre: int) -> bool:
 		if ligne.id == id:
 			return false
 		if ligne.id == autre:
-			return actif(autre)
+			return ciblable(autre)
 	return false
 
 func avancer() -> void:
@@ -155,6 +161,7 @@ func avancer() -> void:
 		return
 	if partie.phase == "depart" and maintenant >= partie.fin_ms:
 		debut = maintenant
+		publier_a = 0
 		partie._changer_phase("en_cours", 0)
 	if partie.phase != "en_cours":
 		return
@@ -170,6 +177,8 @@ func avancer() -> void:
 		tour_en_tete = maxi(tour_en_tete, e.tour)
 		if not e.temps:
 			restants += 1
+	if defi_or and partie.serveur and multiplayer.is_server():
+		valider_victoires()
 	if variante and variante.avancer(tour_en_tete, self):
 		publier_a = 0
 	if restants == 0 or (limite and maintenant >= limite):
@@ -182,6 +191,27 @@ func avancer() -> void:
 	elif maintenant >= publier_a:
 		publier_a = maintenant + 100
 		publier()
+
+## Après toutes les mesures du tick, pour refuser aussi les ex æquo.
+## Une relève du bot en cours de manche ne constitue pas un défi complet.
+func valider_victoires() -> void:
+	var rival: Dictionary = pilotes[defi_or]
+	if rival.abandon or partie.id_bot_or != defi_or:
+		defi_or = 0
+		return
+	for e: Dictionary in pilotes.values():
+		if e.id <= 0 or e.abandon or not e.temps or e.has("victoire_or"):
+			continue
+		if rival.temps and rival.temps <= e.temps:
+			continue
+		e.victoire_or = true
+		_enregistrer_victoire(e.pseudo)
+
+func _enregistrer_victoire(pseudo: String) -> void:
+	var resultat := await Annuaire.demander(self, "/interne/speedrun", {"victoire_or":true,
+		"piste":chemin.get_file().get_basename(), "cylindree":cylindree, "pseudo":pseudo})
+	if resultat.has("erreur"):
+		push_warning("Victoire contre le Bot or non enregistrée")
 
 func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	var longueur: float = piste.curve.get_baked_length()
@@ -359,7 +389,8 @@ func publier() -> void:
 		for cle in ["id","pseudo","tour","porte","temps","meilleur","debut_tour","inverse","gel"]:
 			ligne[cle] = e[cle]
 		ligne.gel = maxi(0,e.gel-Time.get_ticks_msec())
-		ligne.points = bareme[i] if e.temps else 0
+		ligne.bot_or = e.get("bot_or", false)
+		ligne.points = bareme[i] if e.temps and i < bareme.size() else 0
 		affichage.append(ligne)
 	var ecoule := maxi(0,Time.get_ticks_msec()-debut) if partie.phase == "en_cours" else 0
 	var evolution: Array = variante.instantane() if variante else []
@@ -395,7 +426,9 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 			kart.course_bloquee = partie.phase != "en_cours" or spectateur or ligne.gel > 0
 	var balade: bool = partie.phase == "balade"
 	for kart: Kart in partie.get_node("Karts").get_children():
-		kart.collision_layer = 2 if (balade or actifs.has(int(str(kart.name)))) and not partie.get_node("Venerarbre").est_actif(int(str(kart.name))) else 0
+		var id := int(str(kart.name))
+		var present: bool = (balade or actifs.has(id)) and not partie.get_node("Venerarbre").est_actif(id)
+		kart.collision_layer = (Kart.CALQUE_FANTOME if kart.fantome else 2) if present else 0
 	if mon_kart:
 		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
 		if camera:
@@ -407,29 +440,14 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 	if not partie.serveur or not multiplayer.is_server() or e.id <= 0 or e.abandon:
 		return
 	var piste_id := chemin.get_file().get_basename()
-	var port := OS.get_environment("GOOGOO_PORT_ANNUAIRE")
-	var base := "http://127.0.0.1:" + (port if port.is_valid_int() else "9099")
-	var requete := HTTPRequest.new()
-	add_child(requete)
-	requete.timeout = 5
-	var erreur: Error
+	var resultat: Dictionary
 	if arrivee:
-		var donnees := {"piste":piste_id, "cylindree":cylindree, "pseudo":e.pseudo,
-			"pilote":partie.get_node("Pouvoirs").pilotes[e.id], "passages":e.passages}
-		erreur = requete.request(base + "/interne/speedrun",
-			["Content-Type: application/json", "Authorization: Bearer " + OS.get_environment("GOOGOO_SPEEDRUN")],
-			HTTPClient.METHOD_POST, JSON.stringify(donnees))
+		resultat = await Annuaire.demander(self, "/interne/speedrun", {"piste":piste_id,
+			"cylindree":cylindree, "pseudo":e.pseudo, "pilote":partie.get_node("Pouvoirs").pilotes[e.id],
+			"passages":e.passages})
 	else:
-		erreur = requete.request(base + "/api/classement?piste=%s&cylindree=%d&pseudo=%s" % [
+		resultat = await Annuaire.demander(self, "/api/classement?piste=%s&cylindree=%d&pseudo=%s" % [
 			piste_id, cylindree, String(e.pseudo).uri_encode()])
-	var resultat := {"erreur":true}
-	if erreur == OK:
-		var reponse: Array = await requete.request_completed
-		if reponse[1] == 200:
-			var valeur = JSON.parse_string(reponse[3].get_string_from_utf8())
-			if valeur is Dictionary:
-				resultat = valeur
-	requete.queue_free()
 	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
 		return
 	if arrivee:

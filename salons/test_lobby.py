@@ -77,6 +77,41 @@ class API(unittest.TestCase):
             self.assertIn("--bot-or", self.popen.call_args.args[0])
             self.assertTrue(self.requete()[1][-1]["bot_or"])
 
+    def test_progression_or(self):
+        lobby.initialiser()
+        lobby.classement("googoo", 150, "Zoé", dict(pilote="hmigo", passages=[12345]))
+        with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db:
+            db.execute("DROP TABLE victoires_or")  # État du Pi avant migration
+        lobby.initialiser()
+        self.course(bot_or=True, cylindree=1000)
+        self.assertEqual(self.popen.call_args.kwargs["env"]["GOOGOO_SPEEDRUN"], lobby.JETON)
+
+        def envoyer(piste, cc=1000, jeton=lobby.JETON):
+            donnees = dict(victoire_or=True, piste=piste, cylindree=cc, pseudo="Zoé")
+            self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
+                                   {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
+            reponse = self.connexion.getresponse()
+            reponse.read()
+            return reponse.status
+
+        def lire():
+            self.connexion.request("GET", "/api/or?pseudo=Zo%C3%A9")
+            reponse = self.connexion.getresponse()
+            self.assertEqual(reponse.status, 200)
+            return json.loads(reponse.read())
+
+        self.assertEqual(envoyer("googoo", jeton="faux"), 403)
+        self.assertEqual(envoyer("googoo", 500), 400)
+        self.assertEqual(envoyer("inconnue"), 400)
+        self.assertFalse(lire()["circuits"])
+        for n, piste in enumerate(lobby.PISTES, 1):
+            self.assertEqual(envoyer(piste), 200)
+            self.assertEqual(envoyer(piste), 200)
+            lobby.initialiser()
+            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=4, debloque=n == 4))
+        self.assertFalse(lobby.progression("zoé")["debloque"])
+        self.assertEqual(lobby.classement("googoo", 150, "Zoé")["personnel"]["temps"], 12345)
+
     def test_speedrun(self):
         for invalide in ({"speedrun": 1}, {"speedrun": True, "max": 1},
                          {"speedrun": True, "mode": "Bataille", "arene": "palais"}):

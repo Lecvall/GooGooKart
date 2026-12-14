@@ -90,7 +90,7 @@ func inscrire(id: int) -> void:
 func donner_arme(id: int) -> bool:
 	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
 		return false
-	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.actif(id)):
+	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.ciblable(id)):
 		return false
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
@@ -133,7 +133,7 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 			pouvoirs.formes.lancer(self, "reapparition", kart.position,
 				{"temporaire": true, "duree": .55, "rayon": 1.65})
 		kart.visible = etat.pv > 0
-		kart.collision_layer = 2 if kart.visible else 0
+		kart.collision_layer = (Kart.CALQUE_FANTOME if kart.fantome else 2) if kart.visible else 0
 		kart.set_physics_process(kart.visible and kart.simule() and not kart.get_meta("venerarbre_actif", false))
 		if kart.get_meta("venerarbre_actif", false):
 			kart.collision_layer = 0
@@ -226,7 +226,7 @@ func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) 
 		return
 	if not multiplayer.is_server() or get_parent().phase == "scores":
 		return
-	if not etats.has(id) or (get_parent().course and not get_parent().course.actif(id)):
+	if not etats.has(id) or (get_parent().course and not get_parent().course.ciblable(id)):
 		return
 	if pouvoirs.actif(id, "frappe"):
 		return
@@ -324,7 +324,7 @@ func _physics_process(delta: float) -> void:
 			# couvre aussi leur déplacement entre deux réceptions, sans rewind libre.
 			var bout: Vector3 = impact.get("position", fin)
 			for cible: Kart in karts.get_children():
-				if not cible.visible or (cible == tireur and r.age < 0.1):
+				if cible.fantome or not cible.visible or (cible == tireur and r.age < 0.1):
 					continue
 				var cible_id := int(str(cible.name))
 				if venerarbre.est_actif(cible_id):
@@ -400,7 +400,7 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		return
 	if not decor and pouvoirs.actif(id, "frappe"):
 		return
-	if get_parent().course and not get_parent().course.actif(id):
+	if get_parent().course and not get_parent().course.ciblable(id):
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart

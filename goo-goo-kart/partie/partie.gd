@@ -196,10 +196,13 @@ func _ready() -> void:
 	$Karts.child_exiting_tree.connect(_disparition)
 	set_process(journal)
 	$Combat.elimination.connect(_annoncer_elimination)
+	bot_or = serveur and course != null and "--bot-or" in args
 	if solo:
+		# Même case de départ que sur le serveur et lors de la recherche.
+		if bot_or and maximum > 1:
+			remplir_bots(1)
 		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
 	if serveur:
-		bot_or = course != null and "--bot-or" in args
 		var total := _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
 		remplir_bots.call_deferred(maxi(total, 1) if bot_or else total)
 
@@ -401,7 +404,7 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -426,7 +429,8 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):
 			$Arene.synchroniser_decor(id)
-	inscriptions_en_attente[id] = [pseudo.strip_edges().left(24), pilote]
+	inscriptions_en_attente[id] = {"pseudo":pseudo.strip_edges().left(24), "pilote":pilote,
+		"kart_or":kart_or, "verification":false}
 	attendre_arene.rpc_id(id)
 
 func prechauffer() -> void:
@@ -468,11 +472,19 @@ func arene_prete() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not inscriptions_en_attente.has(id):
 		return
-	var inscription: Array = inscriptions_en_attente[id]
+	var inscription: Dictionary = inscriptions_en_attente[id]
+	if inscription.verification:
+		return
+	inscription.verification = true
+	var dore := false
+	if inscription.kart_or:
+		dore = await preload("res://modes/course/annuaire.gd").debloque(self, inscription.pseudo)
+		if not is_same(inscriptions_en_attente.get(id), inscription):
+			return
 	inscriptions_en_attente.erase(id)
 	if places.size() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
-	if not _inscrire_kart(id, inscription[0], inscription[1]):
+	if not _inscrire_kart(id, inscription.pseudo, inscription.pilote, dore):
 		refuser.rpc_id(id)
 
 ## Pilotes joués par des humains : les bots, eux, cèdent le leur.
@@ -481,8 +493,8 @@ func _pilotes_pris() -> Array[String]:
 	for id: int in places:
 		if id > 0:
 			pris.append($Pouvoirs.pilotes[id])
-	for inscription: Array in inscriptions_en_attente.values():
-		pris.append(String(PILOTES.id(inscription[1] if PILOTES.valide(inscription[1]) else 0)))
+	for inscription: Dictionary in inscriptions_en_attente.values():
+		pris.append(String(PILOTES.id(inscription.pilote if PILOTES.valide(inscription.pilote) else 0)))
 	return pris
 
 func _bots() -> Array[int]:
@@ -591,10 +603,18 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_meta("apparition_sure", donnees[3])
 	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
 	_raccorder_kart_course(kart)
-	var dore: bool = id < 0 and donnees.size() > 6 and donnees[6]
+	var dore: bool = donnees.size() > 6 and donnees[6]
+	kart.fantome = id < 0 and dore
+	if kart.fantome:
+		kart.collision_layer = Kart.CALQUE_FANTOME
+		kart.collision_mask = 1
 	kart.couleur = Color.GOLD if dore else COULEURS[donnees[2]]
 	if dore and kart.get_node("KartRig") is KartRig:
 		kart.get_node("KartRig").dore = true
+		if kart.fantome:
+			kart.ready.connect(func():
+				for piece in kart.get_node("KartRig").find_children("*", "MeshInstance3D", true, false):
+					piece.transparency = 0.22)
 		kart.get_node("Pseudo/Nom").modulate = Color.GOLD
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])

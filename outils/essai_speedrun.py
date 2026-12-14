@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,31 @@ def essai():
             env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(serveur.server_port),
                        GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
             vue = ["--resolution", "1152x648"] if env.get("GGK_CAPTURES") else ["--headless"]
+            if "--or" in sys.argv:
+                for n, piste in enumerate(["blocus_2", "voie_lardon", "hmigo", "googoo"], 1):
+                    env["GGK_ETAPE"] = str(n)
+                    affichage = vue if n in (2, 4) else ["--headless"]
+                    commande = ["godot", *affichage, "--max-fps", "60", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
+                                "-s", "tests/essai_or.gd", "--", "--mode", "course", "--piste", lobby.PISTES[piste][1],
+                                "--cylindree", "1000", "--bots", "3", "--bot-or", "--balade", "0"]
+                    resultat = subprocess.run(commande, env=env, timeout=120, stdout=subprocess.PIPE,
+                                              stderr=subprocess.STDOUT, text=True)
+                    print(resultat.stdout, flush=True)
+                    assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout and "Défi or validé" in resultat.stdout
+                    assert lobby.progression("Camille")["debloque"] == (n == 4)
+                with socket.socket() as reserve:
+                    reserve.bind(("127.0.0.1", 0))
+                    env["GGK_PORT_TEST"] = str(reserve.getsockname()[1])
+                commande = ["godot", "--headless", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
+                            "-s", "tests/essai_or_reseau.gd", "--", "--mode", "course", "--piste", lobby.PISTES["googoo"][1],
+                            "--cylindree", "1000", "--bots", "1", "--bot-or", "--balade", "0"]
+                resultat = subprocess.run(commande, env=env, timeout=40, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True)
+                print(resultat.stdout, flush=True)
+                assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout
+                assert not lobby.progression("Inconnu")["circuits"]
+                serveur.shutdown()
+                return
             for piste, (_, scene) in lobby.PISTES.items():
                 if env.get("GGK_CAPTURES"):
                     # Données de démonstration limitées à la base jetable des captures.
