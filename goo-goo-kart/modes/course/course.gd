@@ -33,6 +33,7 @@ var lancement := 0
 var chrono := 0
 var reception := 0
 var variante: Node
+var bifurcation: Node
 var ultis: RefCounted
 
 func configurer(parent: Node, scene: String) -> bool:
@@ -51,6 +52,7 @@ func configurer(parent: Node, scene: String) -> bool:
 	add_to_group("gestion_course")
 	parent.add_child(piste)
 	variante = piste.get_node_or_null("Variante")
+	bifurcation = piste.get_node_or_null("Bifurcation")
 	if not piste._get_configuration_warnings().is_empty():
 		push_error(str(piste._get_configuration_warnings()))
 		return false
@@ -107,6 +109,8 @@ func inscrire(id: int) -> void:
 	publier()
 
 func abscisse(pos: Vector3) -> float:
+	if bifurcation:
+		pos = bifurcation.projeter(pos)
 	return piste.curve.get_closest_offset(piste.to_local(pos))
 
 func abscisse_kart(kart: Kart) -> float:
@@ -214,6 +218,9 @@ func _enregistrer_victoire(pseudo: String) -> void:
 		push_warning("Victoire contre le Bot or non enregistrée")
 
 func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
+	# Deux couloirs symétriques partagent les mêmes portes et le même chrono.
+	if bifurcation:
+		pos = bifurcation.projeter(pos)
 	var longueur: float = piste.curve.get_baked_length()
 	var d: float
 	var rayon := 0.0

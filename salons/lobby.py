@@ -24,6 +24,7 @@ PISTES = {
     "blocus_2": ("Le Blocus 2", "res://modes/course/blocus_2/blocus_2.tscn"),
     "googoo": ("Circuit GooGoo", "res://modes/course/googoo/googoo.tscn"),
     "hmigo": ("Maison de Hmigo", "res://modes/course/hmigo/hmigo.tscn"),
+    "alpinus": ("Club Alpinus", "res://modes/course/alpinus/alpinus.tscn"),
 }
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone")

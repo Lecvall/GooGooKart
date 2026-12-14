@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="Nuit"]
+sky_top_color = Color(0.06, 0.02, 0.19, 1)
+sky_horizon_color = Color(0.35, 0.11, 0.53, 1)
+ground_bottom_color = Color(0.02, 0.01, 0.08, 1)
+ground_horizon_color = Color(0.35, 0.11, 0.53, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Reflets"]
+sky_material = SubResource("Nuit")
+
+[sub_resource type="Environment" id="Ambiance"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Reflets")
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.92, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.72
+reflected_light_source = 2
+fog_enabled = true
+fog_light_color = Color(0.27, 0.1, 0.52, 1)
+fog_density = 0.0026
+
+[node name="Ambiance" type="WorldEnvironment"]
+environment = SubResource("Ambiance")
+
+[node name="Or" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -36, 0)
+light_color = Color(1, 0.92, 0.8, 1)
+light_energy = 0.62
+sky_mode = 1
+
+[node name="Bleu" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-28, 144, 0)
+light_color = Color(0.6, 0.82, 1.0, 1)
+light_energy = 0.48
+sky_mode = 1
