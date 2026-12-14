@@ -13,13 +13,15 @@ var publier_a := 0
 var bareme := PackedInt32Array([10,8,6,5,4,3,2,1])
 var partie
 var gel_ms := 2000
-## Secondes de conduite libre avant la mise en grille (0 : départ direct).
-var balade_s := 20
-## Pilotes humains prêts à partir : la balade s'arrête quand tous le sont.
+## Balade sans limite de temps : quand tous les humains sont prêts, la mise
+## en grille a lieu balade_s secondes plus tard (0 : pas de balade, départ direct).
+var balade_s := 10
 ## Le serveur décide, les clients reçoivent la liste pour l'affichage.
 var prets: Array = []
 var humains := 0
 var humains_publies := -1
+## Instant (horloge locale) de la mise en grille, 0 tant que tous ne sont pas prêts.
+var lancement := 0
 var chrono := 0
 var reception := 0
 var variante: Node
@@ -48,7 +50,7 @@ func configurer(parent: Node, scene: String) -> bool:
 	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
 	gel_ms = parent._option_entier("--arret", 2, 30) * 1000
-	balade_s = parent._option_entier("--balade", 20, 600, 0)
+	balade_s = parent._option_entier("--balade", 10, 600, 0)
 	var args := OS.get_cmdline_user_args()
 	var opt := args.find("--points")
 	if opt >= 0 and opt+1 < args.size():
@@ -66,14 +68,17 @@ func commencer() -> void:
 		variante.reinitialiser()
 	prets.clear()
 	humains_publies = -1
+	lancement = 0
 	if balade_s > 0:
 		# Les pilotes roulent librement, puis tous rejoignent la grille.
-		partie._changer_phase("balade", balade_s)
+		partie._changer_phase("balade", 0)
 		publier()
 		return
 	mettre_en_grille()
 
 func mettre_en_grille() -> void:
+	prets.clear()
+	lancement = 0
 	for id: int in partie.places:
 		inscrire(id)
 	partie._changer_phase("depart", 3)
@@ -123,9 +128,18 @@ func devant(id: int, autre: int) -> bool:
 func avancer() -> void:
 	var maintenant := Time.get_ticks_msec()
 	if partie.phase == "balade":
-		if nombre_humains() != humains_publies:
+		if nombre_humains() == 0:
+			# Des bots seuls n'ont personne à attendre.
+			mettre_en_grille()
+			return
+		var prets_ok := tous_prets()
+		if prets_ok != (lancement > 0):
+			# Tous prêts : le décompte part. Un joueur annule ou arrive : il s'arrête.
+			lancement = maintenant + balade_s * 1000 if prets_ok else 0
 			diffuser_prets()
-		if maintenant >= partie.fin_ms or tous_prets():
+		elif nombre_humains() != humains_publies:
+			diffuser_prets()
+		if lancement and maintenant >= lancement:
 			mettre_en_grille()
 		elif piste.gravite_piste:
 			ramener_egares()
@@ -272,15 +286,18 @@ func basculer_pret() -> void:
 
 func diffuser_prets() -> void:
 	humains_publies = nombre_humains()
-	recevoir_prets(prets, humains_publies)
+	var restant := maxi(1, lancement - Time.get_ticks_msec()) if lancement else 0
 	for id: int in partie.places:
 		if id > 0 and id != multiplayer.get_unique_id():
-			recevoir_prets.rpc_id(id, prets, humains_publies)
+			recevoir_prets.rpc_id(id, prets, humains_publies, restant)
+	humains = humains_publies
 
+## restant : millisecondes avant la mise en grille, 0 sans décompte.
 @rpc("authority","reliable")
-func recevoir_prets(liste: Array, total: int) -> void:
+func recevoir_prets(liste: Array, total: int, restant: int) -> void:
 	prets = liste.duplicate()
 	humains = total
+	lancement = Time.get_ticks_msec() + restant if restant else 0
 
 ## Sur une piste à gravité, le kart ne détecte pas sa chute : pendant la
 ## balade, un kart loin de tout le tracé retourne à sa place de grille.

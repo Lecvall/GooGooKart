@@ -220,6 +220,8 @@ func basculer_pause(ouvert: bool) -> void:
 			$Cubes.retours[cube] += duree_pause
 		if course:
 			course.debut += duree_pause
+			if course.lancement:
+				course.lancement += duree_pause
 			course.reception += duree_pause
 			if course.limite:
 				course.limite += duree_pause
