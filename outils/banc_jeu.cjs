@@ -5,7 +5,7 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const executer = promisify(execFile);
-// Options : --arenes essai,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..3  --resolution 1920x1080
+// Options : --arenes palais,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..3  --resolution 1920x1080
 // --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
 // --projet /copie/du/projet (natif)  --moteur "--audio-driver Dummy" (arguments moteur)  --profil /chemin/base (profil CPU Chromium)
 const positionnels = [], options = {};
@@ -20,7 +20,7 @@ const [mode, secondes = "60", web] = positionnels;
 const projet = path.resolve(options.projet || path.join(__dirname, "../goo-goo-kart"));
 if (!["natif", "web"].includes(mode) || !(Number(secondes) > 0) || (mode === "web" && !web))
   throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web] [options]");
-const arènes = (options.arenes || "essai,docks,mine,toits,lac").split(",");
+const arènes = (options.arenes || "palais,docks,mine,toits,lac").split(",");
 const [largeur, hauteur] = (options.resolution || "900x540").split("x").map(Number);
 async function mesure() {
   let serveur, navigateur;

@@ -158,7 +158,6 @@ func parcourir() -> void:
 		kart.set_physics_process(false)
 		var trajets: Array = []
 		match id:
-			"essai": trajets = [[Vector3(6,0,0),Vector3(24,2.4,0)]]
 			"docks": trajets = [[Vector3(-38,0,0),Vector3(-38,2,-20)]]
 			"mine":
 				for x in [-31.578947,31.578947]:

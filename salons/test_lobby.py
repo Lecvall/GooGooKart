@@ -87,18 +87,20 @@ class API(unittest.TestCase):
     def test_annuaire_bataille(self):
         lobby.lancer_officiel()
         officiel = self.requete()[1][0]
-        self.assertEqual((officiel["mode"], officiel["arene_id"], officiel["adresse"]), ("Bataille", "essai", lobby.URL))
+        self.assertEqual((officiel["mode"], officiel["arene_id"], officiel["adresse"]), ("Bataille", "palais", lobby.URL))
         commande, = self.popen.call_args.args
-        self.assertEqual(commande[commande.index("--arene") + 1], "essai")
+        self.assertEqual(commande[commande.index("--arene") + 1], "palais")
         for option in ("--mode", "--piste", "--attendre-humain"):
             self.assertNotIn(option, commande)
-        donnees = dict(nom="Arène", mode="Bataille", max=2, arene="Arène d’essai")
+        donnees = dict(nom="Arène", mode="Bataille", max=2, arene="palais")
         self.assertEqual(self.requete(donnees)[0], 503)
-        self.officiel.write_text(json.dumps({"arenes_disponibles": {"essai": "Arène d'essai", "docks": "Docks"}}))
+        self.officiel.write_text(json.dumps({"arenes_disponibles": {"palais": "Palais d'injustice", "essai": "Arène d'essai", "docks": "Docks"}}))
         self.assertEqual(self.requete(donnees | {"arene": "voie_lardon"})[0], 400)
+        for ancien in ("essai", "Arène d’essai"):
+            self.assertEqual(self.requete(donnees | {"arene": ancien})[0], 400)
         code, entree = self.requete(donnees)
         self.assertEqual(code, 201)
-        self.assertEqual((entree["mode"], entree["arene_id"], entree["arene"]), ("Bataille", "essai", "Arène d'essai"))
+        self.assertEqual((entree["mode"], entree["arene_id"], entree["arene"]), ("Bataille", "palais", "Palais d'injustice"))
         self.assertNotIn("piste_id", entree)
         lobby.salons[9101]["statut"].write_text(json.dumps(dict(horodatage=time.time(), joueurs=1, etat="attente",
                                                                arene="Docks")))

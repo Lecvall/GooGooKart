@@ -127,7 +127,7 @@ func _mesurer_memoire(etape: String) -> void:
 	if not diagnostic:
 		return
 	var cache := {}
-	for chemin in ["ui/vitrine/pilotes/googoo.webp", "ui/vitrine/arenes/essai.webp",
+	for chemin in ["ui/vitrine/pilotes/googoo.webp", "ui/vitrine/arenes/palais.webp",
 			"ui/theme/grille_depart.tres", "ui/vitrine/route.webp"]:
 		cache[chemin] = ResourceLoader.has_cached("res://" + chemin)
 	print("MEMOIRE ", JSON.stringify({"etape": etape, "cache": cache,
@@ -179,7 +179,9 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	scene_reseau.peer_authentication_failed.connect(func(_id): _echec(Reseau.AUTH.message_version(Reseau.AUTH.identifiant(), str(salon.get("build", "inconnue")))))
 	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
 	var arene_attendue := str(salon.get("arene_id", ""))
-	if not ARENES.ARENES.has(arene_attendue):
+	if salon.get("mode") == "Course":
+		arene_attendue = ""
+	elif not ARENES.ARENES.has(arene_attendue):
 		var lieu: String = salon.get("arene", "")
 		arene_attendue = ARENES.DEFAUT
 		for id: String in ARENES.ARENES:

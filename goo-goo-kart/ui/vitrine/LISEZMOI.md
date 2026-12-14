@@ -7,4 +7,4 @@ Le circuit cartoon est la scène `route.tscn` : arbres, pneus, champignons et pa
 Les textures `route.webp` et `herbe.webp` sont fabriquées par `outils/generer_route.py`.
 
 Les pilotes sont définis dans `karts/pilotes.gd`. Ajouter une fiche en fin de liste pour conserver les indices réseau, avec le nom, les couleurs du casque et de la combinaison, la description et les champs du googoo time. Utiliser l’identifiant stable comme nom du portrait WebP dans `ui/vitrine/pilotes/`. La grille actuelle comporte huit places.
-Les arènes sont dans la constante `ARENES` de `ui/grille_depart.gd`. Ajouter le nom, l’illustration de `ui/vitrine/arenes/` et la disponibilité. Seule l’arène d’essai est raccordée au serveur.
+Les arènes de Bataille sont dans `arenes/catalogue.gd` et les circuits dans `PISTES` de `ui/grille_depart.gd`. Pour chaque nouvelle carte, ajouter un cadrage dans `outils/capturer_maps.gd` puis lancer la commande indiquée en tête du script. Les PNG de contrôle vont dans `captures/maps/`. Godot utilise les WebP de `ui/vitrine/arenes/` pour les deux modes. Relancer l’import après la capture.

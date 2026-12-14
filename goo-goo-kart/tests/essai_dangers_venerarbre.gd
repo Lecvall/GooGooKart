@@ -80,7 +80,7 @@ func executer() -> void:
 	verifier(combat.etats[-101].pv == 0 and not arbre.est_actif(-101), "Noyade du piéton")
 	partie.free()
 
-	partie = await preparer("essai")
+	partie = await preparer("palais")
 	await physics_frame
 	await physics_frame
 	arbre = partie.get_node("Venerarbre")
@@ -93,7 +93,7 @@ func executer() -> void:
 	verifier(combat.etats[-101].pv == 100, "Frappe aérienne ignore le kart garé")
 	pouvoirs.ajouter("bouteille", -102, 0, Vector3(20, .1, 12), Vector3.ZERO)
 	pouvoirs.frappe.exploser(pouvoirs.numero, pouvoirs.effets[pouvoirs.numero])
-	verifier(combat.etats[-101].pv == 65, "Frappe aérienne inflige 35 au piéton")
+	verifier(combat.etats[-101].pv == 100 - pouvoirs.frappe.DEGATS, "Frappe aérienne à pleine puissance sur le piéton")
 	partie.free()
 	print("Dangers Vénérarbre : %d erreur(s)" % erreurs)
 	quit(int(erreurs > 0))
