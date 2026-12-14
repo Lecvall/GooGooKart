@@ -202,7 +202,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	else:
 		d = abscisse(pos)
 		var centre: Vector3 = piste.to_global(piste.curve.sample_baked(d))
-		if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur:
+		if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur + piste.marge_replacement:
 			replacer(e)
 			return
 	var variation := wrapf(d - float(e.abscisse), -longueur/2, longueur/2)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Depuis la racine du dépôt :
-## godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_blocus_2.gd -- --mode course --piste res://modes/course/blocus_2/blocus_2.tscn --bots 2
+## godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_blocus_2.gd -- --mode course --piste res://modes/course/blocus_2/blocus_2.tscn --bots 2 --balade 0
 
 ## Pour la géométrie seule, remplacer les arguments après -- par --audit.
 ## Pour les vues, enlever --headless et utiliser -- --vues /tmp/blocus.
@@ -40,7 +40,7 @@ func essayer() -> void:
 	await physics_frame
 	await physics_frame
 	if not partie.course or partie.course.chemin != PISTE or partie._bots().size() not in [1, 2]:
-		printerr("Lancer l’essai avec --mode course --piste " + PISTE + " --bots 2")
+		printerr("Lancer l’essai avec --mode course --piste " + PISTE + " --bots 2 --balade 0")
 		quitter(partie, 2)
 		return
 
@@ -66,6 +66,7 @@ func essayer() -> void:
 	# Le bot du jeu doit garder la main sur le kart durant tout le parcours.
 	var passages := {}
 	var termines := {}
+	var surveilles := {}
 	for id in partie._bots():
 		passages[id] = {1: [false, false], 2: [false, false], 3: [false, false]}
 	if partie.phase in ["balade", "depart"]:
@@ -78,6 +79,10 @@ func essayer() -> void:
 				continue
 			var tour: int = fiche.tour
 			var kart: Kart = partie.get_node("Karts/" + str(id))
+			if not surveilles.has(id):
+				surveilles[id] = kart.position
+				kart.replace.connect(func(): verifier(false, "Replacement du bot %d après %s" % [id, surveilles[id]]))
+			surveilles[id] = kart.position
 			if kart.au_sol:
 				for niveau in 2:
 					var passage := haut if niveau == 0 else bas
