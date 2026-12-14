@@ -32,6 +32,7 @@ const ORDRES := ["À GAUCHE !", "FREINE !", "TOUT DROIT !", "UTILISE TON ITEM !"
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
+const Balayage := preload("res://partie/balayage.gd")
 const CONTACT := 2.1
 const RAYON_REBOND_BOUCLIER := 1.95
 const MARGE_REBOND_BOUCLIER := .4
@@ -133,6 +134,7 @@ func kart(id: int) -> Kart:
 	return karts.get_node_or_null(str(id)) as Kart
 
 func inscrire(id: int, indice: int) -> void:
+	kart(id).replace.connect(interrompre_trajet_carbo.bind(id))
 	pilotes[id] = String(Pilotes.id(indice) if Pilotes.valide(indice) else Pilotes.id(0))
 	preparer(id)
 	if id < 0:
@@ -1024,7 +1026,56 @@ func position_sbire(n: int, pos: Vector3, direction: Vector3) -> void:
 func son_impact_sbire(pos: Vector3) -> void:
 	impact_sbire.emit(pos)
 
+## Les bots peuvent aussi se replacer directement, sans Combat.teleporter.
+func interrompre_trajet_carbo(id: int) -> void:
+	for e: Dictionary in effets.values():
+		if e.type == "carbo" and e.has("trajets"):
+			if e.source == id:
+				e.trajets.clear()
+			else:
+				e.trajets.erase(id)
+
+func trajet_interrompu(k: Kart, avant: Vector3, apres: Vector3) -> bool:
+	var distance := avant.distance_to(apres)
+	# Le retour manuel distant remet la vitesse à zéro sans RPC de téléportation.
+	return distance > 8.0 or (distance > CONTACT and not k.is_multiplayer_authority() and k.velocity.is_zero_approx())
+
+## Conserver les deux poses par adversaire pendant cette glissade seulement.
+func touche_carbo(e: Dictionary, cible: Kart) -> bool:
+	var id := int(str(cible.name))
+	if e.touches.has(id):
+		return false
+	var source := kart(e.source)
+	var fin: Vector3 = e.position
+	var apres := position_cible(id, cible.position)
+	var trajets: Dictionary = e.get_or_add("trajets", {})
+	var precedent: Dictionary = trajets.get(id, {})
+	var depart: Vector3 = precedent.get("source", fin)
+	var avant: Vector3 = precedent.get("cible", apres)
+	if trajet_interrompu(source, depart, fin) or trajet_interrompu(cible, avant, apres):
+		depart = fin
+		avant = apres
+		precedent = {}
+	var trajet := {"source": fin, "cible": apres, "debut": precedent.get("debut", e.age)}
+	trajets[id] = trajet
+	var contact := Balayage.croise(depart, fin, avant, apres, CONTACT)
+	var haut := cible.haut_effets() * .42
+	if not contact and not source.is_multiplayer_authority() and e.age - trajet.debut >= combat.RETARD_VISEE:
+		# Combat enregistre les centres avant ce pas. Ne jamais remonter avant
+		# le début de la glissade ou le dernier replacement de l'un des karts.
+		var vue: Vector3 = combat.position_visee(cible.name, apres + haut) - haut
+		trajet["vue"] = vue
+		contact = Balayage.croise(depart, fin, precedent.get("vue", vue), vue, CONTACT)
+	if not contact:
+		return false
+	# Même à portée sur deux niveaux voisins, le décor sépare les karts.
+	var passage := PhysicsRayQueryParameters3D.create(fin + source.haut_effets() * .42, apres + haut, 1)
+	passage.hit_from_inside = true
+	return get_world_3d().direct_space_state.intersect_ray(passage).is_empty()
+
 func touche(e: Dictionary, cible: Kart) -> bool:
+	if e.type == "carbo":
+		return touche_carbo(e, cible)
 	if e.type == "bras":
 		var point := kart(e.source).to_local(position_cible(int(str(cible.name)), cible.position))
 		return absf(point.z) < CONTACT and absf(point.y) < CONTACT and absf(point.x) <= LONGUEUR_BRAS * minf(1, e.age / EXTENSION)
