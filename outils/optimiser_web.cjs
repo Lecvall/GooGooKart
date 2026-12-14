@@ -25,6 +25,29 @@ const empreinte = (...fichiers) => {
   return h.digest("hex").slice(0, 16);
 };
 
+// Godot 4.7.2 mono-thread écrit six gains Web Audio et la vitesse à chaque
+// mise à jour des sons 3D, y compris les canaux muets. Chaque écriture envoie
+// un événement au moteur audio. Lire la valeur courante garde aussi les
+// redémarrages de source corrects. Ne toucher qu'au gabarit release vérifié,
+// avant de calculer son empreinte et de compresser le fichier.
+const pont = path.join(dossier, "index.js");
+let js = fs.readFileSync(pont, "utf8");
+if (crypto.createHash("sha256").update(js).digest("hex") ===
+    "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba") {
+  for (const canal of ["L", "R", "SL", "SR", "C", "LFE"]) {
+    const gain = `this._${canal.toLowerCase()}.gain.value`;
+    const volume = `volume[GodotAudio.GodotChannel.CHANNEL_${canal}]??0`;
+    js = js.replace(`${gain}=${volume}`, `if(${gain}!==(${volume}))${gain}=${volume}`);
+  }
+  const vitesse = "this._source.playbackRate.value";
+  const taux = "this.getPlaybackRate()*this.getPitchScale()";
+  js = js.replace(`${vitesse}=${taux}`,
+    `const taux=${taux};if(${vitesse}!==Math.fround(taux))${vitesse}=taux`);
+  fs.writeFileSync(pont, js);
+} else {
+  console.warn("Gabarit Web différent, pont audio laissé intact.");
+}
+
 const moteur = "index-" + empreinte("index.wasm", "index.js");
 const pack = "index-" + empreinte("index.pck") + ".pck";
 const renommages = { "index.wasm": moteur + ".wasm", "index.js": moteur + ".js", "index.pck": pack,

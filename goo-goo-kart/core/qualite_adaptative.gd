@@ -63,7 +63,8 @@ func _ready() -> void:
 		cible_ecran_ms = 1000.0 / minf(frequence, 60.0)
 	Commandes.graphismes_changes.connect(_options_changees)
 	get_parent().child_entered_tree.connect(func(noeud: Node):
-		if noeud.name == "Arene":
+		# Le client réseau peut recevoir la piste après la création de Qualite.
+		if noeud == _carte():
 			_lumieres.clear()
 			appliquer.call_deferred())
 	appliquer()
@@ -80,6 +81,8 @@ func _options_changees() -> void:
 	_precedent = 0
 	_debut_fenetre = 0
 	_remontee_a = 0
+	_cumul_ms = 0.0
+	_images = 0
 	_lentes_consecutives = 0
 	_attente_remontee_us = 20000000
 	appliquer()
@@ -155,10 +158,16 @@ func _changer(nouveau: int) -> void:
 	appliquer()
 
 
+func _carte() -> Node:
+	# Course.configurer remplace Arene par un Path3D dont le nom dépend du circuit.
+	var course = get_parent().get("course")
+	return course.piste if course else get_parent().get_node_or_null("Arene")
+
+
 func appliquer() -> void:
-	var arene := get_parent().get_node_or_null("Arene")
-	if arene:
-		for lumiere: Light3D in arene.find_children("*", "Light3D", true, false):
+	var carte := _carte()
+	if carte:
+		for lumiere: Light3D in carte.find_children("*", "Light3D", true, false):
 			if not _lumieres.has(lumiere):
 				_lumieres[lumiere] = [lumiere.shadow_enabled, lumiere.get("directional_shadow_mode"),
 					lumiere.get("directional_shadow_max_distance")]

@@ -5,7 +5,8 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const executer = promisify(execFile);
-// Options : --arenes palais,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..3  --resolution 1920x1080
+// Options : --arenes palais,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..4  --resolution 1920x1080
+// --pistes blocus_2,voie_lardon,googoo (course seule)  --captures dossier (Web, hors mesures)
 // --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
 // --projet /copie/du/projet (natif)  --moteur "--audio-driver Dummy" (arguments moteur)  --profil /chemin/base (profil CPU Chromium)
 const positionnels = [], options = {};
@@ -20,7 +21,10 @@ const [mode, secondes = "60", web] = positionnels;
 const projet = path.resolve(options.projet || path.join(__dirname, "../goo-goo-kart"));
 if (!["natif", "web"].includes(mode) || !(Number(secondes) > 0) || (mode === "web" && !web))
   throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web] [options]");
-const arènes = (options.arenes || "palais,docks,mine,toits,lac").split(",");
+if (options.pistes && options.arenes) throw Error("Choisir --pistes ou --arenes.");
+if (options.pistes && !/^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(options.pistes))
+  throw Error("Indiquer les noms de dossiers de pistes séparés par des virgules.");
+const arènes = (options.pistes || options.arenes || "palais,docks,mine,toits,lac").split(",");
 const [largeur, hauteur] = (options.resolution || "900x540").split("x").map(Number);
 async function mesure() {
   let serveur, navigateur;
@@ -45,7 +49,8 @@ async function mesure() {
     }
     for (const arene of arènes) {
       const moteur = options.moteur ? options.moteur.split(" ") : [];
-      const args = ["--solo", "--arene", arene, "--bots", "7", "--banc-jeu", secondes];
+      const carte = options.pistes ? ["--mode", "course", "--piste", `res://modes/course/${arene}/${arene}.tscn`] : ["--arene", arene];
+      const args = ["--solo", ...carte, "--bots", "7", "--banc-jeu", secondes];
       if (options.sansEffets) args.push("--banc-sans-effets");
       if (options.derapage) args.push("--banc-derapage");
       if (options.qualite) args.push("--qualite", options.qualite);
@@ -95,6 +100,13 @@ async function mesure() {
           if (/Using Device:|OpenGL API|SCRIPT ERROR|WebGL.*unavailable/i.test(m.text()))
             console.error(m.text());
         });
+        let capture;
+        if (options.captures) {
+          fs.mkdirSync(options.captures, {recursive:true});
+          capture = page.waitForEvent("console", {predicate:m=>m.text()==="BANC_JEU_DEBUT", timeout:90000})
+            .then(() => page.locator("#ggk-chargement").waitFor({state:"detached"}))
+            .then(() => page.screenshot({path:path.join(options.captures, arene+".png")}));
+        }
         if (options.profil) {
           // Profil CPU (JS + WebAssembly) de 15 s, 5 s après l'entrée en partie.
           const cdp = await page.context().newCDPSession(page);
@@ -111,7 +123,8 @@ async function mesure() {
         const resultat = page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
           timeout:(Number(secondes)+90)*1000});
         await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify([...moteur, "--", ...args])));
-        ligne = (await resultat).text();
+        const [message] = await Promise.all([resultat, capture]);
+        ligne = message.text();
         raf = await page.evaluate(duree => {
           const gl = document.querySelector("canvas")?.getContext("webgl2");
           const info = gl?.getExtension("WEBGL_debug_renderer_info");

@@ -1,7 +1,7 @@
 ## Sonde activée exclusivement par --banc-jeu SECONDES.
 ## --banc-sans-effets supprime les salves forcées (mine et bouclier toutes les 4 s).
 ## --banc-variante NOM retire un poste pour en chiffrer le coût (diagnostic seulement) :
-## sans_ombres, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
+## sans_ombres, sans_appoint, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
 ## chronos (temps par famille de nœuds, en réordonnant les rappels : diagnostic seulement),
 ## sans_sons, derapage_tous (les huit karts affichent étincelles, poussière, flammes et éclats de palier).
 ## --banc-derapage fait déraper le kart humain dans chaque virage (étincelles, paliers, turbo).
@@ -116,7 +116,7 @@ func _physics_process(_delta: float) -> void:
 			var kart := partie.get_node_or_null("Karts/1") as Kart
 			if kart and kart.derape and kart.au_sol:
 				ticks_derapage += 1
-		else:
+		elif not partie.course:
 			var cycle := (instant - debut) / 1000000.0
 			Input.action_press("p1_accelerer")
 			if fmod(cycle, 5) < 2:
@@ -168,6 +168,11 @@ func _process(_delta: float) -> void:
 				conduite.debut = debut
 				kart.add_child(conduite)
 				kart.commandes = conduite
+		elif partie.course and partie.solo:
+			# Suivre le tracé avec la caméra locale et les mêmes entrées que les sept bots.
+			var kart := partie.get_node("Karts/1") as Kart
+			kart.commandes = preload("res://bots/conduite.gd").new()
+			kart.add_child(kart.commandes)
 		_appliquer_variante()
 		return
 	frames.append((instant - precedent) / 1000.0)
@@ -203,7 +208,8 @@ func _process(_delta: float) -> void:
 		for kart in partie.get_node("Karts").get_children():
 			if kart.skin:
 				pilotes.append(kart.skin.nom)
-		print("BANC_JEU ", JSON.stringify({"arene":partie.arene_id, "salves":salves,
+		print("BANC_JEU ", JSON.stringify({"arene":partie.course.chemin.get_file().get_basename() if partie.course else partie.arene_id,
+			"debut_ms":debut / 1000.0, "premiere_ms":frames[0], "salves":salves,
 			"effets":effets, "derapage":derapage, "variante":variante,
 			"ticks_derapage":ticks_derapage, "karts_derapage_force":effets_derapage.size(),
 			"qualite":partie.get_node("Qualite").niveau if partie.has_node("Qualite") else -1, "pilotes":pilotes,
@@ -230,6 +236,10 @@ func _appliquer_variante() -> void:
 		"sans_ombres":
 			for lumiere in partie.find_children("*", "Light3D", true, false):
 				lumiere.shadow_enabled = false
+		"sans_appoint":
+			for lampe in partie.get_node("Karts").find_children("*", "OmniLight3D", true, false):
+				if lampe.get_parent() is KartRig:
+					lampe.hide()
 		"sans_pilotes":
 			for rig in partie.find_children("KartRig", "", true, false):
 				if rig.modele:

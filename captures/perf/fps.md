@@ -1,5 +1,9 @@
 # Fluidité en partie dans GooGooKart
 
+Voir le [nouvel audit Course et Bataille à huit karts](fps/8a1c0d0/README.md) pour les résultats depuis `8a1c0d0`, les profils graphiques et le pont audio Web.
+
+## Audit historique des cinq arènes
+
 Avec huit karts et les salves de pouvoirs, la branche atteint 58,8–60,0 FPS
 dans Chromium et 60 FPS en natif sur les cinq arènes. Les cinq manches
 Chromium totalisent 46 images de plus de 50 ms sur la référence historique,

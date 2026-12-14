@@ -1,0 +1,17 @@
+total 15082 ms
+  (idle)                           42.3 %
+  (program)                         2.7 %
+  (garbage collector)               0.3 %
+  pont JS WebGL                    18.6 %
+  pont JS audio                     2.8 %
+temps propre :
+   42.33 %  (idle)
+   13.79 %  getParameter
+    6.37 %  wasm-function[2238]
+    2.70 %  (program)
+    1.92 %  setVolume
+    1.26 %  wasm-function[551]
+    1.17 %  now
+    0.55 %  wasm-function[5281]
+    0.54 %  wasm-to-js
+    0.52 %  wasm-function[11472]
