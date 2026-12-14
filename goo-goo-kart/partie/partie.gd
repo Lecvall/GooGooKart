@@ -440,7 +440,7 @@ func prechauffer() -> void:
 	var carte: Node3D = course.piste if course else $Arene
 	if carte == carte_prechauffee or DisplayServer.get_name() == "headless":
 		return
-	preload("res://partie/voix.gd").prechauffer(self)
+	preload("res://partie/voix.gd").prechauffer()
 	var vue := preload("res://partie/prechauffage.gd").new()
 	add_child(vue)
 	await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
@@ -707,7 +707,7 @@ func _creer_lecteur_musique() -> void:
 	add_child(musique)
 
 func preparer_musique(arene_attendue: String, en_course := false) -> void:
-	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
+	# Prépare la musique téléchargée et conserve le lecteur
 	# en pause à l'origine pour la reprendre à l'apparition du kart local.
 	_creer_lecteur_musique()
 	var debut_audio := Time.get_ticks_usec()

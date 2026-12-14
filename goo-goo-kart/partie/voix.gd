@@ -2,6 +2,7 @@
 extends Node
 
 const MAX_VOIX := 8
+const PORTEE := 90.0
 const VOMI := ["googoo/vomi-val", "googoo/vomi-val-2", "googoo/vomi-val-3"]
 const DJ := ["dj/cri-dl-alpinus", "dj/asmr-dj-alpinus", "dj/asmr-dj-alpinus-2",
 	"dj/asmr-dj-alpinus-3", "dj/son-random"]
@@ -36,46 +37,33 @@ func _init() -> void:
 	name = "Voix"
 
 
-static func prechauffer(parent: Node) -> void:
+static func prechauffer() -> void:
 	if pret:
 		return
-	# Sur le Web, play() prépare le sample dans le pont audio avant la première action.
-	var preparation: AudioStreamPlayer
-	if OS.has_feature("web"):
-		preparation = AudioStreamPlayer.new()
-		preparation.volume_db = -80
-		preparation.bus = "Sons"
-		parent.add_child(preparation)
 	for groupe in [VOMI, DJ, LANCEUR, REPLIQUES, FAHHH, JETONS, ORDRES.values(),
 			[MISSILE, ACCROCHE, CARBO, GLISSE, MARTEAU, ARBRE]]:
 		for chemin: String in groupe:
-			var flux := Sons.flux("voix/" + chemin)
-			if preparation:
-				preparation.stream = flux
-				preparation.play()
-				preparation.stop()
-	if preparation:
-		preparation.queue_free()
+			Sons.flux("voix/" + chemin)
 	pret = true
 
 
 func _ready() -> void:
-	prechauffer(self)
+	prechauffer()
 	for i in MAX_VOIX:
 		lecteurs.append(_lecteur())
 	pouvoirs.voix_effet.connect(_effet)
 	pouvoirs.ordre_donne.connect(_ordre)
-	pouvoirs.replique_sbire.connect(func(id: int): _kart(id, REPLIQUES.pick_random(), -10))
+	pouvoirs.replique_sbire.connect(func(id: int): _kart(id, REPLIQUES.pick_random()))
 	get_parent().get_node("Venerarbre").charge_ramassee.connect(
-		func(point: Vector3): _jouer(get_parent(), ARBRE, -9, point))
+		func(point: Vector3): _jouer(get_parent(), ARBRE, 0, point))
 	set_physics_process(false)
 
 
 func _lecteur() -> AudioStreamPlayer3D:
 	var lecteur := AudioStreamPlayer3D.new()
-	lecteur.bus = "Sons"
-	lecteur.unit_size = 10
-	lecteur.max_distance = 55
+	lecteur.bus = "Voix"
+	# Conserver la spatialisation et seulement la pente linéaire de max_distance.
+	lecteur.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	lecteur.area_mask = 0
 	add_child(lecteur)
 	return lecteur
@@ -85,7 +73,8 @@ func _jouer(parent: Node3D, chemin: String, db: float, point := Vector3.ZERO) ->
 	if not parent:
 		return null
 	var camera := get_viewport().get_camera_3d()
-	if camera and camera.global_position.distance_to(parent.to_global(point)) >= 55:
+	var globale := chemin == ARBRE or chemin == MARTEAU or chemin in JETONS
+	if not globale and camera and camera.global_position.distance_to(parent.to_global(point)) >= PORTEE:
 		return null
 	# Garder deux places pour notre pilote même dans une mêlée.
 	var reserve := 0 if parent is Kart and str(parent.name) == str(moi) else 2
@@ -98,6 +87,7 @@ func _jouer(parent: Node3D, chemin: String, db: float, point := Vector3.ZERO) ->
 			continue
 		if lecteur.get_parent() != parent:
 			lecteur.reparent(parent, false)
+		lecteur.max_distance = 0.0 if globale else PORTEE
 		lecteur.position = point
 		lecteur.reset_physics_interpolation()
 		lecteur.stream = Sons.flux("voix/" + chemin)
@@ -107,13 +97,13 @@ func _jouer(parent: Node3D, chemin: String, db: float, point := Vector3.ZERO) ->
 	return null
 
 
-func _kart(id: int, chemin: String, db := -8.0) -> AudioStreamPlayer3D:
+func _kart(id: int, chemin: String, db := 0.0) -> AudioStreamPlayer3D:
 	return _jouer(pouvoirs.kart(id), chemin, db + (3 if id == moi else 0))
 
 
 func _ordre(id: int, ordre: int) -> void:
 	# La voix suit Rémy accroché à la victime, comme l'affichage de l'ordre.
-	_kart(id, ORDRES[ordre], -6)
+	_kart(id, ORDRES[ordre])
 
 
 func _effet(n: int, fahhh: bool) -> void:
@@ -122,17 +112,17 @@ func _effet(n: int, fahhh: bool) -> void:
 		"flaque": _kart(e.source, VOMI.pick_random())
 		"onde": _kart(e.source, DJ.pick_random())
 		"missile": _kart(e.source, MISSILE)
-		"ordres_remy": _kart(e.cible, ACCROCHE, -13) # Le premier ordre arrive en même temps.
+		"ordres_remy": _kart(e.cible, ACCROCHE, -6) # Le premier ordre arrive en même temps.
 		"leve_pied": _ordre(e.cible, Kart.OrdreRemy.FREIN)
 		"sbire": _kart(e.source, LANCEUR.pick_random())
 		"carbo":
 			_kart(e.source, CARBO)
-			var lecteur := _kart(e.source, GLISSE, -14)
+			var lecteur := _kart(e.source, GLISSE, -4)
 			if lecteur:
 				glisses[n] = {"lecteur": lecteur, "flux": lecteur.stream, "db": lecteur.volume_db, "gain": 1.0}
 				set_physics_process(true)
 	if fahhh:
-		_kart(e.source, FAHHH.pick_random(), -13)
+		_kart(e.source, FAHHH.pick_random(), -3)
 
 
 func _physics_process(delta: float) -> void:
@@ -159,8 +149,8 @@ func _physics_process(delta: float) -> void:
 
 
 func jetons(main: Node3D) -> void:
-	_jouer(main, JETONS.pick_random(), -8)
+	_jouer(main, JETONS.pick_random(), 0)
 
 
 func marteau(tete: Node3D, point: Vector3) -> void:
-	_jouer(tete, MARTEAU, -7, point)
+	_jouer(tete, MARTEAU, 0, point)

@@ -472,12 +472,12 @@ func _options_general() -> void:
 	_placer(vue, contenu_options, 0, 0, 654, 326)
 	vue.follow_focus = true
 	var p := Control.new()
-	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + 4))
+	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + Commandes.VOLUMES.size() + 1))
 	vue.add_child(p)
 	var y := 6
-	for bus in ["Master", "Sons", "Musique"]:
+	for bus in Commandes.VOLUMES:
 		var index := AudioServer.get_bus_index(bus)
-		_reglage(p, {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], y, func(pas: int):
+		_reglage(p, Commandes.VOLUMES[bus], y, func(pas: int):
 			var dixiemes := clampi(roundi(AudioServer.get_bus_volume_linear(index) * 10) + pas, 0, 10)
 			AudioServer.set_bus_volume_linear(index, dixiemes / 10.0)
 			if pas != 0:
@@ -486,7 +486,7 @@ func _options_general() -> void:
 		y += 50
 	boutons_actions.clear()
 	if tactile:
-		p.custom_minimum_size.y = 290
+		p.custom_minimum_size.y = y + 134
 		_reglage(p, "Aide à la visée", y, Commandes.changer_aide_visee)
 		y += 50
 		_texte(p, "Commandes tactiles en piste", 12, y + 16, 612, 50, 23, CITRON, true)

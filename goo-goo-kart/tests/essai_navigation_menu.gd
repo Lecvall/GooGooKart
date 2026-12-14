@@ -159,6 +159,15 @@ func _options() -> void:
 	_aller("right", volume)
 	_aller("down", "‹")
 	_aller("down", "‹")
+	_aller("down", "‹")
+	var voix := root.gui_get_focus_owner()
+	var bus := AudioServer.get_bus_index("Voix")
+	_verifier(is_equal_approx(AudioServer.get_bus_volume_linear(bus), 1.0), "Voix à 100 %")
+	_aller("left", voix)
+	AudioServer.set_bus_volume_linear(bus, 1.0)
+	commandes.charger_reglages()
+	_verifier(is_equal_approx(AudioServer.get_bus_volume_linear(bus), .9), "Voix sauvegardées")
+	_aller("right", voix)
 	for action in grille.ACTIONS:
 		var b: Button = grille.boutons_actions[action]
 		_aller("down", b)
@@ -260,6 +269,15 @@ func _pause_et_fin() -> void:
 	_verifier(curseur.value < .5, "Diminuer le volume")
 	_aller("right", curseur)
 	_verifier(is_equal_approx(curseur.value, .5), "Remonter le volume")
+	for i in range(3, 6):
+		_aller("down", menu.liste.get_child(i).get_child(1))
+	var voix := root.gui_get_focus_owner()
+	_aller("left", voix)
+	var bus := AudioServer.get_bus_index("Voix")
+	_verifier(is_equal_approx(AudioServer.get_bus_volume_linear(bus), .95), "Voix en pause")
+	_aller("right", voix)
+	for i in range(4, 1, -1):
+		_aller("up", menu.liste.get_child(i).get_child(1))
 	_aller("up", "Général")
 	var commande: Button = menu.boutons_actions.accelerer
 	commande.grab_focus()

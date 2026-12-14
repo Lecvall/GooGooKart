@@ -231,9 +231,9 @@ func options(onglet := false) -> void:
 	var precedent := bouton("Retour", accueil.bind(retour))
 	onglets("Général")
 	(liste.get_child(1).get_child(0) if onglet else precedent).grab_focus()
-	for bus in ["Master", "Sons", "Musique"]:
+	for bus in Commandes.VOLUMES:
 		var index := AudioServer.get_bus_index(bus)
-		reglage({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 0.0, 1.0,
+		reglage(Commandes.VOLUMES[bus], 0.0, 1.0,
 			AudioServer.get_bus_volume_linear(index), func(valeur): AudioServer.set_bus_volume_linear(index, valeur))
 	reglage("Souris à pied", .25, 3.0, Commandes.sensibilite_souris, func(valeur): Commandes.sensibilite_souris = valeur)
 	if OS.has_feature("web"):

@@ -55,7 +55,10 @@ func attendre_son(choix: Array, parent: Node, db: float) -> void:
 		if chemin not in choix:
 			continue
 		nombre += 1
-		verifier(l.get_parent() == parent and l.bus == &"Sons" and l.area_mask == 0, "Source " + chemin)
+		verifier(l.get_parent() == parent and l.bus == &"Voix" and l.area_mask == 0, "Source " + chemin)
+		var globale: bool = chemin in voix.JETONS or chemin in [voix.MARTEAU, voix.ARBRE]
+		verifier(l.attenuation_model == AudioStreamPlayer3D.ATTENUATION_DISABLED
+			and is_equal_approx(l.max_distance, 0.0 if globale else voix.PORTEE), "Portée " + chemin)
 		verifier(is_equal_approx(l.volume_db, db), "Volume " + chemin)
 		if evenement + chemin not in journal:
 			journal[evenement + chemin] = true
@@ -91,10 +94,10 @@ func essayer() -> void:
 	pouvoirs.prochain_fahhh = 99999999
 	variantes("jet", voix.VOMI, func():
 		pouvoirs.ajouter("flaque", -1, -1, a.position)
-		pouvoirs.ajouter("flaque", -1, -1, a.position, Vector3.ZERO, -1, {"debut_jet": false}), a, -5)
-	variantes("onde", voix.DJ, func(): pouvoirs.ajouter("onde", -1, 0, a.position), a, -5)
+		pouvoirs.ajouter("flaque", -1, -1, a.position, Vector3.ZERO, -1, {"debut_jet": false}), a, 3)
+	variantes("onde", voix.DJ, func(): pouvoirs.ajouter("onde", -1, 0, a.position), a, 3)
 	variantes("salve", voix.LANCEUR, func():
-		pouvoirs.activer_bataille("vinaigre", -1, a, Vector3.FORWARD), a, -5)
+		pouvoirs.activer_bataille("vinaigre", -1, a, Vector3.FORWARD), a, 3)
 	commencer("rebond mural")
 	pouvoirs.son_impact_sbire(a.position)
 	verifier(actifs().is_empty(), "Réplique au mur")
@@ -104,21 +107,21 @@ func essayer() -> void:
 		var e: Dictionary = pouvoirs.effets[pouvoirs.numero - i]
 		e.position = pouvoirs.position_cible(-2) + Vector3.UP * pouvoirs.HAUTEUR_SBIRE
 		pouvoirs.deplacer_sbire(pouvoirs.numero - i, e, .016)
-	attendre_son(voix.REPLIQUES, a, -7)
+	attendre_son(voix.REPLIQUES, a, 3)
 	verifier(pouvoirs.prochaine_replique > Time.get_ticks_msec() + 4800, "Anti-spam de Vinaigre")
-	variantes("contact rival", voix.REPLIQUES, func(): pouvoirs.son_impact_sbire(b.position, -1), a, -7)
+	variantes("contact rival", voix.REPLIQUES, func(): pouvoirs.son_impact_sbire(b.position, -1), a, 3)
 	pouvoirs.vider()
 	commencer("missile")
 	pouvoirs.ajouter("missile", -1, -2, a.position)
-	attendre_son([voix.MISSILE], a, -5)
+	attendre_son([voix.MISSILE], a, 3)
 	commencer("accroche")
 	pouvoirs.ajouter("ordres_remy", -1, -2, b.position)
-	attendre_son([voix.ACCROCHE], b, -13)
-	attendre_son([voix.ORDRES[pouvoirs.effets[pouvoirs.numero].ordre]], b, -6)
+	attendre_son([voix.ACCROCHE], b, -6)
+	attendre_son([voix.ORDRES[pouvoirs.effets[pouvoirs.numero].ordre]], b, 0)
 	for ordre in voix.ORDRES:
 		commencer(pouvoirs.ORDRES[ordre])
 		pouvoirs.ordonner(pouvoirs.numero, ordre)
-		attendre_son([voix.ORDRES[ordre]], b, -6)
+		attendre_son([voix.ORDRES[ordre]], b, 0)
 	commencer("arrivée tardive")
 	pouvoirs.ordonner(pouvoirs.numero, Kart.OrdreRemy.DROITE, false)
 	pouvoirs.creer(999, "onde", -1, 0, a.position, .2, Vector3.ZERO)
@@ -128,14 +131,14 @@ func essayer() -> void:
 	verifier(b.ordre == Kart.OrdreRemy.DROITE and b.commandes.direction == 1, "Conduite à droite")
 	commencer("Lève le pied")
 	pouvoirs.ajouter("leve_pied", -1, -2, b.position, Vector3.ZERO, 1, {"ulti_course": true})
-	attendre_son(["remy/remi-recule"], b, -6)
+	attendre_son(["remy/remi-recule"], b, 0)
 	pouvoirs.hasard_voix.seed = 123
 	for i in 100:
 		commencer("GooGoo Time")
 		pouvoirs.prochain_fahhh = 0
 		pouvoirs.ajouter("bras", -1, -1, a.position)
 		if pouvoirs.prochain_fahhh > 0:
-			attendre_son(voix.FAHHH, a, -10)
+			attendre_son(voix.FAHHH, a, 0)
 			commencer("anti-spam")
 			pouvoirs.ajouter("bras", -1, -1, a.position)
 			verifier(actifs().is_empty(), "Double fahhh")
@@ -144,14 +147,14 @@ func essayer() -> void:
 	for duree in [4.0, 2.0]:
 		commencer("glisse %.0f s" % duree)
 		pouvoirs.ajouter("carbo", -1, -1, a.position, Vector3.ZERO, duree, {"ulti_course": duree == 2})
-		attendre_son([voix.CARBO], a, -5)
-		attendre_son([voix.GLISSE], a, -11)
+		attendre_son([voix.CARBO], a, 3)
+		attendre_son([voix.GLISSE], a, -1)
 		var glisse: AudioStreamPlayer3D = voix.glisses[pouvoirs.numero].lecteur
 		for i in int(duree * 60):
 			pouvoirs.effets[pouvoirs.numero].restant = duree - (i + 1) / 60.0
 			voix._physics_process(1.0 / 60)
 			if i == int(duree * 60) - 5:
-				verifier(glisse.playing and glisse.volume_db < -15, "Fondu")
+				verifier(glisse.playing and glisse.volume_db < -5, "Fondu")
 		verifier(not glisse.playing, "Fin de glisse")
 		print("Fondu terminé à %.0f ms simulées" % (duree * 1000))
 	var arbre := partie.get_node("Venerarbre")
@@ -159,19 +162,28 @@ func essayer() -> void:
 	arbre.position_arbre = Vector3(3, 0, -2)
 	commencer("charge")
 	verifier(arbre.collecter(-1), "Collecte")
-	attendre_son([voix.ARBRE], partie, -9)
+	attendre_son([voix.ARBRE], partie, 0)
 	commencer("charge distante")
 	arbre.recevoir({}, {}, arbre.position_arbre, true, 100)
 	arbre.recevoir({-2: true}, {}, arbre.position_arbre, false, 101)
 	arbre.recevoir({-2: true}, {}, arbre.position_arbre, false, 101)
-	attendre_son([voix.ARBRE], partie, -9)
+	attendre_son([voix.ARBRE], partie, 0)
 	var palais := partie.get_node("Arene")
 	commencer("élan à −350 ms")
 	palais._avancer(160.37)
 	verifier(actifs().is_empty(), "Marteau en avance")
 	palais._avancer(160.35)
 	palais._avancer(160.32)
-	attendre_son([voix.MARTEAU], palais.get_node("Pivot/Marteau"), -7)
+	attendre_son([voix.MARTEAU], palais.get_node("Pivot/Marteau"), 0)
+	commencer("portée")
+	var camera := Camera3D.new()
+	partie.add_child(camera)
+	camera.global_position = a.global_position + Vector3.UP * 150
+	camera.make_current()
+	verifier(voix._kart(-1, voix.CARBO) == null, "Kart au-delà de la portée")
+	voix.marteau(palais, Vector3.ZERO)
+	attendre_son([voix.MARTEAU], palais, 0)
+	camera.free()
 	commencer("saturation")
 	for i in 12:
 		pouvoirs.son_impact_sbire(a.position, -2)
@@ -191,10 +203,10 @@ func essayer() -> void:
 	verifier(actifs().is_empty(), "Jetons en avance")
 	commencer("levage")
 	main._physics_process(main._duree)
-	attendre_son(voix.JETONS, main._ancrage_son, -8)
+	attendre_son(voix.JETONS, main._ancrage_son, 0)
 	variantes("levage distant", voix.JETONS, func():
 		main._recevoir_etat(main._emplacements, main.Etape.LEVAGE, main._pile, main._case,
-			main._origine, 0.0, .72), main._ancrage_son, -8)
+			main._origine, 0.0, .72), main._ancrage_son, 0)
 	main._physics_process(.72)
 	main._physics_process(.87)
 	main._actualiser_visuel(0)
