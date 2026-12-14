@@ -57,15 +57,9 @@ func _ajouter_ciel() -> void:
 	ciel.sky_material = panorama
 	ciel.radiance_size = Sky.RADIANCE_SIZE_32
 	ciel.process_mode = Sky.PROCESS_MODE_QUALITY
-	var environnement := Environment.new()
-	environnement.background_mode = Environment.BG_SKY
-	environnement.sky = ciel
-	environnement.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environnement.ambient_light_color = Color(0.65, 0.69, 0.93)
-	environnement.ambient_light_energy = 0.48
-	var monde := WorldEnvironment.new()
+	var monde := preload("res://modes/course/ambiance_sans_soleil.tscn").instantiate() as WorldEnvironment
 	monde.name = "Nebuleuse"
-	monde.environment = environnement
+	monde.environment.sky = ciel
 	add_child(monde)
 
 

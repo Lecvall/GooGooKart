@@ -1,7 +1,7 @@
 ## Sonde activée exclusivement par --banc-jeu SECONDES.
 ## --banc-sans-effets supprime les salves forcées (mine et bouclier toutes les 4 s).
 ## --banc-variante NOM retire un poste pour en chiffrer le coût (diagnostic seulement) :
-## sans_ombres, sans_appoint, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
+## sans_ombres, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
 ## chronos (temps par famille de nœuds, en réordonnant les rappels : diagnostic seulement),
 ## sans_sons, derapage_tous (les huit karts affichent étincelles, poussière, flammes et éclats de palier).
 ## --banc-derapage fait déraper le kart humain dans chaque virage (étincelles, paliers, turbo).
@@ -236,10 +236,6 @@ func _appliquer_variante() -> void:
 		"sans_ombres":
 			for lumiere in partie.find_children("*", "Light3D", true, false):
 				lumiere.shadow_enabled = false
-		"sans_appoint":
-			for lampe in partie.get_node("Karts").find_children("*", "OmniLight3D", true, false):
-				if lampe.get_parent() is KartRig:
-					lampe.hide()
 		"sans_pilotes":
 			for rig in partie.find_children("KartRig", "", true, false):
 				if rig.modele:
