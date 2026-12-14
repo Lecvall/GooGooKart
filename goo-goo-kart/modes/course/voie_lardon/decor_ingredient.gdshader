@@ -1,9 +1,8 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, fog_disabled;
+render_mode shadows_disabled, fog_disabled;
 
 uniform bool sauce = false;
 varying vec3 surface_locale;
-varying vec3 normale_monde;
 
 float grain(vec3 p) {
 	return fract(sin(dot(mod(p, 127.0), vec3(13.71, 37.19, 51.13))) * 15731.74);
@@ -17,18 +16,10 @@ float pepite(vec3 p, float rayon) {
 
 void vertex() {
 	surface_locale = VERTEX;
-	normale_monde = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
 	vec3 p = surface_locale;
-	vec3 n = normalize(normale_monde);
-	vec3 lumiere = normalize(vec3(-0.45, 0.75, 0.53));
-	float eclairement = max(0.0, dot(n, lumiere));
-	float rebond = max(0.0, dot(n, vec3(0.8, -0.5, 0.3)));
-	vec3 lumiere_vue = normalize((VIEW_MATRIX * vec4(lumiere, 0.0)).xyz);
-	float reflet = pow(max(0.0, dot(normalize(NORMAL), normalize(lumiere_vue + VIEW))), 22.0);
-	float bord = pow(1.0 - max(0.0, dot(normalize(NORMAL), VIEW)), 3.0);
 
 	vec3 teinte;
 	if (sauce) {
@@ -46,7 +37,6 @@ void fragment() {
 		vec3 caramel = mix(vec3(1.0, 0.61, 0.18), vec3(0.42, 0.10, 0.028), croustillant);
 		teinte = mix(teinte * (1.0 - croustillant * 0.23), caramel, croute);
 	}
-	ALBEDO = teinte * (0.50 + eclairement * 0.55 + rebond * 0.17);
-	ALBEDO += vec3(1.0, 0.87, 0.73) * reflet * 0.32;
-	ALBEDO += vec3(0.24, 0.31, 0.52) * bord * 0.21;
+	ALBEDO = teinte;
+	ROUGHNESS = sauce ? 0.34 : 0.55;
 }

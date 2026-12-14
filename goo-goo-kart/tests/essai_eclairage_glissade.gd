@@ -42,12 +42,7 @@ func verifier() -> void:
 		pouvoirs.vider()
 		pouvoirs.recharge[1] = 0
 		partie.get_node("Combat").etats[1].protection = 0
-		var pose: Transform3D = partie.course.piste.repere(distance)
-		partie.course.pilotes[1].abscisse = distance
-		partie.course.pilotes[1].precedent = pose.origin
-		kart.reapparaitre(pose.translated_local(Vector3.UP * 0.1))
-		for i in 12:
-			await RenderingServer.frame_post_draw
+		await placer(partie, kart, distance)
 		var assis := luminosite(Rect2i(460, 289, 40, 33))
 		pouvoirs.activer_pour(1, false)
 		for i in 20:
@@ -60,5 +55,27 @@ func verifier() -> void:
 		elif glisse < assis * 0.8:
 			push_error("Carbo-man perd plus de 20 % de luminosité pendant la glissade.")
 			erreurs += 1
+	# Même pilote et même cadrage, avec le matériau métallique du Bot or.
+	# Sans radiance du ciel, il ne reste pratiquement que son émission brune.
+	pouvoirs.vider()
+	var rig := kart.get_node("KartRig") as KartRig
+	rig.dore = true
+	rig.appliquer_couleur()
+	for distance in [90.0, 620.0]:
+		await placer(partie, kart, distance)
+		var or_kart := luminosite(Rect2i(460, 289, 40, 33))
+		print("À %s m, or %.2f" % [distance, or_kart])
+		if or_kart < 0.4:
+			push_error("Le Bot or est trop sombre à %s m." % distance)
+			erreurs += 1
 	partie.free()
 	quit(int(erreurs > 0))
+
+
+func placer(partie: Node, kart: Kart, distance: float) -> void:
+	var pose: Transform3D = partie.course.piste.repere(distance)
+	partie.course.pilotes[1].abscisse = distance
+	partie.course.pilotes[1].precedent = pose.origin
+	kart.reapparaitre(pose.translated_local(Vector3.UP * 0.1))
+	for i in 12:
+		await RenderingServer.frame_post_draw

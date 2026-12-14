@@ -8,7 +8,6 @@ const MARGE_CHAUSSEE := 5.0
 const DERIVE := 1.65
 
 @export var installer_ciel := true
-@export var panorama_nebuleuse: Texture2D
 
 class Flotteur:
 	var origine: Vector3
@@ -37,7 +36,7 @@ func _ready() -> void:
 	if courbe == null or courbe.get_baked_length() < 1.0:
 		courbe = _courbe_apercu()
 	if installer_ciel:
-		_ajouter_ciel()
+		add_child(preload("res://modes/course/voie_lardon/nebuleuse.tscn").instantiate())
 	_distribuer_ingredients(courbe)
 	_ajouter_planetes(courbe)
 	_actualiser_lot(_lot_lardons, _lardons)
@@ -48,19 +47,6 @@ func _process(delta: float) -> void:
 	_temps += delta
 	_actualiser_lot(_lot_lardons, _lardons)
 	_actualiser_lot(_lot_sauce, _sauce)
-
-
-func _ajouter_ciel() -> void:
-	var panorama := PanoramaSkyMaterial.new()
-	panorama.panorama = panorama_nebuleuse
-	var ciel := Sky.new()
-	ciel.sky_material = panorama
-	ciel.radiance_size = Sky.RADIANCE_SIZE_32
-	ciel.process_mode = Sky.PROCESS_MODE_QUALITY
-	var monde := preload("res://modes/course/ambiance_sans_soleil.tscn").instantiate() as WorldEnvironment
-	monde.name = "Nebuleuse"
-	monde.environment.sky = ciel
-	add_child(monde)
 
 
 func _courbe_apercu() -> Curve3D:

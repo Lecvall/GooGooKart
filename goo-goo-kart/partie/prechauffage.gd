@@ -62,7 +62,7 @@ func _pilotes() -> void:
 	dore.position.y = 3
 	add_child(dore)
 	dore.set_physics_process(false)
-	# Garder le rig, le modèle entier et les deux éclairages d'appoint de chaque kart.
+	# Les pilotes partagent le ciel et les lumières de la carte avec le kart doré.
 	for i in PILOTES.FICHES.size():
 		var kart := preload("res://karts/kart.tscn").instantiate() as Kart
 		kart.skin = PILOTES.skin(i)

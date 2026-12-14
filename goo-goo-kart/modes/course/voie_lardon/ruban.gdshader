@@ -53,8 +53,6 @@ void fragment() {
 	float ponctuation = smoothstep(0.84, 0.96, cos(TAU * UV.y * 184.0));
 	vec3 teinte = mix(COLOR.rgb * 0.42 + 0.37, vec3(1.0), COLOR.a);
 	ALBEDO = mix(pate * teinte, neon * mix(0.34, 0.74, halo), garniture);
-	// Complément à l’ambiante diffuse. Garder les nervures visibles sur la face roulable.
-	float lumiere_pate = 0.22 * COLOR.a;
-	EMISSION = pate * teinte * (1.0 - garniture) * lumiere_pate + neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
+	EMISSION = neon * (halo * 0.62 + filet * (1.15 + 0.38 * ponctuation));
 	ROUGHNESS = mix(0.64, 0.31, garniture);
 }
