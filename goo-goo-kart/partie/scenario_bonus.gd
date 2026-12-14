@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 				partie.get_node("Combat").demander_tir(k)
 		else:
 			if scenario == "missile_arriere":
-				Input.action_press("p1_freiner")
+				Input.action_press("p1_viser_arriere")
 			if "--manette-externe" not in OS.get_cmdline_user_args():
 				simuler_googoo_time()
 	if scenario == "caca" and pseudo == "A" and ages >= 1.4:

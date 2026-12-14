@@ -165,9 +165,14 @@ func _orienter(deplacement: Vector2) -> void:
 		action_traction = &"p1_accelerer" if levier.y < 0 else &"p1_freiner"
 	if traction_tenue != action_traction and not traction_tenue.is_empty():
 		Input.action_release(traction_tenue)
+		# Sans stick droit, tirer le levier vers soi vise aussi derrière.
+		if traction_tenue == &"p1_freiner":
+			Input.action_release(&"p1_viser_arriere")
 	traction_tenue = action_traction
 	if not action_traction.is_empty():
 		Input.action_press(action_traction, traction)
+	if action_traction == &"p1_freiner":
+		Input.action_press(&"p1_viser_arriere")
 	queue_redraw()
 
 func _zone(point: Vector2) -> String:

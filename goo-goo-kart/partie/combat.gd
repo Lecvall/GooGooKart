@@ -173,10 +173,10 @@ func demander_tir(kart: Kart) -> void:
 		return
 	tirer.rpc_id(1, direction_tir(kart))
 
-## Avant du kart, ou arrière si le pilote humain freine ou recule au moment
-## du tir, comme le pouvoir de Rémy. Les bots tirent toujours devant eux.
+## Avant du kart, ou arrière si le pilote humain vise derrière (stick droit
+## ou flèche bas) au moment du tir, comme le pouvoir. Les bots tirent toujours devant eux.
 func direction_tir(kart: Kart) -> Vector3:
-	var arriere := int(str(kart.name)) > 0 and (kart.vitesse_avant < -0.5 or (kart.commandes != null and kart.commandes.frein > 0.5))
+	var arriere: bool = kart.commandes is PlayerKartInput and kart.commandes.vise_arriere()
 	return kart.global_basis.z if arriere else -kart.global_basis.z
 
 @rpc("any_peer", "reliable")

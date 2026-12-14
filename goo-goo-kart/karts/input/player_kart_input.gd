@@ -24,3 +24,8 @@ func lire(_delta: float) -> void:
 
 func vue_arriere() -> bool:
 	return not suspendu and Input.is_action_pressed("p1_vue_arriere")
+
+
+## Stick droit vers l'arrière ou flèche bas : objets et pouvoirs partent derrière.
+func vise_arriere() -> bool:
+	return not suspendu and Input.is_action_pressed("p1_viser_arriere")
