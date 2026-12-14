@@ -24,6 +24,14 @@ func essayer() -> void:
 	pause.size = Vector2(1152, 648)
 	pause.show()
 	pause.options()
+	var aide_initiale: bool = commandes.aide_visee
+	var aides: Array = pause.liste.get_children().filter(func(n): return n is CheckButton and n.text == "Aide à la visée")
+	verifier(aides.size() == 1, "Aide à la visée dans la pause")
+	if aides.size() == 1:
+		aides[0].button_pressed = not aide_initiale
+		commandes.aide_visee = aide_initiale
+		commandes.charger_reglages()
+		verifier(commandes.aide_visee != aide_initiale, "Aide enregistrée depuis la pause")
 	var boutons: Array = pause.liste.get_children().filter(func(n): return n is Button and n.text.begins_with("Vénérarbre :"))
 	verifier(boutons.size() == 1, "Une seule commande Vénérarbre dans les paramètres de pause")
 	if boutons.size() == 1:
@@ -41,6 +49,12 @@ func essayer() -> void:
 	root.add_child(accueil)
 	accueil.horloge.stop()
 	accueil.options()
+	var lignes := accueil.boutons_actions.venerarbre.get_parent() as Control
+	var index: int = accueil.boutons_actions.venerarbre.get_index() + 1
+	verifier(lignes.get_child(index).text == "Aide à la visée", "Aide juste après Vénérarbre à l'accueil")
+	lignes.get_child(index + 2).pressed.emit()
+	commandes.charger_reglages()
+	verifier(commandes.aide_visee == aide_initiale, "Aide rétablie depuis l'accueil")
 	verifier(accueil.boutons_actions.has("venerarbre"), "Vénérarbre dans les paramètres accueil")
 	if accueil.boutons_actions.has("venerarbre"):
 		accueil.boutons_actions.venerarbre.pressed.emit()

@@ -10,12 +10,16 @@ La difficulté existante `--bots-niveau facile|normal|difficile` pilote maintena
 | Attente avant activation après contact | 4 s | 1,2 s | 0,25 s |
 | Réaction à une nouvelle cible | 1,1 s | 0,45 s | 0,22 s |
 | Rotation maximale | 65 °/s | 130 °/s | 220 °/s |
-| Dispersion uniforme par axe | ±9 ° | ±2,5 ° | ±1,8 ° |
+| Dispersion uniforme par axe | ±9 ° | ±3,9 ° | ±2,7 ° |
 | Rafale / pause | 0,2 / 1,2 s | 0,4 / 0,65 s | 0,6 / 0,35 s |
 | Intervalle de suivi | 0,3 s | 0,16 s | 0,08 s |
 | Vitesse angulaire faisant perdre la cible | 55 °/s | 100 °/s | 180 °/s |
 
 Un mur ou une cible à plus de 80° du regard coupe le tir et impose une nouvelle acquisition. Les décisions restent dans la physique serveur. Les dégâts restent de 8 par balle et la cadence maximale reste de 10 balles/s ; les pauses diminuent naturellement le débit moyen des bots. Le tir humain conserve sa dispersion précédente.
+
+Depuis la prise en compte du châssis et du pilote, les anciennes dispersions donnaient
+59,65 % en normal et 85,70 % en difficile sur ce banc. Les nouvelles dispersions
+rétablissent les plages prévues. Les bots ne reçoivent aucune aide à la visée.
 
 ## Mesure reproductible
 
@@ -25,13 +29,13 @@ Godot 4.7.2, graine 20261212, 36 000 pas à 60 Hz par niveau (600 secondes simul
 
 | Difficulté | Touches / balles tirées | Taux |
 | --- | ---: | ---: |
-| Facile | 31 / 1283 | 2,42 % |
-| Normal | 668 / 2285 | 29,23 % |
-| Difficile | 2178 / 3790 | 57,47 % |
+| Facile | 65 / 1283 | 5,07 % |
+| Normal | 674 / 2285 | 29,50 % |
+| Difficile | 2177 / 3790 | 57,44 % |
 
 L’essai impose les plages <15 %, 25–35 % et 55–65 %. Il vérifie la décision réelle de conduite (facile conserve son but ordinaire, difficile vise l’arbre), le seuil de proximité normal, le ramassage fortuit facile et son attente d’activation, la réaction, la rotation limitée et la perte de cible sur mouvement rapide ou occultation.
 
-Commande complémentaire : `godot --headless --path goo-goo-kart --script tests/essai_bot_venerarbre.gd`.
-Résultat : actif=true, parcours=10,08 m, 3 tirs, cible à 92 PV. Le parcours autonome existant reste fonctionnel au niveau normal.
+Commande complémentaire : `godot --headless --path goo-goo-kart --script tests/essai_bot_venerarbre.gd -- --arene docks`.
+Résultat : actif=true, parcours=13,50 m, 3 tirs, cible à 92 PV. Le parcours autonome existant reste fonctionnel au niveau normal.
 
 Les deux essais passent ; les deux imports initiaux nécessaires au worktree ont été effectués et les fichiers `.import` parasites restaurés individuellement.

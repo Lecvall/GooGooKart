@@ -151,6 +151,7 @@ const FICHIER := "user://reglages.cfg"
 ## Multiplicateur de la visée souris à pied (menu pause), 1 = réglage d'origine.
 var sensibilite_souris := 1.0
 var souris_sans_verrou := false
+var aide_visee := true
 ## Qualité graphique imposée : -1 = automatique, sinon niveau de core/qualite_adaptative.gd.
 var qualite := -1
 ## Images par seconde au plus, 0 = sans limite.
@@ -185,6 +186,7 @@ func charger_reglages() -> void:
 		return
 	for bus in ["Master", "Sons", "Musique"]:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
+	aide_visee = cfg.get_value("venerarbre", "aide_visee", true)
 	sensibilite_souris = clampf(float(cfg.get_value("souris", "sensibilite", 1.0)), .25, 3.0)
 	souris_sans_verrou = cfg.get_value("souris", "sans_verrou", souris_sans_verrou)
 	qualite = clampi(int(cfg.get_value("graphismes", "qualite", -1)), -1, QUALITES.size() - 2)
@@ -231,6 +233,7 @@ func sauver_reglages() -> void:
 	var cfg := ConfigFile.new()
 	for bus in ["Master", "Sons", "Musique"]:
 		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
+	cfg.set_value("venerarbre", "aide_visee", aide_visee)
 	cfg.set_value("souris", "sensibilite", sensibilite_souris)
 	cfg.set_value("souris", "sans_verrou", souris_sans_verrou)
 	cfg.set_value("graphismes", "qualite", qualite)
@@ -246,6 +249,12 @@ func sauver_reglages() -> void:
 
 
 ## Les menus d'options avancent d'un cran (pas = -1 ou 1, 0 pour lire) et affichent le texte rendu.
+func changer_aide_visee(pas: int) -> String:
+	if pas != 0:
+		aide_visee = not aide_visee
+		sauver_reglages()
+	return "Activée" if aide_visee else "Désactivée"
+
 func changer_qualite(pas: int) -> String:
 	if pas:
 		qualite = clampi(qualite + pas, -1, QUALITES.size() - 2)

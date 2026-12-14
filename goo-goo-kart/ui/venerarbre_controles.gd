@@ -32,14 +32,66 @@ var mesure_visee := "--mesure-visee" in OS.get_cmdline_user_args()
 var souris_web: JavaScriptObject
 var rappel_clavier_web: JavaScriptObject
 
+var reticule: Reticule
+var survol := 0
+var angles_precedents := Vector2.ZERO
+var suivi := Vector2.ZERO
+
 class Reticule extends Control:
+	var cible := false
+	var marqueur := 0.0
+
+	func _process(delta: float) -> void:
+		if marqueur > 0:
+			marqueur -= delta
+			queue_redraw()
+
 	func _draw() -> void:
+		var couleur := Color("#ff644c") if cible else Color.IVORY
 		var contour := Color("#20333d")
 		for sens: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
 			draw_line(sens * 4, sens * 9, contour, 3, true)
-			draw_line(sens * 4, sens * 8, Color.IVORY, 1, true)
+			draw_line(sens * 4, sens * 8, couleur, 1, true)
 		draw_circle(Vector2.ZERO, 1.4, contour, true, -1, true)
-		draw_circle(Vector2.ZERO, .8, Color.IVORY, true, -1, true)
+		draw_circle(Vector2.ZERO, .8, couleur, true, -1, true)
+		if marqueur > 0:
+			for i in 4:
+				var axe := Vector2.RIGHT.rotated(PI / 4 + i * PI / 2)
+				var rayon := 10.0 + 24.0 * marqueur
+				draw_line(axe * rayon, axe * (rayon + 6), contour, 4, true)
+				draw_line(axe * rayon, axe * (rayon + 6), Color("#ffef68"), 2, true)
+
+
+func marquer_touche() -> void:
+	if is_instance_valid(reticule):
+		reticule.marqueur = .14
+		reticule.queue_redraw()
+		get_node("/root/Sons").jouer("tic", -2, 1.6)
+
+func actualiser_survol() -> void:
+	if not gestionnaire is Venerarbre:
+		return
+	var rayon: Dictionary = gestionnaire.tracer(multiplayer.get_unique_id(), camera.global_position, -camera.global_basis.z, false, false)
+	suivi = Vector2.ZERO
+	if rayon.id != 0:
+		var vers: Vector3 = gestionnaire.cible(rayon.id) + Vector3.UP * .85 - camera.global_position
+		var angles := Vector2(atan2(-vers.x, -vers.z), atan2(vers.y, Vector2(vers.x, vers.z).length()))
+		if rayon.id == survol:
+			suivi = Vector2(angle_difference(angles_precedents.x, angles.x), angles.y - angles_precedents.y)
+		angles_precedents = angles
+	survol = rayon.id
+	if reticule.cible != (survol != 0):
+		reticule.cible = survol != 0
+		reticule.queue_redraw()
+
+func viser_stick(stick: Vector2, delta: float) -> void:
+	if stick.length() <= .2:
+		return
+	var mouvement := -stick * delta * 2.4
+	if survol and reglages.aide_visee:
+		mouvement = mouvement * .72 + (suivi * .18).limit_length(delta * .18)
+	lacet += mouvement.x
+	tangage += mouvement.y
 
 
 func _ready() -> void:
@@ -158,7 +210,7 @@ func _process(delta: float) -> void:
 			camera.top_level = true
 			camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			camera.current = true
-			var reticule := Reticule.new()
+			reticule = Reticule.new()
 			camera.add_child(reticule)
 			reticule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			reticule.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -206,9 +258,7 @@ func _process(delta: float) -> void:
 		saut = saut or Input.is_joy_button_pressed(manette, JOY_BUTTON_A)
 		course = course or Input.is_joy_button_pressed(manette, JOY_BUTTON_LEFT_STICK)
 		var stick := Vector2(Input.get_joy_axis(manette, JOY_AXIS_RIGHT_X), Input.get_joy_axis(manette, JOY_AXIS_RIGHT_Y))
-		if stick.length() > .2:
-			lacet -= stick.x * delta * 2.4
-			tangage -= stick.y * delta * 2.4
+		viser_stick(stick, delta)
 		var gauche := Vector2(Input.get_joy_axis(manette, JOY_AXIS_LEFT_X), Input.get_joy_axis(manette, JOY_AXIS_LEFT_Y))
 		if gauche.length() > .2: marche = gauche
 		tir_manette_tactile = tir_manette_tactile or Input.get_joy_axis(manette, JOY_AXIS_TRIGGER_RIGHT) > .3
@@ -227,6 +277,7 @@ func _process(delta: float) -> void:
 	lacet = wrapf(lacet, -PI, PI)
 	tangage = clampf(tangage, -TANGAGE_MAX, TANGAGE_MAX)
 	actualiser_camera(delta)
+	actualiser_survol()
 	camera.fov = move_toward(camera.fov, 45.0 if vise else 75.0, delta * 180)
 	if is_instance_valid(fusil):
 		fusil.viser(vise)
@@ -314,6 +365,9 @@ func _sortir() -> void:
 	tir_manette_tactile = false
 	if souris_web:
 		suspendu = false
+	survol = 0
+	suivi = Vector2.ZERO
+	reticule = null
 	camera = null
 	personnage = null
 	fusil = null

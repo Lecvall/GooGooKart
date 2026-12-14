@@ -574,6 +574,7 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.couleur = COULEURS[donnees[2]]
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
+		kart.set_meta("pilote", PILOTES.id(donnees[4]))
 	kart.get_node("Pseudo").text = donnees[1]
 	if not course:
 		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))

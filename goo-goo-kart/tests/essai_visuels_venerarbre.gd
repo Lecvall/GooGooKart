@@ -51,6 +51,12 @@ func _verifier_tirs_reseau(pilote: Node3D) -> void:
 	_verifier(tir.trace.visible and tir.eclat.global_position == fin and tir.get_child(-1) is AudioStreamPlayer3D,
 		"traînée, impact et son spatial du pilote distant")
 	_verifier(pilote.find_child("Eclair", true, false).is_visible_in_tree(), "éclair distant à la confirmation")
+	var controle := preload("res://ui/venerarbre_controles.gd").new()
+	v.add_child(controle)
+	v.controle = controle
+	controle.set_process(false)
+	controle.reticule = controle.Reticule.new()
+	controle.add_child(controle.reticule)
 	var avant := v.get_child_count()
 	v.coup(1, Vector3.ZERO, fin, false)
 	_verifier(v.get_child_count() == avant, "aucun effet rejoué pour sa propre balle sans impact")
@@ -58,7 +64,14 @@ func _verifier_tirs_reseau(pilote: Node3D) -> void:
 	var impact = v.get_child(-1)
 	_verifier(impact.trace == null and impact.get_child_count() == 1 and impact.eclat.global_position == fin,
 		"seul l'impact autoritaire est présenté au tireur")
+	_verifier(controle.reticule.marqueur == 0, "pas de marqueur sur un mur")
+	var sons := root.get_node("Sons")
+	var voix := sons.get_child_count()
+	v.coup(1, Vector3.ZERO, fin, true, true)
+	_verifier(controle.reticule.marqueur > 0 and sons.get_child_count() == voix + 1,
+		"marqueur visible et audible pour les dégâts confirmés")
 	await create_timer(.25).timeout
+	_verifier(controle.reticule.marqueur <= 0, "extinction du marqueur")
 	monde.free()
 	await create_timer(.30).timeout
 
