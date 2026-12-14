@@ -15,6 +15,7 @@ const VUES := {
 	"voie_lardon": [Vector3(-21, 48, 69), Vector3(42, 8, 8), 46],
 	"blocus_2": [Vector3(7, 15, 21), Vector3(-3, 3, -14), 47],
 	"googoo": [Vector3(-86, 39, 43), Vector3(-19, 1, 0), 47],
+	"hmigo": [Vector3(32, 27, 85), Vector3(9, 14, 6), 39],
 }
 
 func _initialize() -> void:

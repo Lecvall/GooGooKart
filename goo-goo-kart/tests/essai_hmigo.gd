@@ -22,9 +22,10 @@ func essayer() -> void:
 	var kart: Kart = partie.get_node("Karts/" + str(id))
 	print(course.piste.curve.get_baked_length(), " m, ", course.piste.portes.size(), " portes")
 	mesurer(course.piste)
-	partie.fin_ms = Time.get_ticks_msec()
 	var porte := 0
 	for tick in 9500:
+		if partie.phase in ["balade", "depart"]:
+			partie.fin_ms = Time.get_ticks_msec()
 		await physics_frame
 		var fiche: Dictionary = course.pilotes.get(id, {})
 		if fiche.is_empty() or partie.phase == "depart":

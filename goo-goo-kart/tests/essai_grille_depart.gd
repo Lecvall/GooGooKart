@@ -153,6 +153,7 @@ func _essayer_creation() -> void:
 	_verifier(grille.piste_id == "googoo" and _controle("Circuit GooGoo") != null,
 		"La manette doit pouvoir sélectionner le troisième circuit.")
 	_manette(JOY_BUTTON_A)
+	_verifier_apercu("hmigo")
 	_verifier(grille.piste_id == "hmigo" and _controle("Maison de Hmigo") != null,
 		"La manette doit pouvoir sélectionner la Maison de Hmigo.")
 	_manette(JOY_BUTTON_DPAD_LEFT)
