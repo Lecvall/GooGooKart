@@ -37,9 +37,9 @@ def essai():
                        GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
             vue = ["--resolution", "1152x648"] if env.get("GGK_CAPTURES") else ["--headless"]
             if "--or" in sys.argv:
-                for n, piste in enumerate(["blocus_2", "voie_lardon", "hmigo", "googoo"], 1):
+                for n, piste in enumerate(lobby.PISTES, 1):
                     env["GGK_ETAPE"] = str(n)
-                    affichage = vue if n in (2, 4) else ["--headless"]
+                    affichage = vue if n in (2, len(lobby.PISTES)) else ["--headless"]
                     commande = ["godot", *affichage, "--max-fps", "60", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
                                 "-s", "tests/essai_or.gd", "--", "--mode", "course", "--piste", lobby.PISTES[piste][1],
                                 "--cylindree", "1000", "--bots", "3", "--bot-or", "--balade", "0"]
@@ -47,7 +47,7 @@ def essai():
                                               stderr=subprocess.STDOUT, text=True)
                     print(resultat.stdout, flush=True)
                     assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout and "Défi or validé" in resultat.stdout
-                    assert lobby.progression("Camille")["debloque"] == (n == 4)
+                    assert lobby.progression("Camille")["debloque"] == (n == len(lobby.PISTES))
                 with socket.socket() as reserve:
                     reserve.bind(("127.0.0.1", 0))
                     env["GGK_PORT_TEST"] = str(reserve.getsockname()[1])

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/course/piste.gd" id="1"]
+[ext_resource type="Curve3D" path="res://modes/course/alpinus/trace.tres" id="2"]
+[ext_resource type="PackedScene" path="res://modes/course/alpinus/club.glb" id="3"]
+[ext_resource type="Script" path="res://modes/course/alpinus/club.gd" id="4"]
+[ext_resource type="PackedScene" path="res://modes/course/alpinus/ambiance.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://modes/course/zone_chute.tscn" id="6"]
+
+[node name="ClubAlpinus" type="Path3D"]
+curve = ExtResource("2")
+script = ExtResource("1")
+largeur = 26.0
+espacement = 31.0
+rangees = PackedFloat32Array(0.055, 0.18, 0.35, 0.55, 0.63, 0.82, 0.94)
+metadata/nom = "Club Alpinus"
+
+[node name="Bifurcation" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[node name="Scene" parent="Bifurcation" instance=ExtResource("3")]
+
+[node name="Ambiance" parent="." instance=ExtResource("5")]
+
+[node name="Vide" parent="." instance=ExtResource("6")]
+position = Vector3(50, -9, -380)
+scale = Vector3(180, 1, 245)

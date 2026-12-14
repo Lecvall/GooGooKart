@@ -48,6 +48,8 @@ func essayer() -> void:
 		bilan.clear()
 		print(nom)
 		match nom:
+			"alpinus":
+				await verifier_alpinus(piste)
 			"blocus_2":
 				var campus := piste.get_node("Campus/CampusConstruit") as Node
 				isoler([campus.get_node("ChausseeEtPasserelle"), campus.get_node("Pelouse")])
@@ -245,3 +247,47 @@ func signaler(compte: Dictionary, type: String, zone: String, d: float, x: float
 		print("%s %s à %.2f m, x=%.2f, %s" % [type, zone, d, x, p])
 	compte[type] += 1
 	erreurs += 1
+
+
+func verifier_alpinus(piste: Path3D) -> void:
+	var club := piste.get_node("Bifurcation")
+	club.set_physics_process(false)
+	# Comme pour les façades du Blocus, isoler le sol du séparateur central.
+	var exclusions: Array[RID] = [club.get_node("Rails").get_rid()]
+	rayon.exclude = exclusions
+	balayage.exclude = exclusions
+	# Chaque section comporte deux triangles roulants puis deux de sous-face.
+	# Échantillonner les arêtes communes aussi, y compris dans les deux voies.
+	var faces: PackedVector3Array = club.get_node("Scene/Sol").mesh.get_faces()
+	for i in range(0,faces.size(),12):
+		var d := piste.curve.get_closest_offset(club.projeter(faces[i]))
+		for decalage in [0,3]:
+			var a := faces[i+decalage]
+			var b := faces[i+decalage+1]
+			var c := faces[i+decalage+2]
+			if a.distance_to(b) < 10:
+				var ancien := a
+				a = c
+				c = ancien
+			elif a.distance_to(c) < 10:
+				var ancien := a
+				a = b
+				b = ancien
+			var direction := (b-c).normalized()
+			var n := ceili((b-c).length()/.81)
+			var largeur := ceili(a.distance_to(b))
+			for j in n+1:
+				var bord := b.lerp(c,float(j)/n)
+				for k in largeur:
+					sonder(Transform3D(Basis.looking_at(direction),a.lerp(bord,(k+.5)/largeur)),d,0,"route")
+	for t in [0.0,PI/2,-PI/2]:
+		club.temps = t/1.35 + TAU/1.35
+		club._animer()
+		await physics_frame
+		await physics_frame
+		for tablier in club.tabliers:
+			var longueur: float = tablier.get_child(1).position.z*2
+			var n := ceili(longueur/.8)
+			for j in n+1:
+				for x in range(-10,11):
+					sonder(tablier.transform.translated_local(Vector3(0,0,longueur*j/n)),longueur*j/n,x,"pont")

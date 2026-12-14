@@ -54,6 +54,13 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 		add_child(lampe)
 		for image in 2:
 			await RenderingServer.frame_post_draw
+	if not carte.find_children("*", "SpotLight3D", true, false).is_empty():
+		var spot := SpotLight3D.new()
+		spot.position.z = 16
+		spot.spot_range = 40
+		add_child(spot)
+		for image in 2:
+			await RenderingServer.frame_post_draw
 	if "--mesure-effets" in OS.get_cmdline_user_args():
 		print("Effets préchauffés")
 

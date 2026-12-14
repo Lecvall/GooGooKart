@@ -114,7 +114,7 @@ class API(unittest.TestCase):
             self.assertEqual(envoyer(piste), 200)
             self.assertEqual(envoyer(piste), 200)
             lobby.initialiser()
-            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=4, debloque=n == 4))
+            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=len(lobby.PISTES), debloque=n == len(lobby.PISTES)))
         self.assertFalse(lobby.progression("zoé")["debloque"])
         self.assertEqual(lobby.classement("googoo", 150, "Zoé")["personnel"]["temps"], 12345)
 
@@ -186,7 +186,7 @@ class API(unittest.TestCase):
         self.popen.assert_not_called()
 
     def test_circuits_supplementaires(self):
-        for piste, nom in (("blocus_2", "Le Blocus 2"), ("googoo", "Circuit GooGoo"), ("hmigo", "Maison de Hmigo")):
+        for piste, nom in (("blocus_2", "Le Blocus 2"), ("googoo", "Circuit GooGoo"), ("hmigo", "Maison de Hmigo"), ("alpinus", "Club Alpinus")):
             with self.subTest(piste=piste):
                 code, entree = self.course(piste=piste)
                 self.assertEqual((code, entree["piste_id"], entree["arene"]), (201, piste, nom))
