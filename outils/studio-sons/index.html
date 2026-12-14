@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio de sons · GooGooKart</title>
+<link rel="stylesheet" href="/studio.css">
+<script defer src="/studio.js"></script>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h6l3 3h7q2 0 2 2v11q0 2-2 2H4q-2 0-2-2zM2 10h20"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+</svg>
+<main>
+<header>
+  <div class="brand"><i></i>GooGoo<span>Kart</span></div>
+  <small><b></b> Studio local</small>
+</header>
+<h1>Studio de sons</h1>
+<section class="console">
+  <svg class="pilot" viewBox="0 0 240 110" aria-hidden="true">
+    <g stroke="#272342" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M32 46h50M11 68h82M48 89h42" stroke-width="6"/>
+      <path fill="#ffc638" d="m64 5 5 13 14 4-14 5-5 13-5-13-14-5 14-4zM211 50l5 13 14 5-14 4-5 14-5-14-14-4 14-5z"/>
+      <g transform="rotate(-9 138 67)">
+        <path fill="#ffb628" d="M85 105Q63 86 79 46C96-7 177-12 193 48L179 68l10 32z"/>
+        <path fill="#ffdb48" stroke="none" d="M81 61C87 0 164-12 190 46L145 78z"/>
+        <path d="M99 35q9-12 27-16" stroke="white" stroke-width="7"/>
+        <path fill="#fc5c62" d="M124 9q20-6 34 1l24 40h-28z"/>
+        <path fill="#343052" d="M115 46q43-8 80 0 9 23-5 42l-72-1q-29-24-3-41z"/>
+        <path fill="#94f4e3" stroke="none" d="M133 57q3-5 7 0v10q-4 5-7 0zM175 57q3-5 7 0v10q-4 5-7 0z"/>
+        <path d="M151 68q6 8 13 0" fill="none" stroke="#94f4e3"/>
+        <path fill="#ffd532" d="M92 75q58 12 103 6l-4 31H94z"/>
+        <path fill="#fffdf5" d="M83 47q-22 3-17 36l7 6 22-4 2-35z"/>
+        <rect x="77" y="43" width="29" height="48" rx="12" fill="#a69aff"/>
+        <path d="M93 60v14M85 63v8M92 88q14 15 47 5" fill="none"/>
+        <rect x="134" y="87" width="22" height="11" rx="5" fill="#464065"/>
+      </g>
+    </g>
+  </svg>
+  <div class="top">
+    <label class="input"><svg><use href="#mic"/></svg><select id="device" aria-label="Microphone"><option value="">Micro par défaut</option></select></label>
+    <strong id="state" role="status">Prêt à enregistrer</strong>
+  </div>
+  <div class="screen">
+    <div id="timer">00:00<span>,00</span></div>
+    <div id="meter" aria-label="Niveau du micro"></div>
+    <div class="scale"><span>−60</span><span>−48</span><span>−36</span><span>−24</span><span>−12</span><span>0 dB</span></div>
+  </div>
+  <div class="options">
+    <label><input id="trim" type="checkbox" checked>Rogner les silences</label>
+    <label><input id="normalize" type="checkbox" checked>Normaliser le volume</label>
+  </div>
+  <button id="record"><i></i><span>Enregistrer</span><kbd>Espace</kbd></button>
+  <form hidden>
+    <button type="button" class="listen" aria-label="Réécouter"></button>
+    <input required maxlength="100" placeholder="Nom du son" aria-label="Nom du son" autocomplete="off" id="name">
+    <button id="save">Sauver <kbd>Entrée</kbd></button>
+    <button type="button" id="discard">Jeter <kbd>Échap</kbd></button>
+  </form>
+  <p id="error" role="alert"></p>
+</section>
+<div class="library">
+  <h2>Mes sons <span id="count">0</span></h2>
+  <div class="tabs"><button id="all" aria-pressed="true">Dossier</button><button id="session" aria-pressed="false">Session</button></div>
+</div>
+<section id="files"></section>
+<footer><svg><use href="#folder"/></svg><span></span></footer>
+</main>
+</body>
+</html>
