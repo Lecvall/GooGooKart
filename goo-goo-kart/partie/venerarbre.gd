@@ -314,6 +314,24 @@ func mouvement(etats: Dictionary, version: int) -> void:
 		return
 	appliquer(charges, etats, position_arbre, arbre_visible)
 
+func _fin_visuel(id: int, visuel: Node3D) -> void:
+	# La fin du bonus précède l'état de combat sur le canal fiable.
+	# Ne garder que le dessin, hors de la capsule, le temps de recevoir les PV.
+	visuel.reparent(self)
+	if not multiplayer.is_server() and vivant(id):
+		var limite := Time.get_ticks_msec() + 150
+		while vivant(id) and Time.get_ticks_msec() < limite:
+			await get_tree().process_frame
+			if not is_instance_valid(visuel):
+				return
+			if vivant(id):
+				visuel.hide()
+	if combat.etats.get(id, {}).get("pv", -1) == 0:
+		visuel.show()
+		visuel.mourir()
+	else:
+		visuel.queue_free()
+
 func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bool) -> void:
 	charges = stock
 	actifs = etats
@@ -321,6 +339,9 @@ func appliquer(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: bo
 	arbre_visible = present
 	for id: int in personnages.keys():
 		if not actifs.has(id):
+			var dessin: Node3D = personnages[id].visuel
+			if id != multiplayer.get_unique_id() and dessin.has_method("mourir"):
+				_fin_visuel(id, dessin)
 			personnages[id].queue_free()
 			personnages.erase(id)
 			if id == multiplayer.get_unique_id():
@@ -492,6 +513,16 @@ func coup(id: int, origine: Vector3, fin: Vector3, impact: bool, blesse := false
 	if personnages.has(id) and personnages[id].visuel.has_method("tirer"):
 		personnages[id].visuel.tirer()
 
+func _animer(id: int, trajet: Vector3, delta: float) -> void:
+	var p = personnages[id]
+	if not p.visuel.visible or not p.visuel.has_method("animer") or delta <= 0:
+		return
+	# Mesurer le déplacement réellement affiché, après interpolation ou collision.
+	trajet.y = 0
+	var vitesse: Vector3 = actifs[id].vitesse
+	p.visuel.animer(trajet.length() / delta, actifs[id].vise, delta,
+		p.basis.inverse() * trajet, vitesse.y, p.tangage, combat.etats.get(id, {}).get("pv", 100))
+
 func _physics_process(delta: float) -> void:
 	if debug_volumes:
 		debug_volumes.visible = false
@@ -522,16 +553,16 @@ func _physics_process(delta: float) -> void:
 	for id: int in personnages:
 		var p = personnages[id]
 		p.rotation.y = p.lacet
-		if p.visuel.has_method("animer"):
-			var vitesse: Vector3 = p.velocity if multiplayer.is_server() or id == moi else actifs[id].vitesse
-			p.visuel.animer(Vector2(vitesse.x, vitesse.z).length(), actifs[id].vise, delta)
 	if not multiplayer.is_server():
 		horloge += delta
 		age_commande_locale += delta
 		publication_entrees += delta
 		for id: int in personnages:
 			if id != moi:
-				personnages[id].interpoler(delta, horloge)
+				var p = personnages[id]
+				var avant: Vector3 = p.position
+				p.interpoler(delta, horloge)
+				_animer(id, p.position - avant, delta)
 		if personnages.has(moi):
 			var p = personnages[moi]
 			var c := commande_locale
@@ -610,6 +641,7 @@ func _physics_process(delta: float) -> void:
 		e.saut_maintenu = p.saut_maintenu
 		e.position = p.position
 		e.vitesse = p.velocity
+		_animer(id, p.position - p.precedente_position, delta)
 		e.instant = horloge
 		if p.position.y < -25:
 			combat.blesser(id, id, 100, "jeté dans le vide", Vector3.ZERO, true)

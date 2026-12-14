@@ -128,10 +128,12 @@ sont libérés lors des transitions, de la pause et de la fin de partie.
   puis revient au repos sans modifier le tangage de la visée, à la souris,
   à la manette et au tactile. Le HUD indique la charge, la durée et la
   direction de l'arbre.
-- `effets/pilote_a_pied.gd` reprend les huit têtes et leurs couleurs sur une
-  tenue commune. Le fusil et la balise proviennent des GLB reproductibles
-  avec `blender -b -P outils/generer_venerarbre.py`. Marche, visée et tir
-  animent les maillages sans modifier les règles du serveur.
+- `effets/pilote_a_pied.gd` assemble la tête du kart et le corps articulé
+  de chaque pilote (`assets/pilotes/*/marche.glb`). Dans Blender, les origines
+  des pièces marquent les articulations et les segments pointent vers le bas.
+  Le déplacement après collision ou interpolation règle la foulée. Le tangage,
+  la visée, le tir confirmé et les PV pilotent le haut du corps. Le dessin
+  termine sa chute après le retrait de la capsule, sans prolonger le bonus.
 - Le lance-glands se reconstruit seul avec
   `blender -b -P outils/blender/venerarbre/lance_glands.py`. Sa crosse
   ajourée, son canon en calice et ses trois glands sont communs aux deux vues.
@@ -155,6 +157,7 @@ Godot s'exécute avec `--headless --audio-driver Dummy --path goo-goo-kart` et
 | Essai | Preuve |
 | --- | --- |
 | `essai_emplacements_venerarbre` | 19 repères dans les six arènes, sol, volume libre, 12 approches par repère, hors marteau au palais, après fusion de main |
+| `essai_animation_venerarbre` | Activation des huit pilotes, taille debout, respiration, appuis à 6 et 10 m/s, saut, visée, recul, choc et mort |
 | `essai_venerarbre` | Charge non cumulable, délai de 60 s et autre spot, durée de 15 s, retour, cadence, 8 dégâts sur kart et capsule, mort, entrées bornées |
 | `essai_bot_venerarbre` | Conduite autonome jusqu'au contact, activation et tir sur une cible en kart : 4,61 m parcourus, 1 tir, 92 PV restants |
 | `essai_dangers_venerarbre` | Marteau, mine, noyade et frappe aérienne ignorent le kart garé et blessent le pilote à pied |

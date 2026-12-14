@@ -14,6 +14,15 @@ const PAS := 0.08
 
 @onready var pilote := get_parent_node_3d()
 @onready var faces: Array[Sprite3D] = [$Avant]
+var a_pied := false:
+	set(valeur):
+		a_pied = valeur
+		if valeur:
+			var avant := get_node("Avant") as Sprite3D
+			avant.vframes = 1
+			avant.region_enabled = true
+			avant.region_rect = Rect2(0, 4, 768, 39)
+			avant.pixel_size = .013
 var temps := 0.0
 var secteur := 0
 var eclat := 0.0
@@ -59,4 +68,8 @@ func _process(delta: float) -> void:
 		eclat = maxf(0.0, eclat - delta)
 	elif phase == 0:
 		phase = RESPIRATION[int(temps * 5) % 4]
-	faces[secteur].frame_coords = Vector2i(secteur, pose * 5 + phase)
+	if a_pied:
+		# Conserver les huit têtes et leur brouillage, sans le siège ni les bras.
+		faces[secteur].region_rect = Rect2(0, 4 + 96 * phase, 768, 39)
+	else:
+		faces[secteur].frame_coords = Vector2i(secteur, pose * 5 + phase)
