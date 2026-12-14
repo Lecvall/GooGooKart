@@ -111,12 +111,13 @@ func choisir_arene_initiale(id: String) -> void:
 	arene_id = id
 
 @rpc("authority","reliable")
-func charger_course(chemin: String, cc := Cylindree.DEFAUT, speedrun := false) -> void:
+func charger_course(chemin: String, cc := Cylindree.DEFAUT, speedrun := false, rattrapage := true) -> void:
 	if course:
 		return
 	course = preload("res://modes/course/course.gd").new()
 	course.name = "Course"
 	course.speedrun = speedrun
+	course.objets = rattrapage and not speedrun
 	course.cylindree = cc if cc in Cylindree.FACTEURS else Cylindree.DEFAUT
 	course.facteur = Cylindree.FACTEURS[course.cylindree]
 	if journal:
@@ -159,7 +160,7 @@ func _ready() -> void:
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST,
-			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647), "--speedrun" in args)
+			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647), "--speedrun" in args, "--sans-rattrapage" not in args)
 	var arene := args.find("--arene")
 	if serveur and not course:
 		if arene >= 0 and arene + 1 < args.size():
@@ -252,7 +253,9 @@ func basculer_pause(ouvert: bool) -> void:
 		debut_pause = 0
 	get_tree().paused = ouvert
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if course and course.rattrapage:
+		course.rattrapage.avancer(delta)
 	if not serveur:
 		return
 	_surveillance_apparitions()
@@ -424,7 +427,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false) -> v
 				_depart(bot)
 				remplir_bots.call_deferred(nombre_bots)
 	if course:
-		charger_course.rpc_id(id, course.chemin, course.cylindree, course.speedrun)
+		charger_course.rpc_id(id, course.chemin, course.cylindree, course.speedrun, course.objets)
 	else:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):

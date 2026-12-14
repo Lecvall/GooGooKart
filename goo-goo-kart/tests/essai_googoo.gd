@@ -33,7 +33,7 @@ func essayer() -> void:
 	var id: int = partie._bots()[0]
 	var kart: Kart = partie.get_node("Karts/" + str(id))
 	verifier(course.tours == 3, "Trois tours")
-	verifier(get_nodes_in_group("points_cubes").size() == 18, "Six rangées de cubes")
+	verifier(get_nodes_in_group("points_cubes").size() == 12, "Quatre rangées de cubes")
 	for p: Vector3 in [Vector3(45, 0, 28), Vector3(65, 0, 30), Vector3(75, 0, 30)]:
 		verifier(not sol(piste, p).is_empty(), "La plaine doit porter plusieurs lignes : %s" % p)
 	var b: Vector3 = variante.PONT.sample_baked(variante.PONT.get_baked_length() * 0.5)

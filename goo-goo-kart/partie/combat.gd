@@ -95,12 +95,13 @@ func donner_arme(id: int) -> bool:
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():
 		return false
+	if get_parent().course:
+		var objets_course: RefCounted = get_parent().course.rattrapage
+		if not objets_course or not objets_course.donner(id, etat):
+			return false
+		publier(id)
+		return true
 	var poids := PackedFloat32Array(POIDS)
-	if get_parent().course and "--ponderation" in OS.get_cmdline_user_args():
-		for autre: int in etats:
-			if get_parent().course.devant(id, autre):
-				poids[1] += 0.5
-				poids[2] += 0.5
 	for i in IDS.size():
 		if IDS[i] not in objets:
 			poids[i] = 0.0
@@ -242,6 +243,10 @@ func _tirer(id: int, direction: Vector3, charge_bot := -1.0, force_dj := false) 
 	if e.arme.is_empty():
 		if journal:
 			print("Tir refusé pour %s (aucune arme)" % kart.get_node("Pseudo").text)
+		return
+	if get_parent().course:
+		if get_parent().course.rattrapage:
+			get_parent().course.rattrapage.utiliser(id, kart, e)
 		return
 	if not direction.is_finite() or direction.is_zero_approx():
 		return

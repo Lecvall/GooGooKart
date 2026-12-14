@@ -40,7 +40,7 @@ const cas = [
   ["vinaigre", 5, "Bouclier", "PV B 85"],
   ["dj_alpinus", 7, "", "Effet brouille sur B", true],
   ["conduite", 2, "Eau gazeuse à prouts", "Effet boost"],
-  ["course", 0, "Salve de pop-ups", "Résultats course"],
+  ["course", 0, "", "Résultats course"],
 ];
 const attendre = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function attendreTrace(pair, trace) {
@@ -60,15 +60,12 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   const erreurs = [];
   let dessin = 0;
   let prechauffe = false;
-  let fenetreCourseRecue = false;
-  let fenetreCourseVisible = false;
   page.on("console", msg => {
     const texte = msg.text();
     if (course && /^(Préparation|Démarrage) musique/.test(texte)) console.log(texte);
     if (/SCRIPT ERROR|Shader compilation failed|SHADER ERROR|Parse Error/i.test(texte)) erreurs.push(texte);
     if (texte === "Effets préchauffés") prechauffe = true;
-    if (texte === "Effet popups sur A") fenetreCourseRecue = true;
-    if (texte === "Fenêtre d’effet visible en course") fenetreCourseVisible = true;
+    if (course && texte.startsWith("Effet popups sur ")) erreurs.push(texte);
     const pic = texte.match(/^Dessin conduite (\d+)/);
     if (pic) dessin = Math.max(dessin, Number(pic[1]));
   });
@@ -87,7 +84,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   }
   try {
     const nombre = ["drone", "vinaigre", "dj_alpinus"].includes(nom) ? 3 : 2;
-    const serveur = lancer("--serveur","--arme",arme || "Knacki froide",
+    const serveur = lancer("--serveur",...(course ? [] : ["--arme",arme || "Knacki froide"]),
       "--joueurs-min",String(nombre));
     await attendreTrace(serveur,"Serveur WebSocket");
     if (victime) await attendreTrace(joueur("A",pilote),"Arrivée A");
@@ -150,10 +147,6 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
     await page.keyboard.up("ArrowUp");
     if (erreurs.length) throw Error(erreurs.join("\n"));
     if (!prechauffe) throw Error("préchauffage des effets non confirmé");
-    if (course && fenetreCourseRecue) {
-      if (!fenetreCourseVisible) throw Error("fenêtre de Course reçue sans affichage");
-      console.log("Fenêtre d’effet visible dans Chromium en course");
-    }
     const images = await page.evaluate(()=>window.intervalles);
     if (!images.length) throw Error("aucune image");
     const pauses = images.filter(([duree])=>duree>50);

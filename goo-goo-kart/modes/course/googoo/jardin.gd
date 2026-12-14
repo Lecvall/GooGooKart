@@ -470,7 +470,7 @@ func construire_decor_course(trace: Curve3D, branche: Curve3D) -> void:
 	tremplin(Vector3(64, 0, 48), PI - 0.4)
 	tremplin(Vector3(48, 0, 37), PI - 0.28)
 	var centres := [Vector3(-63, 0, -57), Vector3(10, 0, -75), Vector3(58, 0, 9),
-		Vector3(60, 0, 31), Vector3(63, 0, 53), Vector3(27, 0, 76)]
+		Vector3(27, 0, 76)]
 	for i in centres.size():
 		var pose := repere(trace, trace.get_closest_offset(centres[i]))
 		pose.origin = centres[i]

@@ -76,13 +76,6 @@ func _physics_process(delta: float) -> void:
 		precedent = kart.position
 	pas_max = maxf(pas_max, kart.position.distance_to(precedent))
 	precedent = kart.position
-	if not captures.has("popups_trace"):
-		for fenetre: Control in partie.hud.rectangles:
-			if fenetre.is_visible_in_tree():
-				captures.popups_trace = true
-				print("Fenêtre d’effet visible en course")
-				capture("popups")
-				break
 	age += delta
 	if kart.course_bloquee:
 		return
@@ -123,5 +116,7 @@ func _physics_process(delta: float) -> void:
 			if e.tour == 2 and not captures.has("tour_trace"):
 				captures.tour_trace = true
 				print("Tour 2 validé")
-			if partie.get_node("Combat").etats.get(e.id,{}).get("arme","") == "Salve de pop-ups":
+			# Sur cette boucle très serrée, garder le turbo pour le sprint final.
+			if e.tour == c.tours and distance > longueur - 10 and not captures.has("sprint") and partie.get_node("Combat").etats.get(e.id,{}).get("arme",""):
+				captures.sprint = true
 				partie.get_node("Combat").demander_tir(kart)

@@ -89,6 +89,7 @@ var inverse := false
 var evanoui := false
 var coups_reveil := 0
 ## Vitesse horizontale imposée de l'extérieur (élastique de confiture), nulle le reste du temps.
+var aspiration := Vector3.ZERO
 var traction := Vector3.ZERO
 var ordre := -1
 var turbo_restant := 0.0
@@ -295,6 +296,11 @@ func _physics_process(delta: float) -> void:
 	_accelerer(delta, gaz, frein)
 	_tourner(delta)
 	_adherer(delta)
+	if aspiration != Vector3.ZERO and frein < 0.5 and au_sol and not paralyse:
+		var plafond := stats.vitesse_max * (1.0 + aspiration.length())
+		if vitesse_avant < plafond:
+			vitesse_avant = minf(plafond, vitesse_avant + stats.turbo_acceleration * delta)
+		vitesse_laterale += aspiration.dot(droite) * stats.vitesse_max * 8.0 * delta
 
 	# Reconstruction : la vitesse suit le nouveau cap, c'est ce qui donne le côté arcade.
 	avant = (-global_basis.z).slide(haut).normalized()

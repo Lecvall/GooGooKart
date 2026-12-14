@@ -42,7 +42,7 @@ script = ExtResource("1_piste")
 espacement = 21.0
 largeur = 14.0
 marge_replacement = 1.5
-rangees = PackedFloat32Array(0.054, 0.278, 0.47, 0.64, 0.81, 0.94)
+rangees = PackedFloat32Array(0.054, 0.278, 0.64, 0.81)
 tours = 3
 metadata/nom = "Le Blocus 2"
 

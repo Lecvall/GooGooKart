@@ -256,6 +256,13 @@ func _process(delta: float) -> void:
 		var tirage := Pilotes.fiche_par_id(pouvoirs.prochain.get(id,&""))
 		if not tirage.is_empty(): donnees.pouvoir = Pilotes.nom_pouvoir(tirage, partie.course != null)
 	if partie.course:
+		donnees.objets = partie.course.objets
+		donnees.charges = etat.get("charges", 0)
+		donnees.verrou = "SILLAGE VERROUILLÉ" if etat.get("cible", 0) else ""
+		for autre: Dictionary in etats.values():
+			if autre.get("cible", 0) == id:
+				donnees.verrou = "DANS TON SILLAGE" if donnees.verrou.is_empty() else "DOUBLE ASPIRATION"
+				break
 		preload("res://modes/course/affichage.gd").actualiser(self,partie,donnees)
 		donnees.tableau = %Tableau.visible
 		$Interface/Grille.afficher(donnees)

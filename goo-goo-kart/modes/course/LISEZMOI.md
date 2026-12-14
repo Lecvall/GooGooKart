@@ -37,7 +37,7 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 | `--delai-arrivee N` | 30 secondes |
 | `--arret N` | 2 secondes sur place après destruction, et plafond des paralysies |
 | `--points 10,8,6,5,4,3,2,1` | Barème indiqué pour les huit rangs |
-| `--ponderation` | Désactivé. Ajoute 0,5 au poids du turbo et de la salve par adversaire actif devant. |
+| `--sans-rattrapage` | Retire les cubes et le panneau d’objet. Les ultis Course restent disponibles. |
 | `--statut chemin.json` | Écriture facultative de l’état du serveur |
 
 ## Bot or et trajectoires optimisées
@@ -61,3 +61,25 @@ Le rendu à 10 images/s groupe six pas de physique par image. Le chronomètre de
 Le pilote recale la lecture dans le secteur et le tour validés par le serveur. Il corrige la direction selon l'écart latéral et son évolution. Au-delà de quatre mètres, en cas de cap incompatible ou en l'absence de trace, le pilote autonome reprend la main jusqu'à pouvoir raccrocher. La trace ne fixe jamais la position du kart.
 
 Le test `--verifier` exige le même nombre de pas que la trajectoire, sans replacement ni pilotage de secours. Le test `--ecart` décale le kart de 4,5 m au départ et exige que le pilote de secours intervienne, que le kart raccroche la trajectoire et qu’il termine sans replacement.
+
+## Objets de rattrapage
+
+En Course, le créateur du salon peut désactiver les objets dans Options (`rattrapage` dans l'annuaire, `--sans-rattrapage` sur le serveur). Le Speedrun les désactive toujours. Le Bot or ne participe ni au tirage ni au ciblage. Le premier laisse les cubes en place. Chaque autre pilote peut prendre un objet à la fois. Un cube revient après 0,35 s de simulation.
+
+Pour une nouvelle piste, réglez `rangees` sur le Path3D de `piste.gd` avec deux à quatre fractions du tour. Pour placer une rangée à la main, ajoutez trois Marker3D au groupe `points_cubes` avec des noms uniques sur la piste, à 0,5 m de hauteur selon le Y local. Le Circuit GooGoo utilise cette méthode. Les pistes magnétiques utilisent la normale de la courbe.
+
+Le serveur convertit la distance au premier en secondes à la vitesse maximale du kart. Il tient compte des tours complets. La place relative vaut (rang − 1) / (nombre de concurrents − 1). Le premier seuil satisfait dans ce tableau s'applique. Les poids sont dans `rattrapage.gd`, tableau `POIDS` du palier 0 au palier 3.
+
+| Seuil | Turbo | Triple turbo | Aspiration |
+|---|---:|---:|---:|
+| Premier ou seul | 0 % | 0 % | 0 % |
+| 3 · retard ≥ 3 s | 0 % | 75 % | 25 % forte |
+| 2 · place ≥ 75 % ou retard ≥ 1,5 s | 15 % | 50 % | 35 % forte |
+| 1 · place ≥ 40 % ou retard ≥ 0,75 s | 45 % | 20 % | 35 % |
+| 0 · autres poursuivants | 85 % | 0 % | 15 % |
+
+Sans cible accessible au tirage, l'aspiration donne un turbo aux paliers 0 et 1, un triple turbo aux paliers 2 et 3. Si la cible disparaît avant activation, le joueur conserve l'aimant pendant au moins 5 s après le tirage. Au-delà, sans sillage, il reçoit un turbo. Une charge de turbo dure 1,45 s divisée par la racine du facteur de cylindrée. Appuyez sur Objet après chaque poussée pour utiliser la charge suivante.
+
+L'aspiration dure au plus 3,2 s et porte à 24 m multipliés par la racine du facteur de cylindrée. Elle relève le plafond de vitesse de 30 % ou 42 % et rapproche latéralement le kart du sillage. Le frein reste prioritaire. Le serveur vérifie la visibilité, les orientations et la branche de piste à chaque pas.
+
+Pour reproduire les mesures, lancez `nice -n 10 godot --headless --fixed-fps 60 -s tests/mesure_rattrapage.gd` dans `goo-goo-kart`. Chaque circuit est parcouru sur un tour avec trois bots (difficile, normal et facile dans l'ordre de grille). Les essais 0 et 1 partent ensemble avec deux graines différentes. Les essais 2 et 3 reprennent ces graines avec 2 et 4 secondes de retard pour le deuxième et le troisième. Les temps sont mesurés en pas physiques, indépendamment de la vitesse de calcul.

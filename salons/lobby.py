@@ -105,7 +105,7 @@ def classement(piste, cc, pseudo, course=None):
 
 
 def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
-           *, mode="Bataille", cylindree=150, bot_or=False, speedrun=False):
+           *, mode="Bataille", cylindree=150, bot_or=False, speedrun=False, rattrapage=True):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -123,20 +123,23 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
             options_terrain.append("--bot-or")
             bots = max(1, bots)
         identifiant = {"piste_id": terrain, "cylindree": cylindree, "bot_or": bot_or}
+        identifiant["rattrapage"] = rattrapage and not speedrun
+        objets = ["turbo", "triple_turbo", "aspiration"] if identifiant["rattrapage"] else []
+        if not rattrapage and not speedrun:
+            options_terrain.append("--sans-rattrapage")
         if speedrun:
             identifiant["speedrun"] = True
             env["GOOGOO_SPEEDRUN"] = JETON
             options_terrain += ["--speedrun", "--joueurs-min", "1"]
             if maximum == 1:
                 options_terrain += ["--balade", "0"]
-            objets = []
     else:
         options_terrain = ["--arene", terrain]
         identifiant = {"arene_id": terrain}
     processus = subprocess.Popen([RACINE / "godot", "--headless", "--audio-driver", "Dummy",
         "--main-pack", RACINE / "goo.pck", "--", "--serveur", "--statut", statut,
         "--joueurs-max", str(maximum), *options_terrain, "--bots", str(bots), "--bots-niveau", niveau,
-        "--objets", ",".join(objets), *(["--pilotes-uniques"] if pilotes_uniques else [])], env=env)
+        *(["--objets", ",".join(objets)] if mode == "Bataille" else []), *(["--pilotes-uniques"] if pilotes_uniques else [])], env=env)
     entree = dict(nom=nom, adresse=URL if officiel else f"{URL}/{port}", mode=mode,
                   arene=nom_terrain, max=maximum, mot_de_passe=bool(secret), bots=bots, bots_niveau=niveau,
                   pilotes_uniques=pilotes_uniques, objets=list(objets), **identifiant)
@@ -250,6 +253,9 @@ class API(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     return self.repondre(503, {})
                 return self.repondre(200, resultat)
+            rattrapage = d.get("rattrapage", True)
+            if type(rattrapage) is not bool:
+                raise ValueError()
             speedrun = d.get("speedrun", False)
             if type(speedrun) is not bool or (speedrun and d["mode"] != "Course"):
                 raise ValueError()
@@ -302,7 +308,7 @@ class API(BaseHTTPRequestHandler):
             port = next(p for p in range(9101, 9117) if p not in salons)
             entree = lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques,
                             [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree,
-                            bot_or=bot_or, speedrun=speedrun)
+                            bot_or=bot_or, speedrun=speedrun, rattrapage=rattrapage)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 

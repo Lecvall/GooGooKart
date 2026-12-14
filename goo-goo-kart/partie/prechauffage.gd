@@ -26,6 +26,9 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 	await RenderingServer.frame_post_draw
 	progression.emit("Préparation des effets…", 70)
 	formes.prechauffer(self)
+	var flux := preload("res://effets/aspiration.gd").new()
+	add_child(flux)
+	flux.dessiner(Vector3.LEFT * 3, Vector3.RIGHT * 3, Vector3.UP)
 	var grille := preload("res://ui/hud/grille.gd").new()
 	add_child(grille)
 	grille.prechauffer()

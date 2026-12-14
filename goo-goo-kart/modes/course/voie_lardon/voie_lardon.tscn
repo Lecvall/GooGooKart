@@ -10,7 +10,7 @@ curve = ExtResource("2_trace")
 script = ExtResource("1_piste")
 espacement = 36.0
 largeur = 18.0
-rangees = PackedFloat32Array(0.17, 0.45)
+rangees = PackedFloat32Array(0.10, 0.34, 0.58, 0.73)
 gravite_piste = true
 metadata/nom = "La Voie Lardon"
 
