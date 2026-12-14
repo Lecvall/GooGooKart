@@ -288,7 +288,7 @@ func salve_course(id: int, k: Kart) -> bool:
 	var ultis: RefCounted = pouvoirs.get_parent().course.ultis
 	var touches := {}
 	var premiere := true
-	for distance: float in [16.0, 24.0, 32.0]:
+	for distance in preload("res://modes/course/cylindree.gd").impacts(ultis.course.facteur):
 		var repere: Transform3D = ultis.repere_devant(k, distance)
 		var sol := preload("res://partie/pose_sol.gd").sonder(pouvoirs.get_world_3d().direct_space_state,
 			repere.origin, 2, 2, repere.basis.y)

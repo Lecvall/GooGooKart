@@ -2,7 +2,9 @@ extends Node3D
 
 signal refus(message: String)
 signal quitter
+signal preparation_rendu(libelle: String, progression: int)
 
+const Cylindree := preload("res://modes/course/cylindree.gd")
 const JOUEURS_MIN := 2
 const DUREE_PARTIE := 180
 const DUREE_SCORES := 10
@@ -15,6 +17,7 @@ const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREE
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
 var arenes_disponibles := {}
+var carte_prechauffee: Node3D
 var arene_id := ""  # La scène technique initiale ne fait pas partie du catalogue.
 var serveur := false
 var solo := false
@@ -57,15 +60,18 @@ func _publier_statut(chemin: String) -> void:
 	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ", "balade":"balade"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
 	var lieu: String = course.piste.get_meta("nom", "") if course else ARENES.nom(arene_id)
-	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
+	var statut := {"nom":nom, "mode":"Course" if course else "Bataille",
 		"arene":lieu, "arenes_disponibles":arenes_disponibles,
 		"joueurs":places.size() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
-		"version":1, "build":Reseau.AUTH.identifiant(), "horodatage":int(Time.get_unix_time_from_system())}))
+		"version":1, "build":Reseau.AUTH.identifiant(), "horodatage":int(Time.get_unix_time_from_system())}
+	if course:
+		statut.cylindree = course.cylindree
+	fichier.store_string(JSON.stringify(statut))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
 		push_warning("Échec du remplacement de " + chemin)
 
-## Remplace l'arène d'essai par une arène du catalogue (serveur au lancement,
+## Remplace la scène technique par une arène du catalogue (serveur au lancement,
 ## puis chaque client à son inscription).
 @rpc("authority","reliable")
 func charger_arene(id: String) -> void:
@@ -89,7 +95,7 @@ func charger_arene(id: String) -> void:
 	$Cubes.charger_points()
 
 ## Variante de charger_arene avant l'entrée dans l'arbre, pour un client qui connaît
-## l'arène du salon : rien n'est dessiné ni préchauffé dans l'arène d'essai remplacée.
+## l'arène du salon : rien n'est dessiné ni préchauffé dans la scène technique remplacée.
 func choisir_arene_initiale(id: String) -> void:
 	if is_inside_tree() or id == arene_id or not ARENES.disponible(id):
 		return
@@ -103,11 +109,15 @@ func choisir_arene_initiale(id: String) -> void:
 	arene_id = id
 
 @rpc("authority","reliable")
-func charger_course(chemin: String) -> void:
+func charger_course(chemin: String, cc := Cylindree.DEFAUT) -> void:
 	if course:
 		return
 	course = preload("res://modes/course/course.gd").new()
 	course.name = "Course"
+	course.cylindree = cc if cc in Cylindree.FACTEURS else Cylindree.DEFAUT
+	course.facteur = Cylindree.FACTEURS[course.cylindree]
+	if journal:
+		print("Course %dcc" % course.cylindree)
 	add_child(course)
 	if not course.configurer(self, chemin):
 		push_error("Piste invalide : " + chemin)
@@ -124,6 +134,8 @@ func charger_course(chemin: String) -> void:
 
 func _raccorder_kart_course(kart: Kart) -> void:
 	kart.en_course = course != null
+	if course:
+		kart.stats = Cylindree.reglages(course.cylindree)
 	kart.course_bloquee = kart.en_course and phase != "balade"
 	kart.terrain_course = course.variante if course else null
 	if "piste_gravite" in kart:
@@ -143,7 +155,8 @@ func _ready() -> void:
 	var mode := args.find("--mode")
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
-		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST)
+		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST,
+			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647))
 	var arene := args.find("--arene")
 	if serveur and not course:
 		if arene >= 0 and arene + 1 < args.size():
@@ -310,9 +323,9 @@ func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> voi
 	if not serveur:
 		fin_ms = Time.get_ticks_msec() + restant_ms
 	if course and phase != "en_cours":
-		var local := $Karts.get_node_or_null(str(multiplayer.get_unique_id())) as Kart
-		if local:
-			local.course_bloquee = phase != "balade"
+		for kart: Kart in $Karts.get_children():
+			if kart.commandes:
+				kart.course_bloquee = phase != "balade"
 	if hud and changement and phase == "en_cours":
 		hud.vider_fil()
 	if journal and not multiplayer.is_server() and (changement or not phase_publiee):
@@ -401,7 +414,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 				_depart(bot)
 				remplir_bots.call_deferred(nombre_bots)
 	if course:
-		charger_course.rpc_id(id,course.chemin)
+		charger_course.rpc_id(id, course.chemin, course.cylindree)
 	else:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):
@@ -409,12 +422,24 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	inscriptions_en_attente[id] = [pseudo.strip_edges().left(24), pilote]
 	attendre_arene.rpc_id(id)
 
+func prechauffer() -> void:
+	var carte: Node3D = course.piste if course else $Arene
+	if carte == carte_prechauffee or DisplayServer.get_name() == "headless":
+		return
+	var vue := preload("res://partie/prechauffage.gd").new()
+	add_child(vue)
+	await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
+	carte_prechauffee = carte
+	vue.queue_free()
+
 @rpc("authority", "reliable")
 func attendre_arene() -> void:
 	# Le chargement de la scène est synchrone, l'enregistrement de ses formes
 	# dans Jolt ne l'est pas. Ne pas piloter le nouveau kart avant ces deux pas.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	# La piste et son profil graphique sont maintenant connus du client.
+	await prechauffer()
 	# Les karts déjà présents sont créés à leur départ initial par le spawner.
 	# Attendre leur premier état avant de créer une collision locale au même endroit.
 	var echeance := Time.get_ticks_msec() + 1000
@@ -498,7 +523,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1])
+			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
@@ -535,7 +560,13 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.get_node("KartEffets").free()
 	var id := int(donnees[0])
 	kart.name = str(id)
-	kart.set_multiplayer_authority(1 if id < 0 else id)
+	# Le spawner peut précéder charger_course chez un nouvel arrivant.
+	var course_reseau: bool = donnees.size() > 5 and donnees[5] and id > 1
+	kart.set_multiplayer_authority(1 if id < 0 or course_reseau else id)
+	if course_reseau:
+		var synchro := kart.get_node("Synchronisation")
+		synchro.set_script(preload("res://modes/course/synchronisation.gd"))
+		synchro.configurer(kart, serveur, id == multiplayer.get_unique_id())
 	kart.transform = donnees[3]
 	kart.set_meta("apparition_sure", donnees[3])
 	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
@@ -553,7 +584,7 @@ func _creer_kart(donnees: Array) -> Node:
 	elif id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
-		var commandes := PlayerKartInput.new()
+		var commandes := kart.commandes as PlayerKartInput if course_reseau else PlayerKartInput.new()
 		commandes.suspendu = commandes_locales_suspendues
 		kart.commandes = commandes
 		kart.add_child(kart.commandes)
@@ -563,7 +594,7 @@ func _creer_kart(donnees: Array) -> Node:
 		camera.current = true
 		if "--auto-avance" in OS.get_cmdline_user_args():
 			Input.action_press("p1_accelerer")
-	else:
+	elif not kart.commandes:
 		kart.set_physics_process(false)
 	return kart
 
@@ -592,6 +623,10 @@ func _depart(id: int) -> void:
 ## Filet de sécurité limité aux 2,5 premières secondes. La correction est
 ## décidée par le serveur et invalide les états réseau de l'ancienne position.
 func _surveillance_apparitions() -> void:
+	# Dès le départ, Course surveille les chutes par rapport au tracé.
+	# La cave de Hmigo descend sous la portée de la sonde de la grille.
+	if course and phase == "en_cours":
+		return
 	var espace := get_world_3d().direct_space_state
 	var decor: Node3D = course.piste if course else get_node("Arene")
 	var contour: PackedVector2Array = decor.get_meta("audit_contour", PackedVector2Array())

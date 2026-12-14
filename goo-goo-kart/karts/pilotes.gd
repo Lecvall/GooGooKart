@@ -31,7 +31,7 @@ const FICHES := [
 		"modele": preload("res://karts/visual/modele_margeniol.tscn"),
 		"description": "Un squelette obèse en couvre-chef militaire.",
 		"pouvoir": "Frappe aérienne", "effet": "Immobilise le kart et vise depuis le ciel : 3 bouteilles-missiles, 40 dégâts au centre sur 4 m. Souris + clic gauche ou E ; sticks + R2 ou bouton objet ; sur téléphone, touche le sol. 8 s pour tirer.",
-		"pouvoir_course": "Frappe en roulant", "effet_course": "Trois impacts à 16, 24 et 32 m devant toi après 0,9 s. Dans un rayon de 3 m, les rivaux perdent 35 % de vitesse pendant 1,5 s.",
+		"pouvoir_course": "Frappe en roulant", "effet_course": "Trois impacts à {0}, {1} et {2} m devant toi après 0,9 s. Dans un rayon de 3 m, les rivaux perdent 35 % de vitesse pendant 1,5 s.",
 		"recharge": RECHARGE_PAR_DEFAUT},
 	{"id": &"vinaigre", "nom": "Vinaigre Balzamik", "casque": "#d8ac64", "combinaison": "#582849",
 		"modele": preload("res://karts/visual/modele_vinaigre.tscn"),

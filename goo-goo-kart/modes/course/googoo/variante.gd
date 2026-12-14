@@ -121,16 +121,16 @@ func sens(pos: Vector3) -> Vector3:
 	return -piste.repere(piste.curve.get_closest_offset(pos)).basis.z
 
 
-func cible_bot(pos: Vector3) -> Vector3:
+func cible_bot(pos: Vector3, avance := 6.0) -> Vector3:
 	var local := to_local(pos)
 	var d := piste.curve.get_closest_offset(local)
 	var b := PONT.get_closest_offset(local)
 	if not pont_fondu and (sur_pont(local, b) or
-			(phase < 3 and d >= debut_branche - 6.0 and d <= debut_branche + 15.0)):
-		if b + 6.0 < PONT.get_baked_length():
-			return to_global(PONT.sample_baked(b + 6.0))
+			(phase < 3 and d >= debut_branche - avance and d <= debut_branche + 15.0)):
+		if b + avance < PONT.get_baked_length():
+			return to_global(PONT.sample_baked(b + avance))
 		d = fin_branche + b - PONT.get_baked_length()
-	return to_global(piste.curve.sample_baked(fposmod(d + 6.0, piste.curve.get_baked_length())))
+	return to_global(piste.curve.sample_baked(fposmod(d + avance, piste.curve.get_baked_length())))
 
 
 func ralentit(pos: Vector3) -> bool:

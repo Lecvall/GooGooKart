@@ -7,6 +7,7 @@ const { promisify } = require("node:util");
 const executer = promisify(execFile);
 // Options : --arenes palais,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..4  --resolution 1920x1080
 // --pistes blocus_2,voie_lardon,googoo (course seule)  --captures dossier (Web, hors mesures)
+// --balade 0 (sans balade avant la grille de Course)
 // --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
 // --projet /copie/du/projet (natif)  --moteur "--audio-driver Dummy" (arguments moteur)  --profil /chemin/base (profil CPU Chromium)
 const positionnels = [], options = {};
@@ -51,6 +52,7 @@ async function mesure() {
       const moteur = options.moteur ? options.moteur.split(" ") : [];
       const carte = options.pistes ? ["--mode", "course", "--piste", `res://modes/course/${arene}/${arene}.tscn`] : ["--arene", arene];
       const args = ["--solo", ...carte, "--bots", "7", "--banc-jeu", secondes];
+      if (options.pistes && options.balade != null) args.push("--balade", options.balade);
       if (options.sansEffets) args.push("--banc-sans-effets");
       if (options.derapage) args.push("--banc-derapage");
       if (options.qualite) args.push("--qualite", options.qualite);
@@ -63,6 +65,18 @@ async function mesure() {
           window.horodatagesBanc = [];
           window.traitementsBanc = new Map();
           window.programmesBanc = [];
+          // Isoler le chargement de la carte du téléchargement et du décompte.
+          let debutChargement;
+          const observer = new MutationObserver(() => {
+            if (document.getElementById("ggk-chargement")) {
+              debutChargement ??= performance.now();
+            } else if (debutChargement != null) {
+              window.chargementBanc = performance.now() - debutChargement;
+              observer.disconnect();
+            }
+          });
+          observer.observe(document, {childList:true, subtree:true});
+          window.liaisonsBanc = [];
           let imageCourante = null;
           const rafNatif = window.requestAnimationFrame.bind(window);
           window.requestAnimationFrame = callback => rafNatif(t => {
@@ -81,6 +95,7 @@ async function mesure() {
               const debut = performance.now();
               const retour = originale.apply(this, args);
               const duree = performance.now() - debut;
+              if (nom === "linkProgram") window.liaisonsBanc.push(debut);
               if (duree > 5) window.programmesBanc.push({t:debut, image:imageCourante, nom, duree});
               return retour;
             };
@@ -144,7 +159,9 @@ async function mesure() {
           })).sort((a,b)=>b.ms-a.ms);
           const accrocs = intervalles.filter(x=>x.ms>50).slice(0, 20);
           const dt = intervalles.map(x=>x.ms).reverse();
-          return {renderer, traitement_moy:actifs.reduce((a,b)=>a+b,0)/actifs.length,
+          return {renderer, chargement_ms:window.chargementBanc,
+            liaisons:window.liaisonsBanc.filter(t=>t>=limite).length,
+            traitement_moy:actifs.reduce((a,b)=>a+b,0)/actifs.length,
             traitement_p50:actifs[Math.ceil(.5*actifs.length)-1],
             traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
             traitement_p99:actifs[Math.ceil(.99*actifs.length)-1],

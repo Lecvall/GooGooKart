@@ -11,7 +11,7 @@ from essai_reseau import arreter, attendre, instances
 def essai(captures=None):
     with TemporaryDirectory() as dossier, instances() as lancer:
         statut = Path(dossier) / "statut.json"
-        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--balade", "0", "--bots", "7", "--tours", "2",
+        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--cylindree", "500", "--balade", "0", "--bots", "0", "--tours", "2",
                                "--statut", str(statut), "--piste", "res://modes/course/piste_test.tscn", "--arme", "Salve de pop-ups")
         attendre(serveur, "Serveur WebSocket", proc)
         clients = []
@@ -27,12 +27,14 @@ def essai(captures=None):
             while time.monotonic() < limite:
                 valeur = json.loads(statut.read_text())
                 if valeur["mode"] == "Course" and valeur["etat"] == etat:
+                    assert valeur["cylindree"] == 500
                     assert (valeur["joueurs"], valeur["bots"]) == (2, 0), valeur
                     break
                 time.sleep(0.05)
             else:
                 raise AssertionError(f"Statut absent : {etat}")
         for log, p in clients:
+            attendre(log, "Course 500cc", p)
             attendre(log, "Grille immobile true · décompte 3,2,1", p)
         attendre(clients[0][0], "Mauvais sens détecté", clients[0][1])
         attendre(clients[0][0], "Dernier checkpoint et ligne franchis", clients[0][1])
@@ -67,6 +69,9 @@ def essai(captures=None):
         assert serveur.read_text().count("Partie depart joueurs=2") == 2
         for log, p in clients:
             attendre(log, "Tableau course affiché : 2 pilotes", p)
+            pas = next(float(l.split()[-2]) for l in log.read_text().splitlines() if l.startswith("Déplacement maximal"))
+            print(log.name, "déplacement maximal par pas", pas, "m")
+            assert 0 < pas < 1.1, pas  # Turbo 500cc à 60 Hz = 0,77 m + correction lissée.
         for log, _ in [(serveur, proc), *clients]:
             assert "ERROR:" not in log.read_text(), log.read_text()
         print("OK : grille immobile, départ, raccourci refusé, mauvais sens, deux tours, résultats et relance.")
@@ -74,7 +79,7 @@ def essai(captures=None):
 
 def essai_delai():
     with instances() as lancer:
-        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--balade", "0", "--bots", "7", "--tours", "1",
+        serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--cylindree", "500", "--balade", "0", "--bots", "0", "--tours", "1",
                                "--delai-arrivee", "1", "--points", "20,15,12,10,8,6,4,2")
         attendre(serveur, "Serveur WebSocket", proc)
         a, premier = lancer("A", "--rejoindre", "127.0.0.1", "--pseudo", "A")

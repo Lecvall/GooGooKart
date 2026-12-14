@@ -134,7 +134,7 @@ func recevoir_etat(id: int, etat: Dictionary, protection_ms: int) -> void:
 				{"temporaire": true, "duree": .55, "rayon": 1.65})
 		kart.visible = etat.pv > 0
 		kart.collision_layer = 2 if kart.visible else 0
-		kart.set_physics_process(kart.visible and kart.is_multiplayer_authority() and not kart.get_meta("venerarbre_actif", false))
+		kart.set_physics_process(kart.visible and kart.simule() and not kart.get_meta("venerarbre_actif", false))
 		if kart.get_meta("venerarbre_actif", false):
 			kart.collision_layer = 0
 	var arme: String = "aucune" if etat.arme.is_empty() else etat.arme

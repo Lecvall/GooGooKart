@@ -1,7 +1,6 @@
 extends Node
 
 const ARENES := preload("res://arenes/catalogue.gd")
-const PILOTES := preload("res://karts/pilotes.gd")
 const BANC := preload("res://core/banc.gd")
 var interface: Control
 var salon: Dictionary
@@ -11,13 +10,10 @@ var chargement: EcranChargement
 var musique: AudioStreamPlayer
 var fondu_musique: Tween
 var diagnostic := false
-var vue_preparation: SubViewport
 var partie: Node
 var fermeture_en_cours := false
 var rappels_banc: Array[JavaScriptObject] = []
 var entree_vue := false
-## Arène présente quand Pouvoirs a préchauffé ses effets (au premier dessin de la partie).
-var arene_prechauffee := ""
 var menu_revele := false
 
 func _ready() -> void:
@@ -145,7 +141,6 @@ func _preparer_partie(serveur := false, arene := "") -> void:
 	partie.serveur = serveur
 	partie.choisir_arene_initiale(arene)
 	add_child(partie)
-	arene_prechauffee = partie.arene_id
 	partie.refus.connect(_echec)
 	partie.quitter.connect(_echec.bind("Retour au menu."))
 
@@ -166,9 +161,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	add_child(chargement)
 	_fermer_accueil()
 	await _etape("Préparation de la grille…", 10)
-	if OS.has_feature("web"):
-		await _preparer_rendu()
-	await _etape("Chargement de l’arène…", 75)
+	await _etape("Chargement de la carte…", 25)
 	# Une tentative annulée peut laisser un signal d'authentification en attente.
 	var scene_reseau := SceneMultiplayer.new()
 	get_tree().set_multiplayer(scene_reseau)
@@ -183,16 +176,20 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		arene_attendue = ""
 	elif not ARENES.ARENES.has(arene_attendue):
 		var lieu: String = salon.get("arene", "")
-		arene_attendue = ARENES.DEFAUT
+		arene_attendue = ""
 		for id: String in ARENES.ARENES:
 			if lieu == id or lieu == ARENES.nom(id):
 				arene_attendue = id
 				break
 	_preparer_partie(false, arene_attendue)
-	if OS.has_feature("web"):
-		await _etape("Préparation de la musique…", 85)
+	partie.preparation_rendu.connect(chargement.avancer)
+	# Quand le salon annonce l’arène, compiler avant d’ouvrir la socket.
+	if partie.arene_id:
+		await partie.prechauffer()
+	if OS.has_feature("web") and (partie.arene_id or salon.get("mode") == "Course"):
+		await _etape("Préparation de la musique…", 85 if partie.arene_id else 30)
 		partie.preparer_musique(arene_attendue, salon.get("mode") == "Course")
-	await _etape("Connexion au serveur…", 90)
+	await _etape("Connexion au serveur…", 90 if partie.arene_id else 35)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
 
@@ -214,9 +211,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 	add_child(chargement)
 	_signaler_pret()
 	await _etape("Préparation de la grille…", 10)
-	if OS.has_feature("web"):
-		await _preparer_rendu()
-	await _etape("Chargement de l’arène…", 75)
+	await _etape("Chargement de la carte…", 25)
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = true
@@ -227,11 +222,16 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 	if arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
 		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
 	add_child(partie)
-	arene_prechauffee = partie.arene_id
 	if "--solo" in OS.get_cmdline_user_args() and not OS.has_feature("web"):
 		partie.quitter.connect(get_tree().quit)
 	else:
 		partie.quitter.connect(_echec.bind("Retour au menu."))
+	# Le décompte et le chrono de manche commencent après les compilations.
+	partie.set_physics_process(false)
+	partie.preparation_rendu.connect(chargement.avancer)
+	await partie.prechauffer()
+	if not is_instance_valid(partie) or fermeture_en_cours:
+		return
 	await _etape("Mise en place des pilotes…", 90)
 	var karts := partie.get_node("Karts")
 	while not karts.has_node("1"):
@@ -239,6 +239,8 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 	await get_tree().process_frame
 	BANC.marquer("kart_recu")
 	await _reveler_partie()
+	if is_instance_valid(partie) and not fermeture_en_cours:
+		partie.set_physics_process(true)
 
 func _connecte() -> void:
 	BANC.marquer("connecte")
@@ -253,29 +255,14 @@ func _connecte() -> void:
 
 ## Retire l’écran de chargement quand la partie peut se dessiner sans compiler de shader.
 func _reveler_partie() -> void:
-	if OS.has_feature("web") and partie.arene_id in ["docks", "mine", "palais"]:
-		# Termine la transition audio et le retrait du viewport temporaire
-		# derrière le chargement, puis dessine avec la caméra du joueur.
-		if fondu_musique and fondu_musique.is_running():
-			await fondu_musique.finished
-		if not is_instance_valid(partie) or fermeture_en_cours:
-			return
-		if is_instance_valid(vue_preparation):
-			vue_preparation.queue_free()
-			vue_preparation = null
-		if partie.arene_id == "mine" and arene_prechauffee != "mine":
-			# Le préchauffage initial des effets s'est exécuté dans l'arène d'essai.
-			# La Mine doit préparer ces matériaux avec son brouillard actif.
-			await partie.get_node("Pouvoirs").prechauffer_visuels()
+	if fondu_musique and fondu_musique.is_running():
+		await fondu_musique.finished
+	# Dernière passe avec la vraie caméra, les étiquettes et le HUD du joueur.
+	if DisplayServer.get_name() != "headless":
 		for image in 3:
 			await RenderingServer.frame_post_draw
-		if not is_instance_valid(partie) or fermeture_en_cours:
-			return
-	elif is_instance_valid(vue_preparation):
-		await RenderingServer.frame_post_draw
-		if is_instance_valid(vue_preparation):
-			vue_preparation.queue_free()
-			vue_preparation = null
+	if not is_instance_valid(partie) or fermeture_en_cours:
+		return
 	if is_instance_valid(chargement):
 		chargement.queue_free()
 		chargement = null
@@ -299,9 +286,6 @@ func _retour_menu(message: String) -> void:
 	print(message)
 	if message == Reseau.AUTH.NOUVELLE_VERSION and OS.has_feature("web"):
 		JavaScriptBridge.eval("if (window.confirm('Nouvelle version disponible, recharge la page')) window.location.reload();")
-	if is_instance_valid(vue_preparation):
-		vue_preparation.free()
-		vue_preparation = null
 	if is_instance_valid(chargement):
 		chargement.free()
 		chargement = null
@@ -312,67 +296,3 @@ func _retour_menu(message: String) -> void:
 	if message == "Mot de passe incorrect." and salon.has("adresse"):
 		interface.demander_secret(salon, message)
 	fermeture_en_cours = false
-
-## GL Compatibility compile certaines variantes au premier dessin. Rendre la
-## géométrie et les particules dans un monde isolé avant la connexion WebSocket.
-func _preparer_rendu() -> void:
-	var vue := SubViewport.new()
-	vue.size = Vector2i(64, 64)
-	vue.own_world_3d = true
-	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(vue)
-	await _etape("Préparation des karts…", 25)
-	var kart := load("res://karts/kart.tscn").instantiate() as Kart
-	vue.add_child(kart)
-	# Les émetteurs sont enfants des marqueurs du modèle : masquer seulement les maillages.
-	for forme in kart.get_node("KartRig").find_children("*", "MeshInstance3D", true, false):
-		forme.hide()
-	kart.set_physics_process(false)
-	kart.au_sol = true
-	kart.derape = true
-	kart.turbo_restant = 1.0
-	await _etape("Préparation des effets…", 40)
-	var cube := load("res://partie/cube_bonus.tscn").instantiate() as Node3D
-	cube.position.x = 2.0
-	vue.add_child(cube)
-	var soleil := DirectionalLight3D.new()
-	soleil.shadow_enabled = true
-	soleil.rotation.x = -1.0
-	vue.add_child(soleil)
-	var camera := Camera3D.new()
-	vue.add_child(camera)
-	camera.position = Vector3(0, 2, 6)
-	camera.look_at(Vector3.ZERO)
-	kart.atterrissage.emit(5.0)
-	kart.derapage_palier.emit(1)
-	for image in 6:
-		await RenderingServer.frame_post_draw
-	# Chaque pilote a son modèle (sculptés, kart à chenilles de Vinaigre) : les dessiner
-	# tous une fois, alignés devant la caméra, pour compiler leurs matériaux ici.
-	var modeles: Array[Node3D] = []
-	for indice in PILOTES.FICHES.size():
-		var modele: Node3D = PILOTES.skin(indice).instancier()
-		modele.position.x = (indice - (PILOTES.FICHES.size() - 1) / 2.0) * 1.6
-		vue.add_child(modele)
-		modeles.append(modele)
-	camera.position = Vector3(0, 3, 9)
-	camera.look_at(Vector3.ZERO)
-	for image in 2:
-		await RenderingServer.frame_post_draw
-	for modele in modeles:
-		modele.queue_free()
-	await _etape("Préparation du décor…", 60)
-	var arbre := Node3D.new()
-	arbre.set_script(load("res://arenes/arbre_meme.gd"))
-	arbre.position.z = -9.0
-	vue.add_child(arbre)
-	camera.look_at(arbre.position + Vector3.UP * 3.5)
-	for image in 2:
-		await RenderingServer.frame_post_draw
-	var grille := preload("res://ui/hud/grille.gd").new()
-	vue.add_child(grille)
-	grille.prechauffer()
-	await RenderingServer.frame_post_draw
-	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	vue.process_mode = Node.PROCESS_MODE_DISABLED
-	vue_preparation = vue
