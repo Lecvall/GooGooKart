@@ -7,6 +7,8 @@
 5. Ajoutez la chaussée et ses collisions sur la couche 1, l’éclairage et les décors. Sur la piste de test, le ruban est visuel et le plateau plat porte les karts. Dans une piste à étages, espacez les branches proches pour que la projection sur la courbe reste sans ambiguïté.
 6. Lancez le serveur ci-dessous. Les clients rejoignent normalement et chargent la scène indiquée par le serveur. Incluez la scène dans le même export côté serveur et clients.
 
+Pour une piste sans soleil, instanciez `ambiance_sans_soleil.tscn` et assignez le ciel à son environnement. Deux lumières diffuses opposées donnent du relief aux modèles, même à l’envers. Elles éclairent aussi les objets et les pilotes qui quittent leur kart pendant un GooGoo Time. Vérifiez depuis la caméra du kart que le relief de la chaussée reste lisible avant de renforcer l’émission des matériaux.
+
 Depuis la racine du dépôt :
 
 ```sh

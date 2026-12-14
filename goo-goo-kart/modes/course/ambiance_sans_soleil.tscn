@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[sub_resource type="Environment" id="Ambiance"]
+resource_local_to_scene = true
+background_mode = 2
+ambient_light_source = 2
+ambient_light_color = Color(0.89, 0.91, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.6
+
+[node name="AmbianceSansSoleil" type="WorldEnvironment"]
+environment = SubResource("Ambiance")
+
+[node name="Dessus" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-53, -36, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.48
+light_specular = 0.0
+sky_mode = 1
+
+[node name="Dessous" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(53, 144, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.48
+light_specular = 0.0
+sky_mode = 1
