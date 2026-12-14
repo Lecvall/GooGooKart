@@ -42,8 +42,10 @@
     </g>
   </svg>
   <div class="top">
-    <label class="input"><svg><use href="#mic"/></svg><select id="device" aria-label="Microphone"><option value="">Micro par défaut</option></select></label>
-    <strong id="state" role="status">Prêt à enregistrer</strong>
+    <button id="grant" class="input"><svg><use href="#mic"/></svg>Autoriser le micro</button>
+    <label class="input" hidden><svg><use href="#mic"/></svg>Micro actif : <select id="device" aria-label="Microphone"></select></label>
+    <button id="off" hidden>Couper le micro</button>
+    <strong id="state" role="status">Accès à autoriser</strong>
   </div>
   <div class="screen">
     <div id="timer">00:00<span>,00</span></div>
