@@ -14,18 +14,18 @@ func essayer() -> void:
 		while d < longueur*(tour+1)+2:
 			d += 49.0/60
 			var p := piste.curve.sample_baked(fmod(d,longueur))
-			if tour != 1 and p.z < -494 and p.z > -674 and absf(p.x)<48:
+			if tour != 1 and p.z < -422 and p.z > -602 and absf(p.x)<48:
 				p.x = absf(p.x)
 			course.mesurer(e,p,roundi(d*1000/49))
-			if absf(p.z+584)<.5 and absf(p.x)<48:
+			if absf(p.z+512)<.5 and absf(p.x)<48:
 				verifier(course._retour(e).origin.x*p.x>0,"Mauvaise branche au replacement")
 	verifier(e.temps>0 and objets[3].teleportations==0,"Trois tours attendus sans replacement")
-	verifier(club.positions_notes[1].x == -40.0,"Position de note absente du serveur")
+	verifier(club.positions_notes[1].x == -35.0,"Position de note absente du serveur")
 	print("Club Alpinus · ",longueur," m · ",e.tour," tours · ",objets[3].teleportations," replacements")
 	# Un kart sans accélération reste posé pendant deux oscillations.
 	var kart := preload("res://karts/kart.tscn").instantiate()
 	kart.add_child(KartInput.new())
-	kart.position = Vector3(238,28.2,-490)
+	kart.position = Vector3(185,56.2,-418)
 	root.add_child(kart)
 	var ecart := 0.0
 	for tick in 600:
