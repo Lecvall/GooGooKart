@@ -168,7 +168,6 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 		age_popups = maxf(.001, salve.age)
 		var marge := Vector2(14, 12)
 		var espace := (zone_popups.size - 2 * marge).max(Vector2.ONE)
-		var case_taille := espace / GRILLE_POPUPS
 		var debut_sorties: float = pouvoirs.DUREES.popups - DUREE_FERMETURE_POPUP - (NB_POPUPS - 1) * INTERVALLE_SORTIE_POPUP
 		for i in NB_POPUPS:
 			var rect := rectangles[i]
@@ -180,19 +179,19 @@ func afficher_popups(pouvoirs: Node, id: int) -> void:
 			if not rect.visible:
 				# Chaque fenêtre garde les proportions de son mème.
 				var meme: Texture2D = memes[i % memes.size()]
-				var cote := sqrt(case_taille.x * case_taille.y) * randf_range(.82, 1.05)
+				var cote := sqrt(espace.x * espace.y) * randf_range(.2, .3)
 				var racine := sqrt(meme.get_width() / float(meme.get_height()))
 				rect.set("image", meme)
 				var taille_image := Vector2(cote * racine, cote / racine)
-				# Les fenêtres peuvent légèrement déborder de leur case.
-				var taille_max := case_taille * 1.1
-				var facteur := minf(1.0, minf(taille_max.x / taille_image.x,
-					maxf(1.0, taille_max.y - FENETRE.BANDEAU) / taille_image.y))
+				var facteur := minf(1.0, minf(espace.x / taille_image.x,
+					maxf(1.0, espace.y - FENETRE.BANDEAU) / taille_image.y))
 				rect.size = taille_image * facteur + Vector2(0, FENETRE.BANDEAU)
 				var numero: int = cases_popups[i]
 				var case_popup := Vector2(numero % GRILLE_POPUPS, floori(numero / float(GRILLE_POPUPS)))
-				var centre := case_taille * (case_popup + Vector2(randf_range(.42, .58), randf_range(.42, .58)))
-				rect.position = marge + (centre - rect.size / 2).clamp(Vector2.ZERO, (espace - rect.size).max(Vector2.ZERO))
+				# La grille répartit les ancrages sur l'écran. Les fenêtres sont plus
+				# grandes que leurs cases et se recouvrent pendant la salve.
+				var ancrage := (case_popup + Vector2(randf(), randf())) / GRILLE_POPUPS
+				rect.position = marge + (espace - rect.size).max(Vector2.ZERO) * ancrage
 				rect.call("jouer", ["ALERTE !", "MESSAGE", "SURPRISE !"][i % 3], Color.from_hsv(randf(),.66,.97,.94))
 				rect.set_process(false)
 			var age_secousse := minf(0.2, age_popups - entree)

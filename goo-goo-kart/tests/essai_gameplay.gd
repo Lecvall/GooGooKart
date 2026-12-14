@@ -176,9 +176,19 @@ func verifier_cadence_fenetres(hud: Node, joueurs: int, duree: float) -> void:
 				en_fermeture[rect] = true
 		if visibles == 25 and pic < 25:
 			var ecran := Rect2(Vector2.ZERO, hud.zone_popups.size)
+			var zones: Array[Rect2] = []
 			for rect: Control in hud.rectangles:
-				exiger(ecran.encloses(Rect2(rect.position, rect.size)) and rect.size.x >= 90 and rect.size.y >= 80,
+				var zone := Rect2(rect.position, rect.size)
+				exiger(ecran.encloses(zone) and rect.size.x >= 90 and rect.size.y >= 80,
 					"Les mèmes doivent rester reconnaissables et les fenêtres doivent tenir dans le HUD.")
+				zones.append(zone)
+			var superposees := 0
+			for i in zones.size():
+				for j in range(i + 1, zones.size()):
+					var surface := minf(zones[i].get_area(), zones[j].get_area())
+					if zones[i].intersection(zones[j]).get_area() > .12 * surface:
+						superposees += 1
+			exiger(superposees >= 12, "La salve doit former un empilement de fenêtres sur tout l'écran.")
 		pic = maxi(pic, visibles)
 	exiger(ouvertes.size() == 25 and pic == 25 and en_fermeture.size() == 25,
 		"À %d pilotes et %.3f s, les 25 fenêtres doivent apparaître ensemble et chacune doit animer sa fermeture." % [joueurs, duree])
