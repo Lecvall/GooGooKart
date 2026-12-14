@@ -28,6 +28,8 @@ var scenario := ""
 var places := {}
 var inscriptions_en_attente := {}
 var nombre_bots := 0
+var bot_or := false
+var id_bot_or := 0
 var prochain_bot := -1
 var phase := "attente"
 var fin_ms := 0
@@ -196,7 +198,9 @@ func _ready() -> void:
 	if solo:
 		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
 	if serveur:
-		remplir_bots.call_deferred(_option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0))
+		bot_or = course != null and "--bot-or" in args
+		var total := _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
+		remplir_bots.call_deferred(maxi(total, 1) if bot_or else total)
 
 ## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
 ## physique et décale les échéances calculées avec l'horloge réelle du moteur.
@@ -493,6 +497,9 @@ func remplir_bots(n: int) -> void:
 	while places.size() < maximum and _bots().size() < nombre_bots:
 		var libres: Array[int] = []
 		var occupes: Array = $Pouvoirs.pilotes.values()
+		if pilotes_uniques:
+			# Un pilote cédé doit rester réservé pendant le chargement du client.
+			occupes.append_array(_pilotes_pris())
 		for indice in PILOTES.FICHES.size():
 			if String(PILOTES.id(indice)) not in occupes:
 				libres.append(indice)
@@ -508,11 +515,20 @@ func remplir_bots(n: int) -> void:
 			while pseudo in noms:
 				numero += 1
 				pseudo = "%s %d" % [base, numero]
-		if not _inscrire_kart(prochain_bot, pseudo, pilote):
+		var dore := bot_or and course != null and not places.has(id_bot_or)
+		if dore:
+			pseudo = "Bot or"
+			for indice in libres:
+				if PILOTES.id(indice) == &"carbo":
+					pilote = indice
+					break
+		if not _inscrire_kart(prochain_bot, pseudo, pilote, dore):
 			break
+		if dore:
+			id_bot_or = prochain_bot
 		prochain_bot -= 1
 
-func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
+func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false) -> bool:
 	for couleur in maximum:
 		if couleur in places.values():
 			continue
@@ -523,7 +539,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null])
+			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
@@ -571,7 +587,11 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_meta("apparition_sure", donnees[3])
 	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
 	_raccorder_kart_course(kart)
-	kart.couleur = COULEURS[donnees[2]]
+	var dore: bool = id < 0 and donnees.size() > 6 and donnees[6]
+	kart.couleur = Color.GOLD if dore else COULEURS[donnees[2]]
+	if dore and kart.get_node("KartRig") is KartRig:
+		kart.get_node("KartRig").dore = true
+		kart.get_node("Pseudo/Nom").modulate = Color.GOLD
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 		kart.set_meta("pilote", PILOTES.id(donnees[4]))
@@ -579,7 +599,7 @@ func _creer_kart(donnees: Array) -> Node:
 	if not course:
 		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))
 	if id < 0 and serveur:
-		kart.commandes = preload("res://bots/conduite.gd").new()
+		kart.commandes = preload("res://bots/or.gd").new() if dore else preload("res://bots/conduite.gd").new()
 		kart.add_child(kart.commandes)
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 	elif id == multiplayer.get_unique_id():

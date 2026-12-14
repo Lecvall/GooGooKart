@@ -48,7 +48,7 @@ class API(unittest.TestCase):
                                    pilotes_uniques=True, objets=["mine", "eau"])
         self.assertEqual(code, 201)
         self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
-                                     max=2, cylindree=150, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     max=2, cylindree=150, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
                                      bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
                                      objets=["eau", "mine"]))
         commande, = self.popen.call_args.args
@@ -66,6 +66,16 @@ class API(unittest.TestCase):
                                                                bots=1, arene="", pilotes_pris=["pilote"], build="abc")))
         self.assertEqual(self.requete(), (200, [entree | dict(joueurs=1, etat="course", bots_presents=1,
                                                             pilotes_pris=["pilote"], build="abc")]))
+
+    def test_bot_or(self):
+        for valeur in ("false", 1, None):
+            self.assertEqual(self.course(bot_or=valeur)[0], 400)
+        self.assertEqual(self.course(mode="Bataille", arene="mine", bot_or=True)[0], 400)
+        for bots in (0, 3):
+            code, entree = self.course(bot_or=True, bots=bots)
+            self.assertEqual((code, entree["bots"]), (201, max(1, bots)))
+            self.assertIn("--bot-or", self.popen.call_args.args[0])
+            self.assertTrue(self.requete()[1][-1]["bot_or"])
 
     def test_cylindree(self):
         for valeur in (0, 51, 1001, "500", 500.0, False, [], None):

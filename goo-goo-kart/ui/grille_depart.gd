@@ -17,6 +17,8 @@ const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "go
 var arene_id: String = ARENES.DEFAUT
 var piste_id := "voie_lardon"
 var mode := "Bataille"
+var bot_or := false
+var bouton_or: Button
 var bots_par_mode := {"Bataille": 0, "Course": 1}
 var niveau := 1
 var pilotes_uniques := false
@@ -549,6 +551,8 @@ func _remplir_liste() -> void:
 				lieu += " · " + arene
 			if entree.has("cylindree"):
 				lieu += " · %dcc" % int(entree.cylindree)
+			if entree.get("bot_or", false):
+				libelle += "  ·  Bot or"
 			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 			if entree.get("mot_de_passe",false):
 				libelle += "    🔒 Protégé"
@@ -597,6 +601,7 @@ func _creer() -> void:
 	if mode == "Course":
 		donnees["piste"] = piste_id
 		donnees["cylindree"] = cylindree
+		donnees["bot_or"] = bot_or
 	else:
 		donnees["arene"] = arene_id
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
@@ -661,16 +666,28 @@ func creation(retour := "") -> void:
 	boutons_places = _texte(suite,"",350,0,236,42,25,CITRON,true)
 	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bouton(suite,"›",586,0,72,42,_places.bind(1),28)
-	_texte(suite,"Bots",22,45,231,42,23,CREME,true)
+	var titre_bots := _texte(suite,"Bots",22,45,231,42,23,CREME,true)
 	var nombre := _texte(suite,"",350,45,236,42,25,CITRON,true)
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
-		bots_par_mode[mode] = clampi(bots_par_mode[mode] + delta, 0, 7)
+		bots_par_mode[mode] = clampi(bots_par_mode[mode] + delta, 1 if mode == "Course" and bot_or else 0, 7)
 		nombre.text = str(bots_par_mode[mode])
 	_bouton(suite,"‹",278,45,72,42,changer_bots.bind(-1),28)
 	_bouton(suite,"›",586,45,72,42,changer_bots.bind(1),28)
-	_texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
+	var titre_niveau := _texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
 	bouton_niveau = _bouton(suite,NIVEAUX[niveau].capitalize() + "   ›",278,90,380,42,_changer_niveau,22)
+	var afficher_or := func():
+		var actif := mode == "Course" and bot_or
+		titre_bots.text = "Bots (or inclus)" if actif else "Bots"
+		titre_niveau.text = "Niveau des autres" if actif else "Niveau des bots"
+		bouton_or.text = "Bot or · " + ("Activé" if actif else "Désactivé")
+		bouton_or.set_pressed_no_signal(actif)
+		changer_bots.call(0)
+	var basculer_or := func():
+		bot_or = not bot_or
+		afficher_or.call()
+	bouton_or = _bouton(suite,"",447,90,211,42,basculer_or,19)
+	bouton_or.toggle_mode = true
 	_texte(suite,"Options",22,135,250,42,23,CREME,true)
 	var regles := _bouton(suite,_resume_regles() + "   ›",278,135,380,42,choix_regles,22)
 	var taille := 22
@@ -684,6 +701,9 @@ func creation(retour := "") -> void:
 		mode = valeur
 		var course := mode == "Course"
 		ligne_cc.visible = course
+		bouton_or.visible = course
+		bouton_niveau.size.x = 160 if course else 380
+		bouton_niveau.pivot_offset = bouton_niveau.size / 2
 		suite.position.y = 235 if course else 190
 		p.position.y = 126 if course else 137
 		p.size.y = 447 if course else 402
@@ -693,7 +713,7 @@ func creation(retour := "") -> void:
 		piste_precedente.visible = course
 		piste_suivante.visible = course
 		_afficher_carte(piste_id if mode == "Course" else arene_id)
-		nombre.text = str(bots_par_mode[mode])
+		afficher_or.call()
 		for choix: String in boutons_modes:
 			boutons_modes[choix].set_pressed_no_signal(choix == mode)
 	var bataille := _bouton(p,"Bataille",278,100,112,42,choisir_mode.bind("Bataille"),19)

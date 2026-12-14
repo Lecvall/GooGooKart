@@ -32,6 +32,7 @@ signal modele_change(modele: Node3D)
 ## Pilote touché par DJ Alpinus : la caisse se déhanche en rythme.
 var danse := false
 
+var dore := false
 var kart: Kart
 var modele: Node3D
 var corps: Node3D
@@ -73,6 +74,11 @@ func _ready() -> void:
 ## Change le modèle et les couleurs (peut être appelé en jeu).
 ## La couleur du joueur ne modifie aucune ressource partagée.
 func appliquer_couleur() -> void:
+	if dore:
+		for piece: MeshInstance3D in modele.get_node("Body").find_children("*", "MeshInstance3D", true, false):
+			for surface in piece.mesh.get_surface_count():
+				piece.set_surface_override_material(surface, preload("res://karts/or.tres"))
+		return
 	var teinte := KartSkin.new()
 	teinte.couleurs["Paint"] = kart.couleur
 	teinte.appliquer(modele)

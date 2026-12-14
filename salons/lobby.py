@@ -32,7 +32,7 @@ verrou = threading.Lock()
 
 
 def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
-           *, mode="Bataille", cylindree=150):
+           *, mode="Bataille", cylindree=150, bot_or=False):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -45,7 +45,10 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
     if mode == "Course":
         options_terrain = ["--mode", "course", "--piste", PISTES[terrain][1],
                            "--cylindree", str(cylindree), "--attendre-humain"]
-        identifiant = {"piste_id": terrain, "cylindree": cylindree}
+        if bot_or:
+            options_terrain.append("--bot-or")
+            bots = max(1, bots)
+        identifiant = {"piste_id": terrain, "cylindree": cylindree, "bot_or": bot_or}
     else:
         options_terrain = ["--arene", terrain]
         identifiant = {"arene_id": terrain}
@@ -146,12 +149,14 @@ class API(BaseHTTPRequestHandler):
             pilotes_uniques = d.get("pilotes_uniques", False)
             objets = d.get("objets", list(OBJETS))
             mode = d["mode"]
+            bot_or = d.get("bot_or", False)
             cylindree = d.get("cylindree", 150)
             terrain = d["piste"] if mode == "Course" else d["arene"]
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})
             if (type(maximum) is not int or not 2 <= maximum <= 8 or mode not in ("Bataille", "Course")
                     or type(bots) is not int or not 0 <= bots <= 7 or niveau not in NIVEAUX
+                    or type(bot_or) is not bool or (bot_or and mode != "Course")
                     or type(pilotes_uniques) is not bool
                     or type(objets) is not list or not objets or not set(objets) <= set(OBJETS)
                     or not isinstance(terrain, str) or not isinstance(secret, str) or len(secret) > 128):
@@ -186,7 +191,7 @@ class API(BaseHTTPRequestHandler):
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
             entree = lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques,
-                            [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree)
+                            [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree, bot_or=bot_or)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 

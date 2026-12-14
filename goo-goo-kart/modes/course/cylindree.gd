@@ -33,6 +33,10 @@ static func reglages(cc: int) -> KartStats:
 	stats.derapage_neutre *= reponse
 	stats.derapage_serre *= reponse
 	stats.derapage_vitesse_min *= reponse
+	# Resource.duplicate() partage les tableaux compactés. Chaque kart doit
+	# partir des mêmes durées, quel que soit son ordre d’inscription.
+	stats.paliers_charge = stats.paliers_charge.duplicate()
+	stats.paliers_turbo = stats.paliers_turbo.duplicate()
 	for i in stats.paliers_charge.size():
 		stats.paliers_charge[i] /= reponse
 		stats.paliers_turbo[i] /= reponse
