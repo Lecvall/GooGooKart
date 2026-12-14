@@ -59,6 +59,7 @@ func construire(trace: Curve3D, branche: Curve3D, abscisse_barrage: float) -> vo
 	palette()
 	eclairer()
 	construire_chaussee(trace)
+	construire_bordures(trace, branche)
 	construire_pont(trace, branche, abscisse_barrage)
 	construire_jardin(trace, branche)
 	construire_statue()
@@ -140,6 +141,27 @@ func construire_chaussee(trace: Curve3D) -> void:
 	ruban(trace, "ivoire", 0.55, 0.55, 0.018, 0.11, 1.0)
 	ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, -1.0)
 	ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, 1.0)
+
+
+func construire_bordures(trace: Curve3D, branche: Curve3D) -> void:
+	# Murets invisibles au bord de la chaussée, assez hauts pour les sauts.
+	# Ils s'ouvrent là où le bois de la passerelle rejoint la chaussée.
+	var corps := StaticBody3D.new()
+	corps.name = "BorduresDuJardin"
+	add_child(corps)
+	var longueur := trace.get_baked_length()
+	var morceaux := ceili(longueur / 1.5)
+	var avant := bords(trace, 0.0, -0.3, 0.0, 0.0, 0.0)
+	for i in range(1, morceaux + 1):
+		var apres := bords(trace, longueur * i / morceaux, -0.3, 0.0, 0.0, 0.0)
+		for k in 2:
+			var milieu := (avant[k] + apres[k]) / 2
+			if branche.get_closest_point(milieu).distance_to(milieu) < BOIS + 1.0:
+				continue
+			var axe := apres[k] - avant[k]
+			collision_boite(corps, Vector3(0.6, 4.0, axe.length() + 0.4),
+				Transform3D(Basis.looking_at(axe.normalized()), milieu + Vector3.UP * 1.5))
+		avant = apres
 
 
 func repere(trace: Curve3D, d: float) -> Transform3D:
