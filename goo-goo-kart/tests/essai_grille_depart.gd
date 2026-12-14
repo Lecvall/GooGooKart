@@ -81,6 +81,13 @@ func _essayer() -> void:
 	quit(0 if erreurs.is_empty() else 1)
 
 
+func _verifier_apercu(id: String) -> void:
+	var image: TextureRect = grille.apercu
+	_verifier(image.is_visible_in_tree() and image.texture != null and
+		image.texture.resource_path == "res://ui/vitrine/arenes/%s.webp" % id,
+		"La vignette doit correspondre à la carte " + id)
+
+
 func _essayer_creation() -> void:
 	var serveur := TCPServer.new()
 	if serveur.listen(0, "127.0.0.1") != OK:
@@ -94,15 +101,17 @@ func _essayer_creation() -> void:
 	_verifier(grille.ecran == "creation" and _controle("Bataille").button_pressed,
 		"X doit ouvrir la création avec Bataille sélectionné.")
 	_verifier(_controle("🔒 Embrouilles") is Label, "Embrouilles doit rester verrouillé.")
-	_controle("Arène d'essai   ›").grab_focus()
+	_verifier_apercu("palais")
+	_controle("Palais d'injustice   ›").grab_focus()
 	_manette(JOY_BUTTON_A)
 	await create_timer(0.8).timeout
 	_verifier(grille.ecran == "arenes", "A doit ouvrir le choix d’arène Bataille.")
 	_manette(JOY_BUTTON_DPAD_RIGHT)
 	_manette(JOY_BUTTON_A)
 	await create_timer(0.8).timeout
-	_verifier(grille.arene_id == "palais" and root.gui_get_focus_owner() == _controle("Palais d'injustice   ›"),
+	_verifier(grille.arene_id == "docks" and root.gui_get_focus_owner() == _controle("Docks salés   ›"),
 		"Le choix d’arène doit être conservé et reprendre le focus.")
+	_verifier_apercu("docks")
 	grille.nom_serveur = "Salon de test"
 	grille.mot_de_passe = "secret"
 	grille.places = 4
@@ -114,7 +123,7 @@ func _essayer_creation() -> void:
 	var bataille := await _recevoir_post(serveur, {"adresse": adresse_bataille, "mode": "Bataille"})
 	if bataille.is_empty():
 		return
-	_verifier(bataille == _payload_attendu("Bataille", 0).merged({"arene": "palais"}),
+	_verifier(bataille == _payload_attendu("Bataille", 0).merged({"arene": "docks"}),
 		"Le POST Bataille doit conserver le slug d’arène et les paramètres du salon : %s" % bataille)
 	_verifier(grille.ecran == "pilotes" and grille.adresse_en_attente == adresse_bataille and grille.secret_connexion == "secret",
 		"Le POST Bataille doit ouvrir le choix du pilote et transmettre le mot de passe.")
@@ -131,13 +140,16 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_A)
 	_verifier(_controle("Course").button_pressed and _controle("Circuit") != null and _controle("La Voie Lardon") != null,
 		"A doit sélectionner Course et afficher Circuit / La Voie Lardon.")
-	_verifier(_controle("Palais d'injustice   ›") == null and _controle("1") != null,
+	_verifier_apercu("voie_lardon")
+	_verifier(_controle("Docks salés   ›") == null and _controle("1") != null,
 		"Course doit masquer le choix d’arène et proposer un bot par défaut.")
 	_manette(JOY_BUTTON_DPAD_DOWN)
 	_manette(JOY_BUTTON_A)
+	_verifier_apercu("blocus_2")
 	_verifier(grille.piste_id == "blocus_2" and _controle("Le Blocus 2") != null,
 		"La manette doit pouvoir sélectionner le second circuit.")
 	_manette(JOY_BUTTON_A)
+	_verifier_apercu("googoo")
 	_verifier(grille.piste_id == "googoo" and _controle("Circuit GooGoo") != null,
 		"La manette doit pouvoir sélectionner le troisième circuit.")
 	var bots: Label = _controle("1")
@@ -152,7 +164,7 @@ func _essayer_creation() -> void:
 	_verifier(bots.text == "0", "Le créateur doit pouvoir choisir zéro bot.")
 	_controle("Bataille").grab_focus()
 	_manette(JOY_BUTTON_A)
-	_verifier(_controle("Palais d'injustice   ›") != null, "Revenir à Bataille doit réafficher l’arène choisie.")
+	_verifier(_controle("Docks salés   ›") != null, "Revenir à Bataille doit réafficher l’arène choisie.")
 	_manette(JOY_BUTTON_DPAD_RIGHT)
 	_manette(JOY_BUTTON_A)
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
@@ -170,11 +182,12 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
+	_verifier_apercu("googoo")
 	_verifier(ligne.text.contains("Course · Circuit GooGoo"), "L’annuaire doit afficher le mode et le circuit.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))
-	_verifier(_controle("Palais d'injustice   ›") != null, "Un tap doit sélectionner Bataille.")
+	_verifier(_controle("Docks salés   ›") != null, "Un tap doit sélectionner Bataille.")
 	_taper(_controle("Course"))
 	_verifier(_controle("Circuit") != null, "Un tap doit sélectionner Course.")
 	serveur.stop()

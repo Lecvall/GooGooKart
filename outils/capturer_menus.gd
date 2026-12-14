@@ -90,7 +90,7 @@ func _parcourir() -> void:
 	for i in PILOTES.FICHES.size():
 		assert(not ResourceLoader.has_cached(PILOTES.portrait(i)))
 	for chemin in ["res://ui/theme/grille_depart.tres", "res://ui/vitrine/route.webp",
-			"res://ui/vitrine/arenes/essai.webp"]:
+			"res://ui/vitrine/arenes/palais.webp"]:
 		assert(not ResourceLoader.has_cached(chemin))
 	var karts := scene.get_node("Partie/Karts")
 	assert(karts.get_child_count() == 2)

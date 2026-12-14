@@ -4,9 +4,8 @@
 ## Une arène dont la scène n'existe pas encore reste « À venir ».
 extends RefCounted
 
-const DEFAUT := "essai"
+const DEFAUT := "palais"
 const ARENES := {
-	"essai": {"nom": "Arène d'essai", "scene": "res://arenes/arene.tscn"},
 	"palais": {"nom": "Palais d'injustice", "scene": "res://arenes/palais/palais.tscn",
 		"musique": "res://ui/musique/palais.ogg"},
 	"docks": {"nom": "Docks salés", "scene": "res://arenes/docks/docks.tscn",

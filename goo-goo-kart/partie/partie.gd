@@ -14,7 +14,7 @@ const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREE
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
 var arenes_disponibles := {}
-var arene_id: String = ARENES.DEFAUT
+var arene_id := ""  # La scène technique initiale ne fait pas partie du catalogue.
 var serveur := false
 var solo := false
 var pilote_solo := 0
@@ -144,8 +144,11 @@ func _ready() -> void:
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST)
 	var arene := args.find("--arene")
-	if serveur and not course and arene >= 0 and arene + 1 < args.size():
-		charger_arene(args[arene + 1])
+	if serveur and not course:
+		if arene >= 0 and arene + 1 < args.size():
+			charger_arene(args[arene + 1])
+		elif arene_id.is_empty():
+			charger_arene(ARENES.DEFAUT)
 	var option := args.find("--scenario-bonus")
 	if option >= 0 and option + 1 < args.size():
 		scenario = args[option + 1]
@@ -396,7 +399,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 				remplir_bots.call_deferred(nombre_bots)
 	if course:
 		charger_course.rpc_id(id,course.chemin)
-	elif arene_id != ARENES.DEFAUT:
+	else:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):
 			$Arene.synchroniser_decor(id)

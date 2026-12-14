@@ -15,7 +15,7 @@ for rang, argument in enumerate(sys.argv[1:]):
     for texte in open(fichier):
         d = json.loads(texte)
         lignes.append((d["arene"], rang, etiquette, d))
-ordre = ["essai", "docks", "mine", "toits", "lac"]
+ordre = ["palais", "docks", "mine", "toits", "lac"]
 lignes.sort(key=lambda l: (ordre.index(l[0]) if l[0] in ordre else 9, l[1]))
 for arene, _rang, etiquette, d in lignes:
     e, f = d["etabli_ms"], d["frames_ms"]

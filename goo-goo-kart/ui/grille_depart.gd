@@ -45,6 +45,8 @@ var url_annuaire := "https://googookart.davidtom.ovh/api/salons"
 var requete := HTTPRequest.new()
 var horloge := Timer.new()
 var lignes: VBoxContainer
+var apercu: TextureRect
+var nom_carte: Label
 var liste_connue: Array = []
 var secret_connexion := ""
 var message: Label
@@ -114,8 +116,8 @@ func _precharger() -> void:
 	for i in PILOTES.FICHES.size():
 		images.append(load(PILOTES.portrait(i)))
 		await get_tree().process_frame
-	for id in ARENES.ARENES:
-		images.append(load("res://ui/vitrine/arenes/%s.webp" % id))
+	for id in ARENES.ARENES.keys() + PISTES.keys():
+		images.append(_vignette(id))
 		await get_tree().process_frame
 	preload("res://core/banc.gd").marquer("precharge_fin")
 
@@ -331,16 +333,43 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
-	if ecran not in ["arenes", "options", "creation"]:
-		_cartouche(PISTES[piste_id] if ecran == "regles" and mode == "Course" else ARENES.nom(arene_id))
+	if ecran in ["liste", "creation", "regles"]:
+		var cadre_image := _panneau(page, 35, 19, 317, 190, SOMBRE)
+		apercu = TextureRect.new()
+		apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		apercu.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		apercu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placer(apercu, cadre_image, 12, 12, 293, 165)
+		var fond := _panneau(page, 35, 479, 317, 72, SOMBRE)
+		nom_carte = _texte(fond, "", 0, 0, 317, 66, 35, CREME, true)
+		nom_carte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if ecran == "regles":
+			_afficher_carte(piste_id if mode == "Course" else arene_id)
 	return _panneau(page,396,137,682,402,SOMBRE)
 
-func _cartouche(valeur: String) -> Label:
-	var fond := _panneau(page, 35, 479, 317, 72, SOMBRE)
-	var nom := _texte(fond, valeur, 0, 0, 317, 66, 35, CREME, true)
-	_ajuster(nom, 285)
-	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return nom
+func _vignette(id: String) -> Texture2D:
+	return load("res://ui/vitrine/arenes/%s.webp" % id)
+
+func _afficher_carte(id: String) -> void:
+	# Les identifiants des salons viennent du réseau. Seul le catalogue fournit les chemins.
+	var connue := id in PISTES or id in ARENES.ARENES
+	apercu.get_parent().visible = connue
+	nom_carte.get_parent().visible = connue
+	if connue:
+		apercu.texture = _vignette(id)
+		nom_carte.text = PISTES.get(id, ARENES.nom(id))
+		nom_carte.add_theme_font_size_override("font_size", 35)
+		_ajuster(nom_carte, 285)
+
+func _apercu_salon() -> void:
+	var id := str(selection.get("piste_id", selection.get("arene_id", "")))
+	if id.is_empty() and not selection.get("manuel", false):
+		var lieu: String = selection.get("arene", ARENES.nom(ARENES.DEFAUT))
+		for cle: String in ARENES.ARENES.keys() + PISTES.keys():
+			if lieu == PISTES.get(cle, ARENES.nom(cle)):
+				id = cle
+				break
+	_afficher_carte(id)
 
 func liste(avis := "") -> void:
 	_ouvrir("liste")
@@ -518,11 +547,14 @@ func _remplir_liste() -> void:
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bouton.custom_minimum_size.y = 58
 		bouton.clip_text = true
-		bouton.focus_entered.connect(func(): selection = entree)
+		bouton.focus_entered.connect(func():
+			selection = entree
+			_apercu_salon())
 		if entree.get("adresse","") == ancienne:
 			selection = entree
 			if restaurer:
 				bouton.grab_focus()
+	_apercu_salon()
 	if restaurer and not get_viewport().gui_get_focus_owner():
 		lignes.get_child(0).grab_focus()
 
@@ -576,7 +608,6 @@ func _creer() -> void:
 ## retour : bouton qui reprend le focus en revenant d’un sous-écran (« arene » ou « regles »).
 func creation(retour := "") -> void:
 	_ouvrir("creation")
-	var cartouche := _cartouche(ARENES.nom(arene_id))
 	var p := _entete("Créer un serveur")
 	_texte(p,"Nom du serveur",22,10,258,42,23,CREME,true)
 	var nom := _champ(p,nom_serveur,"Chez Knacki",278,10,380)
@@ -591,17 +622,13 @@ func creation(retour := "") -> void:
 	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,145,380,42,choix_arene,24)
 	var circuit := _texte(p,PISTES[piste_id],350,145,236,42,24,CITRON,true)
 	circuit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var actualiser_cartouche := func():
-		cartouche.text = PISTES[piste_id] if mode == "Course" else ARENES.nom(arene_id)
-		cartouche.add_theme_font_size_override("font_size", 35)
-		_ajuster(cartouche, 285)
 	var changer_piste := func(delta: int):
 		var ids := PISTES.keys()
 		piste_id = ids[posmod(ids.find(piste_id) + delta, ids.size())]
 		circuit.text = PISTES[piste_id]
 		circuit.add_theme_font_size_override("font_size", 24)
 		_ajuster(circuit, 226)
-		actualiser_cartouche.call()
+		_afficher_carte(piste_id if mode == "Course" else arene_id)
 	var piste_precedente := _bouton(p,"‹",278,145,72,42,changer_piste.bind(-1),28)
 	var piste_suivante := _bouton(p,"›",586,145,72,42,changer_piste.bind(1),28)
 	_texte(p,"Joueurs max",22,190,231,42,23,CREME,true)
@@ -636,7 +663,7 @@ func creation(retour := "") -> void:
 		circuit.visible = course
 		piste_precedente.visible = course
 		piste_suivante.visible = course
-		actualiser_cartouche.call()
+		_afficher_carte(piste_id if mode == "Course" else arene_id)
 		nombre.text = str(bots_par_mode[mode])
 		for choix: String in boutons_modes:
 			boutons_modes[choix].set_pressed_no_signal(choix == mode)
@@ -693,7 +720,7 @@ func choix_arene() -> void:
 			largeur_carte, 210, _valider_arene.bind(id))
 		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
-		image.texture = load("res://ui/vitrine/arenes/%s.webp" % id)
+		image.texture = _vignette(id)
 		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE

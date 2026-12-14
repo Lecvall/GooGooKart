@@ -13,7 +13,7 @@ func executer() -> void:
 		var partie = load("res://partie/partie.tscn").instantiate()
 		partie.serveur = true
 		partie.solo = true
-		partie.choisir_arene_initiale("essai")
+		partie.choisir_arene_initiale("palais")
 		root.add_child(partie)
 		partie.phase = "en_cours"
 		partie.fin_ms = Time.get_ticks_msec() + 180000

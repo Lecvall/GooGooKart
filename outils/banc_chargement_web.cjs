@@ -14,7 +14,7 @@
 // Le jeu est lancé avec « -- --banc » : il journalise « BANC moteur|menu_affiche|entree|
 // rejoindre|jouable » et expose window.ggkBanc.rejoindre(adresse) et .quitter().
 // Parcours :
-//   1. profil neuf (cache vide) : menu, essai, retour, Docks, retour, Mine, retour ;
+//   1. profil neuf (cache vide) : menu, Palais, retour, Docks, retour, Mine, retour ;
 //   2. même profil (cache chaud), une page neuve par arène : menu puis première connexion.
 // Les serveurs dédiés headless sont démarrés un par un (temps de démarrage mesuré).
 // Un processus lourd à la fois : lancer avec « flock /tmp/googookart-banc.lock nice -n 10 ».
@@ -40,7 +40,7 @@ if (!fs.existsSync(path.join(dossier, "index.html"))) {
   process.exit(2);
 }
 const projet = path.resolve(__dirname, "../goo-goo-kart");
-const ARENES = ["essai", "docks", "mine"];
+const ARENES = ["palais", "docks", "mine"];
 const portBase = Number(options.port);
 const JEU_MS = 3000;
 const MENU_MS = 5000;
@@ -339,7 +339,7 @@ async function principal() {
     await contexte.close();
     fs.rmSync(profil, { recursive: true, force: true });
   }
-  // 3. Partie solo (?solo=1, arène d'essai et 7 bots) dans un profil neuf : ni cache HTTP
+  // 3. Partie solo (?solo=1, Palais et 7 bots) dans un profil neuf : ni cache HTTP
   // ni cache de programmes WebGL de Chromium.
   const profilSolo = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
   const contexteSolo = await chromium.launchPersistentContext(profilSolo, parametresNavigateur);

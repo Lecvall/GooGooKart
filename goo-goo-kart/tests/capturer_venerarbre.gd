@@ -43,7 +43,7 @@ func executer() -> void:
 		camera.look_at(point + Vector3.UP * 3)
 		camera.make_current()
 		await photographier("arbre_" + id)
-		if id == "essai":
+		if id == "palais":
 			var kart: Kart = partie.get_node("Karts/1")
 			kart.set_physics_process(false)
 			kart.global_position = Vector3(0, .1, 12)

@@ -58,7 +58,7 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
 
 
 def lancer_officiel():
-    lancer(9080, "GooGooKart officiel", 8, "", "essai", "Arène d'essai", BOTS_OFFICIEL, "normal")
+    lancer(9080, "GooGooKart officiel", 8, "", "palais", "Palais d'injustice", BOTS_OFFICIEL, "normal")
 
 
 def etat(salon):
@@ -159,15 +159,12 @@ class API(BaseHTTPRequestHandler):
                 return self.repondre(400, {"erreur": "Piste inconnue ou à venir."})
             nom_terrain, _ = PISTES[terrain]
         else:
-            # Les anciens clients envoient le libellé de la seule arène disponible.
-            if terrain == "Arène d’essai":
-                terrain = "essai"
             # Le processus officiel publie la liste blanche des scènes présentes dans le pack.
             try:
                 arenes = json.loads((RACINE / "web/statut.json").read_text())["arenes_disponibles"]
             except (OSError, KeyError, ValueError):
                 return self.repondre(503, {"erreur": "Catalogue des arènes en préparation."})
-            if terrain not in arenes:
+            if terrain == "essai" or terrain not in arenes:
                 return self.repondre(400, {"erreur": "Arène inconnue ou à venir."})
             nom_terrain = arenes[terrain]
         ip = self.headers.get("X-Adresse-Joueur", self.client_address[0])
