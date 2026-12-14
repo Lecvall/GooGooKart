@@ -35,55 +35,55 @@ _data = {
 point_count = 166
 
 [sub_resource type="BoxShape3D" id="b0"]
-size = Vector3(0.60000, 6.00000, 32.09000)
+size = Vector3(0.60000, 6.00000, 32.20000)
 
 [sub_resource type="BoxShape3D" id="b1"]
-size = Vector3(0.60000, 6.00000, 3.34401)
+size = Vector3(0.60000, 6.00000, 3.45401)
 
 [sub_resource type="BoxShape3D" id="b2"]
-size = Vector3(0.60000, 6.00000, 1.19793)
+size = Vector3(0.60000, 6.00000, 1.30793)
 
 [sub_resource type="BoxShape3D" id="b3"]
-size = Vector3(24.00000, 0.60000, 54.34151)
+size = Vector3(24.00000, 0.60000, 54.44151)
 
 [sub_resource type="BoxShape3D" id="b4"]
-size = Vector3(0.60000, 18.00000, 53.09000)
+size = Vector3(0.60000, 18.00000, 53.20000)
 
 [sub_resource type="BoxShape3D" id="b5"]
-size = Vector3(0.60000, 6.00000, 89.09000)
+size = Vector3(0.60000, 6.00000, 89.20000)
 
 [sub_resource type="BoxShape3D" id="b6"]
-size = Vector3(0.60000, 6.00000, 64.09000)
+size = Vector3(0.60000, 6.00000, 64.20000)
 
 [sub_resource type="BoxShape3D" id="b7"]
-size = Vector3(24.00000, 0.60000, 52.39275)
+size = Vector3(24.00000, 0.60000, 52.49275)
 
 [sub_resource type="BoxShape3D" id="b8"]
-size = Vector3(0.60000, 18.00000, 51.09000)
+size = Vector3(0.60000, 18.00000, 51.20000)
 
 [sub_resource type="BoxShape3D" id="b9"]
-size = Vector3(0.60000, 6.00000, 3.08229)
+size = Vector3(0.60000, 6.00000, 3.19229)
 
 [sub_resource type="BoxShape3D" id="b10"]
-size = Vector3(0.60000, 6.00000, 0.93622)
+size = Vector3(0.60000, 6.00000, 1.04622)
 
 [sub_resource type="BoxShape3D" id="b11"]
-size = Vector3(0.60000, 6.00000, 70.09000)
+size = Vector3(0.60000, 6.00000, 70.20000)
 
 [sub_resource type="BoxShape3D" id="b12"]
 size = Vector3(146.00000, 0.70000, 39.00000)
 
 [sub_resource type="BoxShape3D" id="b13"]
-size = Vector3(152.00000, 0.76000, 38.00000)
+size = Vector3(152.10000, 0.76000, 38.00000)
 
 [sub_resource type="BoxShape3D" id="b14"]
-size = Vector3(88.00000, 0.76000, 51.00000)
+size = Vector3(88.10000, 0.76000, 51.00000)
 
 [sub_resource type="BoxShape3D" id="b15"]
-size = Vector3(152.00000, 0.76000, 45.00000)
+size = Vector3(152.10000, 0.76000, 45.00000)
 
 [sub_resource type="BoxShape3D" id="b16"]
-size = Vector3(32.00000, 0.76000, 51.00000)
+size = Vector3(32.10000, 0.76000, 51.00000)
 
 [sub_resource type="BoxShape3D" id="b17"]
 size = Vector3(10.00000, 10.00000, 10.00000)
@@ -121,6 +121,8 @@ light_energy = 0.78
 [node name="Maison" parent="." instance=ExtResource("2")]
 
 [node name="Collisions" type="StaticBody3D" parent="."]
+
+[node name="Planchers" type="StaticBody3D" parent="."]
 
 [node name="Volume0" type="CollisionShape3D" parent="Collisions"]
 position = Vector3(16.00000, 2.00000, 90.30000)
@@ -312,8 +314,8 @@ position = Vector3(44.67584, 2.00000, 53.55344)
 rotation = Vector3(0.00000, -0.04363, 0.00000)
 shape = SubResource("b2")
 
-[node name="Volume38" type="CollisionShape3D" parent="Collisions"]
-position = Vector3(57.00000, 5.70741, 26.43375)
+[node name="Volume38" type="CollisionShape3D" parent="Planchers"]
+position = Vector3(57.00000, 5.69636, 26.48252)
 rotation = Vector3(0.22266, -0.00000, 0.00000)
 shape = SubResource("b3")
 
@@ -707,8 +709,8 @@ position = Vector3(-44.67584, 14.00000, -89.55344)
 rotation = Vector3(0.00000, 3.09796, 0.00000)
 shape = SubResource("b2")
 
-[node name="Volume117" type="CollisionShape3D" parent="Collisions"]
-position = Vector3(-57.00000, 5.70797, -63.56871)
+[node name="Volume117" type="CollisionShape3D" parent="Planchers"]
+position = Vector3(-57.00000, 5.69652, -63.52004)
 rotation = Vector3(-0.23109, 3.14159, 0.00000)
 shape = SubResource("b7")
 
@@ -1092,8 +1094,8 @@ position = Vector3(44.68154, 2.00000, -37.57729)
 rotation = Vector3(0.00000, -0.04363, 0.00000)
 shape = SubResource("b10")
 
-[node name="Volume194" type="CollisionShape3D" parent="Collisions"]
-position = Vector3(57.00000, -6.29203, -63.43129)
+[node name="Volume194" type="CollisionShape3D" parent="Planchers"]
+position = Vector3(57.00000, -6.30348, -63.47996)
 rotation = Vector3(-0.23109, -0.00000, 0.00000)
 shape = SubResource("b7")
 
@@ -1487,8 +1489,8 @@ position = Vector3(-44.70000, -10.00000, -44.50000)
 rotation = Vector3(0.00000, 3.14159, 0.00000)
 shape = SubResource("b5")
 
-[node name="Volume273" type="CollisionShape3D" parent="Collisions"]
-position = Vector3(-57.00000, -6.29259, 26.56625)
+[node name="Volume273" type="CollisionShape3D" parent="Planchers"]
+position = Vector3(-57.00000, -6.30364, 26.51748)
 rotation = Vector3(0.22266, 3.14159, 0.00000)
 shape = SubResource("b3")
 
@@ -1692,62 +1694,62 @@ position = Vector3(-16.00000, 2.00000, 65.70000)
 rotation = Vector3(0.00000, 4.71239, 0.00000)
 shape = SubResource("b0")
 
-[node name="Volume314" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume314" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -0.35000, 72.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b12")
 
-[node name="Volume315" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume315" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, 11.62000, -19.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b13")
 
-[node name="Volume316" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume316" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, 11.62000, -63.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b14")
 
-[node name="Volume317" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume317" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, 11.62000, -111.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b15")
 
-[node name="Volume318" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume318" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(60.00000, 11.62000, -63.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b16")
 
-[node name="Volume319" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume319" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -0.38000, -19.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b13")
 
-[node name="Volume320" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume320" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -0.38000, -63.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b14")
 
-[node name="Volume321" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume321" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -0.38000, -111.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b15")
 
-[node name="Volume322" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume322" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -12.38000, -19.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b13")
 
-[node name="Volume323" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume323" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -12.38000, -63.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b14")
 
-[node name="Volume324" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume324" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(0.00000, -12.38000, -111.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b15")
 
-[node name="Volume325" type="CollisionShape3D" parent="Collisions"]
+[node name="Volume325" type="CollisionShape3D" parent="Planchers"]
 position = Vector3(-60.00000, -12.38000, -63.50000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 shape = SubResource("b16")

@@ -1,12 +1,13 @@
 extends SceneTree
 ## nice -n 10 godot --headless --fixed-fps 60 -s tests/audit_sols.gd -- blocus_2 voie_lardon googoo hmigo
 ## Sans argument, vérifier Le Blocus 2. --details liste toutes les anomalies.
-## La normale locale suit les boucles de la Voie Lardon. Les rives décoratives
-## de GooGoo sont derrière les murets et ne font pas partie de la route.
+## Tester chaque couche de sol isolément, puis les obstacles en place.
+## La normale locale suit les boucles de la Voie Lardon.
 
 var espace: PhysicsDirectSpaceState3D
 var sonde := PhysicsPointQueryParameters3D.new()
-var blocus := false
+var corps_piste: Array[Node]
+var verifier_volume := false
 var magnetique := false
 var rayon := PhysicsRayQueryParameters3D.new()
 var balayage := PhysicsShapeQueryParameters3D.new()
@@ -40,27 +41,100 @@ func essayer() -> void:
 		await physics_frame
 		await physics_frame
 		espace = piste.get_world_3d().direct_space_state
-		# Ne pas prendre une voiture garée ou une façade pour le sol.
-		blocus = nom == "blocus_2"
-		var exclusions: Array[RID] = []
-		if blocus:
-			exclusions.append(piste.get_node("Campus/CampusConstruit/ObstaclesEtBatiments").get_rid())
 		magnetique = piste.gravite_piste
-		sonde.exclude = exclusions
+		verifier_volume = nom in ["blocus_2", "hmigo", "googoo"]
 		sonde.collision_mask = balayage.collision_mask
-		rayon.exclude = exclusions
-		balayage.exclude = exclusions
+		corps_piste = piste.find_children("*", "StaticBody3D", true, false)
 		bilan.clear()
 		print(nom)
-		verifier_trace(piste, nom)
-		if blocus:
-			verifier_parking(piste)
+		match nom:
+			"blocus_2":
+				var campus := piste.get_node("Campus/CampusConstruit") as Node
+				isoler([campus.get_node("ChausseeEtPasserelle"), campus.get_node("Pelouse")])
+				verifier_trace(piste, nom)
+				verifier_parking(piste)
+			"hmigo":
+				isoler([piste.get_node("Planchers")])
+				verifier_trace(piste, nom)
+				verifier_murs(piste)
+			"googoo":
+				var jardin := piste.get_node("Variante/Jardin") as Node
+				isoler([jardin.get_node("ChausseeDuJardin")])
+				verifier_trace(piste, nom)
+				isoler([jardin.get_node("RiveGauche"), jardin.get_node("RiveDroite")])
+				verifier_trace(piste, nom, true)
+				if jardin.tremplins.size() != 3:
+					push_error("Trois tremplins attendus")
+					erreurs += 1
+				for corps in jardin.tremplins:
+					isoler([corps])
+					verifier_tremplin(corps)
+			_:
+				isoler([])
+				verifier_trace(piste, nom)
 		print(bilan)
 		piste.free()
 	quit(int(erreurs > 0))
 
 
-func verifier_trace(piste, nom: String) -> void:
+# Un rayon court peut toucher le flanc d'un obstacle, et cast_motion
+# ignore tout corps déjà en contact, y compris les autres formes de ce corps.
+func isoler(appuis: Array) -> void:
+	var exclusions: Array[RID] = []
+	for corps in corps_piste:
+		if not appuis.is_empty() and corps not in appuis:
+			exclusions.append(corps.get_rid())
+	sonde.exclude = exclusions
+	rayon.exclude = exclusions
+	balayage.exclude = exclusions
+
+
+func verifier_murs(piste) -> void:
+	isoler([piste.get_node("Collisions")])
+	var n := ceili(piste.curve.get_baked_length() / 0.4)
+	var essais := 0
+	for i in n:
+		var pose: Transform3D = piste.repere(i * 0.4)
+		for signe: float in [-1, 1]:
+			var direction := pose.basis.x * signe
+			rayon.from = pose.origin + Vector3.UP
+			rayon.to = rayon.from + direction * 24
+			var mur := espace.intersect_ray(rayon)
+			if mur.is_empty():
+				push_error("Aucune paroi depuis %s vers %s" % [rayon.from, direction])
+				erreurs += 1
+				continue
+			# Avancer depuis la voie libre par pas de 1/60 s. Une approche
+			# commencée près du point d'impact peut déjà mordre un angle.
+			balayage.transform = Transform3D(pose.basis, rayon.from) * capsule
+			balayage.motion = direction * (49.0 / 60)
+			var distance := rayon.from.distance_to(mur.position)
+			var contact := false
+			for pas in ceili(distance / balayage.motion.length()):
+				if espace.cast_motion(balayage)[0] < 1:
+					contact = true
+					break
+				balayage.transform = balayage.transform.translated(balayage.motion)
+			if not contact:
+				push_error("Traversée de paroi en %s" % mur.position)
+				erreurs += 1
+			essais += 1
+	print("%d approches de paroi" % essais)
+
+
+func verifier_tremplin(corps: StaticBody3D) -> void:
+	var rampe := corps.get_node("Rampe") as MeshInstance3D
+	var faces := rampe.mesh.get_faces()
+	var avance := faces[1] - faces[0]
+	var milieu := (faces[0] + faces[2]) / 2
+	var base := Basis.looking_at(avance.normalized())
+	for i in 20:
+		var d := avance.length() * (i + 0.5) / 20
+		for j in range(-10, 11):
+			sonder(Transform3D(base, milieu - base.z * d), d, j * 0.21, "tremplin")
+
+
+func verifier_trace(piste, nom: String, rives := false) -> void:
 	var longueur: float = piste.curve.get_baked_length()
 	var n := ceili(longueur / 0.4)
 	for i in n:
@@ -84,14 +158,16 @@ func verifier_trace(piste, nom: String) -> void:
 				largeur = Vector2.ONE * 9.6
 			"googoo":
 				largeur = piste.get_node("Variante/Jardin").largeurs(piste.curve, d)
-				marge = 1.2
+				marge = 1.2 if rives else 0.0
 		# Pas latéral <= 40 cm, rives incluses à 5 cm de la couture.
-		sonder(pose, d, 0, "route")
+		if not rives:
+			sonder(pose, d, 0, "route")
 		for signe: float in [-1, 1]:
 			var l := largeur.x if signe < 0 else largeur.y
-			var pas := ceili((l - 0.05) / 0.4)
-			for j in range(1, pas + 1):
-				sonder(pose, d, signe * (l - 0.05) * j / pas, "route")
+			if not rives:
+				var pas := ceili((l - 0.05) / 0.4)
+				for j in range(1, pas + 1):
+					sonder(pose, d, signe * (l - 0.05) * j / pas, "route")
 			if marge > 0:
 				var rive := pose.translated_local(Vector3.DOWN * (0.16 if nom == "googoo" else 0.012))
 				sonder(rive, d, signe * (l + 0.25), "rive")
@@ -122,7 +198,7 @@ func sonder(pose: Transform3D, d: float, x: float, zone: String) -> void:
 	var p := pose * Vector3(x, 0, 0)
 	var haut := pose.basis.y
 	var avant := -pose.basis.z
-	if blocus:
+	if verifier_volume:
 		sonde.position = p - haut * 0.35
 		# Jolt peut considérer l'intérieur d'un maillage ouvert comme
 		# plein. Exiger une forme volumique au point sondé.
@@ -160,7 +236,7 @@ func sonder(pose: Transform3D, d: float, x: float, zone: String) -> void:
 		else:
 			# Un départ dans un obstacle ne permet pas de conclure sur le sol.
 			compte.depart_occupe += 1
-			if blocus:
+			if verifier_volume:
 				erreurs += 1
 
 

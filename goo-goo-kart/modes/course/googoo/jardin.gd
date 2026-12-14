@@ -25,6 +25,7 @@ const FLAQUES := [
 var tons: Dictionary[String, StandardMaterial3D] = {}
 var taches: Array[Node3D] = []
 var contours: Array[PackedVector2Array] = []
+var tremplins: Array[StaticBody3D] = []
 var grille: StaticBody3D
 var voie_bois: Node3D
 var voie_secours: Node3D
@@ -134,13 +135,14 @@ func eclairer() -> void:
 
 func construire_chaussee(trace: Curve3D) -> void:
 	var dessus := ruban(trace, "sable", 0.0, 0.0, 0.0)
-	collision_maillage(dessus.mesh, "ChausseeDuJardin", self)
+	collision_dalles(dessus.mesh, "ChausseeDuJardin")
 	ruban(trace, "bord", 0.0, 0.0, 0.025, 0.36, -1.0)
 	ruban(trace, "bord", 0.0, 0.0, 0.025, 0.36, 1.0)
 	ruban(trace, "ivoire", 0.55, 0.55, 0.018, 0.11, -1.0)
 	ruban(trace, "ivoire", 0.55, 0.55, 0.018, 0.11, 1.0)
-	ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, -1.0)
-	ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, 1.0)
+	for cote: float in [-1, 1]:
+		var rive := ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, cote)
+		collision_dalles(rive.mesh, "RiveGauche" if cote < 0 else "RiveDroite")
 
 
 func construire_bordures(trace: Curve3D, branche: Curve3D, d_barrage: float) -> void:
@@ -193,7 +195,7 @@ func construire_bordures(trace: Curve3D, branche: Curve3D, d_barrage: float) -> 
 	quad(outil, a, sortie.origin, Vector3(-67, 0, 18), b)
 	quad(outil, b, Vector3(-67, 0, 18), Vector3(-67, 0, 13), c)
 	var raccord := instance(outil.commit(), "sable", self)
-	collision_maillage(raccord.mesh, "RaccordPasserelle", self)
+	collision_dalles(raccord.mesh, "RaccordPasserelle")
 	muret(corps, a, b)
 	muret(corps, b, c)
 
@@ -278,13 +280,32 @@ func cylindre(rayon: float, haut: float, hauteur: float, faces: int, ton: String
 	return instance(mesh, ton, self, Transform3D(Basis.IDENTITY, position_locale))
 
 
-func collision_maillage(mesh: Mesh, nom: String, parent: Node3D) -> StaticBody3D:
+# Les quads de ruban, des culées et des tremplins ont le même ordre A D B, D C B.
+# Conserver leur plan supérieur et descendre la base sous la route, y compris
+# au nez du tremplin. Les joints se recouvrent de 6 cm dans le sens du tour.
+func collision_dalles(mesh: Mesh, nom: String) -> StaticBody3D:
 	var corps := StaticBody3D.new()
 	corps.name = nom
-	var forme := CollisionShape3D.new()
-	forme.shape = mesh.create_trimesh_shape()
-	corps.add_child(forme)
-	parent.add_child(corps)
+	corps.collision_mask = 0
+	var faces := mesh.get_faces()
+	for i in range(0, faces.size(), 6):
+		var origine := faces[i]
+		var points := PackedVector3Array()
+		for j in [0, 2]:
+			var a := faces[i + j]
+			var b := faces[i + 1] if j == 0 else faces[i + 4]
+			var marge := (b - a).normalized() * 0.03
+			for p: Vector3 in [a - marge, b + marge]:
+				points.append(p - origine)
+				points.append(Vector3(p.x, -0.85, p.z) - origine)
+		var dalle := ConvexPolygonShape3D.new()
+		dalle.margin = 0.001
+		dalle.points = points
+		var forme := CollisionShape3D.new()
+		forme.shape = dalle
+		forme.position = origine
+		corps.add_child(forme)
+	add_child(corps)
 	return corps
 
 
@@ -337,7 +358,7 @@ func construire_pont(trace: Curve3D, branche: Curve3D, d_barrage: float) -> void
 			quad(outil, avant[0], avant[1], apres[1], apres[0])
 			avant = apres
 		var dessus := instance(outil.commit(), "joint", pont if mobile else self)
-		var corps := collision_maillage(dessus.mesh, "Tablier" if mobile else "Culee", self)
+		var corps := collision_dalles(dessus.mesh, "Tablier" if mobile else "Culee")
 		if mobile:
 			tablier = corps
 			fond_pont = dessus
@@ -489,7 +510,10 @@ func tremplin(pos: Vector3, angle: float) -> void:
 	var d := pose * Vector3(-2.2, 1.18, -2.4)
 	quad(outil, a, b, c, d, (b - a).cross(d - a).normalized())
 	var rampe := instance(outil.commit(), "rouge", self)
-	collision_maillage(rampe.mesh, "Tremplin", self)
+	var corps := collision_dalles(rampe.mesh, "Tremplin%d" % tremplins.size())
+	rampe.name = "Rampe"
+	rampe.reparent(corps)
+	tremplins.append(corps)
 	for cote in [-1.0, 1.0]:
 		boite(Vector3(0.15, 0.06, 5.25), "ivoire", self, pose *
 			Transform3D(Basis(Vector3.RIGHT, 0.22), Vector3(cote * 2.03, 0.64, 0.2)))

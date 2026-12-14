@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_googoo.gd -- --mode course --piste res://modes/course/googoo/googoo.tscn --bots 1
+## godot --headless --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_googoo.gd -- --mode course --piste res://modes/course/googoo/googoo.tscn --bots 1 --balade 0
 
 const PISTE := "res://modes/course/googoo/googoo.tscn"
 var erreurs := 0
@@ -74,6 +74,12 @@ func essayer() -> void:
 			print("Trois tours physiques en %.2f s simulées" % (tick / 60.0))
 			partie.queue_free()
 			await process_frame
+			# Comme sur les autres circuits, laisser le mixeur libérer les flux.
+			for lecteur in root.get_node("Sons").get_children():
+				lecteur.queue_free()
+			for i in 24:
+				OS.delay_msec(8)
+				await process_frame
 			quit(int(erreurs > 0))
 			return
 	printerr("Bot bloqué : ", kart.global_position, " ", dernier)

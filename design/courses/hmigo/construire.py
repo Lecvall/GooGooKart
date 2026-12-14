@@ -183,11 +183,12 @@ phys = []
 zones = []
 
 
-def solide(x, y, z, w, d, h, angle=0, pente=0):
+def solide(x, y, z, w, d, h, angle=0, pente=0, plancher=False):
     taille = vec(w, h, d)
     ident = formes.setdefault(taille, "b" + str(len(formes)))
+    parent = "Planchers" if plancher else "Collisions"
     phys.append(
-        f'[node name="Volume{len(phys)}" type="CollisionShape3D" parent="Collisions"]\n'
+        f'[node name="Volume{len(phys)}" type="CollisionShape3D" parent="{parent}"]\n'
         + position(x, y, z)
         + "rotation = "
         + vec(pente, angle, 0)
@@ -286,15 +287,19 @@ for i, a in enumerate(trace):
     for l in (-11.6, -11.05, 10.94, 11.49):
         ruban(a, b, l, l + 0.11, 0.012, blanc)
     if pente:
+        # Prolonger seulement le pied de la rampe sous la dalle basse.
+        # Au sommet, un dépassement formerait une marche en sens inverse.
+        sens = 1 if pente > 0 else -1
         solide(
             x,
-            y + 0.3 * sin(pente) * sin(t),
-            z - 0.3 * cos(pente),
+            y + (0.3 * sin(pente) - sens * 0.05 * cos(pente)) * sin(t),
+            z - 0.3 * cos(pente) - 0.05 * abs(sin(pente)),
             24,
-            hypot(long, b[2] - a[2]),
+            hypot(long, b[2] - a[2]) + 0.10,
             0.6,
             t - pi / 2,
             pente,
+            plancher=True,
         )
     n = max(1, round(long / (1.7 if esc else 3)))
     for j in range(n):
@@ -327,7 +332,7 @@ for i, a in enumerate(trace):
             (u[1] + v[1]) / 2,
             z + 2,
             0.6,
-            hypot(u[0] - v[0], u[1] - v[1]) + 0.09,
+            hypot(u[0] - v[0], u[1] - v[1]) + 0.20,
             6 + abs(a[2] - b[2]),
             t - pi / 2,
         )
@@ -352,7 +357,7 @@ for i, a in enumerate(trace):
 lot("Circuit")
 
 # Planchers et trémies
-solide(0, -72.5, -0.35, 146, 39, 0.7)
+solide(0, -72.5, -0.35, 146, 39, 0.7, plancher=True)
 for z in (12, 0, -12):
     palette = {
         12: ("7ed7d3", "daf6ef"),
@@ -365,7 +370,7 @@ for z in (12, 0, -12):
         (-76, 76, 89, 134),
         *([(44, 76, 38, 89)] if z == 12 else [(-76, -44, 38, 89)] if z == -12 else []),
     ]:
-        solide((x1 + x2) / 2, (y1 + y2) / 2, z - 0.38, x2 - x1, y2 - y1, 0.76)
+        solide((x1 + x2) / 2, (y1 + y2) / 2, z - 0.38, x2 - x1 + 0.1, y2 - y1, 0.76, plancher=True)
         dalle(x1, x2, y1, y2, z, palette[0])
         for x in range(x1, x2, 4):
             for y in range(y1, y2, 4):
@@ -698,6 +703,8 @@ light_energy = 0.78
 [node name="Maison" parent="." instance=ExtResource("2")]
 
 [node name="Collisions" type="StaticBody3D" parent="."]
+
+[node name="Planchers" type="StaticBody3D" parent="."]
 
 """
 texte += "\n".join(phys + zones)

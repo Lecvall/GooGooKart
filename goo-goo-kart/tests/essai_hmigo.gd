@@ -23,7 +23,9 @@ func essayer() -> void:
 	print(course.piste.curve.get_baked_length(), " m, ", course.piste.portes.size(), " portes")
 	mesurer(course.piste)
 	var porte := 0
-	for tick in 9500:
+	var remplacements := [0]
+	kart.replace.connect(func(): remplacements[0] += 1)
+	for tick in 20000:
 		if partie.phase in ["balade", "depart"]:
 			partie.fin_ms = Time.get_ticks_msec()
 		await physics_frame
@@ -35,8 +37,8 @@ func essayer() -> void:
 		if fiche.porte != porte:
 			assert(fiche.porte == (porte + 1) % course.piste.portes.size())
 			porte = fiche.porte
-		if fiche.temps > 0 or fiche.tour > 1:
-			print("Tour en %.2f s simulées" % (tick / 60.0))
+		if fiche.temps > 0:
+			print("%d tours en %.2f s simulées, %d replacements" % [fiche.tour, tick / 60.0, remplacements[0]])
 			partie.queue_free()
 			await process_frame
 			await process_frame
@@ -44,7 +46,7 @@ func essayer() -> void:
 			for i in 24:
 				OS.delay_msec(8)
 				await process_frame
-			quit()
+			quit(int(remplacements[0] > 0))
 			return
 	quit(1)
 
