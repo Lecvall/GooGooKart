@@ -1,5 +1,5 @@
 """Source de Club.blend. À exécuter dans une scène de travail Blender dédiée."""
-import bpy, os, random
+import bpy, random
 from pathlib import Path
 from math import *
 from mathutils import Vector
@@ -14,8 +14,8 @@ bpy.context.preferences.filepaths.save_version = 0
 # Coordonnées du croquis (X, Z), altitude, largeur. Interpolation Hermite
 # à tangentes bornées pour préserver les axes des deux ponts.
 cles = [
- (0,0,0,26),(-95,0,0,26),(-173,-8,3,25),(-199,-42,6,25),(-178,-77,9,26),
- (-120,-89,10,30),(72,-89,10,30),(104,-106,12,30),(112,-146,14,26),
+ (0,0,0,26),(-95,0,0,26),(-111,0,1,25),(-143,-32,4,25),(-124,-65,8,26),
+ (-77,-74,10,30),(72,-74,10,30),(104,-106,12,30),(112,-146,14,26),
  (76,-179,13,24),(-65,-184,6,25),(-164,-184,4,26),(-197,-171,5,26),
  (-210,-138,7,26),(-196,-105,10,26),(-164,-92,13,26),(-132,-105,16,26),
  (-118,-138,19,26),(-113,-185,23,26),(-91,-222,25,26),(-25,-249,20,30),
@@ -26,9 +26,6 @@ cles = [
  (215,-312,23,22),(211,-264,14,20),(238,-240,8,19),(289,-240,3,19),
  (313,-217,0,18),(313,-174,0,18),(290,-151,0,18),(225,-151,0,18),
  (202,-127,0,18),(202,-74,0,19),(179,-30,0,22),(117,-3,0,26),(65,0,0,26)]
-# La spirale remonte au-dessus du ruban d'entrée. Dégager l'épingle des notes.
-cles[2:6]=[(-111,0,1,25),(-143,-32,4,25),(-124,-65,8,26),(-77,-74,10,30)]
-cles[6]=(72,-74,10,30)
 def point(i,t):
     a,b,c,d=[Vector(cles[k%len(cles)][:3]) for k in range(i-1,i+3)]
     def tangent(a,b,c):
@@ -45,6 +42,14 @@ for i,p in enumerate(cles):
         w=p[3]+(cles[(i+1)%len(cles)][3]-p[3])*j/n
         if i in (24,34):z=p[1]+(cles[i+1][1]-p[1])*j/n
         route.append((x,y,z,w,i))
+# Lisser les rayons intérieurs avant extrusion, sans décaler les charnières.
+for _ in range(12):
+    suivant=route.copy()
+    for k,(x,y,z,w,i) in enumerate(route):
+        if i in (24,34) or (i in (25,35) and route[k-1][4]!=i) or k==0: continue
+        a,b=route[k-1],route[(k+1)%len(route)]
+        suivant[k]=tuple(.5*q+.25*(a[j]+b[j]) for j,q in enumerate((x,y,z)))+(w,i)
+    route=suivant
 def coupe(k):
     k%=len(route)
     x,y,z,w,i=route[k%len(route)]
@@ -163,7 +168,7 @@ for s in (-1,1):
     boite((0,5,14*s),(2,10,2),violet)
     boite((1,5,14*s),(.12,10,1),cyan if s<0 else rose)
 boite((0,11,0),(2,3,30),sombre)
-for i in range(29):boite((1.1,11,i-14),(.2,1+sin(i*1.6)*.8,.7),cyan if i%2 else rose)
+for i in [*range(5),*range(24,29)]:boite((1.1,11,i-14),(.2,1+sin(i*1.6)*.8,.7),cyan if i%2 else rose)
 finir('Arrivee')
 def titre(texte,pos,taille,angle,c):
     police=bpy.data.curves.new(texte,'FONT')
@@ -299,5 +304,55 @@ for i in range(24):
         face([facette(i,j),facette(i,j+1),facette(i+1,j+1),facette(i+1,j)],random.choice([cyan,blanc,'909be9',violet,rose]))
 finir('Disco')
 bpy.context.scene.frame_set(1)
-bpy.ops.wm.save_as_mainfile(filepath=str(base/'Club.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(dest/'club.glb'),export_animations=False,export_apply=True)
+
+# Mise en scène de travail. Le glTF conserve les pivots neutres ci-dessus
+# pour que la physique de Course commande la pose sur chaque machine.
+dj=bpy.data.objects['Alpinus']
+def copier(original,parent=None):
+    double=original.copy()
+    double.animation_data_clear()
+    bpy.context.collection.objects.link(double)
+    double.parent=parent
+    for enfant in original.children:
+        copier(enfant,double)
+    return double
+porteur=copier(dj)
+porteur.name='Alpinus 67'
+dj.location=(0,584,0);dj.scale=(54,54,54);dj.rotation_euler.z=pi
+porteur.location=(292,460,5);porteur.scale=(100,63,62);porteur.rotation_euler.z=-pi/2
+for acteur in (dj,porteur):
+    for obj in acteur.children:
+        if not obj.name.startswith(('Gauche','Droite')): continue
+        cote=-1 if obj.name.startswith('Gauche') else 1
+        obj.animation_data_clear()
+        obj.scale.y=3 if acteur==dj else 1.92
+        for t in range(0,456,3):
+            age=(t%114)/30
+            if acteur==porteur:
+                angle=.034+cote*.014*2.65*sin(t*1.35/30)
+            elif (t//114)%2==(0 if cote==1 else 1):
+                angle=.096+.148*min(age/.82,1)-.202*min(max(0,(age-.88)/.27),1)+.054*min(max(0,(age-1.15)/.37),1)
+            else: angle=.096
+            obj.rotation_euler.x=angle
+            obj.keyframe_insert('rotation_euler',frame=t+1)
+for i in range(3):
+    danseur=bpy.data.objects['Public'+str(i)]
+    for t in range(0,456,4):
+        danseur.location=(253+i*3,223,.45*abs(sin(t*4/30+i)))
+        danseur.keyframe_insert('location',frame=t+1)
+bpy.data.objects['Disco'].location=(0,410,63)
+bpy.data.objects['Disco'].scale=(14,14,14)
+bpy.data.objects['Caisson'].location=(-164,138,32)
+bpy.data.objects['Cible'].location=(-164,184,4)
+bpy.data.objects['Onde'].location=(-9.5,435,12)
+bpy.data.objects['Note'].location=(-64,74,10)
+bpy.data.objects['Note'].rotation_euler.z=pi/2
+rampe=bpy.data.objects['Rampe']
+rampe.location=(238,540,28)
+copier(rampe).location=(238,420,28)
+bpy.data.objects['Bascule'].location=(238,500,28)
+bpy.context.scene.render.fps=30
+bpy.context.scene.frame_end=456
+bpy.context.scene.frame_set(21)
+bpy.ops.wm.save_as_mainfile(filepath=str(base/'Club.blend'),compress=True)

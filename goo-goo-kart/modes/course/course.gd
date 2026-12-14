@@ -220,6 +220,7 @@ func _enregistrer_victoire(pseudo: String) -> void:
 func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	# Deux couloirs symétriques partagent les mêmes portes et le même chrono.
 	if bifurcation:
+		e.droite = bifurcation.projeter(pos) != pos
 		pos = bifurcation.projeter(pos)
 	var longueur: float = piste.curve.get_baked_length()
 	var d: float
@@ -269,7 +270,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 		glisse = Vector2(pos.x - axe.x, pos.z - axe.z).length() <= piste.largeur
 	if dans_porte or glisse:
 		e.porte = suivant
-		var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
+		var retour := _retour(e)
 		partie.get_node("Karts/"+str(e.id))._point_retour = retour
 		if suivant == 0:
 			var chrono := maintenant - debut
@@ -358,9 +359,13 @@ func ramener_egares() -> void:
 		if local.distance_to(proche) > piste.largeur * 2.0:
 			partie.get_node("Combat").teleporter.rpc(id, piste.grille[partie.places[id]].global_transform)
 
+func _retour(e: Dictionary) -> Transform3D:
+	var pose: Transform3D = piste.portes[e.porte].global_transform.translated_local(Vector3(0,0.2,-1))
+	return bifurcation.retour(pose,e.get("droite",false)) if bifurcation else pose
+
 func replacer(e: Dictionary) -> void:
-	var retour: Transform3D = piste.portes[e.porte].global_transform.translated_local(Vector3(0,0.2,-1))
-	e.precedent = retour.origin
+	var retour := _retour(e)
+	e.precedent = bifurcation.projeter(retour.origin) if bifurcation else retour.origin
 	e.abscisse = piste.abscisse_locale(piste.to_local(retour.origin), piste.distances[e.porte], 2.0) if piste.gravite_piste else abscisse(retour.origin)
 	e.recul = 0.0
 	e.inverse = false

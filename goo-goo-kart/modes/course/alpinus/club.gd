@@ -11,6 +11,7 @@ const NOTES := 6
 @onready var caisson: Node3D = $Scene/Caisson
 @onready var cible: Node3D = $Scene/Cible
 @onready var course := get_tree().get_first_node_in_group("gestion_course")
+var projecteurs: Array[SpotLight3D] = []
 var porteur: Node3D
 var notes: MultiMesh
 var positions_notes := PackedVector3Array()
@@ -32,6 +33,18 @@ func projeter(pos: Vector3) -> Vector3:
 		pos.x = -absf(pos.x)
 	return pos
 
+# Le replacement reprend la branche choisie et la hauteur instantanée du pont.
+func retour(pose: Transform3D, droite: bool) -> Transform3D:
+	var p := pose.origin
+	if droite and p.z < -494 and p.z > -674 and absf(p.x) < 48:
+		pose.origin.x = -p.x
+		pose.basis = Basis.looking_at((-pose.basis.z).bounce(Vector3.RIGHT))
+	if absf(p.x-238) < 12 and p.z >= -540 and p.z <= -380:
+		var tablier := tabliers[0 if p.z < -500 else (1 if p.z < -420 else 2)]
+		var plan := Plane(tablier.basis.y,tablier.position)
+		pose.origin = plan.intersects_ray(p+Vector3.UP*5,Vector3.DOWN) + Vector3.UP*.25
+	return pose
+
 func _ready() -> void:
 	alea.seed = GRAINE
 	for i in NOTES:
@@ -41,6 +54,7 @@ func _ready() -> void:
 		chutes.append(piste.repere(d).translated_local(Vector3(alea.randf_range(-6,6),0,0)))
 	for maillage: MeshInstance3D in [scene.get_node("Sol"), scene.get_node("Rails")]:
 		var sol := StaticBody3D.new()
+		sol.name = maillage.name
 		add_child(sol)
 		var forme := maillage.mesh.create_trimesh_shape()
 		forme.backface_collision = true
@@ -128,8 +142,9 @@ func _decor() -> void:
 			objet.mesh.surface_get_material(i).vertex_color_use_as_albedo = true
 			objet.mesh.surface_get_material(i).vertex_color_is_srgb = false
 	var positions := [[],[],[]]
+	var debut := piste.curve.get_closest_offset(Vector3(211,14,-264))
 	for i in range(0,330,3):
-		var d := piste.curve.get_closest_offset(Vector3(211,14,-264)) + i
+		var d := debut + i
 		var repere: Transform3D = piste.repere(d)
 		for s in [-1,1]:
 			for j in 3:
@@ -157,6 +172,7 @@ func _decor() -> void:
 	for i in 2:
 		var spot := SpotLight3D.new()
 		add_child(spot)
+		projecteurs.append(spot)
 		spot.position = Vector3(16 if i else -16,38,-406)
 		spot.rotation.x = -PI/2
 		spot.spot_range = 56
@@ -168,7 +184,8 @@ func _process(_delta: float) -> void:
 	for i in public.size():
 		public[i].position.y = .45*absf(sin(temps*4+i))
 	$Scene/Disco.rotation.y = temps*.35
-	$Scene/Spots.transparency = .33+.09*sin(temps*3)
+	for spot: SpotLight3D in projecteurs:
+		spot.light_energy = 4.0 + .6*sin(temps*3)
 
 func _physics_process(delta: float) -> void:
 	if course:
@@ -218,8 +235,11 @@ func _animer() -> void:
 	var age := fmod(temps,PERIODE)
 	for i in 2:
 		var bras: Node3D = batteur.get_node("Gauche" if i else "Droite")
-		var leve := smoothstep(.0,.82,age)-smoothstep(.88,FRAPPE,age)
-		bras.rotation.x = .096 + (.148*leve-.054*(smoothstep(.88,FRAPPE,age)-smoothstep(FRAPPE,1.52,age)) if coup%2 == i else 0.0)
+		bras.rotation.x = .096
+		if coup%2 == i:
+			var impact := smoothstep(.88,FRAPPE,age)
+			bras.rotation.x += .148*(smoothstep(0,.82,age)-impact)
+			bras.rotation.x -= .054*(impact-smoothstep(FRAPPE,1.52,age))
 	for i in ondes.size():
 		var n := coup-i
 		var z := -494.0 + (temps-n*PERIODE-FRAPPE)*17
