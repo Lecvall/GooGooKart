@@ -2,6 +2,7 @@ extends Node3D
 
 signal refus(message: String)
 signal quitter
+signal preparation_rendu(libelle: String, progression: int)
 
 const Cylindree := preload("res://modes/course/cylindree.gd")
 const JOUEURS_MIN := 2
@@ -16,6 +17,7 @@ const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREE
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
 var arenes_disponibles := {}
+var carte_prechauffee: Node3D
 var arene_id := ""  # La scène technique initiale ne fait pas partie du catalogue.
 var serveur := false
 var solo := false
@@ -69,7 +71,7 @@ func _publier_statut(chemin: String) -> void:
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
 		push_warning("Échec du remplacement de " + chemin)
 
-## Remplace l'arène d'essai par une arène du catalogue (serveur au lancement,
+## Remplace la scène technique par une arène du catalogue (serveur au lancement,
 ## puis chaque client à son inscription).
 @rpc("authority","reliable")
 func charger_arene(id: String) -> void:
@@ -93,7 +95,7 @@ func charger_arene(id: String) -> void:
 	$Cubes.charger_points()
 
 ## Variante de charger_arene avant l'entrée dans l'arbre, pour un client qui connaît
-## l'arène du salon : rien n'est dessiné ni préchauffé dans l'arène d'essai remplacée.
+## l'arène du salon : rien n'est dessiné ni préchauffé dans la scène technique remplacée.
 func choisir_arene_initiale(id: String) -> void:
 	if is_inside_tree() or id == arene_id or not ARENES.disponible(id):
 		return
@@ -418,12 +420,24 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 	inscriptions_en_attente[id] = [pseudo.strip_edges().left(24), pilote]
 	attendre_arene.rpc_id(id)
 
+func prechauffer() -> void:
+	var carte: Node3D = course.piste if course else $Arene
+	if carte == carte_prechauffee or DisplayServer.get_name() == "headless":
+		return
+	var vue := preload("res://partie/prechauffage.gd").new()
+	add_child(vue)
+	await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
+	carte_prechauffee = carte
+	vue.queue_free()
+
 @rpc("authority", "reliable")
 func attendre_arene() -> void:
 	# Le chargement de la scène est synchrone, l'enregistrement de ses formes
 	# dans Jolt ne l'est pas. Ne pas piloter le nouveau kart avant ces deux pas.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	# La piste et son profil graphique sont maintenant connus du client.
+	await prechauffer()
 	# Les karts déjà présents sont créés à leur départ initial par le spawner.
 	# Attendre leur premier état avant de créer une collision locale au même endroit.
 	var echeance := Time.get_ticks_msec() + 1000
