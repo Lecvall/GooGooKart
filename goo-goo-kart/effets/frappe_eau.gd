@@ -4,6 +4,16 @@ extends Node3D
 var age := 0.0
 var bulles: Array[Node3D] = []
 var anneau: MeshInstance3D
+var rayon := 4.0
+
+func demarrer(parametres: Dictionary) -> void:
+	if explosion:
+		rayon = parametres.get("rayon", 4.0)
+	elif parametres.get("marque_course", false):
+		var cercle := preload("res://effets/zone_sol.gd").new(Color("#ff593a"))
+		add_child(cercle)
+		cercle.actualiser(parametres.destination, parametres.rayon, global_basis.y)
+
 
 func materiau(couleur: Color, brillant := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -64,13 +74,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	age += delta
 	if not explosion:
-		rotation.y += delta * 2.5
+		rotate_object_local(Vector3.UP, delta * 2.5)
 		return
 	var u := clampf(age / .8, 0, 1)
-	anneau.scale = Vector3.ONE * maxf(.01, 4 * sqrt(u))
+	anneau.scale = Vector3.ONE * maxf(.01, rayon * sqrt(u))
 	anneau.scale.y = maxf(.01, 1 - u)
 	for i in bulles.size():
 		var angle := i * 2.39996
-		var distance := (2.1 + (i % 5) * .36) * sqrt(u)
+		var distance := (2.1 + (i % 5) * .36) * sqrt(u) * rayon / 4.0
 		bulles[i].position = Vector3(cos(angle) * distance, .2 + sin(u * PI) * (1 + (i % 4) * .55), sin(angle) * distance)
 		bulles[i].scale = Vector3.ONE * maxf(.01, 1 - pow(u, 3))

@@ -16,6 +16,7 @@ var gel_ms := 2000
 var chrono := 0
 var reception := 0
 var variante: Node
+var ultis: RefCounted
 
 func configurer(parent: Node, scene: String) -> bool:
 	partie = parent
@@ -36,6 +37,7 @@ func configurer(parent: Node, scene: String) -> bool:
 	if not piste._get_configuration_warnings().is_empty():
 		push_error(str(piste._get_configuration_warnings()))
 		return false
+	ultis = preload("res://modes/course/ultis.gd").new(self)
 	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
 	gel_ms = parent._option_entier("--arret", 2, 30) * 1000

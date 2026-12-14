@@ -793,8 +793,9 @@ func choix_pilote(adresse := "") -> void:
 			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
 			nom.text = fiche.nom
 			description.text = fiche.description
-			pouvoir.text = fiche.pouvoir
-			effet.text = fiche.effet
+			var course: bool = selection.get("mode", "Bataille") == "Course"
+			pouvoir.text = PILOTES.nom_pouvoir(fiche, course)
+			effet.text = fiche.get("effet_course", fiche.effet) if course else fiche.effet
 			var delai := PILOTES.texte_recharge(fiche)
 			recharge.text = "GOOGOO TIME" if delai.is_empty() else "GOOGOO TIME   ·   " + delai
 			etiquette.add_theme_color_override("font_color", SOMBRE))

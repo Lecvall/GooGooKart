@@ -50,6 +50,7 @@ var resultat := ""
 var traines: MultiMeshInstance3D
 var gouttes: MultiMeshInstance3D
 var points := PackedVector3Array()
+var orientations: Array[Basis] = []
 var prochain_point := 0.0
 var age_visible := 0.0
 var cible_transfert := Vector3.ZERO
@@ -466,8 +467,8 @@ func animer(parametres: Dictionary) -> void:
 			var portee := maxf(.01, float(parametres.rayon_onde))
 			if age >= prochain_point:
 				prochain_point = age + .05
-				pieces[0].call("actualiser", global_position, portee)
-				pieces[1].call("actualiser", global_position, portee * .84)
+				pieces[0].call("actualiser", global_position, portee, global_basis.y)
+				pieces[1].call("actualiser", global_position, portee * .84, global_basis.y)
 			for i in 6:
 				var angle := i * TAU / 6 + .2 + age
 				pieces[i + 2].position = Vector3(sin(angle) * portee * .91,
@@ -540,9 +541,11 @@ func animer(parametres: Dictionary) -> void:
 				return
 			if age >= prochain_point:
 				prochain_point = age + .063
-				points.insert(0, global_position + Vector3.UP * .032)
+				points.insert(0, global_position + global_basis.y * .032)
+				orientations.push_front(preload("res://partie/pose_sol.gd").orientation(global_basis.y))
 				if points.size() > 20:
 					points.resize(20)
+					orientations.resize(20)
 				traines.multimesh.visible_instance_count = points.size()
 				gouttes.multimesh.visible_instance_count = points.size() * 2
 			sauce(1)
@@ -593,7 +596,7 @@ func etirer(depart: Vector3, arrivee: Vector3) -> void:
 func sauce(opacite: float) -> void:
 	for i in points.size():
 		var largeur := .66 * (1.0 - i / 21.0) * opacite
-		instance(traines, i, points[i], Vector3(largeur,.035,largeur * 1.28))
+		instance(traines, i, points[i], Vector3(largeur,.035,largeur * 1.28), 0, orientations[i])
 		# La position du dépôt fixe le tirage pendant toute sa vie.
 		var graine := hash(points[i])
 		var angle := (graine & 255) * TAU / 256.0
@@ -602,8 +605,8 @@ func sauce(opacite: float) -> void:
 			var rayon := largeur * (.16 + ((graine >> (8 + 4*j)) & 15) * .007)
 			var decalage := Vector3(cos(sens)*rayon, .017, sin(sens)*rayon)
 			var taille := sqrt(largeur) * (.18 + .003 * ((graine >> (12 + 4*j)) & 15))
-			instance(gouttes, i*2+j, points[i]+decalage+Vector3.UP*taille*.16,
-				Vector3(1,.38,.66)*taille, sens + ((graine >> 16) & 7)*.4)
+			instance(gouttes, i*2+j, points[i]+orientations[i]*(decalage+Vector3.UP*taille*.16),
+				Vector3(1,.38,.66)*taille, sens + ((graine >> 16) & 7)*.4, orientations[i])
 
 func salve() -> void:
 	laser_restant = DUREE_LASER
@@ -711,8 +714,8 @@ func nuage(genre: String, teinte: Color, nombre: int) -> MultiMeshInstance3D:
 	add_child(m)
 	return m
 
-func instance(lot: MultiMeshInstance3D, numero: int, lieu: Vector3, taille: Vector3, angle := 0.0) -> void:
-	lot.multimesh.set_instance_transform(numero, Transform3D(Basis(Vector3.UP, angle).scaled(taille), lieu))
+func instance(lot: MultiMeshInstance3D, numero: int, lieu: Vector3, taille: Vector3, angle := 0.0, base := Basis.IDENTITY) -> void:
+	lot.multimesh.set_instance_transform(numero, Transform3D(base * Basis(Vector3.UP, angle).scaled(taille), lieu))
 
 ## Jet de la Sauce Lawin, attaché au kart : il pivote avec lui, comme la zone de dégâts du serveur.
 func jet_de_feu() -> CPUParticles3D:
