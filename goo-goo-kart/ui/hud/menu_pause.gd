@@ -15,8 +15,10 @@ var titre_page := Label.new()
 var animation: Tween
 var hud: CanvasLayer
 var liste: VBoxContainer
+var navigation := preload("res://ui/navigation_menu.gd").new()
+var retour := ""
 var capture := ""
-var bouton_capture: Button
+var boutons_actions := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -67,6 +69,7 @@ func boite(couleur: Color, rayon: int, marge := 0) -> StyleBoxFlat:
 
 func vider(titre: String, hauteur: int, largeur := 536) -> void:
 	capture = ""
+	boutons_actions.clear()
 	for enfant in liste.get_children():
 		liste.remove_child(enfant)
 		enfant.queue_free()
@@ -113,22 +116,25 @@ func basculer(ouvert: bool) -> void:
 		animation.tween_property(self, "modulate:a", 1.0, .14)
 		accueil()
 
-func accueil() -> void:
+func accueil(cible := "") -> void:
+	retour = ""
 	vider("Pause" if hud.partie.solo else "Menu de partie", 304)
-	bouton("Reprendre", basculer.bind(false)).grab_focus()
-	bouton("Paramètres", options)
+	var reprendre := bouton("Reprendre", basculer.bind(false))
+	var parametres := bouton("Paramètres", options)
 	bouton("Replacer le kart", func():
 		basculer(false)
 		Input.action_press("p1_retour")
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		Input.action_release("p1_retour"))
-	bouton("Se déconnecter", confirmer)
+	var quitter := bouton("Se déconnecter", confirmer)
+	{"Paramètres":parametres, "Se déconnecter":quitter}.get(cible, reprendre).grab_focus()
 
 func confirmer() -> void:
 	vider("Déconnexion", 190)
 	legende("Se déconnecter de la partie ?", liste)
-	bouton("Annuler", accueil).grab_focus()
+	retour = "Se déconnecter"
+	bouton("Annuler", accueil.bind(retour)).grab_focus()
 	bouton("Se déconnecter", func():
 		basculer(false)
 		hud.quitter.emit())
@@ -190,7 +196,7 @@ func onglets(actif: String) -> void:
 	ligne.add_theme_constant_override("separation", 8)
 	liste.add_child(ligne)
 	for nom in ["Général", "Graphismes"]:
-		var b := bouton(nom, options if nom == "Général" else graphismes, ligne)
+		var b := bouton(nom, options.bind(true) if nom == "Général" else graphismes, ligne)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size.y = 50
@@ -201,7 +207,8 @@ func onglets(actif: String) -> void:
 ## Réglages pour les machines modestes, appliqués aussitôt à la partie.
 func graphismes() -> void:
 	vider("Paramètres", 472, 630)
-	bouton("Retour", accueil)
+	retour = "Paramètres"
+	bouton("Retour", accueil.bind(retour))
 	onglets("Graphismes")
 	(liste.get_child(1).get_child(1) as Button).grab_focus()
 	var detail := legende("", liste)
@@ -218,10 +225,12 @@ func graphismes() -> void:
 	choix("Filtre", Commandes.changer_filtre)
 	liste.move_child(detail, -1)
 
-func options() -> void:
+func options(onglet := false) -> void:
 	vider("Paramètres", 472, 630)
-	bouton("Retour", accueil).grab_focus()
+	retour = "Paramètres"
+	var precedent := bouton("Retour", accueil.bind(retour))
 	onglets("Général")
+	(liste.get_child(1).get_child(0) if onglet else precedent).grab_focus()
 	for bus in ["Master", "Sons", "Musique"]:
 		var index := AudioServer.get_bus_index(bus)
 		reglage({"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique"}[bus], 0.0, 1.0,
@@ -243,9 +252,9 @@ func options() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.custom_minimum_size.y = 54
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		boutons_actions[action] = b
 		b.pressed.connect(func():
 			capture = action
-			bouton_capture = b
 			b.text = "Appuyez sur une touche…")
 		if action == "venerarbre":
 			var aide := CheckButton.new()
@@ -258,21 +267,34 @@ func options() -> void:
 			liste.add_child(aide)
 
 func _input(ev: InputEvent) -> void:
-	if not is_visible_in_tree() or not ev.is_pressed() or ev.is_echo():
+	if not is_visible_in_tree():
+		return
+	if capture.is_empty() and navigation.traiter(liste, ev):
+		get_viewport().set_input_as_handled()
+		return
+	if not ev.is_pressed() or ev.is_echo():
 		return
 	if capture.is_empty():
+		if ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_B:
+			get_viewport().set_input_as_handled()
+			if retour.is_empty():
+				basculer(false)
+			else:
+				accueil(retour)
+			return
 		# Godot fournit les directions de manette dans ui_*, mais pas le bouton A.
 		var focus := get_viewport().gui_get_focus_owner()
 		if ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_A and focus is Button and is_ancestor_of(focus):
 			get_viewport().set_input_as_handled()
 			if not focus.disabled:
+				if focus.toggle_mode:
+					focus.button_pressed = not focus.button_pressed
 				focus.pressed.emit()
 		return
-	if ev.is_action("p1_quitter"):
+	if ev.is_action("p1_quitter") or ev is InputEventKey or ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > .7):
+		if not ev.is_action("p1_quitter"):
+			Commandes.changer(capture, ev)
+		for action: String in boutons_actions:
+			boutons_actions[action].text = ACTIONS[action] + " : " + Commandes.texte(action)
 		capture = ""
-		options()
-	elif ev is InputEventKey or ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > .7):
-		Commandes.changer(capture, ev)
-		capture = ""
-		options()
 	get_viewport().set_input_as_handled()

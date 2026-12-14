@@ -52,7 +52,7 @@ func essayer() -> void:
 	await process_frame
 	bouton_manette(JOY_BUTTON_A, true)
 	bouton_manette(JOY_BUTTON_A, false)
-	assert(root.gui_get_focus_owner().text == "Reprendre", "A doit pouvoir revenir à l’accueil.")
+	assert(root.gui_get_focus_owner().text == "Paramètres", "A doit revenir sur Paramètres.")
 	menu.options()
 	await capture("parametres")
 	menu.confirmer()
@@ -98,7 +98,8 @@ func essayer() -> void:
 	assert(not paused)
 	assert(combat.debut_visee < 0 and not pouvoirs.appui_googoo_time, "L’ouverture doit annuler les commandes en attente.")
 	combat.etats[1].arme = "Knacki froide"
-	var boutons_jeu := [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER,
+	# X freine comme B, qui sert désormais aussi à quitter la pause.
+	var boutons_jeu := [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER,
 		JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_Y, JOY_BUTTON_LEFT_STICK]
 	for bouton in boutons_jeu:
 		bouton_manette(bouton, true)
