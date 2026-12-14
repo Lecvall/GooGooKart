@@ -13,6 +13,8 @@ var publier_a := 0
 var bareme := PackedInt32Array([10,8,6,5,4,3,2,1])
 var partie
 var gel_ms := 2000
+## Secondes de conduite libre avant la mise en grille (0 : départ direct).
+var balade_s := 20
 var chrono := 0
 var reception := 0
 var variante: Node
@@ -39,6 +41,7 @@ func configurer(parent: Node, scene: String) -> bool:
 	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
 	gel_ms = parent._option_entier("--arret", 2, 30) * 1000
+	balade_s = parent._option_entier("--balade", 20, 600, 0)
 	var args := OS.get_cmdline_user_args()
 	var opt := args.find("--points")
 	if opt >= 0 and opt+1 < args.size():
@@ -54,6 +57,14 @@ func commencer() -> void:
 	limite = 0
 	if variante:
 		variante.reinitialiser()
+	if balade_s > 0:
+		# Les pilotes roulent librement, puis tous rejoignent la grille.
+		partie._changer_phase("balade", balade_s)
+		publier()
+		return
+	mettre_en_grille()
+
+func mettre_en_grille() -> void:
 	for id: int in partie.places:
 		inscrire(id)
 	partie._changer_phase("depart", 3)
@@ -101,6 +112,12 @@ func devant(id: int, autre: int) -> bool:
 
 func avancer() -> void:
 	var maintenant := Time.get_ticks_msec()
+	if partie.phase == "balade":
+		if maintenant >= partie.fin_ms:
+			mettre_en_grille()
+		elif piste.gravite_piste:
+			ramener_egares()
+		return
 	if partie.phase == "depart" and maintenant >= partie.fin_ms:
 		debut = maintenant
 		partie._changer_phase("en_cours", 0)
@@ -202,6 +219,18 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	var fin: float = longueur if e.porte == piste.portes.size()-1 else piste.distances[e.porte+1]
 	e.distance = d-longueur if e.porte == 0 and d > piste.distances[-1] else clampf(d, borne, fin)
 
+## Sur une piste à gravité, le kart ne détecte pas sa chute : pendant la
+## balade, un kart loin de tout le tracé retourne à sa place de grille.
+func ramener_egares() -> void:
+	for id: int in partie.places:
+		var kart: Kart = partie.get_node_or_null("Karts/"+str(id))
+		if not kart or not kart.visible:
+			continue
+		var local: Vector3 = piste.to_local(kart.global_position)
+		var proche: Vector3 = piste.curve.get_closest_point(local)
+		if local.distance_to(proche) > piste.largeur * 2.0:
+			partie.get_node("Combat").teleporter.rpc(id, piste.grille[partie.places[id]].global_transform)
+
 func replacer(e: Dictionary) -> void:
 	var retour: Transform3D = piste.portes[e.porte].global_transform.translated_local(Vector3(0,0.2,-1))
 	e.precedent = retour.origin
@@ -285,8 +314,9 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 		if kart == mon_kart:
 			spectateur = ligne.temps > 0
 			kart.course_bloquee = partie.phase != "en_cours" or spectateur or ligne.gel > 0
+	var balade: bool = partie.phase == "balade"
 	for kart: Kart in partie.get_node("Karts").get_children():
-		kart.collision_layer = 2 if actifs.has(int(str(kart.name))) and not partie.get_node("Venerarbre").est_actif(int(str(kart.name))) else 0
+		kart.collision_layer = 2 if (balade or actifs.has(int(str(kart.name)))) and not partie.get_node("Venerarbre").est_actif(int(str(kart.name))) else 0
 	if mon_kart:
 		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
 		if camera:

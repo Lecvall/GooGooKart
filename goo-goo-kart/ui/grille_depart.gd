@@ -535,7 +535,7 @@ func _remplir_liste() -> void:
 		var libelle: String = entree.nom
 		if not entree.get("manuel",false):
 			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
-				"départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
+				"balade":"Balade","départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
 			var lieu: String = entree.get("mode","Bataille")
 			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
 			if not arene.is_empty():

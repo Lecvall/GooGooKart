@@ -54,7 +54,7 @@ func _publier_statut(chemin: String) -> void:
 		push_warning("Statut inaccessible : " + chemin)
 		return
 	var nom := OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel"
-	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ"}.get(phase, phase)) if course else phase
+	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ", "balade":"balade"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
 	var lieu: String = course.piste.get_meta("nom", "") if course else ARENES.nom(arene_id)
 	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
@@ -124,7 +124,7 @@ func charger_course(chemin: String) -> void:
 
 func _raccorder_kart_course(kart: Kart) -> void:
 	kart.en_course = course != null
-	kart.course_bloquee = kart.en_course
+	kart.course_bloquee = kart.en_course and phase != "balade"
 	kart.terrain_course = course.variante if course else null
 	if "piste_gravite" in kart:
 		kart.set("piste_gravite", course.piste if course and course.piste.gravite_piste else null)
@@ -234,7 +234,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_surveillance_apparitions()
 	var maintenant := Time.get_ticks_msec()
-	if course and phase in ["depart", "en_cours"]:
+	if course and phase in ["balade", "depart", "en_cours"]:
 		course.avancer()
 		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
@@ -310,7 +310,7 @@ func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> voi
 	if course and phase != "en_cours":
 		var local := $Karts.get_node_or_null(str(multiplayer.get_unique_id())) as Kart
 		if local:
-			local.course_bloquee = true
+			local.course_bloquee = phase != "balade"
 	if hud and changement and phase == "en_cours":
 		hud.vider_fil()
 	if journal and not multiplayer.is_server() and (changement or not phase_publiee):
@@ -501,6 +501,9 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
 				course.inscrire(id)
+			elif course and phase == "balade":
+				# Après la phase envoyée au nouveau venu : rend les collisions entre karts.
+				course.publier.call_deferred()
 			if id > 0:
 				$Admin.modes.rpc_id(id, $Admin.invincibles, $Admin.invisibles)
 				$Cubes.synchroniser(id)
