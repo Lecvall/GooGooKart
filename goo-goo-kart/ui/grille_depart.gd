@@ -19,7 +19,9 @@ var piste_id := "voie_lardon"
 var mode := "Bataille"
 var bot_or := false
 var bouton_or: Button
-var bots_par_mode := {"Bataille": 0, "Course": 1}
+var speedrun := false
+var or_speedrun := false
+var bots_par_mode := {"Bataille": 0, "Course": 1, "Speedrun": 0}
 var niveau := 1
 var pilotes_uniques := false
 ## Objets que les cubes pourront donner dans le salon créé.
@@ -31,7 +33,7 @@ const VERT := Color("#007a68")
 const SOMBRE := Color("#173934")
 const CREME := Color("#fff4d7")
 ## Place des écrans dans la navigation : on avance vers la droite, on revient vers la gauche.
-const PROFONDEUR := {"accueil": 0, "liste": 1, "options": 1, "creation": 2, "pilotes": 2, "arenes": 3, "regles": 3}
+const PROFONDEUR := {"accueil": 0, "classements": 1, "liste": 1, "options": 1, "creation": 2, "pilotes": 2, "arenes": 3, "regles": 3}
 const HAUT_BARRE := 580.0
 var cadre := Control.new()
 var vitrine: SubViewportContainer
@@ -312,10 +314,11 @@ func accueil() -> void:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	_bouton(page,"Solo avec bots",85,350,386,64,func():
+	_bouton(page,"Solo avec bots",85,274,386,64,func():
 		choix_solo = true
 		choix_arene(),29)
-	_bouton(page,"Multijoueur         »",85,428,386,74,liste,33).grab_focus()
+	_bouton(page,"Multijoueur         »",85,351,386,74,liste,33).grab_focus()
+	_bouton(page,"Classements",85,438,386,60,classements,26)
 	_bouton(page,"Options",85,512,386,54,options,24)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
@@ -337,7 +340,7 @@ func _animer_carte(bouton: Button, disponible := true) -> void:
 
 func _entete(titre: String) -> Panel:
 	_bandeau(page, titre, 365, 40, 738, 82)
-	if ecran in ["liste", "creation", "regles"]:
+	if ecran in ["liste", "creation", "regles", "classements"]:
 		var cadre_image := _panneau(page, 35, 19, 317, 190, SOMBRE)
 		apercu = TextureRect.new()
 		apercu.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -545,7 +548,7 @@ func _remplir_liste() -> void:
 		if not entree.get("manuel",false):
 			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
 				"balade":"Balade","départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
-			var lieu: String = entree.get("mode","Bataille")
+			var lieu: String = "Speedrun" if entree.get("speedrun",false) else entree.get("mode","Bataille")
 			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
 			if not arene.is_empty():
 				lieu += " · " + arene
@@ -589,7 +592,89 @@ func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: 
 	elif ecran == "liste":
 		message.text = "Annuaire indisponible."
 
-func _creer() -> void:
+func classements(focus_cc := false) -> void:
+	_ouvrir("classements")
+	var p := _entete("Classements")
+	_afficher_carte(piste_id)
+	p.size = Vector2(730,438)
+	p.position = Vector2(380,132)
+	var piste := _bouton(p,PISTES[piste_id] + "   ›",18,12,435,48,func():
+		var ids := PISTES.keys()
+		piste_id = ids[(ids.find(piste_id)+1)%ids.size()]
+		classements(),24)
+	var cc := _bouton(p,"%dcc   ›" % cylindree,470,12,240,48,func():
+		var classes := Cylindree.FACTEURS.keys()
+		cylindree = classes[(classes.find(cylindree)+1)%classes.size()]
+		classements(true),24)
+	(cc if focus_cc else piste).grab_focus()
+	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
+	_bouton(page,"Ⓑ   Retour",35,592,186,44,accueil)
+	_bouton(page,"Contre-la-montre   ›",755,592,355,44,_creer.bind(true))
+	aide_places = _texte(page,"Salon privé • Solo sans objets",252,592,490,44,19,CREME)
+	_bouton(page,"Changer de pseudo",35,421,317,46,func():
+		selection = {"nom":"Contre-la-montre"}
+		_dialogue("Pseudo",pseudo,false,func(valeur):
+			_memoriser(valeur.strip_edges().left(24))
+			classements()),21)
+	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
+	var lecture := HTTPRequest.new()
+	p.add_child(lecture)
+	lecture.timeout = 5
+	var url := url_annuaire.trim_suffix("/salons") + "/classement?piste=%s&cylindree=%d&pseudo=%s" % [
+		piste_id,cylindree,pseudo.strip_edges().uri_encode()]
+	var resultat = null
+	if lecture.request(url) == OK:
+		var reponse: Array = await lecture.request_completed
+		if reponse[1] == 200:
+			resultat = JSON.parse_string(reponse[3].get_string_from_utf8())
+	if not is_instance_valid(p) or p.get_parent() != page:
+		return
+	lecture.queue_free()
+	if not resultat is Dictionary or not resultat.has("top"):
+		perso.text = "Classement indisponible."
+		return
+	var affichage := preload("res://modes/course/affichage.gd")
+	perso.text = "%s   ·   Record personnel   %s" % [pseudo, affichage.temps(resultat.personnel.temps) if resultat.personnel else "—"]
+	_ajuster(perso,680)
+	if resultat.top.is_empty():
+		_texte(p,"Aucun temps enregistré. À toi de jouer !",42,175,650,60,24,CREME,true)
+		return
+	var lignes_top := [["Rang","Pseudo","Pilote","Total","Meilleur tour","Date"]]
+	for e: Dictionary in resultat.top:
+		lignes_top.append([str(int(e.rang)),e.pseudo,affichage.personnage(e.pilote),affichage.temps(e.temps),
+			affichage.temps(e.meilleur),String(e.date).left(10)])
+	var largeurs := [58,120,160,108,136,110]
+	for i in lignes_top.size():
+		var couleur := CITRON if i == 0 or lignes_top[i][1] == pseudo.strip_edges() else CREME
+		var x := 22
+		for j in largeurs.size():
+			var cellule := _texte(p,lignes_top[i][j],x,68+i*29,largeurs[j]-6,29,18,couleur,i == 0)
+			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cellule.size.x = largeurs[j]-8
+			x += largeurs[j]
+
+# Sans le détour par le choix du pilote, le serveur peut encore être en
+# train de charger la piste au moment où le POST rend son adresse.
+func _attendre_salon(envoi: HTTPRequest, adresse: String) -> bool:
+	aide_places.text = "Préparation du circuit…"
+	envoi.timeout = 3
+	var limite := Time.get_ticks_msec() + 12000
+	while Time.get_ticks_msec() < limite:
+		await get_tree().create_timer(0.5).timeout
+		if envoi.request(url_annuaire) != OK:
+			continue
+		var reponse: Array = await envoi.request_completed
+		if reponse[1] != 200:
+			continue
+		var salons = JSON.parse_string(reponse[3].get_string_from_utf8())
+		if salons is Array:
+			for salon: Dictionary in salons:
+				if salon.adresse == adresse and salon.get("etat","demarrage") != "demarrage":
+					selection = salon
+					return true
+	return false
+
+func _creer(rapide := false) -> void:
 	if occupe:
 		return
 	occupe = true
@@ -598,10 +683,22 @@ func _creer() -> void:
 	envoi.timeout = 10
 	var donnees := {"nom":nom_serveur,"mode":mode,"bots":bots_par_mode[mode],"bots_niveau":NIVEAUX[niveau],"max":places,
 		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
-	if mode == "Course":
+	var secret := mot_de_passe
+	if rapide:
+		if pseudo.strip_edges().is_empty():
+			occupe = false
+			envoi.queue_free()
+			liste("Saisissez un pseudo.")
+			return
+		secret = Crypto.new().generate_random_bytes(20).hex_encode()
+		donnees = {"nom":"Contre-la-montre","mode":"Course","max":1,"mot_de_passe":secret}
+	if donnees.mode == "Course":
+		if rapide or speedrun:
+			donnees.speedrun = true
+			donnees.bots = 0 if rapide else bots_par_mode.Speedrun
 		donnees["piste"] = piste_id
 		donnees["cylindree"] = cylindree
-		donnees["bot_or"] = bot_or
+		donnees["bot_or"] = false if rapide else (or_speedrun if speedrun else bot_or)
 	else:
 		donnees["arene"] = arene_id
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
@@ -610,7 +707,16 @@ func _creer() -> void:
 		var salon = JSON.parse_string(reponse[3].get_string_from_utf8()) if not reponse[3].is_empty() else null
 		if reponse[1] == 201 and salon is Dictionary:
 			selection = salon
-			secret_connexion = mot_de_passe
+			secret_connexion = secret
+			if rapide:
+				var pret := await _attendre_salon(envoi, salon.adresse)
+				envoi.queue_free()
+				occupe = false
+				if pret:
+					rejoindre.emit(salon.adresse, pseudo)
+				else:
+					aide_places.text = "Le serveur ne répond pas."
+				return
 			mot_de_passe = ""
 			choix_pilote(salon.adresse)
 		else:
@@ -670,21 +776,26 @@ func creation(retour := "") -> void:
 	var nombre := _texte(suite,"",350,45,236,42,25,CITRON,true)
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
-		bots_par_mode[mode] = clampi(bots_par_mode[mode] + delta, 1 if mode == "Course" and bot_or else 0, 7)
-		nombre.text = str(bots_par_mode[mode])
+		var cle := "Speedrun" if mode == "Course" and speedrun else mode
+		var dore := mode == "Course" and (or_speedrun if speedrun else bot_or)
+		bots_par_mode[cle] = clampi(bots_par_mode[cle] + delta, 1 if dore else 0, 7)
+		nombre.text = str(bots_par_mode[cle])
 	_bouton(suite,"‹",278,45,72,42,changer_bots.bind(-1),28)
 	_bouton(suite,"›",586,45,72,42,changer_bots.bind(1),28)
 	var titre_niveau := _texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
 	bouton_niveau = _bouton(suite,NIVEAUX[niveau].capitalize() + "   ›",278,90,380,42,_changer_niveau,22)
 	var afficher_or := func():
-		var actif := mode == "Course" and bot_or
+		var actif := mode == "Course" and (or_speedrun if speedrun else bot_or)
 		titre_bots.text = "Bots (or inclus)" if actif else "Bots"
 		titre_niveau.text = "Niveau des autres" if actif else "Niveau des bots"
 		bouton_or.text = "Bot or · " + ("Activé" if actif else "Désactivé")
 		bouton_or.set_pressed_no_signal(actif)
 		changer_bots.call(0)
 	var basculer_or := func():
-		bot_or = not bot_or
+		if speedrun:
+			or_speedrun = not or_speedrun
+		else:
+			bot_or = not bot_or
 		afficher_or.call()
 	bouton_or = _bouton(suite,"",447,90,211,42,basculer_or,19)
 	bouton_or.toggle_mode = true
@@ -697,6 +808,11 @@ func creation(retour := "") -> void:
 	aide_places = _texte(suite,"",24,175,635,28,18)
 	_places(0)
 	var boutons_modes := {}
+	var verrou := _texte(p,"🔒 Embrouilles",520,100,138,42,16)
+	var classique := regles.text
+	var chrono := _bouton(p,"Speedrun",516,100,142,42,func(): pass,19)
+	chrono.toggle_mode = true
+	chrono.set_pressed_no_signal(speedrun)
 	var choisir_mode := func(valeur: String):
 		mode = valeur
 		var course := mode == "Course"
@@ -714,8 +830,17 @@ func creation(retour := "") -> void:
 		piste_suivante.visible = course
 		_afficher_carte(piste_id if mode == "Course" else arene_id)
 		afficher_or.call()
+		chrono.visible = course
+		verrou.visible = not course
+		regles.disabled = course and speedrun
+		regles.text = "Sans objets ni pouvoirs" if regles.disabled else classique
+		_places(0)
 		for choix: String in boutons_modes:
 			boutons_modes[choix].set_pressed_no_signal(choix == mode)
+	chrono.pressed.connect(func():
+		speedrun = not speedrun
+		chrono.set_pressed_no_signal(speedrun)
+		choisir_mode.call(mode))
 	var bataille := _bouton(p,"Bataille",278,100,112,42,choisir_mode.bind("Bataille"),19)
 	var course := _bouton(p,"Course",400,100,106,42,choisir_mode.bind("Course"),19)
 	bataille.toggle_mode = true
@@ -728,13 +853,15 @@ func creation(retour := "") -> void:
 	course.focus_neighbor_bottom = course.get_path_to(piste_suivante)
 	bataille.focus_neighbor_right = bataille.get_path_to(course)
 	course.focus_neighbor_left = course.get_path_to(bataille)
+	course.focus_neighbor_right = course.get_path_to(chrono)
+	chrono.focus_neighbor_left = chrono.get_path_to(course)
+	chrono.focus_neighbor_bottom = chrono.get_path_to(piste_suivante)
 	piste_precedente.focus_neighbor_top = piste_precedente.get_path_to(course)
 	piste_suivante.focus_neighbor_top = piste_suivante.get_path_to(course)
 	piste_precedente.focus_neighbor_right = piste_precedente.get_path_to(piste_suivante)
 	piste_suivante.focus_neighbor_left = piste_suivante.get_path_to(piste_precedente)
 	boutons_modes["Bataille"] = bataille
 	boutons_modes["Course"] = course
-	_texte(p,"🔒 Embrouilles",520,100,138,42,16)
 	choisir_mode.call(mode)
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
@@ -1023,6 +1150,9 @@ func _afficher_regles() -> void:
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
+	if mode == "Course" and speedrun:
+		aide_places.text = "Speedrun activé • Seuls les joueurs humains sont classés."
+		return
 	aide_places.text = "Les bots libèrent leur place quand un joueur rejoint."
 
 func _choisir(entree: Dictionary) -> void:
@@ -1135,7 +1265,7 @@ func _input(event: InputEvent) -> void:
 			creation("regles")
 		elif ecran == "creation":
 			liste()
-		elif ecran in ["liste", "options"]:
+		elif ecran in ["liste", "options", "classements"]:
 			accueil()
 		else:
 			return

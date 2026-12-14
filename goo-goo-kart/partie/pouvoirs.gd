@@ -195,7 +195,7 @@ func activer_pour(id: int, arriere: bool) -> void:
 		return
 	if not multiplayer.is_server() or get_parent().phase != "en_cours":
 		return
-	if get_parent().course and not get_parent().course.actif(id):
+	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.actif(id)):
 		return
 	if not pilotes.has(id) or combat.etats[id].pv <= 0:
 		return

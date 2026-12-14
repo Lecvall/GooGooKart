@@ -22,7 +22,7 @@ class API(unittest.TestCase):
         racine = Path(ressources.enter_context(tempfile.TemporaryDirectory()))
         (racine / "web").mkdir()
         self.officiel = racine / "web/statut.json"
-        ressources.enter_context(patch.multiple(lobby, RACINE=racine, ETATS=racine, salons={}, creations={}, LIMITE=6))
+        ressources.enter_context(patch.multiple(lobby, RACINE=racine, ETATS=racine, BASE=racine / "records.sqlite3", salons={}, creations={}, LIMITE=6))
         self.popen = ressources.enter_context(patch.object(lobby.subprocess, "Popen"))
         serveur = ressources.enter_context(lobby.ThreadingHTTPServer(("127.0.0.1", 0), lobby.API))
         thread = threading.Thread(target=serveur.serve_forever)
@@ -76,6 +76,53 @@ class API(unittest.TestCase):
             self.assertEqual((code, entree["bots"]), (201, max(1, bots)))
             self.assertIn("--bot-or", self.popen.call_args.args[0])
             self.assertTrue(self.requete()[1][-1]["bot_or"])
+
+    def test_speedrun(self):
+        for invalide in ({"speedrun": 1}, {"speedrun": True, "max": 1},
+                         {"speedrun": True, "mode": "Bataille", "arene": "palais"}):
+            self.assertEqual(self.course(**invalide)[0], 400)
+        code, salon = self.course(speedrun=True, max=1, mot_de_passe="privé")
+        self.assertEqual((code, salon["speedrun"], salon["bots"], salon["objets"]), (201, True, 0, []))
+        args, = self.popen.call_args.args
+        self.assertIn("--speedrun", args)
+        self.assertEqual(args[args.index("--balade")+1], "0")
+        self.assertEqual(args[args.index("--joueurs-min")+1], "1")
+        self.assertEqual(self.popen.call_args.kwargs["env"]["GOOGOO_SPEEDRUN"], lobby.JETON)
+        self.assertNotIn(lobby.JETON, str(self.requete()))
+
+    def test_classement(self):
+        lobby.initialiser()
+        def lire(piste="googoo", cc=200):
+            self.connexion.request("GET", f"/api/classement?piste={piste}&cylindree={cc}&pseudo=Zo%C3%A9")
+            reponse = self.connexion.getresponse()
+            return reponse.status, json.loads(reponse.read())
+
+        def envoyer(pseudo, passages, jeton=lobby.JETON):
+            donnees = dict(piste="googoo", cylindree=200, pilote="hmigo", pseudo=pseudo, passages=passages)
+            self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
+                                   {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
+            reponse = self.connexion.getresponse()
+            return reponse.status, json.loads(reponse.read())
+
+        self.assertEqual(lire("absente")[0], 400)
+        self.assertEqual(lire(cc=450)[0], 400)
+        self.assertEqual(envoyer("Zoé", [1], "invalide")[0], 403)
+        for passages in ([], [0], [True], [500, 300], [500, 500], [1.5]):
+            self.assertEqual(envoyer("Zoé", passages)[0], 400)
+        self.assertEqual(lire()[1]["top"], [])
+        self.assertTrue(envoyer("Zoé", [300, 500, 900])[1]["record"])
+        for i in range(12):
+            self.assertEqual(envoyer(str(i), [100, 200, 300+i])[0], 200)
+        lobby.initialiser()
+        resultat = lire()[1]
+        self.assertEqual([e["temps"] for e in resultat["top"]], list(range(300, 310)))
+        self.assertEqual(resultat["personnel"]["meilleur"], 200)
+        self.assertEqual(resultat["personnel"]["passages"], [300, 500, 900])
+        self.assertFalse(envoyer("Zoé", [1000])[1]["record"])
+        self.assertEqual(lire()[1]["personnel"]["temps"], 900)
+        self.assertEqual(envoyer("Zoé", [305])[1]["rang"], 6)
+        self.assertEqual(lire(cc=50)[1]["top"], [])
+        self.assertEqual(lire("hmigo")[1]["top"], [])
 
     def test_cylindree(self):
         for valeur in (0, 51, 1001, "500", 500.0, False, [], None):

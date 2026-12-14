@@ -111,11 +111,12 @@ func choisir_arene_initiale(id: String) -> void:
 	arene_id = id
 
 @rpc("authority","reliable")
-func charger_course(chemin: String, cc := Cylindree.DEFAUT) -> void:
+func charger_course(chemin: String, cc := Cylindree.DEFAUT, speedrun := false) -> void:
 	if course:
 		return
 	course = preload("res://modes/course/course.gd").new()
 	course.name = "Course"
+	course.speedrun = speedrun
 	course.cylindree = cc if cc in Cylindree.FACTEURS else Cylindree.DEFAUT
 	course.facteur = Cylindree.FACTEURS[course.cylindree]
 	if journal:
@@ -158,7 +159,7 @@ func _ready() -> void:
 	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST,
-			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647))
+			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647), "--speedrun" in args)
 	var arene := args.find("--arene")
 	if serveur and not course:
 		if arene >= 0 and arene + 1 < args.size():
@@ -320,6 +321,8 @@ func _temps_restant_ms() -> int:
 func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
 	var changement := phase != nouvelle_phase
 	phase = nouvelle_phase
+	if course and course.speedrun and changement and phase in ["balade", "depart"]:
+		course.bilan = {}
 	if phase == "scores":
 		$Admin.reinitialiser()
 	if changement or not bilan.is_empty():
@@ -418,7 +421,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "") -> void:
 				_depart(bot)
 				remplir_bots.call_deferred(nombre_bots)
 	if course:
-		charger_course.rpc_id(id, course.chemin, course.cylindree)
+		charger_course.rpc_id(id, course.chemin, course.cylindree, course.speedrun)
 	else:
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):

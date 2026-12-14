@@ -151,6 +151,8 @@ func traiter(id: int, commande: String, code: String) -> void:
 	repondre(id, "Commande exécutée.", true)
 
 func executer(id: int, commande: String) -> bool:
+	if get_parent().course and get_parent().course.speedrun:
+		return false
 	var partie := get_parent()
 	var combat := partie.get_node("Combat")
 	if not multiplayer.is_server() or not partie.places.has(id):

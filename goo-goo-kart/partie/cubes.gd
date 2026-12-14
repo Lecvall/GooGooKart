@@ -22,6 +22,8 @@ func charger_points() -> void:
 	for cube: Node3D in cubes.values():
 		cube.free()
 	cubes.clear()
+	if get_parent().course and get_parent().course.speedrun:
+		return
 	for point: Marker3D in get_tree().get_nodes_in_group("points_cubes"):
 		var cube := CUBE.instantiate() as Node3D
 		add_child(cube)

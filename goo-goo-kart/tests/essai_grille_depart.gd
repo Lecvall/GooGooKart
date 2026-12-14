@@ -141,6 +141,12 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_A)
 	_verifier(_controle("Course").button_pressed and _controle("Circuit") != null and _controle("La Voie Lardon") != null,
 		"A doit sélectionner Course et afficher Circuit / La Voie Lardon.")
+	_manette(JOY_BUTTON_DPAD_RIGHT)
+	_manette(JOY_BUTTON_A)
+	_verifier(grille.speedrun and _controle("0") != null and _controle("Sans objets ni pouvoirs").disabled,
+		"Speedrun doit supprimer les objets et proposer zéro bot.")
+	_manette(JOY_BUTTON_A)
+	_manette(JOY_BUTTON_DPAD_LEFT)
 	_verifier_apercu("voie_lardon")
 	_verifier(_controle("Docks salés   ›") == null and _controle("1") != null,
 		"Course doit masquer le choix d’arène et proposer un bot par défaut.")

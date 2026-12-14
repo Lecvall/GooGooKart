@@ -15,7 +15,7 @@ const RUBRIQUES := {
 	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
 	"pouvoir":["pilote","pouvoir","pct","sec"], "alerte":["alerte"],
 	"compteurs":["course","rang","total","pv","pulse"],
-	"horloge":["course","cylindree","tour","temps","record","tour_ecoule"]
+	"horloge":["course","cylindree","tour","temps","record","tour_ecoule","speedrun","ecart_record"]
 }
 var rubrique := ""
 var panneaux := {}
@@ -60,6 +60,8 @@ func afficher(etat: Dictionary) -> void:
 					panneau.animer_alerte()
 				panneau.queue_redraw()
 				break
+	for nom: String in ["objet","pouvoir"]:
+		panneaux[nom].visible = not etat.get("speedrun",false)
 	# Le tableau des scores recouvre ces rubriques, qui répètent les mêmes noms.
 	for nom: String in ["classement","fil_eliminations","alerte"]:
 		panneaux[nom].visible = not etat.get("tableau",false)
@@ -281,11 +283,14 @@ func horloge() -> void:
 		var x := largeur/2-288
 		boite(x,36,576,79)
 		damier(x+19,62)
-		if not donnees.tour_ecoule.is_empty():
+		if donnees.has("ecart_record") and donnees.tour_ecoule.is_empty():
+			boite(x+116,123,344,48)
+			texte(donnees.ecart_record,x+128,154,22,CITRON,false,320,HORIZONTAL_ALIGNMENT_CENTER)
+		elif not donnees.tour_ecoule.is_empty():
 			boite(x+116,123,344,48)
 			texte("TOUR EN COURS   "+donnees.tour_ecoule,x+128,154,22,PALE,false,320,HORIZONTAL_ALIGNMENT_CENTER)
 		var dx := 53
-		for champ in [["TOUR",donnees.tour,128],["COURSE · %dcc" % donnees.cylindree,donnees.temps,185],["MEILLEUR TOUR",donnees.record,200]]:
+		for champ in [["TOUR",donnees.tour,128],[("SPEEDRUN · %dcc" if donnees.get("speedrun",false) else "COURSE · %dcc") % donnees.cylindree,donnees.temps,185],["MEILLEUR TOUR",donnees.record,200]]:
 			texte(champ[0],x+dx+8,63,19,PALE,false,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
 			texte(champ[1],x+dx+8,100,35,Color.WHITE,true,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
 			dx += int(champ[2])

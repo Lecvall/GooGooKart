@@ -1,4 +1,7 @@
 """Annuaire et superviseur des processus Godot du Pi."""
+from contextlib import closing
+import sqlite3
+from urllib.parse import parse_qs, urlsplit
 import hashlib
 import json
 import os
@@ -29,10 +32,62 @@ URL = "wss://googookart.davidtom.ovh/ws"
 salons = {}
 creations = {}
 verrou = threading.Lock()
+BASE = Path.home() / ".local/share/googookart/speedrun.sqlite3"
+# Régénéré à chaque démarrage, uniquement transmis aux enfants Speedrun.
+JETON = secrets.token_hex(32)
+
+
+def initialiser():
+    BASE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with closing(sqlite3.connect(BASE)) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS records (
+            piste TEXT, cc INTEGER, pseudo TEXT, pilote TEXT, temps INTEGER,
+            meilleur INTEGER, passages TEXT, date TEXT,
+            PRIMARY KEY (piste, cc, pseudo))""")
+        db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste, cc, temps, pseudo)")
+
+
+def classement(piste, cc, pseudo, course=None):
+    if piste not in PISTES or type(cc) is not int or cc not in CYLINDREES:
+        raise ValueError()
+    if not isinstance(pseudo, str) or len(pseudo) > 24 or not pseudo.isprintable():
+        raise ValueError()
+    with closing(sqlite3.connect(BASE)) as db, db:
+        db.row_factory = sqlite3.Row
+        reponse = {}
+        if course is not None:
+            passages, pilote = course["passages"], course["pilote"]
+            if (not pseudo.strip() or not isinstance(pilote, str) or not re.fullmatch("[a-z_]{1,32}", pilote)
+                    or not isinstance(passages, list) or not 1 <= len(passages) <= 99
+                    or any(type(t) is not int or not 0 < t <= 2147483647 for t in passages)):
+                raise ValueError()
+            meilleur = min(b - a for a, b in zip([0] + passages, passages))
+            if meilleur <= 0:
+                raise ValueError()
+            temps = passages[-1]
+            changement = db.execute("""INSERT INTO records VALUES (?,?,?,?,?,?,?,datetime('now'))
+                ON CONFLICT(piste,cc,pseudo) DO UPDATE SET pilote=excluded.pilote,
+                temps=excluded.temps, meilleur=excluded.meilleur, passages=excluded.passages,
+                date=excluded.date WHERE excluded.temps < records.temps""",
+                (piste, cc, pseudo, pilote, temps, meilleur, json.dumps(passages)))
+            reponse["record"] = bool(changement.rowcount)
+            reponse["rang"] = db.execute("""SELECT count(*)+1 FROM records
+                WHERE piste=? AND cc=? AND temps<? AND pseudo<>?""", (piste, cc, temps, pseudo)).fetchone()[0]
+        else:
+            db.execute("BEGIN")
+        reponse["top"] = [dict(r) for r in db.execute("""SELECT pseudo,pilote,temps,meilleur,date,
+            rank() OVER (ORDER BY temps) AS rang FROM records WHERE piste=? AND cc=?
+            ORDER BY temps,pseudo LIMIT 10""", (piste, cc))]
+        perso = db.execute("""SELECT pseudo,pilote,temps,meilleur,date,passages FROM records
+            WHERE piste=? AND cc=? AND pseudo=?""", (piste, cc, pseudo)).fetchone()
+        reponse["personnel"] = dict(perso) if perso else None
+        if perso:
+            reponse["personnel"]["passages"] = json.loads(perso["passages"])
+        return reponse
 
 
 def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
-           *, mode="Bataille", cylindree=150, bot_or=False):
+           *, mode="Bataille", cylindree=150, bot_or=False, speedrun=False):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -49,6 +104,13 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
             options_terrain.append("--bot-or")
             bots = max(1, bots)
         identifiant = {"piste_id": terrain, "cylindree": cylindree, "bot_or": bot_or}
+        if speedrun:
+            identifiant["speedrun"] = True
+            env["GOOGOO_SPEEDRUN"] = JETON
+            options_terrain += ["--speedrun", "--joueurs-min", "1"]
+            if maximum == 1:
+                options_terrain += ["--balade", "0"]
+            objets = []
     else:
         options_terrain = ["--arene", terrain]
         identifiant = {"arene_id": terrain}
@@ -128,6 +190,15 @@ class API(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/classement":
+            try:
+                q = parse_qs(urlsplit(self.path).query)
+                resultat = classement(q["piste"][0], int(q["cylindree"][0]), q.get("pseudo", [""])[0])
+            except (KeyError, ValueError):
+                return self.repondre(400, {})
+            except sqlite3.Error:
+                return self.repondre(503, {})
+            return self.repondre(200, resultat)
         if self.path.split("?")[0] != "/api/salons":
             return self.repondre(404, {})
         with verrou:
@@ -135,7 +206,11 @@ class API(BaseHTTPRequestHandler):
         self.repondre(200, liste)
 
     def do_POST(self):
-        if self.path != "/api/salons":
+        interne = self.path == "/interne/speedrun"
+        if interne and not secrets.compare_digest(self.headers.get("Authorization", "").encode(),
+                                                  ("Bearer " + JETON).encode()):
+            return self.repondre(403, {})
+        if not interne and self.path != "/api/salons":
             return self.repondre(404, {})
         if self.headers.get_content_type() != "application/json":
             return self.repondre(415, {"erreur": "JSON requis."})
@@ -144,6 +219,15 @@ class API(BaseHTTPRequestHandler):
             if not 0 < taille <= 2048:
                 raise ValueError()
             d = json.loads(self.rfile.read(taille))
+            if interne:
+                try:
+                    resultat = classement(d["piste"], d["cylindree"], d["pseudo"], d)
+                except sqlite3.Error:
+                    return self.repondre(503, {})
+                return self.repondre(200, resultat)
+            speedrun = d.get("speedrun", False)
+            if type(speedrun) is not bool or (speedrun and d["mode"] != "Course"):
+                raise ValueError()
             nom, maximum, secret = d["nom"].strip(), d["max"], d.get("mot_de_passe", "")
             bots, niveau = d.get("bots", 0), d.get("bots_niveau", "normal")
             pilotes_uniques = d.get("pilotes_uniques", False)
@@ -154,8 +238,9 @@ class API(BaseHTTPRequestHandler):
             terrain = d["piste"] if mode == "Course" else d["arene"]
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})
-            if (type(maximum) is not int or not 2 <= maximum <= 8 or mode not in ("Bataille", "Course")
+            if (type(maximum) is not int or not (1 if speedrun and secret else 2) <= maximum <= 8 or mode not in ("Bataille", "Course")
                     or type(bots) is not int or not 0 <= bots <= 7 or niveau not in NIVEAUX
+                    or (maximum == 1 and (bots or bot_or))
                     or type(bot_or) is not bool or (bot_or and mode != "Course")
                     or type(pilotes_uniques) is not bool
                     or type(objets) is not list or not objets or not set(objets) <= set(OBJETS)
@@ -191,12 +276,14 @@ class API(BaseHTTPRequestHandler):
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
             entree = lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques,
-                            [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree, bot_or=bot_or)
+                            [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree,
+                            bot_or=bot_or, speedrun=speedrun)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 
 
 if __name__ == "__main__":
+    initialiser()
     lancer_officiel()
     threading.Thread(target=surveiller, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 9099), API).serve_forever()

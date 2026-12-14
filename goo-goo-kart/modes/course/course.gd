@@ -2,6 +2,9 @@ extends Node
 
 const PISTE_TEST := "res://modes/course/piste_test.tscn"
 const Cylindree := preload("res://modes/course/cylindree.gd")
+var speedrun := false
+var bilan := {}
+var reference: Array = []
 var cylindree := Cylindree.DEFAUT
 var facteur: float = 1.0
 var piste
@@ -64,6 +67,7 @@ func configurer(parent: Node, scene: String) -> bool:
 	return true
 
 func commencer() -> void:
+	bilan = {}
 	pilotes.clear()
 	lignes.clear()
 	limite = 0
@@ -93,7 +97,9 @@ func inscrire(id: int) -> void:
 	pilotes[id] = {"id":id, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
 		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
 		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
-		"recul":0.0, "abscisse":d, "gel":0, "abandon":false}
+		"passages":[], "recul":0.0, "abscisse":d, "gel":0, "abandon":false}
+	if speedrun and id > 0:
+		_classement(pilotes[id], false)
 	partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
 	publier()
 
@@ -233,8 +239,12 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 			var tour := chrono - int(e.debut_tour)
 			e.meilleur = mini(e.meilleur, tour) if e.meilleur else tour
 			e.debut_tour = chrono
+			if speedrun:
+				e.passages.append(chrono)
 			if e.tour == tours:
 				e.temps = maxi(1, chrono)
+				if speedrun and e.id > 0 and not e.abandon:
+					_classement(e, true)
 				if partie.journal:
 					print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
 				if not limite:
@@ -390,3 +400,51 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
 		if camera:
 			camera.cible = cible if spectateur and cible else mon_kart
+
+# Appelé exclusivement par la simulation serveur. Les clients ne reçoivent
+# que leurs passages de référence puis le résultat de leur propre arrivée.
+func _classement(e: Dictionary, arrivee: bool) -> void:
+	if not partie.serveur or not multiplayer.is_server() or e.id <= 0 or e.abandon:
+		return
+	var piste_id := chemin.get_file().get_basename()
+	var port := OS.get_environment("GOOGOO_PORT_ANNUAIRE")
+	var base := "http://127.0.0.1:" + (port if port.is_valid_int() else "9099")
+	var requete := HTTPRequest.new()
+	add_child(requete)
+	requete.timeout = 5
+	var erreur: Error
+	if arrivee:
+		var donnees := {"piste":piste_id, "cylindree":cylindree, "pseudo":e.pseudo,
+			"pilote":partie.get_node("Pouvoirs").pilotes[e.id], "passages":e.passages}
+		erreur = requete.request(base + "/interne/speedrun",
+			["Content-Type: application/json", "Authorization: Bearer " + OS.get_environment("GOOGOO_SPEEDRUN")],
+			HTTPClient.METHOD_POST, JSON.stringify(donnees))
+	else:
+		erreur = requete.request(base + "/api/classement?piste=%s&cylindree=%d&pseudo=%s" % [
+			piste_id, cylindree, String(e.pseudo).uri_encode()])
+	var resultat := {"erreur":true}
+	if erreur == OK:
+		var reponse: Array = await requete.request_completed
+		if reponse[1] == 200:
+			var valeur = JSON.parse_string(reponse[3].get_string_from_utf8())
+			if valeur is Dictionary:
+				resultat = valeur
+	requete.queue_free()
+	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
+		return
+	if arrivee:
+		resultat["temps"] = e.temps
+		resultat["meilleur"] = e.meilleur
+	if e.id == multiplayer.get_unique_id():
+		recevoir_classement(resultat, arrivee)
+	else:
+		recevoir_classement.rpc_id(e.id, resultat, arrivee)
+
+@rpc("authority", "reliable")
+func recevoir_classement(resultat: Dictionary, arrivee: bool) -> void:
+	if arrivee:
+		bilan = resultat
+		if partie.hud:
+			partie.hud.tableau_final_affiche = false
+	else:
+		reference = resultat.personnel.passages if resultat.get("personnel") else []

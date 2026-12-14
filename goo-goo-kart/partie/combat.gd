@@ -90,7 +90,7 @@ func inscrire(id: int) -> void:
 func donner_arme(id: int) -> bool:
 	if not multiplayer.is_server() or get_parent().phase == "scores" or not etats.has(id):
 		return false
-	if get_parent().course and not get_parent().course.actif(id):
+	if get_parent().course and (get_parent().course.speedrun or not get_parent().course.actif(id)):
 		return false
 	var etat: Dictionary = etats[id]
 	if etat.pv <= 0 or not etat.arme.is_empty():

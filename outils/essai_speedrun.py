@@ -1,0 +1,73 @@
+"""Course locale Godot et vrai service HTTP, sans toucher aux records du Pi."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from unittest.mock import Mock
+from urllib.request import urlopen
+
+racine = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(racine))
+
+
+def essai():
+    with tempfile.TemporaryDirectory() as dossier:
+        os.environ["RUNTIME_DIRECTORY"] = dossier
+        from salons import lobby
+
+        lobby.BASE = Path(dossier) / "speedrun.sqlite3"
+        lobby.initialiser()
+        # Vérifier la création rapide sans lancer un second moteur en parallèle.
+        # Seul le démarrage du nouveau processus est simulé.
+        def demarrer(arguments, env):
+            statut = Path(arguments[arguments.index("--statut") + 1])
+            statut.write_text(json.dumps(dict(horodatage=time.time(), joueurs=0, etat="attente")))
+            return Mock()
+
+        lobby.subprocess = Mock()
+        lobby.subprocess.Popen.side_effect = demarrer
+        with lobby.ThreadingHTTPServer(("127.0.0.1", 0), lobby.API) as serveur:
+            threading.Thread(target=serveur.serve_forever, daemon=True).start()
+            env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(serveur.server_port),
+                       GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
+            vue = ["--resolution", "1152x648"] if env.get("GGK_CAPTURES") else ["--headless"]
+            for piste, (_, scene) in lobby.PISTES.items():
+                if env.get("GGK_CAPTURES"):
+                    # Données de démonstration limitées à la base jetable des captures.
+                    for i, nom in enumerate(["Sam", "Malo", "Nina", "Inès", "Alex", "Lou", "Samir", "Anna", "Eli"]):
+                        tour = 35250 + 457*i
+                        lobby.classement(piste, 150, nom, dict(pilote=["googoo", "remy", "carbo"][i%3],
+                                                               passages=[tour+100, 2*tour+100, 3*tour+307]))
+                bots = ["--bots", "0"] if env.get("GGK_CAPTURES") else ["--bots", "2", "--bot-or"]
+                commande = ["godot", *vue, "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
+                            "-s", "tests/essai_speedrun.gd", "--", "--mode", "course", "--piste", scene,
+                            "--speedrun", *bots, "--balade", "0"]
+                resultat = subprocess.run(commande, env=env, timeout=60, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True)
+                print(resultat.stdout, flush=True)
+                assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout
+                url = f"http://127.0.0.1:{serveur.server_port}/api/classement?piste={piste}&cylindree=150&pseudo=Camille"
+                with urlopen(url, timeout=3) as reponse:
+                    donnees = json.load(reponse)
+                if not env.get("GGK_CAPTURES"):
+                    assert [e["pseudo"] for e in donnees["top"]] == ["Camille"]
+                record = donnees["personnel"]
+                assert record["pilote"] == "hmigo" and record["temps"] == record["passages"][-1]
+                assert 0 < record["meilleur"] <= record["temps"]
+                arguments = lobby.subprocess.Popen.call_args.args[0]
+                assert "--speedrun" in arguments and "--bot-or" not in arguments
+                assert arguments[arguments.index("--bots")+1] == "0"
+                assert arguments[arguments.index("--joueurs-max")+1] == "1"
+                assert "GOOGOO_EMPREINTE" in lobby.subprocess.Popen.call_args.kwargs["env"]
+                print("OK", piste, "• replacement valide, bots et déconnexion exclus, accès privé prêt")
+                if env.get("GGK_CAPTURES"):
+                    break
+            serveur.shutdown()
+
+
+if __name__ == "__main__":
+    essai()

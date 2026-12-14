@@ -8,7 +8,9 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 	var maintenant: int = course.chrono + Time.get_ticks_msec() - course.reception if partie.phase == "en_cours" else 0
 	var final: bool = partie.phase == "scores"
 	donnees.cylindree = course.cylindree
+	donnees.speedrun = course.speedrun
 	donnees.merge({"rang":"—","total":course.lignes.size(),"tour":"— / %d" % course.tours,"temps":temps(maintenant),"record":"—","tour_ecoule":""})
+	var termine := false
 	var info := ""
 	if partie.phase == "depart":
 		hud.passages.clear()
@@ -54,7 +56,11 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 			donnees.record = temps(e.meilleur) if e.meilleur else "—"
 			if not partie.commandes_locales_suspendues and Input.is_action_pressed("p1_tableau_scores") and not e.temps and partie.phase == "en_cours":
 				donnees.tour_ecoule = temps(maxi(0,maintenant-e.debut_tour))
+			if course.speedrun and not e.temps and e.tour >= 2 and course.reference.size() >= e.tour - 1:
+				var delta := int(e.debut_tour) - int(course.reference[e.tour - 2])
+				donnees.ecart_record = "RECORD PERSO   %+.3f s" % (delta / 1000.0)
 			if e.temps:
+				termine = true
 				donnees.temps = temps(e.temps)
 				if not final: info = "ARRIVÉE"
 			elif e.inverse and partie.phase == "en_cours": info = "MAUVAIS SENS"
@@ -69,6 +75,12 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		for enfant in grille.get_children():
 			grille.remove_child(enfant)
 			enfant.queue_free()
+		if course.speedrun:
+			if termine:
+				_afficher_speedrun(hud,course.bilan,grille,donnees.temps)
+			else:
+				hud.get_node("%Titre").text = "Speedrun • Course non terminée"
+			return
 		grille.columns = 5
 		for entete in ["Rang","Pilote","Total","Meilleur tour","Points"]:
 			hud._cellule(entete,Color.WHEAT,HORIZONTAL_ALIGNMENT_CENTER)
@@ -81,3 +93,24 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		hud._afficher_humpty(partie.resultat.get("position_humpty", -1), 1)
 	elif not final:
 		hud.tableau_final_affiche = false
+
+static func personnage(id: String) -> String:
+	var fiche := preload("res://karts/pilotes.gd").fiche_par_id(id)
+	return fiche.get("nom_court", fiche.get("nom", id))
+
+static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: GridContainer, total: String) -> void:
+	var titre: Label = hud.get_node("%Titre")
+	if bilan.is_empty() or bilan.has("erreur"):
+		titre.text = total + (" • Classement indisponible" if bilan.has("erreur") else " • Enregistrement…")
+		return
+	titre.text = "%s   ·   Rang %d\n%s   ·   Meilleur tour   %s" % [
+		"Nouveau record personnel !" if bilan.record else "Speedrun", bilan.rang,
+		temps(bilan.temps), temps(bilan.meilleur)]
+	grille.columns = 5
+	for entete in ["Top 10","Pseudo","Pilote","Total","Meilleur tour"]:
+		hud._cellule(entete,Color.WHEAT,HORIZONTAL_ALIGNMENT_CENTER)
+	for e: Dictionary in bilan.top:
+		var couleur := Color("#d6ff4b") if e.pseudo == bilan.personnel.pseudo else Color.WHITE
+		var valeurs := [str(int(e.rang)),e.pseudo,personnage(e.pilote),temps(e.temps),temps(e.meilleur)]
+		for i in valeurs.size():
+			hud._cellule(valeurs[i],couleur,HORIZONTAL_ALIGNMENT_CENTER,180 if i == 1 else 0)
