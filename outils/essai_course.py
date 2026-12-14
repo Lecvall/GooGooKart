@@ -12,7 +12,7 @@ def essai(captures=None):
     with TemporaryDirectory() as dossier, instances() as lancer:
         statut = Path(dossier) / "statut.json"
         serveur, proc = lancer("serveur", "--serveur", "--mode", "course", "--cylindree", "500", "--balade", "0", "--bots", "0", "--tours", "2",
-                               "--statut", str(statut), "--piste", "res://modes/course/piste_test.tscn", "--arme", "Salve de pop-ups")
+                               "--statut", str(statut), "--piste", "res://modes/course/piste_test.tscn")
         attendre(serveur, "Serveur WebSocket", proc)
         clients = []
         for nom in ["A", "B"]:
@@ -46,21 +46,11 @@ def essai(captures=None):
         assert [l["points"] for l in resultats] == [10, 8]
         assert 0 < resultats[0]["temps"] <= resultats[1]["temps"]
         assert all(0 < l["meilleur"] < l["temps"] and l["tour"] == 2 for l in resultats)
-        touches = 0
-        lanceurs = set()
-        for ligne in traces:
-            if ligne.startswith("Salve course "):
-                lanceur, liste = ligne.removeprefix("Salve course ").split(" ordre ")
-                ordre = liste.split(",")
-                lanceurs.add(ordre.index(lanceur))
-            if ligne.startswith("Effet popups sur "):
-                cible = ligne.removeprefix("Effet popups sur ")
-                assert ordre.index(cible) < ordre.index(lanceur)
-                touches += 1
-        assert touches > 0 and lanceurs == {0, 1}
-        assert any("Fenêtre d’effet visible en course" in log.read_text() for log, _ in clients)
-        print("Fenêtre d’effet visible dans le HUD d’un pilote en course")
-        print("Salves des deux rangs vérifiées ·", touches, "effets devant le lanceur")
+        objets = [ligne.split("arme=")[1] for ligne in traces if "arme=" in ligne and "arme=aucune" not in ligne]
+        assert objets and set(objets) <= {"Turbo", "Triple turbo", "Aspiration"}, objets
+        for log, _ in clients:
+            assert any("arme=" + objet in log.read_text() for objet in objets)
+        print("Objets de Course reçus sur les deux clients", objets)
         for ligne in resultats:
             print(ligne["pseudo"], ligne["temps"], "ms · meilleur tour", ligne["meilleur"], "ms ·", ligne["points"], "points")
         limite = time.monotonic() + 14

@@ -10,6 +10,7 @@ static func delai_retour_ms(joueurs: int) -> int:
 var cubes: Dictionary[StringName, Node3D] = {}
 var retours: Dictionary[StringName, int] = {}
 var animations: Dictionary[StringName, Tween] = {}
+var temps_course := 0.0
 var journal := "--journal" in OS.get_cmdline_user_args()
 @onready var combat := $"../Combat"
 @onready var karts := $"../Karts"
@@ -22,9 +23,11 @@ func charger_points() -> void:
 	for cube: Node3D in cubes.values():
 		cube.free()
 	cubes.clear()
-	if get_parent().course and get_parent().course.speedrun:
+	if get_parent().course and not get_parent().course.objets:
 		return
 	for point: Marker3D in get_tree().get_nodes_in_group("points_cubes"):
+		if not get_parent().is_ancestor_of(point):
+			continue
 		var cube := CUBE.instantiate() as Node3D
 		add_child(cube)
 		cube.global_transform = point.global_transform
@@ -40,8 +43,11 @@ func synchroniser(id: int) -> void:
 	for nom: StringName in retours:
 		afficher.rpc_id(id, nom, false)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var maintenant := Time.get_ticks_msec()
+	if get_parent().course:
+		temps_course += delta
+		maintenant = roundi(temps_course * 1000)
 	var pilotes := karts.get_children()
 	for nom: StringName in cubes:
 		if retours.has(nom):
@@ -54,7 +60,7 @@ func _physics_process(_delta: float) -> void:
 			if kart.global_position.distance_squared_to(centre) > RAYON * RAYON:
 				continue
 			if combat.donner_arme(int(str(kart.name))):
-				retours[nom] = maintenant + delai_retour_ms(combat.etats.size())
+				retours[nom] = maintenant + (350 if get_parent().course else delai_retour_ms(combat.etats.size()))
 				afficher.rpc(nom, false, true)
 				break
 

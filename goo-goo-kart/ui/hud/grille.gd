@@ -12,7 +12,7 @@ const OBJETS := {"Knacki froide":"knacki", "Eau gazeuse à prouts":"eau", "Salve
 	"Confiture de fraises":"fraises", "Confiture de pommes":"pommes",
 	"Crâne FAAAH":"crane", "Sauce Lawin":"lawin", "Caca boudin":"caca", "Drone de combat":"drone"}
 const RUBRIQUES := {
-	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
+	"classement":["course","lignes"], "objet":["arme","charges","verrou"], "fil_eliminations":["fil"],
 	"pouvoir":["pilote","pouvoir","pct","sec"], "alerte":["alerte"],
 	"compteurs":["course","rang","total","pv","pulse"],
 	"horloge":["course","cylindree","tour","temps","record","tour_ecoule","speedrun","ecart_record"]
@@ -61,7 +61,7 @@ func afficher(etat: Dictionary) -> void:
 				panneau.queue_redraw()
 				break
 	for nom: String in ["objet","pouvoir"]:
-		panneaux[nom].visible = not etat.get("speedrun",false)
+		panneaux[nom].visible = not etat.get("speedrun",false) and (nom != "objet" or etat.get("objets", true))
 	# Le tableau des scores recouvre ces rubriques, qui répètent les mêmes noms.
 	for nom: String in ["classement","fil_eliminations","alerte"]:
 		panneaux[nom].visible = not etat.get("tableau",false)
@@ -212,6 +212,8 @@ func classement() -> void:
 func objet() -> void:
 	var nom: String = donnees.arme
 	var libelle := "Emplacement vide" if nom.is_empty() else nom
+	if nom == "Triple turbo":
+		libelle += " × %d" % donnees.charges
 	var w := maxf(290,TITRE.get_string_size(libelle,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x+118)
 	var x := largeur-40-w
 	carte(x,36,w,98)
@@ -219,7 +221,22 @@ func objet() -> void:
 	texte(libelle,x+12,106,24,Color.WHITE,true,w-112,HORIZONTAL_ALIGNMENT_RIGHT)
 	boite(largeur-126,45,77,77,BASE if nom.is_empty() else VERT,13,BORD,0)
 	if nom.is_empty(): texte("—",largeur-126,91,24,PALE,false,77,HORIZONTAL_ALIGNMENT_CENTER)
+	elif nom == "Aspiration":
+		var centre := Vector2(largeur-88,80)
+		draw_arc(centre,18,0,PI,24,ROUGE,13,true)
+		for cote in [-1,1]:
+			var point := centre + Vector2(cote*18,0)
+			draw_line(point,point+Vector2.UP*17,ROUGE,13,true)
+			draw_line(point+Vector2.UP*17,point+Vector2.UP*25,Color.WHITE,13,true)
+	elif nom in ["Turbo","Triple turbo"]:
+		for i in 3:
+			var p := Vector2(largeur-108+i*16,84)
+			var couleur := CITRON if nom == "Turbo" or i < donnees.charges else BORD
+			draw_polyline([p+Vector2(-4,-17),p+Vector2(7,0),p+Vector2(-4,17)],couleur,7,true)
 	else: image(OBJETS.get(nom,""),largeur-122,49,69)
+	if donnees.get("verrou",""):
+		boite(largeur-330,144,290,43,CITRON,14)
+		texte(donnees.verrou,largeur-330,173,21,BASE,true,290,HORIZONTAL_ALIGNMENT_CENTER)
 
 func pouvoir() -> void:
 	var x := largeur-111

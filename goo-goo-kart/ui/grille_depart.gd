@@ -20,6 +20,7 @@ var mode := "Bataille"
 var bot_or := false
 var bouton_or: Button
 var speedrun := false
+var rattrapage := true
 var or_speedrun := false
 var bots_par_mode := {"Bataille": 0, "Course": 1, "Speedrun": 0}
 var niveau := 1
@@ -715,6 +716,8 @@ func _creer(rapide := false) -> void:
 		if rapide or speedrun:
 			donnees.speedrun = true
 			donnees.bots = 0 if rapide else bots_par_mode.Speedrun
+		donnees.erase("objets")
+		donnees.rattrapage = rattrapage and not rapide and not speedrun
 		donnees["piste"] = piste_id
 		donnees["cylindree"] = cylindree
 		donnees["bot_or"] = false if rapide else (or_speedrun if speedrun else bot_or)
@@ -850,7 +853,12 @@ func creation(retour := "") -> void:
 		chrono.visible = course
 		verrou.visible = not course
 		regles.disabled = course and speedrun
-		regles.text = "Sans objets ni pouvoirs" if regles.disabled else classique
+		regles.text = classique
+		if course:
+			regles.text = "Sans objets ni pouvoirs" if speedrun else "Objets de rattrapage · %s   ›" % ("Oui" if rattrapage else "Non")
+			regles.add_theme_font_size_override("font_size", 19)
+		else:
+			regles.add_theme_font_size_override("font_size", taille)
 		_places(0)
 		for choix: String in boutons_modes:
 			boutons_modes[choix].set_pressed_no_signal(choix == mode)
@@ -1087,7 +1095,21 @@ func _resume_regles() -> String:
 func choix_regles() -> void:
 	_ouvrir("regles")
 	var p := _entete("Options de partie")
-	_texte(p, "Objets dans les cubes", 22, 6, 400, 36, 23, CREME, true)
+	var premier: Button
+	if mode == "Course":
+		_texte(p, "Objets de rattrapage", 22, 38, 300, 42, 23, CREME, true)
+		premier = _bouton(p, "Oui" if rattrapage else "Non", 348, 38, 310, 42, func(): pass)
+		premier.pressed.connect(func():
+			rattrapage = not rattrapage
+			premier.text = "Oui" if rattrapage else "Non")
+		_texte(p, "Turbo, triple turbo et aspiration", 22, 125, 630, 42, 25, CITRON, true)
+		_texte(p, "Plus vous êtes loin du premier, plus les cubes vous aident.", 22, 168, 635, 42, 19)
+	else:
+		_texte(p, "Objets dans les cubes", 22, 6, 400, 36, 23, CREME, true)
+		premier = _cartes_objets(p)
+	_regles_communes(p, premier)
+
+func _cartes_objets(p: Control) -> Button:
 	var premier: Button
 	for i in COMBAT.IDS.size():
 		var id: String = COMBAT.IDS[i]
@@ -1114,6 +1136,9 @@ func choix_regles() -> void:
 		carte.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
 		if not premier:
 			premier = carte
+	return premier
+
+func _regles_communes(p: Control, premier: Button) -> void:
 	_texte(p, "Pilotes uniques", 22, 318, 250, 42, 23, CREME, true)
 	bouton_uniques = _bouton(p, "", 278, 318, 380, 42, _changer_uniques, 22)
 	aide_regles = _texte(p, "", 24, 364, 635, 30, 18)
@@ -1121,7 +1146,7 @@ func choix_regles() -> void:
 	_bouton(page, "Ⓑ   Retour", 35, 592, 186, 44, creation.bind("regles"))
 	_texte(page, "✚   Parcourir       Ⓐ   Activer / retirer", 585, 592, 480, 44, 22, CREME, true)
 	_afficher_regles()
-	aide_regles.text = "Choisissez les objets que les cubes peuvent donner."
+	aide_regles.text = "" if mode == "Course" else "Choisissez les objets que les cubes peuvent donner."
 	premier.grab_focus()
 
 func _basculer_objet(id: String) -> void:

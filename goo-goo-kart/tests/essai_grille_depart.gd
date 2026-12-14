@@ -193,7 +193,7 @@ func _essayer_creation() -> void:
 	var salon := {"bot_or": true, "cylindree": 200.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
 		"arene": "Circuit GooGoo", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 1, "").merged({"bot_or": true, "piste": "googoo", "cylindree": 200.0}),
+	_verifier(course == _payload_attendu("Course", 1, "").merged({"rattrapage": true, "bot_or": true, "piste": "googoo", "cylindree": 200.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
@@ -217,12 +217,23 @@ func _essayer_creation() -> void:
 	_verifier(_controle("Docks salés   ›") != null, "Un tap doit sélectionner Bataille.")
 	_taper(_controle("Course"))
 	_verifier(_controle("Circuit") != null, "Un tap doit sélectionner Course.")
+	_taper(_controle("Objets de rattrapage · Oui   ›"))
+	await create_timer(0.8).timeout
+	_verifier(grille.ecran == "regles" and _controle("Objets de rattrapage") != null, "Options de Course")
+	_manette(JOY_BUTTON_A)
+	_verifier(not grille.rattrapage, "Désactivation des cubes")
+	_manette(JOY_BUTTON_B)
+	await create_timer(0.8).timeout
+	_verifier(_controle("Objets de rattrapage · Non   ›") != null, "Résumé des options de Course")
 	serveur.stop()
 
 
 func _payload_attendu(mode: String, bots: int, secret := "secret") -> Dictionary:
-	return {"nom": "Salon de test", "mode": mode, "bots": float(bots), "bots_niveau": "difficile", "max": 4.0,
+	var donnees := {"nom": "Salon de test", "mode": mode, "bots": float(bots), "bots_niveau": "difficile", "max": 4.0,
 		"pilotes_uniques": false, "objets": Array(grille.objets), "mot_de_passe": secret}
+	if mode == "Course":
+		donnees.erase("objets")
+	return donnees
 
 
 func _recevoir_post(serveur: TCPServer, salon: Dictionary) -> Dictionary:

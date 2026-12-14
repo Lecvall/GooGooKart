@@ -48,14 +48,14 @@ class API(unittest.TestCase):
                                    pilotes_uniques=True, objets=["mine", "eau"])
         self.assertEqual(code, 201)
         self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
-                                     max=2, cylindree=150, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     max=2, cylindree=150, rattrapage=True, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
                                      bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
-                                     objets=["eau", "mine"]))
+                                     objets=["turbo", "triple_turbo", "aspiration"]))
         commande, = self.popen.call_args.args
         self.assertEqual(commande[commande.index("--mode"):], [
             "--mode", "course", "--piste", "res://modes/course/voie_lardon/voie_lardon.tscn",
             "--cylindree", "150", "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
-            "--objets", "eau,mine", "--pilotes-uniques",
+            "--pilotes-uniques",
         ])
         self.assertNotIn("--arene", commande)
         env = self.popen.call_args.kwargs["env"]
@@ -66,6 +66,12 @@ class API(unittest.TestCase):
                                                                bots=1, arene="", pilotes_pris=["pilote"], build="abc")))
         self.assertEqual(self.requete(), (200, [entree | dict(joueurs=1, etat="course", bots_presents=1,
                                                             pilotes_pris=["pilote"], build="abc")]))
+
+    def test_rattrapage(self):
+        self.assertEqual(self.course(rattrapage=0)[0], 400)
+        code, salon = self.course(rattrapage=False)
+        self.assertEqual((code, salon["rattrapage"]), (201, False))
+        self.assertIn("--sans-rattrapage", self.popen.call_args.args[0])
 
     def test_bot_or(self):
         for valeur in ("false", 1, None):

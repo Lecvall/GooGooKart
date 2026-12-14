@@ -62,6 +62,9 @@ func lire(delta: float) -> void:
 		decision -= delta
 		if decision <= 0:
 			decision = REACTION[niveau]
+			var arme: String = combat.etats[id].arme
+			if not arme.is_empty() and partie.course.lignes[0].id != id and not kart.turbo_actif() and gaz >= 0.75 and absf(angle) < 0.18:
+				objet_appui = arme != "Aspiration" or partie.course.rattrapage.cible(kart) != 0
 			partie.course.ultis.decider_bot(id, kart)
 		return
 	if etat == Etat.RECUL:

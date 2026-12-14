@@ -3,6 +3,8 @@ extends Node
 const PISTE_TEST := "res://modes/course/piste_test.tscn"
 const Cylindree := preload("res://modes/course/cylindree.gd")
 var speedrun := false
+var objets := true
+var rattrapage: RefCounted
 var bilan := {}
 var reference: Array = []
 var cylindree := Cylindree.DEFAUT
@@ -52,6 +54,8 @@ func configurer(parent: Node, scene: String) -> bool:
 	if not piste._get_configuration_warnings().is_empty():
 		push_error(str(piste._get_configuration_warnings()))
 		return false
+	if objets:
+		rattrapage = preload("res://modes/course/rattrapage.gd").new(self)
 	ultis = preload("res://modes/course/ultis.gd").new(self)
 	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
@@ -270,6 +274,8 @@ func tous_prets() -> bool:
 
 ## Pendant la balade, la touche Objet (inutile, faute d'objets) dit « prêt ».
 func _process(_delta: float) -> void:
+	if rattrapage and (not partie.serveur or partie.solo):
+		rattrapage.animer()
 	if partie.phase != "balade" or partie.commandes_locales_suspendues or not Input.is_action_just_pressed("p1_objet"):
 		return
 	if not partie.has_node("Karts/"+str(multiplayer.get_unique_id())):
