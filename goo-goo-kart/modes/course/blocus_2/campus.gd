@@ -1,8 +1,9 @@
 @tool
 extends Node3D
 ## Décor paramétré sur la Curve3D de la scène, dans le sens du tour.
-## Le ruban et sa collision partagent la même géométrie, y compris au croisement.
+## Le ruban et les dalles suivent les mêmes profils, y compris au croisement.
 
+const EPAISSEUR := 0.65
 const DEMI_CHAUSSEE := 6.4
 const S3 := Vector2i(4, 7)
 const PASSERELLE := Vector2i(7, 9)
@@ -252,15 +253,50 @@ func ruban(texture := false) -> SurfaceTool:
 	return outil
 
 
+func largeur_pavee(d: float) -> float:
+	if dans_section(d, PASSERELLE):
+		return 7.55
+	if dans_section(d, AMPHI) or dans_section(d, BU):
+		return 9.9
+	return 7.02 + 1.13 * smoothstep(3, 10, absf(d - stations[16]))
+
+
 func chaussee() -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "ChausseeEtPasserelle"
+	corps.collision_mask = 0
+	campus.add_child(corps)
 	var surface := ruban(true)
 	var peint := ruban()
 	var abords := ruban(true)
 	var nombre := ceili(longueur / 0.54)
 	var precedent := repere(0)
+	var debut_dalle := precedent
+	var largeur_dalle := 0.0
 	for i in range(1, nombre + 1):
 		var d := longueur * i / nombre
 		var suivant := repere(d)
+		var bord := largeur_pavee(d)
+		# Porter aussi la bande entre les pavés et le pied des vitrages.
+		var appui := bord
+		var debut := d - longueur / nombre
+		if (d >= stations[S3.x] and debut <= stations[S3.y]
+				or d >= stations[S2.x] and debut <= stations[S2.y]):
+			appui = 8.6
+		# Regrouper jusqu'à six profils plats dans une boîte. Garder la
+		# résolution du ruban dans les pentes et les virages serrés.
+		if precedent.origin.y != suivant.origin.y:
+			if largeur_dalle > 0:
+				dalle(corps, debut_dalle, precedent, largeur_dalle)
+			dalle(corps, precedent, suivant, appui)
+			debut_dalle = suivant
+			largeur_dalle = 0
+		else:
+			largeur_dalle = maxf(largeur_dalle, appui)
+			if i % 6 == 0 or i == nombre or debut_dalle.basis.z.dot(suivant.basis.z) < 0.995:
+				dalle(corps, debut_dalle, suivant, largeur_dalle)
+				debut_dalle = suivant
+				largeur_dalle = 0
 		var interieur := dans_section(d, S3) or dans_section(d, S2) or dans_section(d, PASSERELLE) or dans_section(d, AMPHI) or dans_section(d, BU)
 		var parking := d > stations[30] and d < stations[37]
 		var teinte := Color(PALETTE.parking if parking else PALETTE.asphalte)
@@ -282,11 +318,6 @@ func chaussee() -> void:
 				if interieur:
 					couleur = "lumiere" if i % 8 < 2 else "acier"
 				bande(peint, precedent, suivant, cote * 5.99, cote * 6.39, 0.016, Color(PALETTE[couleur]))
-			var bord := 7.02 + 1.13 * smoothstep(3, 10, absf(d - stations[16]))
-			if dans_section(d, PASSERELLE):
-				bord = 7.55
-			elif dans_section(d, AMPHI) or dans_section(d, BU):
-				bord = 9.9
 			bande(abords, precedent, suivant, cote * 6.4, cote * bord, -0.012, Color(PALETTE.pave if i % 4 else PALETTE.pierre))
 			bande(abords, precedent, suivant, cote * 6.41, cote * 6.67, 0.004, Color(PALETTE.beton))
 			if not interieur and i % 4 == 0:
@@ -296,20 +327,42 @@ func chaussee() -> void:
 		elif not interieur and i % 14 < 6 and d > 2 and d < longueur - 2:
 			bande(peint, precedent, suivant, -0.085, 0.085, 0.016, Color(PALETTE.jaune if parking else PALETTE.blanc))
 		precedent = suivant
-	var corps := StaticBody3D.new()
-	corps.name = "ChausseeEtPasserelle"
-	corps.collision_mask = 0
-	campus.add_child(corps)
 	var mesh := surface.commit()
-	var collision := CollisionShape3D.new()
-	var forme := mesh.create_trimesh_shape()
-	forme.backface_collision = true
-	collision.shape = forme
-	corps.add_child(collision)
 	for ruban: Mesh in [mesh, peint.commit(), abords.commit()]:
 		var visuel := MeshInstance3D.new()
 		visuel.mesh = ruban
 		corps.add_child(visuel)
+
+
+func dalle(corps: StaticBody3D, a: Transform3D, b: Transform3D, largeur: float) -> void:
+	if a.origin.y == b.origin.y:
+		# Couvrir la plus longue des deux rives, même à l'extérieur des virages.
+		var pose := entre(a.origin, b.origin)
+		var biais := maxf(absf(pose.basis.z.dot(a.basis.x)), absf(pose.basis.z.dot(b.basis.x)))
+		var profondeur := a.origin.distance_to(b.origin) + 2 * largeur * biais + 0.1
+		collision_boite(corps, local(pose, 0, -EPAISSEUR / 2), Vector3(2 * largeur + 0.24, EPAISSEUR, profondeur))
+		return
+	# Une rampe qui tourne n'est pas plane. Limiter la torsion de chaque
+	# convexe et prolonger ses rives selon leur pente pour recouvrir les joints.
+	const BANDES := 4
+	for i in BANDES:
+		var points := PackedVector3Array()
+		for j in [i, i + 1]:
+			var x := lerpf(-largeur, largeur, float(j) / BANDES)
+			x += -0.025 if j == i else 0.025
+			var debut := a * Vector3(x, 0, 0)
+			var fin := b * Vector3(x, 0, 0)
+			var marge := (fin - debut) * 0.1
+			for sommet: Vector3 in [debut - marge, fin + marge]:
+				points.append(sommet - a.origin)
+				points.append(sommet - a.origin - Vector3.UP * EPAISSEUR)
+		var forme := ConvexPolygonShape3D.new()
+		forme.margin = 0.001
+		forme.points = points
+		var collision := CollisionShape3D.new()
+		collision.position = a.origin
+		collision.shape = forme
+		corps.add_child(collision)
 
 
 func bande(surface: SurfaceTool, a: Transform3D, b: Transform3D, gauche: float, droite: float,
@@ -573,6 +626,8 @@ func parc_et_parkings() -> void:
 			var d: float = stations[32] - 18 + i * 3.56
 			var p := local(repere(d), cote * 11.6, -0.035).rotated_local(Vector3.UP, cote * PI / 2)
 			boite(p, Vector3(3.65, 0.058, 6.8), "parking")
+			collision_boite(campus.get_node("Pelouse"), local(p, 0, 0.029 - EPAISSEUR / 2),
+				Vector3(3.65, EPAISSEUR, 6.8))
 			boite(local(p, 1.72, 0.036), Vector3(0.105, 0.024, 6.25), "blanc")
 			if i % 7 == 0:
 				boite(local(p, 0, 0.17), Vector3(3.12, 0.32, 6.5), "beton")

@@ -11,6 +11,8 @@ signal reperes_generes
 	set(valeur):
 		largeur = valeur
 		_planifier()
+## Distance supplémentaire tolérée hors chaussée, sans élargir les portes ni la grille.
+@export_range(0, 10) var marge_replacement := 0.0
 @export var rangees := PackedFloat32Array([0.25, 0.75]):
 	set(valeur):
 		rangees = valeur
