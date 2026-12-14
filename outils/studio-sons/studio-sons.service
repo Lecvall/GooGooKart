@@ -1,0 +1,14 @@
+[Unit]
+Description=Studio de sons GooGooKart
+
+[Service]
+WorkingDirectory=%h/googookart/studio
+ExecStart=/usr/bin/python3 studio.py --pi --sans-navigateur --dossier %h/.local/share/googookart/enregistrements
+Environment=TMPDIR=/var/tmp
+UMask=0077
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

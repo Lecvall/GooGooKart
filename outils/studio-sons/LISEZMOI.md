@@ -1,5 +1,13 @@
 # Studio de sons GooGooKart
 
+## Depuis un téléphone
+
+Ouvre [le studio en HTTPS](https://googookart.davidtom.ovh/studio/) dans Safari ou Chrome et saisis les identifiants du studio. Seules les prises validées avec **Enregistrer et suivant** sont envoyées au Pi. Le dossier est partagé entre les utilisateurs autorisés, avec un quota de 512 Mio.
+
+**Tout télécharger (zip)** récupère tout le dossier. Depuis la racine du dépôt sur le PC, `outils/studio-sons/recuperer.sh` copie les sons via Tailscale et SSH dans `goo-goo-kart/sons/enregistrements/`. Il conserve les fichiers locaux du même nom et les originaux du Pi. Les exports publics du jeu excluent ce répertoire de travail.
+
+## Depuis le PC en local
+
 À la racine du dépôt, lance `python3 outils/studio-sons/studio.py`.
 Le studio ouvre [localhost:8765](http://localhost:8765) dans ton navigateur.
 Python 3 et un Firefox ou Chromium récent suffisent. Arrête le serveur avec Ctrl+C.
@@ -23,3 +31,7 @@ Pour changer de destination, ajoute `--dossier ~/MesSons` à la commande. L’op
 - Utilise [localhost:8765](http://localhost:8765). À gauche de l’adresse, efface le blocage du micro dans Firefox ou autorise le microphone dans les paramètres du site dans Chromium. Recharge puis réessaie.
 - Vérifie l’entrée et son niveau dans **Paramètres → Son**. Sous PipeWire, `wpctl status` indique la source sélectionnée. Choisis l’entrée analogique pour le micro intégré, évite « Monitor of… » qui capte la sortie du PC. Si le vumètre reste dans le rouge, baisse le niveau d’entrée.
 - Avec Firefox Snap, vérifie `snap connections firefox`. Seulement si la prise `audio-record` est déconnectée (colonne Slot à `-`), la commande est `sudo snap connect firefox:audio-record`. Avec Chromium Snap, utilise `snap connections chromium` puis, uniquement si nécessaire, `sudo snap connect chromium:audio-record`.
+
+## Déploiement
+
+`TMPDIR=/var/tmp outils/deployer_pi.sh` installe aussi le service utilisateur `studio-sons.service` sur le Pi. Le vhost exige le fichier `/etc/nginx/.htpasswd-googookart-studio` (root:www-data, 0640). Pour changer le mot de passe sur le Pi, utiliser `sudo htpasswd -B /etc/nginx/.htpasswd-googookart-studio tom`. Les prises sont dans `~/.local/share/googookart/enregistrements/`, hors du code déployé.

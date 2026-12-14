@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd ~/googookart
+sudo test -s /etc/nginx/.htpasswd-googookart-studio
+install -Dm644 studio/studio-sons.service ~/.config/systemd/user/studio-sons.service
+systemctl --user daemon-reload
+systemctl --user enable studio-sons.service
+systemctl --user restart studio-sons.service
+curl -fsS --retry 5 --retry-connrefused --retry-delay 1 -H 'Host: googookart.davidtom.ovh' http://127.0.0.1:8765/sons >/dev/null
 vhost=/etc/nginx/sites-available/googookart
 if ! cmp -s googookart.nginx "$vhost"; then
     sauvegarde="$vhost.bak-$(date +%Y%m%d-%H%M%S)"

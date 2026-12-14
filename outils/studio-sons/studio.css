@@ -1,4 +1,4 @@
-@font-face { font-family: Nunito; src: url(/nunito.ttf); font-weight: 200 1000; }
+@font-face { font-family: Nunito; src: url(nunito.ttf); font-weight: 200 1000; }
 :root { --ink:#272342; --purple:#ad9aff; --red:#ff6568; --mint:#68e4c2; }
 * { box-sizing:border-box }
 body {
@@ -55,7 +55,9 @@ input[type=checkbox] { margin:0; width:19px; height:19px; accent-color:#7044da }
 .live #record i { border-radius:5px }
 kbd { border:2px solid; border-bottom-width:3px; border-radius:7px; padding:3px 7px; font: bold 12px system-ui; letter-spacing:0; background:#ffffff7a }
 #name { min-width:0; width:100%; padding:12px; cursor:text; border:2px solid; border-radius:12px }
-#save { background:var(--mint) }
+#save { background:var(--mint); white-space:nowrap }
+#zip { display:block; width:fit-content; color:inherit; margin:22px auto 0; padding:12px 16px; border:2px solid; border-radius:14px; background:#fffefa; text-decoration:none; box-shadow:0 3px var(--ink) }
+#zip:hover { background:#ebe7fc }
 .listen { background:var(--purple); padding:10px }
 #error:empty { display:none }
 .library { margin:34px 0 13px }
@@ -73,7 +75,14 @@ h2 { font-size:31px; margin:0 }
 .empty,footer { color:#635e79; font-size:14px; justify-content:center; display:flex; align-items:center; gap:10px; margin:26px 0 }
 .empty svg { width:36px; height:36px; stroke-width:1.6 }
 footer { font-size:13px; margin-bottom:0; overflow-wrap:anywhere }
-@media(max-width:650px){
+@media(max-width:760px){
+  button,select,.options label,.tabs button,.row button { min-height:44px }
+  .row button { min-width:44px }
+  select { font-size:16px }
+  .input { padding:2px 8px }
+  #grant { padding:8px }
+  kbd { display:none }
+  #record { min-height:64px }
   .pilot { width:29%; right:5px }
   .console { padding:14px 12px 18px }
   .options { gap:10px; font-size:13px }
@@ -84,7 +93,7 @@ footer { font-size:13px; margin-bottom:0; overflow-wrap:anywhere }
   h2 { font-size:23px }
   form { flex-wrap:wrap }
   #name { width:calc(100% - 60px) }
-  #save { flex:1 }
+  #save { flex:1; white-space:normal; min-height:54px }
   #files { padding:4px 10px }
   .row { gap:5px }
   .empty { font-size:13px }

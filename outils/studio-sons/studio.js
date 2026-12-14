@@ -8,6 +8,8 @@ const session = new Set();
 let context, stream, source, animation, node, chunks, length, samples, wav;
 let mode = "ready", files = [], onlySession = false;
 let player, playingButton;
+const online = location.pathname.startsWith("/studio/");
+if (online) $("small").lastChild.textContent = " Studio en ligne";
 
 function error(message = "") {
   $("#error").textContent = message;
@@ -80,13 +82,16 @@ function encode(data, rate) {
 function microphoneError(cause) {
   const firefox = navigator.userAgent.includes("Firefox/");
   const browser = firefox ? "firefox" : "chromium";
-  const snap = " Si tu utilises Snap, vérifie « snap connections " + browser +
+  const snap = online ? "" : " Si tu utilises Snap, vérifie « snap connections " + browser +
     " ». Uniquement si audio-record est déconnecté, lance « sudo snap connect " + browser + ":audio-record ».";
-  const allow = firefox
+  const allow = /iPhone|iPad/.test(navigator.userAgent)
+    ? "Autorise le microphone dans les réglages du site dans Safari, puis recharge la page."
+    : firefox
     ? "Dans Firefox, clique sur l’icône des permissions à gauche de l’adresse, efface le blocage du microphone puis réessaie."
     : "À gauche de l’adresse, ouvre les paramètres du site, autorise le microphone puis recharge la page.";
   switch (cause.name) {
     case "SecurityError":
+      if (online) return "Ouvre le studio en HTTPS dans Safari ou Chrome pour utiliser le micro.";
       return "Ouvre http://localhost:8765 dans Firefox ou Chromium pour utiliser le micro.";
     case "NotAllowedError":
       return "Accès au micro refusé. " + allow + snap;
@@ -209,17 +214,19 @@ async function openMicrophone() {
   const audio = device.value ? {deviceId:{exact:device.value}} : true;
   if (stream) closeMicrophone();
   // Demander l’accès pendant le geste utilisateur, avant toute énumération.
-  stream = await navigator.mediaDevices.getUserMedia({audio});
+  // Sur iOS, activer le contexte audio tant que le geste tactile est en cours.
+  const initialize = !context;
+  if (!context) context = new AudioContext({sampleRate:48000});
+  const permission = navigator.mediaDevices.getUserMedia({audio});
+  const resume = context.resume();
+  stream = await permission;
   const track = stream.getAudioTracks()[0];
   await microphones(track);
   await track.applyConstraints({
     channelCount:1, echoCancellation:false, noiseSuppression:false, autoGainControl:false
   });
-  if (!context) {
-    context = new AudioContext({sampleRate:48000});
-    await context.audioWorklet.addModule("/micro.js");
-  }
-  await context.resume();
+  await resume;
+  if (initialize) await context.audioWorklet.addModule("micro.js", {credentials:"same-origin"});
   if (track.readyState === "ended") throw new DOMException("Micro débranché", "NotFoundError");
   track.onended = () => {
     if (mode === "live") stop();
@@ -306,7 +313,7 @@ async function request(path, body) {
 
 async function refresh() {
   try {
-    const data = await request("/sons");
+    const data = await request("sons");
     files = data.sons;
     const directory = $("footer span");
     directory.title = data.dossier;
@@ -327,7 +334,7 @@ async function change(name, rename) {
   silence();
   error();
   try {
-    const result = await request((rename ? "/renommer?" : "/supprimer?") + params, null);
+    const result = await request((rename ? "renommer?" : "supprimer?") + params, null);
     if (session.delete(name) && result) session.add(result);
     await refresh();
   } catch (e) { error(e.message); }
@@ -355,7 +362,7 @@ function render() {
     }
     const listen = button("play", "Écouter");
     listen.className = "listen";
-    listen.onclick = () => play(listen, "/audio?nom=" + encodeURIComponent(name));
+    listen.onclick = () => play(listen, "audio?nom=" + encodeURIComponent(name));
     row.appendChild(document.createElement("span")).textContent = name;
     button("edit", "Renommer").onclick = () => change(name, true);
     button("trash", "Supprimer").onclick = () => change(name, false);
@@ -368,7 +375,7 @@ form.onsubmit = async event => {
   display("saving");
   error();
   try {
-    const result = await request("/enregistrer?nom=" + encodeURIComponent(field.value), wav);
+    const result = await request("enregistrer?nom=" + encodeURIComponent(field.value), wav);
     session.add(result);
     reset();
     await refresh();

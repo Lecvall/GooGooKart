@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio de sons · GooGooKart</title>
-<link rel="stylesheet" href="/studio.css">
-<script defer src="/studio.js"></script>
+<link rel="stylesheet" href="studio.css">
+<script defer src="studio.js"></script>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg">
   <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></symbol>
@@ -60,7 +60,7 @@
   <form hidden>
     <button type="button" class="listen" aria-label="Réécouter"></button>
     <input required maxlength="100" placeholder="Nom du son" aria-label="Nom du son" autocomplete="off" id="name">
-    <button id="save">Sauver <kbd>Entrée</kbd></button>
+    <button id="save">Enregistrer et suivant <kbd>Entrée</kbd></button>
     <button type="button" id="discard">Jeter <kbd>Échap</kbd></button>
   </form>
   <p id="error" role="alert"></p>
@@ -70,6 +70,7 @@
   <div class="tabs"><button id="all" aria-pressed="true">Dossier</button><button id="session" aria-pressed="false">Session</button></div>
 </div>
 <section id="files"></section>
+<a id="zip" href="sons.zip" download>Tout télécharger (zip)</a>
 <footer><svg><use href="#folder"/></svg><span></span></footer>
 </main>
 </body>

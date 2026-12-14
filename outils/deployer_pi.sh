@@ -16,6 +16,8 @@ godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$do
 node "$projet/../outils/optimiser_web.cjs" "$dossier/web"
 grep -Eq 'src="index-[0-9a-f]{16}\.js"' "$dossier/web/index.html"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
+rsync -ac -- "$projet"/../outils/studio-sons/{studio.py,index.html,studio.js,micro.js,studio.css,studio-sons.service} \
+    "$projet/ui/polices/Nunito-Italic.ttf" "$pi:googookart/studio/"
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
 # Les fichiers à empreinte arrivent avant la page qui les nomme ; les anciens partent après.
 rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --exclude=index.html -- "$dossier/web/" "$pi:googookart/web/"
