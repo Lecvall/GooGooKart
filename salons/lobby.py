@@ -19,6 +19,7 @@ PISTES = {
     "voie_lardon": ("La Voie Lardon", "res://modes/course/voie_lardon/voie_lardon.tscn"),
     "blocus_2": ("Le Blocus 2", "res://modes/course/blocus_2/blocus_2.tscn"),
     "googoo": ("Circuit GooGoo", "res://modes/course/googoo/googoo.tscn"),
+    "hmigo": ("Maison de Hmigo", "res://modes/course/hmigo/hmigo.tscn"),
 }
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone")
