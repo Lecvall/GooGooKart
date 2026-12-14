@@ -127,7 +127,7 @@ func _mon_kart(delta: float) -> void:
 	if not kart:
 		return
 	if kart.ordre >= 0 and kart.ordre != ordre:
-		Sons.jouer("ordre")
+		Sons.jouer("ordre", -10.0)
 	ordre = kart.ordre
 	recul = recul - delta if kart.vitesse_avant < -1.5 and kart.au_sol else 0.0
 	if recul < 0.0:
@@ -199,13 +199,14 @@ func _effet(type: String, cible: int) -> void:
 			_sur(kart, EFFETS.salve)
 		return
 	# pouvoirs.gd range l'effet juste avant de l'annoncer.
-	_sur_effet(EFFETS[type], pouvoirs.effets.values().back())
+	var avec_voix := type in ["flaque", "carbo", "onde", "sbire", "missile"]
+	_sur_effet(EFFETS[type], pouvoirs.effets.values().back(), -5.0 if avec_voix else 0.0)
 
-func _sur_effet(nom: String, e: Dictionary) -> void:
+func _sur_effet(nom: String, e: Dictionary, volume := 0.0) -> void:
 	if moi in [e.source, e.cible]:
-		Sons.jouer(nom)
+		Sons.jouer(nom, volume)
 	else:
-		Sons.jouer_en(nom, e.position, -3.0)
+		Sons.jouer_en(nom, e.position, volume - 3.0)
 
 func _elimination(tireur: int, victime: int, _verbe: String) -> void:
 	if tireur == moi and victime != moi:
@@ -231,7 +232,7 @@ func _deroule() -> void:
 	seconde = restant
 	var fin_recharge: int = pouvoirs.recharge.get(moi, 0)
 	if fin_recharge > pret_a and pouvoirs.secondes_recharge(moi) > 1:
-		Sons.jouer("gougou", 2.0)
+		Sons.jouer("gougou", -4.0)
 		recharge_en_cours = true
 	elif recharge_en_cours and pouvoirs.secondes_recharge(moi) == 0:
 		Sons.jouer("pret")

@@ -1,6 +1,9 @@
 extends Node3D
 
 signal effet_declenche(type: String, joueur: int) # Accroche audio. « brouille » est émis chez la victime pour le son à l’écran.
+signal voix_effet(numero: int, fahhh: bool)
+signal ordre_donne(cible: int, ordre: int)
+signal replique_sbire(source: int)
 signal impact_sbire(position_impact: Vector3) # Accroche audio spatiale pour chaque rebond ou contact.
 signal pot_casse(position_impact: Vector3) # Accroche audio spatiale.
 signal atterrissage_faaah(position_impact: Vector3) # Accroche audio spatiale.
@@ -28,7 +31,7 @@ const VITESSE_RALENTIE := 0.55
 const RAYON_ONDE := 18.0
 const DEGATS_ONDE := 20
 const POUSSEE_ONDE := 3.0
-const ORDRES := ["À GAUCHE !", "FREINE !", "TOUT DROIT !", "UTILISE TON ITEM !", "UTILISE TON GOOGOO TIME !"]
+const ORDRES := ["À GAUCHE !", "FREINE !", "TOUT DROIT !", "UTILISE TON ITEM !", "UTILISE TON GOOGOO TIME !", "À DROITE !"]
 const INTERVALLE_ORDRE := 1.5
 const INTERVALLE_SALVE := 2.0
 const TRANSFERT := 0.8
@@ -108,6 +111,9 @@ var recharge := {}
 var effets := {}
 var immunites_popups := {}
 var recharges_popups := {}
+var prochain_fahhh := 0
+var prochaine_replique := 0
+var hasard_voix := RandomNumberGenerator.new()
 var hasard_ordres := RandomNumberGenerator.new()
 var numero := 0
 var formes := VISUELS.new()
@@ -141,7 +147,7 @@ func inscrire(id: int, indice: int) -> void:
 		if e.type == "popups":
 			accelerer_popups.rpc_id(id, n, e.age, e.restant, float(e.get("vitesse_popups", 1.0)))
 		if e.ordre >= 0:
-			ordonner.rpc_id(id, n, e.ordre)
+			ordonner.rpc_id(id, n, e.ordre, false)
 
 func tirer_pouvoir() -> String:
 	# Les scénarios réseau seuls forcent le premier et les prochains tirages.
@@ -238,7 +244,7 @@ func activer_bataille(type: String, id: int, k: Kart, dir: Vector3) -> bool:
 				var mur := PhysicsRayQueryParameters3D.create(origine, depart, 1)
 				if not get_world_3d().direct_space_state.intersect_ray(mur).is_empty():
 					depart = origine
-				ajouter("sbire", id, 0, depart, direction)
+				ajouter("sbire", id, 0, depart, direction, -1, {"premiere": i == 0})
 		"dj_alpinus": ajouter("onde", id, 0, k.position)
 		"remy":
 			var cible := 0
@@ -449,12 +455,22 @@ func ajouter(type: String, source: int, cible: int, position_effet: Vector3, dir
 					return # Le feu continu ne décale ni ne multiplie les trois ticks.
 				retirer.rpc(n)
 	numero += 1
-	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree, direction, surface)
+	# Un seul tirage serveur par activation, même pour les jets et salves multiples.
+	# La synchronisation d'un nouvel arrivant omet ces deux arguments.
+	var lancement: bool = type in ["bras", "missile", "frappe", "carbo", "onde"] or (
+		type == "flaque" and surface.get("debut_jet", true)) or (
+		type in ["sbire", "bouteille"] and surface.get("premiere", false))
+	var maintenant := Time.get_ticks_msec()
+	var fahhh := lancement and maintenant >= prochain_fahhh and hasard_voix.randf() < .18
+	if fahhh:
+		prochain_fahhh = maintenant + 8000
+	creer.rpc(numero, type, source, cible, position_effet, DUREES[type] if duree < 0 else duree,
+		direction, surface, lancement or type in ["ordres_remy", "leve_pied"], fahhh)
 	if type == "ordres_remy":
 		donner_ordre(numero)
 
 func tirer_ordre(id: int, precedent: int) -> int:
-	var poids := PackedFloat32Array([1.0, 1.0, 1.0, 0.0, 0.0])
+	var poids := PackedFloat32Array([1.0, 1.0, 1.0, 0.0, 0.0, 1.0])
 	if not combat.etats.get(id, {}).get("arme", "").is_empty():
 		poids[Kart.OrdreRemy.ITEM] = 1.0
 	if prochain.get(id, "") in TIRAGES and secondes_recharge(id) == 0:
@@ -487,7 +503,8 @@ func accelerer_popups(n: int, age: float, restant: float, vitesse: float) -> voi
 		effets[n]["vitesse_popups"] = vitesse
 
 @rpc("authority", "call_local", "reliable")
-func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3, surface: Dictionary = {}) -> void:
+func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: float, direction: Vector3,
+		surface: Dictionary = {}, annoncer := false, fahhh := false) -> void:
 	if effets.has(n):
 		return
 	var visuel := formes.lancer(self, type, pos, {"duree": duree, "destination": pos + direction,
@@ -519,6 +536,8 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 		kart(cible).coups_reveil = 0
 	if type == "brouille" and cible == multiplayer.get_unique_id() and indicateur_brouille:
 		indicateur_brouille.show()
+	if annoncer:
+		voix_effet.emit(n, fahhh)
 	var debut_jet: bool = type != "flaque" or surface.get("debut_jet", true)
 	if debut_jet and (type != "brouille" or cible == multiplayer.get_unique_id()):
 		effet_declenche.emit(type, cible)
@@ -589,10 +608,12 @@ func reveiller_pour(id: int) -> void:
 				print("Réveil de ", kart(id).get_node("Pseudo").text)
 
 @rpc("authority", "call_local", "reliable")
-func ordonner(n: int, ordre: int) -> void:
+func ordonner(n: int, ordre: int, nouveau := true) -> void:
 	if not effets.has(n):
 		return
 	effets[n].ordre = ordre
+	if nouveau:
+		ordre_donne.emit(effets[n].cible, ordre)
 	if effets[n].cible == multiplayer.get_unique_id():
 		combat.secouer_camera(kart(effets[n].cible), .16)
 	if get_parent().journal:
@@ -1023,7 +1044,11 @@ func deplacer_sbire(n: int, e: Dictionary, delta: float) -> void:
 		if e.age < e.touches.get(autre, 0.0):
 			continue
 		e.touches[autre] = e.age + INTERVALLE_CONTACT_SBIRE
-		son_impact_sbire.rpc(point)
+		var maintenant := Time.get_ticks_msec()
+		var replique := maintenant >= prochaine_replique
+		if replique:
+			prochaine_replique = maintenant + 5000
+		son_impact_sbire.rpc(point, e.source if replique else 0)
 		if not vulnerable(autre):
 			continue
 		if e.ulti_course:
@@ -1085,8 +1110,10 @@ func position_projectile(n: int, pos: Vector3, direction: Vector3, haut: Vector3
 			effets[n].pose_sol.normale = haut
 
 @rpc("authority", "call_local", "reliable")
-func son_impact_sbire(pos: Vector3) -> void:
+func son_impact_sbire(pos: Vector3, source := 0) -> void:
 	impact_sbire.emit(pos)
+	if source != 0:
+		replique_sbire.emit(source)
 
 ## Les bots peuvent aussi se replacer directement, sans Combat.teleporter.
 func interrompre_trajet_carbo(id: int) -> void:

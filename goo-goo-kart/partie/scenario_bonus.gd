@@ -315,6 +315,7 @@ func verifier_conduite(k: Kart) -> void:
 		"missile","missile_arriere":
 			match k.ordre:
 				Kart.OrdreRemy.GAUCHE: conduite_verifiee = k.commandes.direction == -1
+				Kart.OrdreRemy.DROITE: conduite_verifiee = k.commandes.direction == 1
 				Kart.OrdreRemy.FREIN: conduite_verifiee = k.commandes.frein == 1
 				Kart.OrdreRemy.TOUT_DROIT: conduite_verifiee = k.commandes.gaz == 1 and k.commandes.direction == 0
 		"pommes":

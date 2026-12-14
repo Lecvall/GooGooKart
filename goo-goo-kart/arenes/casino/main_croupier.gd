@@ -27,6 +27,7 @@ var _corps: Array[StaticBody3D] = []
 var _pairs_decor: Dictionary[int, bool] = {}
 var _partie: Node
 var _visuel: VISUEL
+var _ancrage_son: Node3D
 var _requete_decor: PhysicsShapeQueryParameters3D
 var _requete_joueurs: PhysicsShapeQueryParameters3D
 var _tirage := RandomNumberGenerator.new()
@@ -286,6 +287,16 @@ func _appliquer_piles() -> void:
 			corps.position = _position_posee(i)
 		if _visuel:
 			_visuel.poser_pile(i, corps.position, posee or i == _pile)
+	# Transition serveur et RPC client. Ne pas rejouer le levage à la connexion.
+	if _etape == Etape.LEVAGE and _temps == 0.0:
+		var voix := _partie.get_node_or_null("Voix")
+		if voix:
+			if not _ancrage_son:
+				_ancrage_son = Node3D.new()
+				add_child(_ancrage_son)
+				set_process(true)
+			_ancrage_son.position = _origine + Vector3.UP * HAUTEUR
+			voix.jetons(_ancrage_son)
 	_actualiser_visuel(0.0)
 
 
@@ -298,10 +309,11 @@ func _hauteur_descente(progression: float) -> float:
 
 
 func _actualiser_visuel(interpolation: float) -> void:
-	if _visuel == null:
+	if not _visuel and not _ancrage_son:
 		return
 	if _pile == -1:
-		_visuel.masquer_main()
+		if _visuel:
+			_visuel.masquer_main()
 		return
 	var t := minf((_temps + interpolation) / _duree, 1.0)
 	var mouvement := smoothstep(0.0, 1.0, t)
@@ -334,6 +346,10 @@ func _actualiser_visuel(interpolation: float) -> void:
 			hauteur = ALTITUDE_VOL * mouvement
 			prise = 0.0
 	var pose := ancrage + Vector3.UP * hauteur
+	if _ancrage_son:
+		_ancrage_son.position = pose + Vector3.UP * HAUTEUR
+	if not _visuel:
+		return
 	_visuel.animer_main(pose, prise, cible, _etape < Etape.RELACHE, _temps + interpolation)
 	if _emplacements[_pile] == EN_VOL:
 		_visuel.poser_pile(_pile, pose, true)

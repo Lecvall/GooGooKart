@@ -8,7 +8,7 @@
 class_name Kart
 extends CharacterBody3D
 
-enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME }
+enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME, DROITE }
 
 const FACTEUR_GRAVITE_VIDE := 0.4
 
@@ -233,7 +233,10 @@ func _physics_process(delta: float) -> void:
 		commandes.gaz = 1.0
 	elif ordre >= 0:
 		commandes.remettre_a_zero()
-		commandes.direction = -1.0 if ordre == OrdreRemy.GAUCHE else 0.0
+		if ordre == OrdreRemy.GAUCHE:
+			commandes.direction = -1.0
+		elif ordre == OrdreRemy.DROITE:
+			commandes.direction = 1.0
 		commandes.gaz = 0.0 if ordre == OrdreRemy.FREIN else 1.0
 		commandes.frein = 1.0 if ordre == OrdreRemy.FREIN else 0.0
 	elif inverse:

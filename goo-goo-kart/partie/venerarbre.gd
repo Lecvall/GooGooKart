@@ -1,5 +1,6 @@
 extends Node3D
 
+signal charge_ramassee(position: Vector3)
 signal tir_effectue(id: int)
 
 const Bot := preload("res://bots/venerarbre.gd")
@@ -122,6 +123,7 @@ func collecter(id: int) -> bool:
 	if not arbre_visible or possede(id) or est_actif(id) or not vivant(id):
 		return false
 	charges[id] = true
+	charge_ramassee.emit(position_arbre)
 	if id < 0:
 		attente_activation[id] = Bot.ACTIVATION[niveau_bot(id)]
 	arbre_visible = false
@@ -302,6 +304,8 @@ func recevoir(stock: Dictionary, etats: Dictionary, arbre: Vector3, present: boo
 	if version < revision:
 		return
 	revision = version
+	if arbre_visible and not present and stock.size() > charges.size():
+		charge_ramassee.emit(arbre)
 	appliquer(stock, etats, arbre, present)
 
 @rpc("authority", "unreliable_ordered")

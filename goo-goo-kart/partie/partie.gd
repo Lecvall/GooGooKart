@@ -433,6 +433,7 @@ func prechauffer() -> void:
 	var carte: Node3D = course.piste if course else $Arene
 	if carte == carte_prechauffee or DisplayServer.get_name() == "headless":
 		return
+	preload("res://partie/voix.gd").prechauffer(self)
 	var vue := preload("res://partie/prechauffage.gd").new()
 	add_child(vue)
 	await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
@@ -726,6 +727,7 @@ func _apparition(kart: Node) -> void:
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
 		_demarrer_musique()
+		add_child(preload("res://partie/voix.gd").new())
 		var bruitages := preload("res://partie/bruitages.gd").new()
 		bruitages.partie = self
 		add_child(bruitages)

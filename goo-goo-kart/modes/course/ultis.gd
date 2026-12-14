@@ -69,6 +69,7 @@ func activer(type: String, id: int, k: Kart, dir: Vector3) -> bool:
 				var depart: Vector3 = origine + direction * pouvoirs.RAYON_SBIRE
 				if not libre(origine, depart):
 					depart = origine
+				surface.premiere = i == 0
 				pouvoirs.ajouter("sbire", id, 0, depart, direction, -1, surface.duplicate())
 		"dj_alpinus":
 			surface.rayon = RAYON_ONDE

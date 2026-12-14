@@ -10,6 +10,7 @@ const TOC := preload("res://assets/arenes/palais/toc.wav")
 const COUP := preload("res://assets/arenes/palais/coup.wav")
 
 var precedent := -1.0
+var dernier_elan := 0
 var dernier_impact := 0
 var dernier_toc := -1
 var alerte := false
@@ -80,6 +81,7 @@ static func degats(distance: float) -> int:
 func _physics_process(_delta: float) -> void:
 	if partie.phase != "en_cours":
 		precedent = -1.0
+		dernier_elan = 0
 		dernier_impact = 0
 		dernier_toc = -1
 		alerte = false
@@ -99,6 +101,12 @@ func _avancer(restant: float) -> void:
 	alerte = prochain > 0 and attente > 0 and attente <= 3
 	var impact := franchi > 0 and precedent > franchi and restant <= franchi and (
 		dernier_impact == 0 or franchi < dernier_impact)
+	# Le pic RMS de la voix arrive à 335 ms, juste avant le COUP du tribunal.
+	if alerte and attente <= .35 and (dernier_elan == 0 or prochain < dernier_elan):
+		dernier_elan = prochain
+		var voix := partie.get_node_or_null("Voix")
+		if voix:
+			voix.marteau($Pivot/Marteau, $Pivot.to_local(to_global(DISQUE + Vector3.UP * 2)))
 	if impact:
 		dernier_impact = franchi
 		if partie.serveur:
