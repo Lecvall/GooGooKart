@@ -507,13 +507,13 @@ func creer(n: int, type: String, source: int, cible: int, pos: Vector3, duree: f
 	if type == "frappe" and kart(cible):
 		kart(cible).frappe_immobile = true
 		frappe.ouvrir(n)
-	if type in ["boost","carbo"] and kart(cible) and kart(cible).is_multiplayer_authority():
+	if type in ["boost","carbo"] and kart(cible) and kart(cible).simule():
 		# Le sens se lit avant le turbo, qui modifie la vitesse.
 		var sens := kart(cible).sens_turbo()
 		kart(cible).turbo(duree)
 		if type == "boost":
 			kart(cible).pousser(-kart(cible).global_basis.z * IMPULSION_BOISSON * sens)
-	if type == "faaah" and kart(cible) and kart(cible).is_multiplayer_authority():
+	if type == "faaah" and kart(cible) and kart(cible).simule():
 		var elan := kart(cible).velocity
 		kart(cible).propulser(Vector3(elan.x, SAUT_FAAAH, elan.z))
 	if type == "evanoui" and kart(cible):
@@ -662,7 +662,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				activer.rpc_id(1, visee_arriere)
 	for pilote: Kart in karts.get_children():
-		if not pilote.is_multiplayer_authority():
+		if not pilote.simule():
 			continue
 		var id := int(str(pilote.name))
 		var carbo := false

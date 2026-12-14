@@ -87,12 +87,6 @@ func essayer_collisions() -> void:
 	verifier(not Balayage.impact(espace, depart, fin, 0.12).is_empty(), "balayer le volume de la Knacki entre les deux positions")
 	verifier(not Balayage.impact(espace, Vector3.ZERO, fin, 0.12).is_empty(), "détecter un départ dans une cible")
 	verifier(Balayage.croise(Vector3(-2, 0, 0), Vector3(2, 0, 0), Vector3(0, 0, -2), Vector3(0, 0, 2), 0.54), "cible rapide qui traverse le projectile")
-	var pouvoirs: Node3D = (load("res://partie/pouvoirs.gd") as GDScript).new()
-	var kart := Kart.new()
-	kart.position = Vector3.ZERO
-	verifier(pouvoirs.touche({"type":"missile", "position_precedente":Vector3(-4, 0, 0), "position":Vector3(4, 0, 0)}, kart), "Rémy traverse sa cible entre deux pas")
-	pouvoirs.free()
-	kart.free()
 	cible.free()
 
 func essayer_apparition() -> void:
@@ -129,12 +123,18 @@ func essayer_apparition() -> void:
 func essayer_apparition_course() -> void:
 	var partie := (load("res://partie/partie.tscn") as PackedScene).instantiate()
 	root.add_child(partie)
-	partie.charger_course("res://modes/course/piste_test.tscn")
+	partie.charger_course("res://modes/course/piste_test.tscn", 1000)
 	verifier(partie._inscrire_kart(-1, "Grille", 0), "créer un kart sur la grille de course")
 	await physics_frame
 	await physics_frame
 	partie._surveillance_apparitions()
-	verifier(partie.get_node("Karts/-1").position.is_finite(), "surveiller une course dont la piste remplace Arene")
+	var kart: Kart = partie.get_node("Karts/-1")
+	verifier(kart.position.is_finite(), "surveiller une course dont la piste remplace Arene")
+	# La détection utilise la cible de Vénérarbre et requiert donc une vraie partie.
+	var pouvoirs := partie.get_node("Pouvoirs")
+	verifier(is_equal_approx(partie.course.ultis.vitesse_remy, 63.0), "Rémy doit rattraper un kart à 1000cc")
+	verifier(pouvoirs.touche({"type":"missile", "position_precedente":kart.position - Vector3.RIGHT * 4,
+		"position":kart.position + Vector3.RIGHT * 4}, kart), "Rémy traverse sa cible entre deux pas")
 	partie.free()
 
 func essayer_eau() -> void:

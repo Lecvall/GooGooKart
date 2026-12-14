@@ -153,7 +153,7 @@ func voie_lardon() -> void:
 	verifier(not a.frappe_immobile and effets("bouteille").size() == 3, "Salve mobile")
 	if not effets("bouteille").is_empty():
 		verifier_marque(effets("bouteille")[0])
-	placer(b, d + 16)
+	placer(b, d + 24) # Premier impact à 150cc.
 	pas(.89)
 	verifier(not pouvoirs.actif(-2, "ralenti_frappe"), "Avertissement avant impact")
 	pas(.02)

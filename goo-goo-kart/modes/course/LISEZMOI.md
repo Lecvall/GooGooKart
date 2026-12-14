@@ -28,6 +28,7 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 
 | Argument serveur | Valeur par défaut |
 | --- | --- |
+| `--cylindree N` | 150cc (50, 100, 150, 200, 500 ou 1000). Le serveur simule les commandes et impose la classe à tous les pilotes. |
 | `--tours N` | Valeur de la piste (3) |
 | `--balade N` | 20 secondes de conduite libre avant la grille (0 : départ direct) |
 | `--delai-arrivee N` | 30 secondes |

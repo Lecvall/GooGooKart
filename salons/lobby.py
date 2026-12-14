@@ -14,6 +14,7 @@ RACINE = Path.cwd()
 ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = 120  # Deux minutes consécutives sans joueur humain.
+CYLINDREES = (50, 100, 150, 200, 500, 1000)
 NIVEAUX = ("facile", "normal", "difficile")
 PISTES = {
     "voie_lardon": ("La Voie Lardon", "res://modes/course/voie_lardon/voie_lardon.tscn"),
@@ -31,7 +32,7 @@ verrou = threading.Lock()
 
 
 def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
-           *, mode="Bataille"):
+           *, mode="Bataille", cylindree=150):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -42,8 +43,9 @@ def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilot
         sel = secrets.token_hex(16)
         env.update(GOOGOO_SEL=sel, GOOGOO_EMPREINTE=hashlib.sha256((sel + secret).encode()).hexdigest())
     if mode == "Course":
-        options_terrain = ["--mode", "course", "--piste", PISTES[terrain][1], "--attendre-humain"]
-        identifiant = {"piste_id": terrain}
+        options_terrain = ["--mode", "course", "--piste", PISTES[terrain][1],
+                           "--cylindree", str(cylindree), "--attendre-humain"]
+        identifiant = {"piste_id": terrain, "cylindree": cylindree}
     else:
         options_terrain = ["--arene", terrain]
         identifiant = {"arene_id": terrain}
@@ -144,6 +146,7 @@ class API(BaseHTTPRequestHandler):
             pilotes_uniques = d.get("pilotes_uniques", False)
             objets = d.get("objets", list(OBJETS))
             mode = d["mode"]
+            cylindree = d.get("cylindree", 150)
             terrain = d["piste"] if mode == "Course" else d["arene"]
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})
@@ -156,6 +159,8 @@ class API(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, AttributeError):
             return self.repondre(400, {"erreur": "Paramètres de salon invalides."})
         if mode == "Course":
+            if type(cylindree) is not int or cylindree not in CYLINDREES:
+                return self.repondre(400, {"erreur": "Cylindrée inconnue."})
             if terrain not in PISTES:
                 return self.repondre(400, {"erreur": "Piste inconnue ou à venir."})
             nom_terrain, _ = PISTES[terrain]
@@ -181,7 +186,7 @@ class API(BaseHTTPRequestHandler):
                 return self.repondre(409, {"erreur": "Limite de salons atteinte."})
             port = next(p for p in range(9101, 9117) if p not in salons)
             entree = lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques,
-                            [o for o in OBJETS if o in objets], mode=mode)
+                            [o for o in OBJETS if o in objets], mode=mode, cylindree=cylindree)
             creations.setdefault(ip, []).append(maintenant)
         self.repondre(201, entree)
 

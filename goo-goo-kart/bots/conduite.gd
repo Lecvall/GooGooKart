@@ -39,7 +39,9 @@ func lire(delta: float) -> void:
 		var piste = partie.course.piste
 		var distance: float = partie.course.abscisse_kart(kart)
 		var variante: Node = partie.course.variante
-		var point: Vector3 = variante.cible_bot(kart.global_position) if variante else piste.to_global(piste.curve.sample_baked(fposmod(distance + 6.0, piste.curve.get_baked_length())))
+		var vitesse := maxf(kart.vitesse_avant, 0)
+		var avance := clampf(4.0 + vitesse * 0.22, 6.0, 12.0)
+		var point: Vector3 = variante.cible_bot(kart.global_position, avance) if variante else piste.to_global(piste.curve.sample_baked(fposmod(distance + avance, piste.curve.get_baked_length())))
 		var local := kart.to_local(point)
 		if piste.gravite_piste:
 			var repere: Transform3D = piste.global_transform * piste.repere(distance)
@@ -47,8 +49,16 @@ func lire(delta: float) -> void:
 			var avant := (-kart.global_basis.z).slide(normale).normalized()
 			var vers := (point - kart.global_position).slide(normale)
 			local = Vector3(vers.dot(avant.cross(normale)), 0.0, -vers.dot(avant))
-		direction = clampf(atan2(local.x, -local.z) * 2.0, -1.0, 1.0)
-		gaz = 0.6
+		var angle := atan2(local.x, -local.z)
+		direction = clampf(angle * 2.4, -1.0, 1.0)
+		# La cible s'éloigne à mesure que le kart accélère. Si elle sort du
+		# virage possible à cette vitesse, freiner avant de saturer le volant.
+		var rayon := avance / maxf(0.01, 2.0 * sin(minf(absf(angle), PI / 2)))
+		var limite := rayon * deg_to_rad(kart.stats.braquage) * (0.76 - kart.stats.sous_virage * 0.6)
+		gaz = clampf(limite / kart.stats.vitesse_max, 0.34, 0.9)
+		if vitesse > maxf(limite + 1.0, kart.stats.vitesse_max * 0.36):
+			gaz = 0
+			frein = 1
 		decision -= delta
 		if decision <= 0:
 			decision = REACTION[niveau]

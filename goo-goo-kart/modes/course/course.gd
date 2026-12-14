@@ -1,6 +1,9 @@
 extends Node
 
 const PISTE_TEST := "res://modes/course/piste_test.tscn"
+const Cylindree := preload("res://modes/course/cylindree.gd")
+var cylindree := Cylindree.DEFAUT
+var facteur: float = 1.0
 var piste
 var chemin: String
 var pilotes := {}
@@ -200,10 +203,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	if dans_porte or glisse:
 		e.porte = suivant
 		var retour := porte.global_transform.translated_local(Vector3(0,0.2,-1))
-		if e.id > 0 and e.id != multiplayer.get_unique_id():
-			point_retour.rpc_id(e.id, retour)
-		else:
-			partie.get_node("Karts/"+str(e.id))._point_retour = retour
+		partie.get_node("Karts/"+str(e.id))._point_retour = retour
 		if suivant == 0:
 			var chrono := maintenant - debut
 			var tour := chrono - int(e.debut_tour)
@@ -241,27 +241,16 @@ func replacer(e: Dictionary) -> void:
 	e.inverse = false
 	partie.get_node("Combat").teleporter.rpc(e.id, retour)
 
-@rpc("authority","reliable")
-func turbo() -> void:
-	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
-	turbo_pour(kart)
-
 func turbo_pour(kart: Kart) -> void:
 	# À contresens ou en marche arrière, la plaque laisse le kart à sa vitesse normale.
 	if kart and kart.vitesse_avant >= 0.0 and dans_le_sens(kart):
-		kart.turbo(1.0)
+		kart.turbo(1.0 / sqrt(facteur))
 
 func dans_le_sens(kart: Kart) -> bool:
 	if variante:
 		return variante.sens(piste.to_local(kart.global_position)).dot(piste.global_basis.inverse() * -kart.global_basis.z) > 0.0
 	var sens: Vector3 = piste.global_basis * -piste.repere(abscisse_kart(kart)).basis.z
 	return sens.dot(-kart.global_basis.z) > 0.0
-
-@rpc("authority","reliable")
-func point_retour(point: Transform3D) -> void:
-	var kart: Kart = partie.get_node_or_null("Karts/"+str(multiplayer.get_unique_id()))
-	if kart:
-		kart._point_retour = point
 
 func publier() -> void:
 	var liste := pilotes.values()
@@ -311,7 +300,7 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 			actifs[ligne.id] = true
 			if not cible:
 				cible = kart
-		if int(str(kart.name)) < 0 and multiplayer.is_server():
+		if multiplayer.is_server():
 			kart.course_bloquee = partie.phase != "en_cours" or ligne.temps > 0 or ligne.gel > 0
 		if kart == mon_kart:
 			spectateur = ligne.temps > 0

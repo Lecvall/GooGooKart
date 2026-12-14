@@ -48,13 +48,13 @@ class API(unittest.TestCase):
                                    pilotes_uniques=True, objets=["mine", "eau"])
         self.assertEqual(code, 201)
         self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
-                                     max=2, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     max=2, cylindree=150, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
                                      bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
                                      objets=["eau", "mine"]))
         commande, = self.popen.call_args.args
         self.assertEqual(commande[commande.index("--mode"):], [
             "--mode", "course", "--piste", "res://modes/course/voie_lardon/voie_lardon.tscn",
-            "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
+            "--cylindree", "150", "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
             "--objets", "eau,mine", "--pilotes-uniques",
         ])
         self.assertNotIn("--arene", commande)
@@ -66,6 +66,17 @@ class API(unittest.TestCase):
                                                                bots=1, arene="", pilotes_pris=["pilote"], build="abc")))
         self.assertEqual(self.requete(), (200, [entree | dict(joueurs=1, etat="course", bots_presents=1,
                                                             pilotes_pris=["pilote"], build="abc")]))
+
+    def test_cylindree(self):
+        for valeur in (0, 51, 1001, "500", 500.0, False, [], None):
+            self.assertEqual(self.course(cylindree=valeur)[0], 400)
+        self.popen.assert_not_called()
+        for cc in (50, 100, 200, 500, 1000):
+            code, entree = self.course(cylindree=cc)
+            self.assertEqual((code, entree["cylindree"]), (201, cc))
+            commande, = self.popen.call_args.args
+            self.assertEqual(commande[commande.index("--cylindree") + 1], str(cc))
+            self.assertEqual(self.requete()[1][-1]["cylindree"], cc)
 
     def test_piste_requise_et_chemins_refuses(self):
         donnees = dict(nom="Course", mode="Course", max=2)
@@ -90,7 +101,7 @@ class API(unittest.TestCase):
         self.assertEqual((officiel["mode"], officiel["arene_id"], officiel["adresse"]), ("Bataille", "palais", lobby.URL))
         commande, = self.popen.call_args.args
         self.assertEqual(commande[commande.index("--arene") + 1], "palais")
-        for option in ("--mode", "--piste", "--attendre-humain"):
+        for option in ("--mode", "--piste", "--cylindree", "--attendre-humain"):
             self.assertNotIn(option, commande)
         donnees = dict(nom="Arène", mode="Bataille", max=2, arene="palais")
         self.assertEqual(self.requete(donnees)[0], 503)
@@ -102,6 +113,7 @@ class API(unittest.TestCase):
         self.assertEqual(code, 201)
         self.assertEqual((entree["mode"], entree["arene_id"], entree["arene"]), ("Bataille", "palais", "Palais d'injustice"))
         self.assertNotIn("piste_id", entree)
+        self.assertNotIn("cylindree", entree)
         lobby.salons[9101]["statut"].write_text(json.dumps(dict(horodatage=time.time(), joueurs=1, etat="attente",
                                                                arene="Docks")))
         self.assertEqual(self.requete()[1][1]["arene"], "Docks")

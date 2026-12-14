@@ -126,6 +126,9 @@ extends Resource
 @export_range(0.0, 1.5, 0.01) var rebond_mur := 0.35
 
 
+## Réduction supplémentaire du braquage à pleine vitesse dans les classes rapides.
+var sous_virage := 0.0
+
 ## Facteur de braquage pour une vitesse donnée (0 à 1 de la vitesse max).
 func facteur_braquage(ratio: float) -> float:
 	ratio = clampf(absf(ratio), 0.0, 1.5)

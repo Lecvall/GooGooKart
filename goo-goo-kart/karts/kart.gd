@@ -134,6 +134,10 @@ func reapparaitre(point: Transform3D) -> void:
 	_point_retour = point
 	replacer()
 
+## Physique de référence et prédiction du joueur local en Course.
+func simule() -> bool:
+	return is_multiplayer_authority() or (en_course and commandes is PlayerKartInput)
+
 func ratio_vitesse() -> float:
 	return vitesse_avant / stats.vitesse_max
 
@@ -434,6 +438,11 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 
 	# Le turbo force les commandes dans le sens de conduite, sans jamais freiner le kart.
 	var sens := sens_turbo() if turbo_actif() and ordre < 0 else 0
+	if en_course and frein >= 0.5 and vitesse_avant > 0.5 and sens > 0:
+		# Une plaque ne doit pas interdire de freiner avant l'épingle.
+		turbo_restant = 0.0
+		turbo_fin.emit()
+		sens = 0
 	if sens != 0:
 		gaz = 1.0 if sens > 0 else 0.0
 		frein = 1.0 if sens < 0 else 0.0
@@ -485,6 +494,8 @@ func _tourner(delta: float) -> void:
 		taux = volant * stats.braquage * stats.facteur_braquage(ratio_vitesse())
 		# Pas de rotation sur place, et direction inversée en marche arrière.
 		taux *= clampf(absf(vitesse_avant) / 3.0, 0.0, 1.0) * signf(vitesse_avant)
+	if stats.sous_virage > 0.0:
+		taux *= 1.0 - stats.sous_virage * smoothstep(0.65, 1.0, ratio_vitesse())
 	if not au_sol:
 		taux *= stats.controle_air
 	_taux_lacet = lerpf(_taux_lacet, taux, 1.0 - exp(-stats.reactivite_lacet * delta))
