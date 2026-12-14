@@ -39,6 +39,7 @@ var cadre := Control.new()
 var vitrine: SubViewportContainer
 var page := Control.new()
 var glissade: Tween
+var navigation := preload("res://ui/navigation_menu.gd").new()
 ## Garde en mémoire les images des écrans suivants, le temps du menu.
 var images: Array[Texture2D] = []
 var ecran := ""
@@ -189,7 +190,12 @@ func _bouton(parent: Control, valeur: String, x: int, y: int, l: int, h: int, ac
 	n.add_theme_color_override("font_disabled_color",Color("#cfdbce"))
 	n.focus_entered.connect(func():
 		var type := n.theme_type_variation if n.theme_type_variation != &"" else &"Button"
-		n.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", type)))
+		n.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", type))
+		if n.toggle_mode:
+			# Un mode déjà sélectionné utilise lui aussi le fond citron.
+			var cadre_focus := _focus()
+			cadre_focus.border_color = CREME
+			n.add_theme_stylebox_override("focus", cadre_focus))
 	n.focus_exited.connect(func(): n.remove_theme_stylebox_override("normal"))
 	n.focus_entered.connect(_son_survol)
 	n.mouse_entered.connect(_son_survol)
@@ -275,6 +281,7 @@ func _entrer(nouvelle: Control, sens: int, premier: bool) -> void:
 		if barre and not premier:
 			continue
 		var arrivee := element.position
+		element.set_meta(&"x_menu", arrivee.x)
 		element.position += Vector2(0, 80) if barre else Vector2(sens * size.x / cadre.scale.x, 0)
 		glissade.tween_property(element, "position", arrivee, 0.45).set_delay(retard)
 		if not barre:
@@ -292,6 +299,7 @@ func _sortir(ancienne: Control, sens: int) -> void:
 	depart.tween_callback(ancienne.queue_free)
 
 func accueil() -> void:
+	var retour := ecran
 	choix_solo = false
 	_ouvrir("accueil")
 	var enseigne := Control.new()
@@ -314,12 +322,13 @@ func accueil() -> void:
 		mot.rotation = -0.065
 		mot.add_theme_constant_override("outline_size",14)
 		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	_bouton(page,"Solo avec bots",85,274,386,64,func():
+	var solo := _bouton(page,"Solo avec bots",85,274,386,64,func():
 		choix_solo = true
 		choix_arene(),29)
-	_bouton(page,"Multijoueur         »",85,351,386,74,liste,33).grab_focus()
-	_bouton(page,"Classements",85,438,386,60,classements,26)
-	_bouton(page,"Options",85,512,386,54,options,24)
+	var multi := _bouton(page,"Multijoueur         »",85,351,386,74,liste,33)
+	var classement := _bouton(page,"Classements",85,438,386,60,classements,26)
+	var parametres := _bouton(page,"Options",85,512,386,54,options,24)
+	{"arenes":solo, "classements":classement, "options":parametres}.get(retour, multi).grab_focus()
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
 	if not OS.has_feature("web"):
@@ -379,6 +388,8 @@ func _apercu_salon() -> void:
 	_afficher_carte(id)
 
 func liste(avis := "") -> void:
+	var retour := ecran
+	var precedente := selection
 	_ouvrir("liste")
 	selection = serveur
 	var panneau := _entete("Liste des serveurs")
@@ -399,9 +410,19 @@ func liste(avis := "") -> void:
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
 	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
-	_bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
+	var creer := _bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
 	_bouton(page,"Ⓐ   Rejoindre",797,592,320,44,func(): _choisir(selection))
-	lignes.get_child(0).grab_focus()
+	var initial: Control = lignes.get_child(0)
+	if retour == "creation":
+		initial = creer
+	elif retour == "pilotes":
+		if precedente.get("manuel", false):
+			initial = lignes.get_child(-1)
+		else:
+			for i in liste_connue.size():
+				if liste_connue[i].get("adresse") == precedente.get("adresse"):
+					initial = lignes.get_child(i)
+	initial.grab_focus()
 	actualiser()
 	horloge.start(5)
 
@@ -504,9 +525,7 @@ func _reglage(p: Control, titre: String, y: int, changer: Callable) -> Button:
 	var valeur := _texte(p, changer.call(0), 340, y, 208, 42, 25, CITRON, true)
 	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var moins := _bouton(p, "‹", 268, y, 72, 42, func(): valeur.text = changer.call(-1), 28)
-	var plus := _bouton(p, "›", 548, y, 72, 42, func(): valeur.text = changer.call(1), 28)
-	moins.focus_neighbor_right = moins.get_path_to(plus)
-	plus.focus_neighbor_left = plus.get_path_to(moins)
+	_bouton(p, "›", 548, y, 72, 42, func(): valeur.text = changer.call(1), 28)
 	return moins
 
 func _capturer(action: String) -> void:
@@ -761,10 +780,8 @@ func creation(retour := "") -> void:
 		var classes := Cylindree.FACTEURS.keys()
 		cylindree = classes[posmod(classes.find(cylindree) + delta, classes.size())]
 		valeur_cc.text = "%dcc" % cylindree
-	var moins_cc := _bouton(ligne_cc,"‹",278,0,72,42,changer_cc.bind(-1),28)
-	var plus_cc := _bouton(ligne_cc,"›",586,0,72,42,changer_cc.bind(1),28)
-	piste_precedente.focus_neighbor_bottom = piste_precedente.get_path_to(moins_cc)
-	piste_suivante.focus_neighbor_bottom = piste_suivante.get_path_to(plus_cc)
+	_bouton(ligne_cc,"‹",278,0,72,42,changer_cc.bind(-1),28)
+	_bouton(ligne_cc,"›",586,0,72,42,changer_cc.bind(1),28)
 	var suite := Control.new()
 	_placer(suite, p, 0, 190, 682, 208)
 	_texte(suite,"Joueurs max",22,0,231,42,23,CREME,true)
@@ -847,19 +864,6 @@ func creation(retour := "") -> void:
 	course.toggle_mode = true
 	p.move_child(bataille, lieu.get_index())
 	p.move_child(course, lieu.get_index())
-	secret.focus_neighbor_bottom = secret.get_path_to(bataille)
-	bataille.focus_neighbor_top = bataille.get_path_to(secret)
-	course.focus_neighbor_top = course.get_path_to(secret)
-	course.focus_neighbor_bottom = course.get_path_to(piste_suivante)
-	bataille.focus_neighbor_right = bataille.get_path_to(course)
-	course.focus_neighbor_left = course.get_path_to(bataille)
-	course.focus_neighbor_right = course.get_path_to(chrono)
-	chrono.focus_neighbor_left = chrono.get_path_to(course)
-	chrono.focus_neighbor_bottom = chrono.get_path_to(piste_suivante)
-	piste_precedente.focus_neighbor_top = piste_precedente.get_path_to(course)
-	piste_suivante.focus_neighbor_top = piste_suivante.get_path_to(course)
-	piste_precedente.focus_neighbor_right = piste_precedente.get_path_to(piste_suivante)
-	piste_suivante.focus_neighbor_left = piste_suivante.get_path_to(piste_precedente)
 	boutons_modes["Bataille"] = bataille
 	boutons_modes["Course"] = course
 	choisir_mode.call(mode)
@@ -1219,6 +1223,9 @@ func _input(event: InputEvent) -> void:
 	if occupe:
 		get_viewport().set_input_as_handled()
 		return
+	if capture.is_empty() and navigation.traiter(modal if modal else page, event):
+		get_viewport().set_input_as_handled()
+		return
 	var pad := event as InputEventJoypadButton
 	var touche := event as InputEventKey
 	if not event.is_pressed() or event.is_echo():
@@ -1243,15 +1250,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		focus.text_submitted.emit(focus.text)
 		return
-	if pad and focus:
-		var directions := {JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM, JOY_BUTTON_DPAD_UP:SIDE_TOP,
-			JOY_BUTTON_DPAD_LEFT:SIDE_LEFT, JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}
-		if directions.has(pad.button_index):
-			var suivant := focus.find_valid_focus_neighbor(directions[pad.button_index])
-			if suivant:
-				suivant.grab_focus()
-			get_viewport().set_input_as_handled()
-			return
 	if (pad and pad.button_index == JOY_BUTTON_B) or (touche and touche.keycode == KEY_ESCAPE):
 		if modal or ecran != "accueil":
 			_son_bouton("menu_retour")

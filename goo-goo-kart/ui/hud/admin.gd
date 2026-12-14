@@ -85,6 +85,8 @@ func _input(evenement: InputEvent) -> void:
 		hide()
 		get_viewport().set_input_as_handled()
 		return
+	if visible:
+		super._input(evenement)
 	if evenement is InputEventKey and evenement.pressed and not evenement.echo and evenement.keycode == KEY_F10 and evenement.ctrl_pressed and evenement.shift_pressed:
 		ouvrir()
 		get_viewport().set_input_as_handled()
