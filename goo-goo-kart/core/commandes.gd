@@ -13,6 +13,8 @@ const CLAVIER := {
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
 	"vue_arriere": [KEY_C],
+	# Flèche bas : aussi un frein, sans gêner ceux qui conduisent en ZQSD.
+	"viser_arriere": [KEY_DOWN],
 	"tableau_scores": [KEY_TAB],
 	"quitter": [KEY_ESCAPE],
 }
@@ -49,7 +51,8 @@ func _ready() -> void:
 		var nom := nom_action(action)
 		if InputMap.has_action(nom):
 			continue
-		InputMap.add_action(nom, 0.2)
+		# Le stick droit doit être bien poussé pour viser derrière.
+		InputMap.add_action(nom, 0.5 if action == "viser_arriere" else 0.2)
 		for touche in CLAVIER[action]:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = touche
@@ -68,6 +71,8 @@ func _ready() -> void:
 				_axe(nom, JOY_AXIS_LEFT_X, -1.0)
 			"droite":
 				_axe(nom, JOY_AXIS_LEFT_X, 1.0)
+			"viser_arriere":
+				_axe(nom, JOY_AXIS_RIGHT_Y, 1.0)
 
 	charger_reglages()
 	if DisplayServer.get_name() != "headless":
@@ -126,7 +131,8 @@ func texte(action: String) -> String:
 			noms.append("LT" if ev.axis == JOY_AXIS_TRIGGER_LEFT else "RT")
 		else:
 			var sens := ["gauche", "droite"] if ev.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X] else ["haut", "bas"]
-			noms.append("Stick " + sens[int(ev.axis_value > 0)])
+			var stick := "Stick droit " if ev.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y] else "Stick "
+			noms.append(stick + sens[int(ev.axis_value > 0)])
 	return "   ·   ".join(noms) if noms else "—"
 
 

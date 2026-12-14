@@ -636,7 +636,7 @@ func _input(evenement: InputEvent) -> void:
 	if joueur:
 		# Conserve l’appui même si le bouton est relâché avant le prochain tick.
 		appui_googoo_time = true
-		visee_arriere = joueur.vitesse_avant < -0.5 or Input.is_action_pressed("p1_freiner")
+		visee_arriere = joueur.commandes is PlayerKartInput and joueur.commandes.vise_arriere()
 
 func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
