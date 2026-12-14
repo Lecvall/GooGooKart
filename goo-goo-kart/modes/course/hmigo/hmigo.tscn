@@ -1,0 +1,2081 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/course/piste.gd" id="1"]
+[ext_resource type="PackedScene" path="res://modes/course/hmigo/maison.glb" id="2"]
+[ext_resource type="PackedScene" path="res://modes/course/hmigo/siphon.tscn" id="Siphon"]
+[ext_resource type="PackedScene" path="res://modes/course/zone_chute.tscn" id="Chute"]
+[ext_resource type="PackedScene" path="res://modes/course/plaque_turbo.tscn" id="Turbo"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_maison"]
+sky_top_color = Color(0.11, 0.42, 0.76, 1)
+sky_horizon_color = Color(0.64, 0.83, 0.98, 1)
+ground_bottom_color = Color(0.16, 0.24, 0.23, 1)
+ground_horizon_color = Color(0.64, 0.83, 0.98, 1)
+sky_curve = 0.28
+sun_angle_max = 16.0
+
+[sub_resource type="Sky" id="Sky_maison"]
+sky_material = SubResource("SkyMaterial_maison")
+
+[sub_resource type="Environment" id="Environment_maison"]
+background_mode = 2
+sky = SubResource("Sky_maison")
+ambient_light_source = 2
+ambient_light_sky_contribution = 0.0
+ambient_light_color = Color(0.73, 0.84, 0.95, 1)
+ambient_light_energy = 0.75
+reflected_light_source = 2
+[sub_resource type="Curve3D" id="Trace"]
+bake_interval = 0.35
+closed = true
+_data = {
+"points": PackedVector3Array(0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 78.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 32.00000, 0.00000, 78.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 34.17889, 0.00000, 77.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 36.34120, 0.00000, 77.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 38.47048, 0.00000, 77.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 40.55050, 0.00000, 76.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 42.56546, 0.00000, 75.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 44.50000, 0.00000, 74.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 46.33941, 0.00000, 73.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 48.06969, 0.00000, 72.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 49.67767, 0.00000, 70.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 51.15111, 0.00000, 69.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 52.47880, 0.00000, 67.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 53.65064, 0.00000, 65.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 54.65769, 0.00000, 63.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 55.49232, 0.00000, 61.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.14815, 0.00000, 59.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.62019, 0.00000, 57.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.90487, 0.00000, 55.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 57.00000, 0.00000, 53.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 57.00000, 12.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 57.00000, 12.00000, -89.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.90487, 12.00000, -91.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.62019, 12.00000, -93.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.14815, 12.00000, -95.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 55.49232, 12.00000, -97.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 54.65769, 12.00000, -99.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 53.65064, 12.00000, -101.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 52.47880, 12.00000, -103.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 51.15111, 12.00000, -105.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 49.67767, 12.00000, -106.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 48.06969, 12.00000, -108.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 46.33941, 12.00000, -109.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 44.50000, 12.00000, -110.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 42.56546, 12.00000, -111.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 40.55050, 12.00000, -112.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 38.47048, 12.00000, -113.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 36.34120, 12.00000, -113.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 34.17889, 12.00000, -113.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 32.00000, 12.00000, -114.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 16.00000, 12.00000, -116.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 12.00000, -117.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -16.00000, 12.00000, -116.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -32.00000, 12.00000, -114.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -34.17889, 12.00000, -113.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -36.34120, 12.00000, -113.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -38.47048, 12.00000, -113.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -40.55050, 12.00000, -112.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -42.56546, 12.00000, -111.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -44.50000, 12.00000, -110.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -46.33941, 12.00000, -109.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -48.06969, 12.00000, -108.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -49.67767, 12.00000, -106.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -51.15111, 12.00000, -105.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -52.47880, 12.00000, -103.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -53.65064, 12.00000, -101.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -54.65769, 12.00000, -99.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -55.49232, 12.00000, -97.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.14815, 12.00000, -95.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.62019, 12.00000, -93.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.90487, 12.00000, -91.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -57.00000, 12.00000, -89.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -57.00000, 0.00000, -38.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.91628, 0.00000, -36.08257, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.66577, 0.00000, -34.17974, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.25037, 0.00000, -32.30598, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -55.67324, 0.00000, -30.47556, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -54.93877, 0.00000, -28.70240, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -54.05256, 0.00000, -27.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -53.02134, 0.00000, -25.38132, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -51.85298, 0.00000, -23.85867, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -50.55635, 0.00000, -22.44365, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -49.14133, 0.00000, -21.14702, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -47.61868, 0.00000, -19.97866, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -46.00000, 0.00000, -18.94744, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -44.29760, 0.00000, -18.06123, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -42.52444, 0.00000, -17.32676, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -40.69402, 0.00000, -16.74963, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -38.82026, 0.00000, -16.33423, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -36.91743, 0.00000, -16.08372, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -35.00000, 0.00000, -16.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -26.00000, 0.00000, -13.70000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -14.00000, 0.00000, -16.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -19.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 14.00000, 0.00000, -16.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 26.00000, 0.00000, -13.70000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 35.00000, 0.00000, -16.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 36.91743, 0.00000, -16.08372, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 38.82026, 0.00000, -16.33423, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 40.69402, 0.00000, -16.74963, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 42.52444, 0.00000, -17.32676, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 44.29760, 0.00000, -18.06123, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 46.00000, 0.00000, -18.94744, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 47.61868, 0.00000, -19.97866, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 49.14133, 0.00000, -21.14702, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 50.55635, 0.00000, -22.44365, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 51.85298, 0.00000, -23.85867, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 53.02134, 0.00000, -25.38132, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 54.05256, 0.00000, -27.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 54.93877, 0.00000, -28.70240, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 55.67324, 0.00000, -30.47556, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.25037, 0.00000, -32.30598, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.66577, 0.00000, -34.17974, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.91628, 0.00000, -36.08257, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 57.00000, 0.00000, -38.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 57.00000, -12.00000, -89.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.90487, -12.00000, -91.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.62019, -12.00000, -93.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 56.14815, -12.00000, -95.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 55.49232, -12.00000, -97.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 54.65769, -12.00000, -99.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 53.65064, -12.00000, -101.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 52.47880, -12.00000, -103.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 51.15111, -12.00000, -105.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 49.67767, -12.00000, -106.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 48.06969, -12.00000, -108.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 46.33941, -12.00000, -109.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 44.50000, -12.00000, -110.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 42.56546, -12.00000, -111.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 40.55050, -12.00000, -112.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 38.47048, -12.00000, -113.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 36.34120, -12.00000, -113.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 34.17889, -12.00000, -113.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 32.00000, -12.00000, -114.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 16.00000, -12.00000, -116.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -12.00000, -117.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -16.00000, -12.00000, -116.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -32.00000, -12.00000, -114.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -34.17889, -12.00000, -113.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -36.34120, -12.00000, -113.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -38.47048, -12.00000, -113.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -40.55050, -12.00000, -112.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -42.56546, -12.00000, -111.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -44.50000, -12.00000, -110.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -46.33941, -12.00000, -109.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -48.06969, -12.00000, -108.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -49.67767, -12.00000, -106.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -51.15111, -12.00000, -105.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -52.47880, -12.00000, -103.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -53.65064, -12.00000, -101.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -54.65769, -12.00000, -99.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -55.49232, -12.00000, -97.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.14815, -12.00000, -95.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.62019, -12.00000, -93.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.90487, -12.00000, -91.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -57.00000, -12.00000, -89.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -57.00000, -12.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -57.00000, 0.00000, 53.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.90487, 0.00000, 55.17889, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.62019, 0.00000, 57.34120, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -56.14815, 0.00000, 59.47048, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -55.49232, 0.00000, 61.55050, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -54.65769, 0.00000, 63.56546, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -53.65064, 0.00000, 65.50000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -52.47880, 0.00000, 67.33941, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -51.15111, 0.00000, 69.06969, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -49.67767, 0.00000, 70.67767, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -48.06969, 0.00000, 72.15111, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -46.33941, 0.00000, 73.47880, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -44.50000, 0.00000, 74.65064, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -42.56546, 0.00000, 75.65769, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -40.55050, 0.00000, 76.49232, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -38.47048, 0.00000, 77.14815, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -36.34120, 0.00000, 77.62019, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -34.17889, 0.00000, 77.90487, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, -32.00000, 0.00000, 78.00000),
+"tilts": PackedFloat32Array(0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000, 0.00000)
+}
+point_count = 166
+
+[sub_resource type="BoxShape3D" id="b0"]
+size = Vector3(0.60000, 6.00000, 32.09000)
+
+[sub_resource type="BoxShape3D" id="b1"]
+size = Vector3(0.60000, 6.00000, 3.34401)
+
+[sub_resource type="BoxShape3D" id="b2"]
+size = Vector3(0.60000, 6.00000, 1.19793)
+
+[sub_resource type="BoxShape3D" id="b3"]
+size = Vector3(24.00000, 0.60000, 54.34151)
+
+[sub_resource type="BoxShape3D" id="b4"]
+size = Vector3(0.60000, 18.00000, 53.09000)
+
+[sub_resource type="BoxShape3D" id="b5"]
+size = Vector3(0.60000, 6.00000, 89.09000)
+
+[sub_resource type="BoxShape3D" id="b6"]
+size = Vector3(0.60000, 6.00000, 64.09000)
+
+[sub_resource type="BoxShape3D" id="b7"]
+size = Vector3(24.00000, 0.60000, 52.39275)
+
+[sub_resource type="BoxShape3D" id="b8"]
+size = Vector3(0.60000, 18.00000, 51.09000)
+
+[sub_resource type="BoxShape3D" id="b9"]
+size = Vector3(0.60000, 6.00000, 3.08229)
+
+[sub_resource type="BoxShape3D" id="b10"]
+size = Vector3(0.60000, 6.00000, 0.93622)
+
+[sub_resource type="BoxShape3D" id="b11"]
+size = Vector3(0.60000, 6.00000, 70.09000)
+
+[sub_resource type="BoxShape3D" id="b12"]
+size = Vector3(146.00000, 0.70000, 39.00000)
+
+[sub_resource type="BoxShape3D" id="b13"]
+size = Vector3(152.00000, 0.76000, 38.00000)
+
+[sub_resource type="BoxShape3D" id="b14"]
+size = Vector3(88.00000, 0.76000, 51.00000)
+
+[sub_resource type="BoxShape3D" id="b15"]
+size = Vector3(152.00000, 0.76000, 45.00000)
+
+[sub_resource type="BoxShape3D" id="b16"]
+size = Vector3(32.00000, 0.76000, 51.00000)
+
+[sub_resource type="BoxShape3D" id="b17"]
+size = Vector3(10.00000, 10.00000, 10.00000)
+
+[sub_resource type="BoxShape3D" id="b18"]
+size = Vector3(4.20000, 3.40000, 4.20000)
+
+[sub_resource type="BoxShape3D" id="b19"]
+size = Vector3(9.70000, 3.30000, 9.70000)
+
+[sub_resource type="BoxShape3D" id="b20"]
+size = Vector3(11.00000, 3.30000, 8.00000)
+
+[sub_resource type="BoxShape3D" id="b21"]
+size = Vector3(2.00000, 3.40000, 2.00000)
+
+[sub_resource type="BoxShape3D" id="b22"]
+size = Vector3(9.00000, 10.00000, 9.00000)
+
+[node name="MaisonDeHmigo" type="Path3D"]
+curve = SubResource("Trace")
+script = ExtResource("1")
+largeur = 20.0
+espacement = 25.0
+rangees = PackedFloat32Array(0.06, 0.20, 0.36, 0.50, 0.68, 0.85)
+metadata/nom = "Maison de Hmigo"
+
+[node name="Environnement" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_maison")
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.88, -0.5, 0)
+light_energy = 0.78
+
+[node name="Maison" parent="." instance=ExtResource("2")]
+
+[node name="Collisions" type="StaticBody3D" parent="."]
+
+[node name="Volume0" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(16.00000, 2.00000, 90.30000)
+rotation = Vector3(0.00000, -1.57080, 0.00000)
+shape = SubResource("b0")
+
+[node name="Volume1" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(16.00000, 2.00000, 65.70000)
+rotation = Vector3(0.00000, -1.57080, 0.00000)
+shape = SubResource("b0")
+
+[node name="Volume2" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.62545, 2.00000, 90.22903)
+rotation = Vector3(0.00000, -1.52716, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume3" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(32.55344, 2.00000, 65.67584)
+rotation = Vector3(0.00000, -1.52716, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume4" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.86399, 2.00000, 89.94570)
+rotation = Vector3(0.00000, -1.43990, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume5" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.65610, 2.00000, 65.57937)
+rotation = Vector3(0.00000, -1.43990, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume6" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.06551, 2.00000, 89.38118)
+rotation = Vector3(0.00000, -1.35263, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume7" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(34.74617, 2.00000, 65.38716)
+rotation = Vector3(0.00000, -1.35263, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume8" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.20565, 2.00000, 88.53978)
+rotation = Vector3(0.00000, -1.26536, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume9" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(35.81533, 2.00000, 65.10068)
+rotation = Vector3(0.00000, -1.26536, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume10" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(46.26051, 2.00000, 87.42791)
+rotation = Vector3(0.00000, -1.17810, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume11" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.85545, 2.00000, 64.72210)
+rotation = Vector3(0.00000, -1.17810, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume12" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(49.20683, 2.00000, 86.05401)
+rotation = Vector3(0.00000, -1.09083, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume13" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(37.85863, 2.00000, 64.25432)
+rotation = Vector3(0.00000, -1.09083, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume14" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(52.02220, 2.00000, 84.42856)
+rotation = Vector3(0.00000, -1.00356, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume15" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(38.81721, 2.00000, 63.70088)
+rotation = Vector3(0.00000, -1.00356, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume16" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(54.68519, 2.00000, 82.56391)
+rotation = Vector3(0.00000, -0.91630, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume17" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(39.72391, 2.00000, 63.06600)
+rotation = Vector3(0.00000, -0.91630, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume18" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(57.17553, 2.00000, 80.47427)
+rotation = Vector3(0.00000, -0.82903, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume19" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.57183, 2.00000, 62.35451)
+rotation = Vector3(0.00000, -0.82903, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume20" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(59.47427, 2.00000, 78.17553)
+rotation = Vector3(0.00000, -0.74176, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume21" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(41.35451, 2.00000, 61.57183)
+rotation = Vector3(0.00000, -0.74176, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume22" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(61.56391, 2.00000, 75.68519)
+rotation = Vector3(0.00000, -0.65450, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume23" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.06600, 2.00000, 60.72391)
+rotation = Vector3(0.00000, -0.65450, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume24" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(63.42856, 2.00000, 73.02220)
+rotation = Vector3(0.00000, -0.56723, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume25" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.70088, 2.00000, 59.81721)
+rotation = Vector3(0.00000, -0.56723, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume26" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(65.05401, 2.00000, 70.20683)
+rotation = Vector3(0.00000, -0.47997, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume27" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.25432, 2.00000, 58.85863)
+rotation = Vector3(0.00000, -0.47997, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume28" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(66.42791, 2.00000, 67.26051)
+rotation = Vector3(0.00000, -0.39270, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume29" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.72210, 2.00000, 57.85545)
+rotation = Vector3(0.00000, -0.39270, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume30" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(67.53978, 2.00000, 64.20565)
+rotation = Vector3(0.00000, -0.30543, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume31" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.10068, 2.00000, 56.81533)
+rotation = Vector3(0.00000, -0.30543, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume32" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.38118, 2.00000, 61.06551)
+rotation = Vector3(0.00000, -0.21817, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume33" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.38716, 2.00000, 55.74617)
+rotation = Vector3(0.00000, -0.21817, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume34" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.94570, 2.00000, 57.86399)
+rotation = Vector3(0.00000, -0.13090, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume35" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.57937, 2.00000, 54.65610)
+rotation = Vector3(0.00000, -0.13090, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume36" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.22903, 2.00000, 54.62545)
+rotation = Vector3(0.00000, -0.04363, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume37" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.67584, 2.00000, 53.55344)
+rotation = Vector3(0.00000, -0.04363, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume38" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(57.00000, 5.70741, 26.43375)
+rotation = Vector3(0.22266, -0.00000, 0.00000)
+shape = SubResource("b3")
+
+[node name="Volume39" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.30000, 8.00000, 26.50000)
+rotation = Vector3(0.00000, -0.00000, 0.00000)
+shape = SubResource("b4")
+
+[node name="Volume40" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.70000, 8.00000, 26.50000)
+rotation = Vector3(0.00000, -0.00000, 0.00000)
+shape = SubResource("b4")
+
+[node name="Volume41" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.30000, 14.00000, -44.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b5")
+
+[node name="Volume42" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.70000, 14.00000, -44.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b5")
+
+[node name="Volume43" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.22903, 14.00000, -90.62545)
+rotation = Vector3(0.00000, 0.04363, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume44" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.67584, 14.00000, -89.55344)
+rotation = Vector3(0.00000, 0.04363, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume45" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.94570, 14.00000, -93.86399)
+rotation = Vector3(0.00000, 0.13090, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume46" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.57937, 14.00000, -90.65610)
+rotation = Vector3(0.00000, 0.13090, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume47" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.38118, 14.00000, -97.06551)
+rotation = Vector3(0.00000, 0.21817, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume48" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.38716, 14.00000, -91.74617)
+rotation = Vector3(0.00000, 0.21817, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume49" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(67.53978, 14.00000, -100.20565)
+rotation = Vector3(0.00000, 0.30543, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume50" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.10068, 14.00000, -92.81533)
+rotation = Vector3(0.00000, 0.30543, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume51" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(66.42791, 14.00000, -103.26051)
+rotation = Vector3(0.00000, 0.39270, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume52" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.72210, 14.00000, -93.85545)
+rotation = Vector3(0.00000, 0.39270, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume53" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(65.05401, 14.00000, -106.20683)
+rotation = Vector3(0.00000, 0.47997, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume54" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.25432, 14.00000, -94.85863)
+rotation = Vector3(0.00000, 0.47997, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume55" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(63.42856, 14.00000, -109.02220)
+rotation = Vector3(0.00000, 0.56723, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume56" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.70088, 14.00000, -95.81721)
+rotation = Vector3(0.00000, 0.56723, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume57" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(61.56391, 14.00000, -111.68519)
+rotation = Vector3(0.00000, 0.65450, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume58" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.06600, 14.00000, -96.72391)
+rotation = Vector3(0.00000, 0.65450, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume59" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(59.47427, 14.00000, -114.17553)
+rotation = Vector3(0.00000, 0.74176, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume60" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(41.35451, 14.00000, -97.57183)
+rotation = Vector3(0.00000, 0.74176, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume61" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(57.17553, 14.00000, -116.47427)
+rotation = Vector3(0.00000, 0.82903, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume62" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.57183, 14.00000, -98.35451)
+rotation = Vector3(0.00000, 0.82903, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume63" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(54.68519, 14.00000, -118.56391)
+rotation = Vector3(0.00000, 0.91630, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume64" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(39.72391, 14.00000, -99.06600)
+rotation = Vector3(0.00000, 0.91630, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume65" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(52.02220, 14.00000, -120.42856)
+rotation = Vector3(0.00000, 1.00356, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume66" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(38.81721, 14.00000, -99.70088)
+rotation = Vector3(0.00000, 1.00356, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume67" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(49.20683, 14.00000, -122.05401)
+rotation = Vector3(0.00000, 1.09083, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume68" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(37.85863, 14.00000, -100.25432)
+rotation = Vector3(0.00000, 1.09083, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume69" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(46.26051, 14.00000, -123.42791)
+rotation = Vector3(0.00000, 1.17810, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume70" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.85545, 14.00000, -100.72210)
+rotation = Vector3(0.00000, 1.17810, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume71" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.20565, 14.00000, -124.53978)
+rotation = Vector3(0.00000, 1.26536, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume72" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(35.81533, 14.00000, -101.10068)
+rotation = Vector3(0.00000, 1.26536, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume73" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.06551, 14.00000, -125.38118)
+rotation = Vector3(0.00000, 1.35263, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume74" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(34.74617, 14.00000, -101.38716)
+rotation = Vector3(0.00000, 1.35263, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume75" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.86399, 14.00000, -125.94570)
+rotation = Vector3(0.00000, 1.43990, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume76" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.65610, 14.00000, -101.57937)
+rotation = Vector3(0.00000, 1.43990, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume77" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.62545, 14.00000, -126.22903)
+rotation = Vector3(0.00000, 1.52716, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume78" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(32.55344, 14.00000, -101.67584)
+rotation = Vector3(0.00000, 1.52716, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume79" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 14.00000, -126.30000)
+rotation = Vector3(0.00000, 1.57080, 0.00000)
+shape = SubResource("b6")
+
+[node name="Volume80" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 14.00000, -101.70000)
+rotation = Vector3(0.00000, 1.57080, 0.00000)
+shape = SubResource("b6")
+
+[node name="Volume81" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.62545, 14.00000, -126.22903)
+rotation = Vector3(0.00000, 1.61443, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume82" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-32.55344, 14.00000, -101.67584)
+rotation = Vector3(0.00000, 1.61443, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume83" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.86399, 14.00000, -125.94570)
+rotation = Vector3(0.00000, 1.70170, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume84" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.65610, 14.00000, -101.57937)
+rotation = Vector3(0.00000, 1.70170, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume85" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.06551, 14.00000, -125.38118)
+rotation = Vector3(0.00000, 1.78896, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume86" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-34.74617, 14.00000, -101.38716)
+rotation = Vector3(0.00000, 1.78896, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume87" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.20565, 14.00000, -124.53978)
+rotation = Vector3(0.00000, 1.87623, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume88" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-35.81533, 14.00000, -101.10068)
+rotation = Vector3(0.00000, 1.87623, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume89" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-46.26051, 14.00000, -123.42791)
+rotation = Vector3(0.00000, 1.96350, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume90" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.85545, 14.00000, -100.72210)
+rotation = Vector3(0.00000, 1.96350, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume91" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-49.20683, 14.00000, -122.05401)
+rotation = Vector3(0.00000, 2.05076, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume92" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-37.85863, 14.00000, -100.25432)
+rotation = Vector3(0.00000, 2.05076, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume93" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-52.02220, 14.00000, -120.42856)
+rotation = Vector3(0.00000, 2.13803, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume94" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-38.81721, 14.00000, -99.70088)
+rotation = Vector3(0.00000, 2.13803, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume95" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-54.68519, 14.00000, -118.56391)
+rotation = Vector3(0.00000, 2.22529, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume96" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-39.72391, 14.00000, -99.06600)
+rotation = Vector3(0.00000, 2.22529, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume97" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-57.17553, 14.00000, -116.47427)
+rotation = Vector3(0.00000, 2.31256, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume98" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.57183, 14.00000, -98.35451)
+rotation = Vector3(0.00000, 2.31256, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume99" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-59.47427, 14.00000, -114.17553)
+rotation = Vector3(0.00000, 2.39983, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume100" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-41.35451, 14.00000, -97.57183)
+rotation = Vector3(0.00000, 2.39983, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume101" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-61.56391, 14.00000, -111.68519)
+rotation = Vector3(0.00000, 2.48709, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume102" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.06600, 14.00000, -96.72391)
+rotation = Vector3(0.00000, 2.48709, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume103" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-63.42856, 14.00000, -109.02220)
+rotation = Vector3(0.00000, 2.57436, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume104" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.70088, 14.00000, -95.81721)
+rotation = Vector3(0.00000, 2.57436, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume105" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-65.05401, 14.00000, -106.20683)
+rotation = Vector3(0.00000, 2.66163, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume106" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.25432, 14.00000, -94.85863)
+rotation = Vector3(0.00000, 2.66163, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume107" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-66.42791, 14.00000, -103.26051)
+rotation = Vector3(0.00000, 2.74889, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume108" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.72210, 14.00000, -93.85545)
+rotation = Vector3(0.00000, 2.74889, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume109" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-67.53978, 14.00000, -100.20565)
+rotation = Vector3(0.00000, 2.83616, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume110" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.10068, 14.00000, -92.81533)
+rotation = Vector3(0.00000, 2.83616, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume111" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.38118, 14.00000, -97.06551)
+rotation = Vector3(0.00000, 2.92343, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume112" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.38716, 14.00000, -91.74617)
+rotation = Vector3(0.00000, 2.92343, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume113" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.94570, 14.00000, -93.86399)
+rotation = Vector3(0.00000, 3.01069, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume114" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.57937, 14.00000, -90.65610)
+rotation = Vector3(0.00000, 3.01069, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume115" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.22903, 14.00000, -90.62545)
+rotation = Vector3(0.00000, 3.09796, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume116" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.67584, 14.00000, -89.55344)
+rotation = Vector3(0.00000, 3.09796, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume117" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-57.00000, 5.70797, -63.56871)
+rotation = Vector3(-0.23109, 3.14159, 0.00000)
+shape = SubResource("b7")
+
+[node name="Volume118" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.30000, 8.00000, -63.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b8")
+
+[node name="Volume119" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.70000, 8.00000, -63.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b8")
+
+[node name="Volume120" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.23474, 2.00000, -36.50528)
+rotation = Vector3(0.00000, 3.18523, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume121" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.68154, 2.00000, -37.57729)
+rotation = Vector3(0.00000, 3.18523, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume122" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.97419, 2.00000, -33.52721)
+rotation = Vector3(0.00000, 3.27249, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume123" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.60786, 2.00000, -36.73510)
+rotation = Vector3(0.00000, 3.27249, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume124" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.45508, 2.00000, -30.58319)
+rotation = Vector3(0.00000, 3.35976, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume125" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.46106, 2.00000, -35.90253)
+rotation = Vector3(0.00000, 3.35976, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume126" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-67.68136, 2.00000, -27.69561)
+rotation = Vector3(0.00000, 3.44703, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume127" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.24225, 2.00000, -35.08593)
+rotation = Vector3(0.00000, 3.44703, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume128" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-66.65891, 2.00000, -24.88645)
+rotation = Vector3(0.00000, 3.53429, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume129" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.95310, 2.00000, -34.29150)
+rotation = Vector3(0.00000, 3.53429, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume130" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-65.39551, 2.00000, -22.17710)
+rotation = Vector3(0.00000, 3.62156, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume131" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.59582, 2.00000, -33.52530)
+rotation = Vector3(0.00000, 3.62156, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume132" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-63.90079, 2.00000, -19.58816)
+rotation = Vector3(0.00000, 3.70882, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume133" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.17311, 2.00000, -32.79315)
+rotation = Vector3(0.00000, 3.70882, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume134" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-62.18612, 2.00000, -17.13936)
+rotation = Vector3(0.00000, 3.79609, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume135" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.68820, 2.00000, -32.10063)
+rotation = Vector3(0.00000, 3.79609, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume136" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-60.26454, 2.00000, -14.84931)
+rotation = Vector3(0.00000, 3.88336, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume137" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.14478, 2.00000, -31.45301)
+rotation = Vector3(0.00000, 3.88336, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume138" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-58.15069, 2.00000, -12.73546)
+rotation = Vector3(0.00000, 3.97062, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume139" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-41.54699, 2.00000, -30.85522)
+rotation = Vector3(0.00000, 3.97062, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume140" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-55.86064, 2.00000, -10.81388)
+rotation = Vector3(0.00000, 4.05789, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume141" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.89937, 2.00000, -30.31180)
+rotation = Vector3(0.00000, 4.05789, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume142" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-53.41184, 2.00000, -9.09921)
+rotation = Vector3(0.00000, 4.14516, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume143" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.20685, 2.00000, -29.82689)
+rotation = Vector3(0.00000, 4.14516, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume144" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-50.82290, 2.00000, -7.60449)
+rotation = Vector3(0.00000, 4.23242, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume145" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-39.47470, 2.00000, -29.40418)
+rotation = Vector3(0.00000, 4.23242, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume146" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-48.11355, 2.00000, -6.34109)
+rotation = Vector3(0.00000, 4.31969, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume147" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-38.70850, 2.00000, -29.04690)
+rotation = Vector3(0.00000, 4.31969, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume148" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-45.30439, 2.00000, -5.31864)
+rotation = Vector3(0.00000, 4.40696, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume149" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-37.91407, 2.00000, -28.75775)
+rotation = Vector3(0.00000, 4.40696, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume150" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.41681, 2.00000, -4.54492)
+rotation = Vector3(0.00000, 4.49422, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume151" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-37.09747, 2.00000, -28.53894)
+rotation = Vector3(0.00000, 4.49422, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume152" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-39.47279, 2.00000, -4.02581)
+rotation = Vector3(0.00000, 4.58149, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume153" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.26490, 2.00000, -28.39214)
+rotation = Vector3(0.00000, 4.58149, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume154" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.49472, 2.00000, -3.76526)
+rotation = Vector3(0.00000, 4.66876, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume155" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-35.42271, 2.00000, -28.31846)
+rotation = Vector3(0.00000, 4.66876, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume156" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-0.00000, 2.00000, -3.70000)
+rotation = Vector3(0.00000, 4.71239, 0.00000)
+shape = SubResource("b11")
+
+[node name="Volume157" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-0.00000, 2.00000, -28.30000)
+rotation = Vector3(0.00000, 4.71239, 0.00000)
+shape = SubResource("b11")
+
+[node name="Volume158" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.49472, 2.00000, -3.76526)
+rotation = Vector3(0.00000, -1.52716, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume159" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(35.42271, 2.00000, -28.31846)
+rotation = Vector3(0.00000, -1.52716, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume160" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(39.47279, 2.00000, -4.02581)
+rotation = Vector3(0.00000, -1.43990, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume161" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.26490, 2.00000, -28.39214)
+rotation = Vector3(0.00000, -1.43990, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume162" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.41681, 2.00000, -4.54492)
+rotation = Vector3(0.00000, -1.35263, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume163" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(37.09747, 2.00000, -28.53894)
+rotation = Vector3(0.00000, -1.35263, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume164" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(45.30439, 2.00000, -5.31864)
+rotation = Vector3(0.00000, -1.26536, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume165" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(37.91407, 2.00000, -28.75775)
+rotation = Vector3(0.00000, -1.26536, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume166" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(48.11355, 2.00000, -6.34109)
+rotation = Vector3(0.00000, -1.17810, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume167" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(38.70850, 2.00000, -29.04690)
+rotation = Vector3(0.00000, -1.17810, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume168" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(50.82290, 2.00000, -7.60449)
+rotation = Vector3(0.00000, -1.09083, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume169" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(39.47470, 2.00000, -29.40418)
+rotation = Vector3(0.00000, -1.09083, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume170" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(53.41184, 2.00000, -9.09921)
+rotation = Vector3(0.00000, -1.00356, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume171" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.20685, 2.00000, -29.82689)
+rotation = Vector3(0.00000, -1.00356, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume172" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(55.86064, 2.00000, -10.81388)
+rotation = Vector3(0.00000, -0.91630, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume173" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.89937, 2.00000, -30.31180)
+rotation = Vector3(0.00000, -0.91630, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume174" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(58.15069, 2.00000, -12.73546)
+rotation = Vector3(0.00000, -0.82903, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume175" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(41.54699, 2.00000, -30.85522)
+rotation = Vector3(0.00000, -0.82903, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume176" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(60.26454, 2.00000, -14.84931)
+rotation = Vector3(0.00000, -0.74176, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume177" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.14478, 2.00000, -31.45301)
+rotation = Vector3(0.00000, -0.74176, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume178" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(62.18612, 2.00000, -17.13936)
+rotation = Vector3(0.00000, -0.65450, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume179" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.68820, 2.00000, -32.10063)
+rotation = Vector3(0.00000, -0.65450, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume180" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(63.90079, 2.00000, -19.58816)
+rotation = Vector3(0.00000, -0.56723, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume181" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.17311, 2.00000, -32.79315)
+rotation = Vector3(0.00000, -0.56723, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume182" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(65.39551, 2.00000, -22.17710)
+rotation = Vector3(0.00000, -0.47997, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume183" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.59582, 2.00000, -33.52530)
+rotation = Vector3(0.00000, -0.47997, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume184" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(66.65891, 2.00000, -24.88645)
+rotation = Vector3(0.00000, -0.39270, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume185" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.95310, 2.00000, -34.29150)
+rotation = Vector3(0.00000, -0.39270, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume186" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(67.68136, 2.00000, -27.69561)
+rotation = Vector3(0.00000, -0.30543, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume187" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.24225, 2.00000, -35.08593)
+rotation = Vector3(0.00000, -0.30543, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume188" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.45508, 2.00000, -30.58319)
+rotation = Vector3(0.00000, -0.21817, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume189" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.46106, 2.00000, -35.90253)
+rotation = Vector3(0.00000, -0.21817, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume190" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.97419, 2.00000, -33.52721)
+rotation = Vector3(0.00000, -0.13090, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume191" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.60786, 2.00000, -36.73510)
+rotation = Vector3(0.00000, -0.13090, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume192" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.23474, 2.00000, -36.50528)
+rotation = Vector3(0.00000, -0.04363, 0.00000)
+shape = SubResource("b9")
+
+[node name="Volume193" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.68154, 2.00000, -37.57729)
+rotation = Vector3(0.00000, -0.04363, 0.00000)
+shape = SubResource("b10")
+
+[node name="Volume194" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(57.00000, -6.29203, -63.43129)
+rotation = Vector3(-0.23109, -0.00000, 0.00000)
+shape = SubResource("b7")
+
+[node name="Volume195" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.30000, -4.00000, -63.50000)
+rotation = Vector3(0.00000, -0.00000, 0.00000)
+shape = SubResource("b8")
+
+[node name="Volume196" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.70000, -4.00000, -63.50000)
+rotation = Vector3(0.00000, -0.00000, 0.00000)
+shape = SubResource("b8")
+
+[node name="Volume197" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(69.22903, -10.00000, -90.62545)
+rotation = Vector3(0.00000, 0.04363, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume198" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.67584, -10.00000, -89.55344)
+rotation = Vector3(0.00000, 0.04363, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume199" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.94570, -10.00000, -93.86399)
+rotation = Vector3(0.00000, 0.13090, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume200" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.57937, -10.00000, -90.65610)
+rotation = Vector3(0.00000, 0.13090, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume201" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.38118, -10.00000, -97.06551)
+rotation = Vector3(0.00000, 0.21817, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume202" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.38716, -10.00000, -91.74617)
+rotation = Vector3(0.00000, 0.21817, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume203" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(67.53978, -10.00000, -100.20565)
+rotation = Vector3(0.00000, 0.30543, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume204" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(44.10068, -10.00000, -92.81533)
+rotation = Vector3(0.00000, 0.30543, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume205" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(66.42791, -10.00000, -103.26051)
+rotation = Vector3(0.00000, 0.39270, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume206" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.72210, -10.00000, -93.85545)
+rotation = Vector3(0.00000, 0.39270, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume207" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(65.05401, -10.00000, -106.20683)
+rotation = Vector3(0.00000, 0.47997, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume208" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.25432, -10.00000, -94.85863)
+rotation = Vector3(0.00000, 0.47997, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume209" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(63.42856, -10.00000, -109.02220)
+rotation = Vector3(0.00000, 0.56723, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume210" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.70088, -10.00000, -95.81721)
+rotation = Vector3(0.00000, 0.56723, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume211" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(61.56391, -10.00000, -111.68519)
+rotation = Vector3(0.00000, 0.65450, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume212" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(42.06600, -10.00000, -96.72391)
+rotation = Vector3(0.00000, 0.65450, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume213" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(59.47427, -10.00000, -114.17553)
+rotation = Vector3(0.00000, 0.74176, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume214" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(41.35451, -10.00000, -97.57183)
+rotation = Vector3(0.00000, 0.74176, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume215" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(57.17553, -10.00000, -116.47427)
+rotation = Vector3(0.00000, 0.82903, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume216" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.57183, -10.00000, -98.35451)
+rotation = Vector3(0.00000, 0.82903, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume217" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(54.68519, -10.00000, -118.56391)
+rotation = Vector3(0.00000, 0.91630, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume218" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(39.72391, -10.00000, -99.06600)
+rotation = Vector3(0.00000, 0.91630, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume219" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(52.02220, -10.00000, -120.42856)
+rotation = Vector3(0.00000, 1.00356, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume220" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(38.81721, -10.00000, -99.70088)
+rotation = Vector3(0.00000, 1.00356, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume221" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(49.20683, -10.00000, -122.05401)
+rotation = Vector3(0.00000, 1.09083, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume222" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(37.85863, -10.00000, -100.25432)
+rotation = Vector3(0.00000, 1.09083, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume223" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(46.26051, -10.00000, -123.42791)
+rotation = Vector3(0.00000, 1.17810, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume224" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.85545, -10.00000, -100.72210)
+rotation = Vector3(0.00000, 1.17810, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume225" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(43.20565, -10.00000, -124.53978)
+rotation = Vector3(0.00000, 1.26536, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume226" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(35.81533, -10.00000, -101.10068)
+rotation = Vector3(0.00000, 1.26536, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume227" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(40.06551, -10.00000, -125.38118)
+rotation = Vector3(0.00000, 1.35263, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume228" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(34.74617, -10.00000, -101.38716)
+rotation = Vector3(0.00000, 1.35263, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume229" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(36.86399, -10.00000, -125.94570)
+rotation = Vector3(0.00000, 1.43990, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume230" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.65610, -10.00000, -101.57937)
+rotation = Vector3(0.00000, 1.43990, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume231" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(33.62545, -10.00000, -126.22903)
+rotation = Vector3(0.00000, 1.52716, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume232" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(32.55344, -10.00000, -101.67584)
+rotation = Vector3(0.00000, 1.52716, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume233" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -10.00000, -126.30000)
+rotation = Vector3(0.00000, 1.57080, 0.00000)
+shape = SubResource("b6")
+
+[node name="Volume234" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -10.00000, -101.70000)
+rotation = Vector3(0.00000, 1.57080, 0.00000)
+shape = SubResource("b6")
+
+[node name="Volume235" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.62545, -10.00000, -126.22903)
+rotation = Vector3(0.00000, 1.61443, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume236" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-32.55344, -10.00000, -101.67584)
+rotation = Vector3(0.00000, 1.61443, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume237" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.86399, -10.00000, -125.94570)
+rotation = Vector3(0.00000, 1.70170, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume238" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.65610, -10.00000, -101.57937)
+rotation = Vector3(0.00000, 1.70170, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume239" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.06551, -10.00000, -125.38118)
+rotation = Vector3(0.00000, 1.78896, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume240" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-34.74617, -10.00000, -101.38716)
+rotation = Vector3(0.00000, 1.78896, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume241" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.20565, -10.00000, -124.53978)
+rotation = Vector3(0.00000, 1.87623, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume242" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-35.81533, -10.00000, -101.10068)
+rotation = Vector3(0.00000, 1.87623, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume243" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-46.26051, -10.00000, -123.42791)
+rotation = Vector3(0.00000, 1.96350, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume244" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.85545, -10.00000, -100.72210)
+rotation = Vector3(0.00000, 1.96350, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume245" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-49.20683, -10.00000, -122.05401)
+rotation = Vector3(0.00000, 2.05076, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume246" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-37.85863, -10.00000, -100.25432)
+rotation = Vector3(0.00000, 2.05076, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume247" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-52.02220, -10.00000, -120.42856)
+rotation = Vector3(0.00000, 2.13803, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume248" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-38.81721, -10.00000, -99.70088)
+rotation = Vector3(0.00000, 2.13803, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume249" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-54.68519, -10.00000, -118.56391)
+rotation = Vector3(0.00000, 2.22529, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume250" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-39.72391, -10.00000, -99.06600)
+rotation = Vector3(0.00000, 2.22529, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume251" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-57.17553, -10.00000, -116.47427)
+rotation = Vector3(0.00000, 2.31256, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume252" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.57183, -10.00000, -98.35451)
+rotation = Vector3(0.00000, 2.31256, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume253" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-59.47427, -10.00000, -114.17553)
+rotation = Vector3(0.00000, 2.39983, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume254" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-41.35451, -10.00000, -97.57183)
+rotation = Vector3(0.00000, 2.39983, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume255" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-61.56391, -10.00000, -111.68519)
+rotation = Vector3(0.00000, 2.48709, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume256" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.06600, -10.00000, -96.72391)
+rotation = Vector3(0.00000, 2.48709, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume257" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-63.42856, -10.00000, -109.02220)
+rotation = Vector3(0.00000, 2.57436, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume258" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.70088, -10.00000, -95.81721)
+rotation = Vector3(0.00000, 2.57436, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume259" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-65.05401, -10.00000, -106.20683)
+rotation = Vector3(0.00000, 2.66163, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume260" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.25432, -10.00000, -94.85863)
+rotation = Vector3(0.00000, 2.66163, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume261" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-66.42791, -10.00000, -103.26051)
+rotation = Vector3(0.00000, 2.74889, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume262" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.72210, -10.00000, -93.85545)
+rotation = Vector3(0.00000, 2.74889, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume263" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-67.53978, -10.00000, -100.20565)
+rotation = Vector3(0.00000, 2.83616, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume264" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.10068, -10.00000, -92.81533)
+rotation = Vector3(0.00000, 2.83616, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume265" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.38118, -10.00000, -97.06551)
+rotation = Vector3(0.00000, 2.92343, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume266" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.38716, -10.00000, -91.74617)
+rotation = Vector3(0.00000, 2.92343, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume267" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.94570, -10.00000, -93.86399)
+rotation = Vector3(0.00000, 3.01069, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume268" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.57937, -10.00000, -90.65610)
+rotation = Vector3(0.00000, 3.01069, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume269" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.22903, -10.00000, -90.62545)
+rotation = Vector3(0.00000, 3.09796, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume270" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.67584, -10.00000, -89.55344)
+rotation = Vector3(0.00000, 3.09796, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume271" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.30000, -10.00000, -44.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b5")
+
+[node name="Volume272" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.70000, -10.00000, -44.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b5")
+
+[node name="Volume273" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-57.00000, -6.29259, 26.56625)
+rotation = Vector3(0.22266, 3.14159, 0.00000)
+shape = SubResource("b3")
+
+[node name="Volume274" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.30000, -4.00000, 26.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b4")
+
+[node name="Volume275" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.70000, -4.00000, 26.50000)
+rotation = Vector3(0.00000, 3.14159, 0.00000)
+shape = SubResource("b4")
+
+[node name="Volume276" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-69.22903, 2.00000, 54.62545)
+rotation = Vector3(0.00000, 3.18523, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume277" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.67584, 2.00000, 53.55344)
+rotation = Vector3(0.00000, 3.18523, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume278" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.94570, 2.00000, 57.86399)
+rotation = Vector3(0.00000, 3.27249, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume279" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.57937, 2.00000, 54.65610)
+rotation = Vector3(0.00000, 3.27249, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume280" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.38118, 2.00000, 61.06551)
+rotation = Vector3(0.00000, 3.35976, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume281" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.38716, 2.00000, 55.74617)
+rotation = Vector3(0.00000, 3.35976, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume282" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-67.53978, 2.00000, 64.20565)
+rotation = Vector3(0.00000, 3.44703, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume283" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-44.10068, 2.00000, 56.81533)
+rotation = Vector3(0.00000, 3.44703, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume284" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-66.42791, 2.00000, 67.26051)
+rotation = Vector3(0.00000, 3.53429, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume285" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.72210, 2.00000, 57.85545)
+rotation = Vector3(0.00000, 3.53429, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume286" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-65.05401, 2.00000, 70.20683)
+rotation = Vector3(0.00000, 3.62156, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume287" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.25432, 2.00000, 58.85863)
+rotation = Vector3(0.00000, 3.62156, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume288" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-63.42856, 2.00000, 73.02220)
+rotation = Vector3(0.00000, 3.70882, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume289" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.70088, 2.00000, 59.81721)
+rotation = Vector3(0.00000, 3.70882, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume290" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-61.56391, 2.00000, 75.68519)
+rotation = Vector3(0.00000, 3.79609, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume291" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-42.06600, 2.00000, 60.72391)
+rotation = Vector3(0.00000, 3.79609, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume292" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-59.47427, 2.00000, 78.17553)
+rotation = Vector3(0.00000, 3.88336, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume293" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-41.35451, 2.00000, 61.57183)
+rotation = Vector3(0.00000, 3.88336, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume294" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-57.17553, 2.00000, 80.47427)
+rotation = Vector3(0.00000, 3.97062, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume295" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.57183, 2.00000, 62.35451)
+rotation = Vector3(0.00000, 3.97062, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume296" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-54.68519, 2.00000, 82.56391)
+rotation = Vector3(0.00000, 4.05789, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume297" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-39.72391, 2.00000, 63.06600)
+rotation = Vector3(0.00000, 4.05789, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume298" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-52.02220, 2.00000, 84.42856)
+rotation = Vector3(0.00000, 4.14516, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume299" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-38.81721, 2.00000, 63.70088)
+rotation = Vector3(0.00000, 4.14516, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume300" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-49.20683, 2.00000, 86.05401)
+rotation = Vector3(0.00000, 4.23242, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume301" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-37.85863, 2.00000, 64.25432)
+rotation = Vector3(0.00000, 4.23242, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume302" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-46.26051, 2.00000, 87.42791)
+rotation = Vector3(0.00000, 4.31969, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume303" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.85545, 2.00000, 64.72210)
+rotation = Vector3(0.00000, 4.31969, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume304" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-43.20565, 2.00000, 88.53978)
+rotation = Vector3(0.00000, 4.40696, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume305" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-35.81533, 2.00000, 65.10068)
+rotation = Vector3(0.00000, 4.40696, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume306" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-40.06551, 2.00000, 89.38118)
+rotation = Vector3(0.00000, 4.49422, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume307" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-34.74617, 2.00000, 65.38716)
+rotation = Vector3(0.00000, 4.49422, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume308" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-36.86399, 2.00000, 89.94570)
+rotation = Vector3(0.00000, 4.58149, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume309" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.65610, 2.00000, 65.57937)
+rotation = Vector3(0.00000, 4.58149, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume310" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-33.62545, 2.00000, 90.22903)
+rotation = Vector3(0.00000, 4.66876, 0.00000)
+shape = SubResource("b1")
+
+[node name="Volume311" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-32.55344, 2.00000, 65.67584)
+rotation = Vector3(0.00000, 4.66876, 0.00000)
+shape = SubResource("b2")
+
+[node name="Volume312" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-16.00000, 2.00000, 90.30000)
+rotation = Vector3(0.00000, 4.71239, 0.00000)
+shape = SubResource("b0")
+
+[node name="Volume313" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-16.00000, 2.00000, 65.70000)
+rotation = Vector3(0.00000, 4.71239, 0.00000)
+shape = SubResource("b0")
+
+[node name="Volume314" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -0.35000, 72.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b12")
+
+[node name="Volume315" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 11.62000, -19.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b13")
+
+[node name="Volume316" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 11.62000, -63.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b14")
+
+[node name="Volume317" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 11.62000, -111.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b15")
+
+[node name="Volume318" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(60.00000, 11.62000, -63.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b16")
+
+[node name="Volume319" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -0.38000, -19.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b13")
+
+[node name="Volume320" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -0.38000, -63.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b14")
+
+[node name="Volume321" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -0.38000, -111.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b15")
+
+[node name="Volume322" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -12.38000, -19.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b13")
+
+[node name="Volume323" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -12.38000, -63.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b14")
+
+[node name="Volume324" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -12.38000, -111.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b15")
+
+[node name="Volume325" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-60.00000, -12.38000, -63.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b16")
+
+[node name="Volume326" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 17.00000, -104.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b17")
+
+[node name="Volume327" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(50.00000, 13.70000, -21.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume328" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(64.00000, 13.70000, -44.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume329" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(50.00000, 13.70000, -67.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume330" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(64.00000, 13.70000, -88.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume331" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(26.00000, 13.70000, -121.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume332" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-27.00000, 13.70000, -107.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume333" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-62.00000, 13.70000, -102.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b18")
+
+[node name="Volume334" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-29.00000, 1.65000, -26.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b19")
+
+[node name="Volume335" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, 1.65000, -7.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b19")
+
+[node name="Volume336" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(29.00000, 1.65000, -26.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b19")
+
+[node name="Volume337" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-12.00000, 1.65000, -33.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b20")
+
+[node name="Volume338" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(12.00000, 1.65000, -33.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b20")
+
+[node name="Volume339" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-68.00000, 1.65000, -10.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b20")
+
+[node name="Volume340" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(68.00000, 1.65000, -10.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b20")
+
+[node name="Volume341" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-15.00000, 1.70000, -8.00000)
+rotation = Vector3(0.00000, 0.47124, 0.00000)
+shape = SubResource("b21")
+
+[node name="Volume342" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(15.00000, 1.70000, -8.00000)
+rotation = Vector3(0.00000, -0.57596, 0.00000)
+shape = SubResource("b21")
+
+[node name="Volume343" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(-16.00000, 1.70000, -26.00000)
+rotation = Vector3(0.00000, 2.47837, 0.00000)
+shape = SubResource("b21")
+
+[node name="Volume344" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(16.00000, 1.70000, -26.00000)
+rotation = Vector3(0.00000, 3.52557, 0.00000)
+shape = SubResource("b21")
+
+[node name="Volume345" type="CollisionShape3D" parent="Collisions"]
+position = Vector3(0.00000, -7.00000, -104.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("b22")
+
+[node name="Lampe0" type="OmniLight3D" parent="."]
+position = Vector3(-57.00000, 12.00000, -63.00000)
+light_color = Color(1.0, 0.7215686274509804, 0.4117647058823529, 1)
+light_energy = 1.8
+omni_range = 28
+omni_attenuation = 0.6
+
+[node name="Lampe1" type="OmniLight3D" parent="."]
+position = Vector3(57.00000, 0.00000, -63.00000)
+light_color = Color(1.0, 0.7215686274509804, 0.4117647058823529, 1)
+light_energy = 1.8
+omni_range = 28
+omni_attenuation = 0.6
+
+[node name="Lampe2" type="OmniLight3D" parent="."]
+position = Vector3(-57.00000, -4.00000, 16.00000)
+light_color = Color(0.3803921568627451, 0.8, 1.0, 1)
+light_energy = 2
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Siphon3" parent="." instance=ExtResource("Siphon")]
+position = Vector3(62.00000, 12.60000, -29.00000)
+
+[node name="Siphon4" parent="." instance=ExtResource("Siphon")]
+position = Vector3(52.00000, 12.60000, -47.00000)
+
+[node name="Siphon5" parent="." instance=ExtResource("Siphon")]
+position = Vector3(63.00000, 12.60000, -70.00000)
+
+[node name="Siphon6" parent="." instance=ExtResource("Siphon")]
+position = Vector3(44.00000, 12.60000, -109.00000)
+
+[node name="Siphon7" parent="." instance=ExtResource("Siphon")]
+position = Vector3(-19.00000, 12.60000, -120.00000)
+
+[node name="Lampe8" type="OmniLight3D" parent="."]
+position = Vector3(57.00000, 23.00000, -24.00000)
+light_color = Color(0.6392156862745098, 0.9254901960784314, 1.0, 1)
+light_energy = 1.45
+omni_range = 34
+omni_attenuation = 0.6
+
+[node name="Lampe9" type="OmniLight3D" parent="."]
+position = Vector3(57.00000, 23.00000, -76.00000)
+light_color = Color(0.6392156862745098, 0.9254901960784314, 1.0, 1)
+light_energy = 1.45
+omni_range = 34
+omni_attenuation = 0.6
+
+[node name="Lampe10" type="OmniLight3D" parent="."]
+position = Vector3(33.00000, 23.00000, -114.00000)
+light_color = Color(0.6392156862745098, 0.9254901960784314, 1.0, 1)
+light_energy = 1.45
+omni_range = 34
+omni_attenuation = 0.6
+
+[node name="Lampe11" type="OmniLight3D" parent="."]
+position = Vector3(-30.00000, 23.00000, -114.00000)
+light_color = Color(0.6392156862745098, 0.9254901960784314, 1.0, 1)
+light_energy = 1.45
+omni_range = 34
+omni_attenuation = 0.6
+
+[node name="Lampe12" type="OmniLight3D" parent="."]
+position = Vector3(-57.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe13" type="OmniLight3D" parent="."]
+position = Vector3(-36.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe14" type="OmniLight3D" parent="."]
+position = Vector3(-13.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe15" type="OmniLight3D" parent="."]
+position = Vector3(13.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe16" type="OmniLight3D" parent="."]
+position = Vector3(36.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe17" type="OmniLight3D" parent="."]
+position = Vector3(57.00000, 7.00000, -18.00000)
+light_color = Color(1.0, 0.6745098039215687, 0.3764705882352941, 1)
+light_energy = 1.7
+omni_range = 19
+omni_attenuation = 0.6
+
+[node name="Lampe18" type="OmniLight3D" parent="."]
+position = Vector3(71.00000, -7.00000, -99.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe19" type="OmniLight3D" parent="."]
+position = Vector3(42.00000, -7.00000, -99.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe20" type="OmniLight3D" parent="."]
+position = Vector3(21.00000, -7.00000, -128.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe21" type="OmniLight3D" parent="."]
+position = Vector3(8.00000, -7.00000, -100.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe22" type="OmniLight3D" parent="."]
+position = Vector3(-8.00000, -7.00000, -100.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe23" type="OmniLight3D" parent="."]
+position = Vector3(-29.00000, -7.00000, -128.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe24" type="OmniLight3D" parent="."]
+position = Vector3(-43.00000, -7.00000, -98.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe25" type="OmniLight3D" parent="."]
+position = Vector3(-71.00000, -7.00000, -74.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe26" type="OmniLight3D" parent="."]
+position = Vector3(-42.00000, -7.00000, -54.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe27" type="OmniLight3D" parent="."]
+position = Vector3(-71.00000, -7.00000, -32.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe28" type="OmniLight3D" parent="."]
+position = Vector3(-42.00000, -7.00000, -14.00000)
+light_color = Color(1.0, 0.3137254901960784, 0.1607843137254902, 1)
+light_energy = 3.7
+omni_range = 17
+omni_attenuation = 0.6
+
+[node name="Lampe29" type="OmniLight3D" parent="."]
+position = Vector3(51.00000, -4.00000, -113.00000)
+light_color = Color(0.6666666666666666, 0.3803921568627451, 1.0, 1)
+light_energy = 2.45
+omni_range = 29
+omni_attenuation = 0.6
+
+[node name="Lampe30" type="OmniLight3D" parent="."]
+position = Vector3(0.00000, -4.00000, -115.00000)
+light_color = Color(0.6666666666666666, 0.3803921568627451, 1.0, 1)
+light_energy = 2.45
+omni_range = 29
+omni_attenuation = 0.6
+
+[node name="Lampe31" type="OmniLight3D" parent="."]
+position = Vector3(-47.00000, -4.00000, -112.00000)
+light_color = Color(0.6666666666666666, 0.3803921568627451, 1.0, 1)
+light_energy = 2.45
+omni_range = 29
+omni_attenuation = 0.6
+
+[node name="Lampe32" type="OmniLight3D" parent="."]
+position = Vector3(-57.00000, -4.00000, -60.00000)
+light_color = Color(0.6666666666666666, 0.3803921568627451, 1.0, 1)
+light_energy = 2.45
+omni_range = 29
+omni_attenuation = 0.6
+
+[node name="Lampe33" type="OmniLight3D" parent="."]
+position = Vector3(-57.00000, -4.00000, -13.00000)
+light_color = Color(0.6666666666666666, 0.3803921568627451, 1.0, 1)
+light_energy = 2.45
+omni_range = 29
+omni_attenuation = 0.6
+
+[node name="Chute34" parent="." instance=ExtResource("Chute")]
+position = Vector3(0, -19, -20)
+scale = Vector3(60, 2, 70)
+
+[node name="Turbo35" parent="." instance=ExtResource("Turbo")]
+position = Vector3(17.00000, 0.00000, 78.00000)
+
+[node name="Turbo36" parent="." instance=ExtResource("Turbo")]
+position = Vector3(-57.00000, -12.00000, -42.00000)
