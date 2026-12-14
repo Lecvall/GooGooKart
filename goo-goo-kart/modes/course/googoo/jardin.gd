@@ -59,7 +59,7 @@ func construire(trace: Curve3D, branche: Curve3D, abscisse_barrage: float) -> vo
 	palette()
 	eclairer()
 	construire_chaussee(trace)
-	construire_bordures(trace, branche)
+	construire_bordures(trace, branche, abscisse_barrage)
 	construire_pont(trace, branche, abscisse_barrage)
 	construire_jardin(trace, branche)
 	construire_statue()
@@ -143,7 +143,7 @@ func construire_chaussee(trace: Curve3D) -> void:
 	ruban(trace, "rive", -1.2, -1.2, -0.16, 1.35, 1.0)
 
 
-func construire_bordures(trace: Curve3D, branche: Curve3D) -> void:
+func construire_bordures(trace: Curve3D, branche: Curve3D, d_barrage: float) -> void:
 	# Murets invisibles au bord de la chaussée, assez hauts pour les sauts.
 	# Ils s'ouvrent là où le bois de la passerelle rejoint la chaussée.
 	var corps := StaticBody3D.new()
@@ -156,12 +156,52 @@ func construire_bordures(trace: Curve3D, branche: Curve3D) -> void:
 		var apres := bords(trace, longueur * i / morceaux, -0.3, 0.0, 0.0, 0.0)
 		for k in 2:
 			var milieu := (avant[k] + apres[k]) / 2
-			if branche.get_closest_point(milieu).distance_to(milieu) < BOIS + 1.0:
+			var d := branche.get_closest_offset(milieu)
+			# Conserver une ouverture plus large à la sortie pour le raccord.
+			var marge := 0.3 if d < d_barrage else 1.0
+			if branche.sample_baked(d).distance_to(milieu) < BOIS + marge:
 				continue
-			var axe := apres[k] - avant[k]
-			collision_boite(corps, Vector3(0.6, 4.0, axe.length() + 0.4),
-				Transform3D(Basis.looking_at(axe.normalized()), milieu + Vector3.UP * 1.5))
+			muret(corps, avant[k], apres[k])
 		avant = apres
+
+	# Les garde-corps mobiles s'arrêtent aux barrages. Protéger les bords
+	# des culées fixes jusqu'à leur intersection avec la chaussée.
+	var fin := branche.get_baked_length()
+	for entree in [true, false]:
+		var depart := 0.0 if entree else fin
+		var sens := 1.0 if entree else -1.0
+		avant = bords(branche, depart, 0, 0, 0, 0)
+		# Deux mètres de recouvrement avec les sections de garde-corps de 3 m.
+		for i in range(1, ceili(d_barrage) + 3):
+			var apres := bords(branche, depart + sens * i, 0, 0, 0, 0)
+			for k in 2:
+				if not entree and k == 0:
+					continue # L'extérieur de la sortie suit le raccord élargi ci-dessous.
+				var milieu := (avant[k] + apres[k]) / 2
+				if trace.get_closest_point(milieu).distance_to(milieu) >= LARGEUR - 0.4:
+					muret(corps, avant[k], apres[k])
+			avant = apres
+
+	# À pleine vitesse, la tangente au pont passe sur le talus décoratif.
+	# Prolonger la chaussée sous le bois, du barrage au premier muret droit.
+	var sortie := repere(branche, fin - d_barrage - 0.5)
+	var a := sortie * Vector3(-BOIS, 0, 0)
+	var b := Vector3(-73.6, 0, 18)
+	var c := Vector3(-70.5, 0, 13)
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	quad(outil, a, sortie.origin, Vector3(-67, 0, 18), b)
+	quad(outil, b, Vector3(-67, 0, 18), Vector3(-67, 0, 13), c)
+	var raccord := instance(outil.commit(), "sable", self)
+	collision_maillage(raccord.mesh, "RaccordPasserelle", self)
+	muret(corps, a, b)
+	muret(corps, b, c)
+
+
+func muret(corps: StaticBody3D, a: Vector3, b: Vector3) -> void:
+	var axe := b - a
+	collision_boite(corps, Vector3(0.6, 4.0, axe.length() + 0.4),
+		Transform3D(Basis.looking_at(axe.normalized()), (a + b) / 2 + Vector3.UP * 1.5))
 
 
 func repere(trace: Curve3D, d: float) -> Transform3D:
@@ -575,9 +615,9 @@ func appliquer(tour: int, age: float, eruption: float, acces_ferme: bool, fondu:
 	age_fonte = fonte
 	barrage.collision_layer = 1 if acces_ferme else 0
 	barrage_sortie.collision_layer = 1 if fondu else 0
-	tablier.collision_layer = 0 if fondu else 1
-	garde_corps.collision_layer = tablier.collision_layer
 	pont.visible = not fondu or fonte < 1.9
+	tablier.collision_layer = 1 if pont.visible else 0
+	garde_corps.collision_layer = tablier.collision_layer
 	lattes.visible = pont.visible
 	barrage.visible = acces_ferme
 	barrage_sortie.visible = fondu
