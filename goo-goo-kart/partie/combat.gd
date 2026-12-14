@@ -398,6 +398,16 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		return
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
+	if get_parent().course and perte < e.pv:
+		# En course, les PV ne baissent pas : le coup paralyse le kart en proportion,
+		# 100 PV valant l'arrêt d'une destruction (--arret).
+		paralyser_course(id, tireur, perte)
+		if poussee != Vector3.ZERO and not get_parent().get_node("Venerarbre").est_actif(id):
+			if kart.is_multiplayer_authority():
+				kart.pousser(poussee)
+			else:
+				pousser.rpc_id(id, poussee)
+		return
 	e.pv = maxi(0, e.pv - perte)
 	print("PV %s %d" % [kart.get_node("Pseudo").text, e.pv])
 	if e.pv == 0:
@@ -427,6 +437,19 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		else:
 			pousser.rpc_id(id, poussee)
 	publier(id)
+
+## Les malus s'ajoutent à la paralysie en cours sans dépasser l'arrêt d'une
+## destruction, sauf si l'effet d'origine (bras, Carbo) dure déjà plus.
+func paralyser_course(id: int, tireur: int, perte: int) -> void:
+	var arret: float = get_parent().course.gel_ms / 1000.0
+	var restant := 0.0
+	for n: int in pouvoirs.effets:
+		var effet: Dictionary = pouvoirs.effets[n]
+		if effet.type == "paralyse" and effet.cible == id:
+			restant = maxf(restant, effet.restant)
+	var duree := maxf(restant, minf(restant + arret * perte / 100.0, arret))
+	if duree > restant:
+		pouvoirs.ajouter("paralyse", tireur, id, pouvoirs.position_cible(id), Vector3.ZERO, duree)
 
 ## Noyade ou chute, à appeler là où le kart est piloté : sa position y est exacte.
 func tuer_par_decor(kart: Kart, verbe: String) -> void:
