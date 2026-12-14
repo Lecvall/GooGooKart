@@ -10,6 +10,7 @@ const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
@@ -617,7 +618,7 @@ func _creer_lecteur_musique() -> void:
 	musique.volume_db = -9.0
 	add_child(musique)
 
-func preparer_musique(arene_attendue: String) -> void:
+func preparer_musique(arene_attendue: String, en_course := false) -> void:
 	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
 	# en pause à l'origine pour la reprendre à l'apparition du kart local.
 	_creer_lecteur_musique()
@@ -625,7 +626,7 @@ func preparer_musique(arene_attendue: String) -> void:
 	# Sur le web, la musique est servie hors du pack (core/musiques.gd) : elle peut
 	# arriver plus tard, et le lecteur a pu disparaître entre-temps (retour au menu).
 	var lecteur: WeakRef = weakref(musique)
-	Musiques.obtenir(ARENES.musique(arene_attendue), func(flux: AudioStream):
+	Musiques.obtenir(MUSIQUE_COURSE if en_course else ARENES.musique(arene_attendue), func(flux: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
 		if actuel and flux and actuel.stream == null:
 			actuel.stream = flux
@@ -639,7 +640,7 @@ func _demarrer_musique() -> void:
 	if musique == null:
 		_creer_lecteur_musique()
 	var lecteur: WeakRef = weakref(musique)
-	Musiques.obtenir(ARENES.musique(arene_id), func(morceau: AudioStream):
+	Musiques.obtenir(MUSIQUE_COURSE if course else ARENES.musique(arene_id), func(morceau: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
 		if not actuel or not morceau:
 			return
