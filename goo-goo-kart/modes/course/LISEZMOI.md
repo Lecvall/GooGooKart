@@ -14,7 +14,7 @@ godot --headless --audio-driver Dummy --path goo-goo-kart -- --serveur --mode co
 godot --path goo-goo-kart -- --rejoindre 127.0.0.1 --pseudo Camille
 ```
 
-Deux joueurs ouvrent une balade de 20 secondes : chacun roule librement sur la carte, sans objets ni chrono. Puis tous rejoignent la grille pour le compte à rebours de 3 secondes. Les arrivées tardives attendent la manche suivante. Les temps utilisent l’horloge monotone du serveur. Un kart en chute ou éloigné de plus d’une largeur du tracé revient au dernier passage, de même qu’avec la touche de replacement. Après le premier arrivé, les autres disposent de 30 secondes. Les coups ne retirent pas de PV : ils paralysent le kart en proportion des dégâts (35 PV = 35 % de l’arrêt de destruction, soit 0,7 s par défaut). Les paralysies se cumulent jusqu’à cet arrêt. Un coup de 100 PV ou plus détruit le kart. Un abandon vaut zéro point. Les résultats restent visibles 10 secondes.
+Deux joueurs ouvrent une balade de 20 secondes : chacun roule librement sur la carte, sans objets ni chrono. Pendant la balade, la touche Objet (E, Ctrl, LB) signale qu’on est prêt, et un second appui annule. Dès que tous les joueurs humains sont prêts, la balade s’arrête. Puis tous rejoignent la grille pour le compte à rebours de 3 secondes. Les arrivées tardives attendent la manche suivante. Les temps utilisent l’horloge monotone du serveur. Un kart en chute ou éloigné de plus d’une largeur du tracé revient au dernier passage, de même qu’avec la touche de replacement. Après le premier arrivé, les autres disposent de 30 secondes. Les coups ne retirent pas de PV : ils paralysent le kart en proportion des dégâts (35 PV = 35 % de l’arrêt de destruction, soit 0,7 s par défaut). Les paralysies se cumulent jusqu’à cet arrêt. Un coup de 100 PV ou plus détruit le kart. Un abandon vaut zéro point. Les résultats restent visibles 10 secondes.
 
 ## La Voie Lardon
 
@@ -29,7 +29,7 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 | Argument serveur | Valeur par défaut |
 | --- | --- |
 | `--tours N` | Valeur de la piste (3) |
-| `--balade N` | 20 secondes de conduite libre avant la grille (0 : départ direct) |
+| `--balade N` | 20 secondes de conduite libre avant la grille, écourtées si tous les humains sont prêts (0 : départ direct) |
 | `--delai-arrivee N` | 30 secondes |
 | `--arret N` | 2 secondes sur place après destruction, et plafond des paralysies |
 | `--points 10,8,6,5,4,3,2,1` | Barème indiqué pour les huit rangs |

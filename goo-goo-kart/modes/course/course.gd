@@ -15,6 +15,11 @@ var partie
 var gel_ms := 2000
 ## Secondes de conduite libre avant la mise en grille (0 : départ direct).
 var balade_s := 20
+## Pilotes humains prêts à partir : la balade s'arrête quand tous le sont.
+## Le serveur décide, les clients reçoivent la liste pour l'affichage.
+var prets: Array = []
+var humains := 0
+var humains_publies := -1
 var chrono := 0
 var reception := 0
 var variante: Node
@@ -59,6 +64,8 @@ func commencer() -> void:
 	limite = 0
 	if variante:
 		variante.reinitialiser()
+	prets.clear()
+	humains_publies = -1
 	if balade_s > 0:
 		# Les pilotes roulent librement, puis tous rejoignent la grille.
 		partie._changer_phase("balade", balade_s)
@@ -98,6 +105,7 @@ func hors_piste_magnetique(pos: Vector3, d: float) -> bool:
 	return ecart.y < -5.0 or ecart.y > piste.largeur or Vector2(ecart.x, ecart.z).length() > piste.largeur
 
 func depart(id: int) -> void:
+	prets.erase(id)
 	if pilotes.has(id) and not pilotes[id].temps:
 		pilotes[id].abandon = true
 
@@ -115,7 +123,9 @@ func devant(id: int, autre: int) -> bool:
 func avancer() -> void:
 	var maintenant := Time.get_ticks_msec()
 	if partie.phase == "balade":
-		if maintenant >= partie.fin_ms:
+		if nombre_humains() != humains_publies:
+			diffuser_prets()
+		if maintenant >= partie.fin_ms or tous_prets():
 			mettre_en_grille()
 		elif piste.gravite_piste:
 			ramener_egares()
@@ -220,6 +230,57 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	var borne: float = piste.distances[e.porte]
 	var fin: float = longueur if e.porte == piste.portes.size()-1 else piste.distances[e.porte+1]
 	e.distance = d-longueur if e.porte == 0 and d > piste.distances[-1] else clampf(d, borne, fin)
+
+func nombre_humains() -> int:
+	var n := 0
+	for id: int in partie.places:
+		if id > 0:
+			n += 1
+	return n
+
+func tous_prets() -> bool:
+	for id: int in partie.places:
+		if id > 0 and id not in prets:
+			return false
+	return nombre_humains() > 0
+
+## Pendant la balade, la touche Objet (inutile, faute d'objets) dit « prêt ».
+func _process(_delta: float) -> void:
+	if partie.phase != "balade" or partie.commandes_locales_suspendues or not Input.is_action_just_pressed("p1_objet"):
+		return
+	if not partie.has_node("Karts/"+str(multiplayer.get_unique_id())):
+		return
+	if multiplayer.is_server():
+		basculer_pret()
+	else:
+		basculer_pret.rpc_id(1)
+
+@rpc("any_peer","reliable")
+func basculer_pret() -> void:
+	if not multiplayer.is_server() or partie.phase != "balade":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if id == 0:
+		id = multiplayer.get_unique_id()
+	if id < 0 or not partie.places.has(id):
+		return
+	if id in prets:
+		prets.erase(id)
+	else:
+		prets.append(id)
+	diffuser_prets()
+
+func diffuser_prets() -> void:
+	humains_publies = nombre_humains()
+	recevoir_prets(prets, humains_publies)
+	for id: int in partie.places:
+		if id > 0 and id != multiplayer.get_unique_id():
+			recevoir_prets.rpc_id(id, prets, humains_publies)
+
+@rpc("authority","reliable")
+func recevoir_prets(liste: Array, total: int) -> void:
+	prets = liste.duplicate()
+	humains = total
 
 ## Sur une piste à gravité, le kart ne détecte pas sa chute : pendant la
 ## balade, un kart loin de tout le tracé retourne à sa place de grille.

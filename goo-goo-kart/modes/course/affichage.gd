@@ -13,7 +13,13 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		hud.passages.clear()
 		info = str(maxi(1,ceili(partie._temps_restant_ms()/1000.0)))
 	elif partie.phase == "attente": info = "EN ATTENTE"
-	elif partie.phase == "balade": info = "BALADE · DÉPART DANS %d" % maxi(1,ceili(partie._temps_restant_ms()/1000.0))
+	elif partie.phase == "balade":
+		info = "BALADE · DÉPART DANS %d" % maxi(1,ceili(partie._temps_restant_ms()/1000.0))
+		if course.humains > 0:
+			var touche: String = "Objet" if hud.touches else Commandes.texte("objet").get_slice("   ·   ", 0)
+			var pret: bool = hud.multiplayer.get_unique_id() in course.prets
+			info += "\n%s   ·   %d/%d prêts" % [("Prêt ! %s pour annuler" if pret else "%s : je suis prêt") % touche,
+				course.prets.size(), course.humains]
 	elif partie.phase == "en_cours" and maintenant < 900: info = "PARTEZ !"
 	elif partie.phase == "en_cours" and course.variante and course.variante.age_phase < 4.0:
 		match course.variante.phase:

@@ -152,11 +152,15 @@ func alerte() -> void:
 	var message: String = donnees.alerte
 	if not message.is_empty():
 		var remy := message.begins_with("ORDRE")
-		var libelle := message.get_slice(" · ",1) if remy else message
+		# Une seconde ligne, plus petite, précise l'alerte (ex. : joueurs prêts).
+		var sous := message.get_slice("\n",1) if not remy and "\n" in message else ""
+		var libelle := message.get_slice(" · ",1) if remy else message.get_slice("\n",0)
 		var w := 280 if message.length()>6 else 176
 		if remy:
 			w = maxi(w, ceili(TITRE.get_string_size(libelle,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x) + 88)
-		var h := 76 if remy else 56
+		if sous:
+			w = 480
+		var h := 76 if remy else (92 if sous else 56)
 		var x := (largeur-w)/2
 		var y := hauteur*.36-h/2.0
 		if remy and avance_alerte < 1:
@@ -169,7 +173,9 @@ func alerte() -> void:
 		if remy:
 			image("remy",x+22,y+15,46)
 			texte("ORDRE DE RÉMY",x+72,y+25,18,Color("#ffdcbd"),false,w-88,HORIZONTAL_ALIGNMENT_CENTER)
-		texte(libelle,x+(72 if remy else 8),y+h-15,31,Color("#ffe0ac"),true,w-(88 if remy else 16),HORIZONTAL_ALIGNMENT_CENTER)
+		texte(libelle,x+(72 if remy else 8),y+(41 if sous else h-15),31,Color("#ffe0ac"),true,w-(88 if remy else 16),HORIZONTAL_ALIGNMENT_CENTER)
+		if sous:
+			texte(sous,x+12,y+h-17,20,Color("#ffdcbd"),false,w-24,HORIZONTAL_ALIGNMENT_CENTER)
 
 func classement() -> void:
 	var lignes: Array = donnees.lignes
