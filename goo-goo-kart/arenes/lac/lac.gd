@@ -5,6 +5,12 @@ extends Node3D
 
 const Fusion := preload("res://arenes/fusion.gd")
 const VITESSE_RUPTURE := 10.0
+## Comme Kart._traiter_chocs, ignorer un simple frottement tangent.
+const IMPACT_MIN := 1.5
+## Les positions distantes arrivent à 20 Hz au minimum (karts/synchronisation.gd).
+## À 30 Hz jusqu'à 32 m/s, deux pas couvrent au plus 1,07 m.
+const DELAI_SYNCHRO := 0.05
+const DISTANCE_SYNCHRO := 1.1
 ## Demi-axes de l'ellipse que les bots gardent entre eux et l'eau, centrée sur le trou.
 const MARGE_TROU := Vector2(20.0, 15.5)
 
@@ -22,8 +28,6 @@ func _ready() -> void:
 	for i in $Blocs.get_child_count():
 		var declencheur := $Blocs.get_child(i).get_node("Declencheur") as Area3D
 		declencheur.monitoring = multiplayer.is_server()
-		if declencheur.monitoring:
-			declencheur.body_entered.connect(_heurter_bloc.bind(i, declencheur))
 	if DisplayServer.get_name() != "headless":
 		_prechauffer()
 
@@ -63,6 +67,15 @@ func _tomber_a_l_eau(corps: Node3D) -> void:
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
+	for i in $Blocs.get_child_count():
+		if blocs_brises & (1 << i):
+			continue
+		var bloc := $Blocs.get_child(i) as Node3D
+		var declencheur := bloc.get_node("Declencheur") as Area3D
+		for corps in declencheur.get_overlapping_bodies():
+			if corps is Kart and corps.visible and _heurte_bloc(corps, bloc, delta):
+				_briser_bloc(i)
+				break
 	surveillance_eau -= delta
 	if surveillance_eau <= 0.0:
 		surveillance_eau = 0.2
@@ -84,13 +97,20 @@ func contourner(depart: Vector3, arrivee: Vector3) -> Vector3:
 	return Vector3(etape.x * MARGE_TROU.x, arrivee.y, etape.y * MARGE_TROU.y)
 
 
-func _heurter_bloc(corps: Node3D, indice: int, declencheur: Area3D) -> void:
-	if not corps is Kart or not corps.visible or blocs_brises & (1 << indice):
-		return
-	var rayon := declencheur.global_position - corps.global_position
-	rayon.y = 0.0
-	if corps.velocity.dot(rayon.normalized()) >= VITESSE_RUPTURE:
-		_briser_bloc.call_deferred(indice)
+func _heurte_bloc(kart: Kart, bloc: Node3D, delta: float) -> bool:
+	# Le capteur ne sert qu'à sélectionner les candidats. Balayer la capsule
+	# vers la face réelle avec la vitesse précédant le rebond de move_and_slide.
+	var vitesse := kart.vitesse_approche.slide(Vector3.UP)
+	if not vitesse.is_finite() or vitesse.length() < VITESSE_RUPTURE:
+		return false
+	var trajet := vitesse * delta
+	if not kart.is_multiplayer_authority():
+		# L'état suivant peut déjà décrire la sortie du choc.
+		trajet = (vitesse * DELAI_SYNCHRO).limit_length(DISTANCE_SYNCHRO)
+	var choc := KinematicCollision3D.new()
+	return (kart.test_move(kart.global_transform, trajet, choc)
+		and bloc.is_ancestor_of(choc.get_collider())
+		and -vitesse.dot(choc.get_normal()) >= IMPACT_MIN)
 
 
 func _briser_bloc(indice: int) -> void:

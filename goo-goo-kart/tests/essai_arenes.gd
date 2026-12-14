@@ -304,6 +304,14 @@ func verifier_impact(forme: CollisionShape3D, kart: Kart, camera: KartCamera, p:
 		for j in kart.get_slide_collision_count():
 			var choc := kart.get_slide_collision(j)
 			a_heurte = a_heurte or (choc.get_collider_rid() == contact.rid and absf(choc.get_normal().y) < 0.6)
+	if id_arene == "lac" and nom.begins_with("Blocs/"):
+		# À cette vitesse le bloc doit disparaître et libérer le passage.
+		var bloc := forme.get_parent().get_parent() as Node3D
+		if arene.blocs_brises != 1 << bloc.get_index() or bloc.visible or forme.get_parent().collision_layer & DECOR:
+			signaler("Bloc de glace resté intact après le choc : " + nom)
+		kart.set_physics_process(false)
+		arene.reinitialiser_decor()
+		return
 	var deplacement: Vector3 = kart.position - contact.position
 	var contourne := a_heurte and absf(deplacement.dot(dehors.cross(Vector3.UP))) > 0.55
 	if deplacement.dot(dehors) < -0.12:
