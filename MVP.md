@@ -157,6 +157,8 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 | Sauce Lawin | Le pilote crache du feu devant lui pendant 5 s, un petit feu grognon au-dessus du kart. Chaque adversaire dans le jet (8 m, qui s’élargit) perd 8 PV toutes les 0,4 s et prend feu : 5 PV toutes les 0,5 s pendant 3 s, durée relancée à chaque touche |
 | Caca boudin | Un mortier sur le kart envoie trois boules de caca dans le ciel. Elles retombent l’une après l’autre à 10, 16 et 22 m devant le lanceur (plus loin s’il roule), une cible au sol marquant chaque point de chute. Chaque boule élimine d’un coup les adversaires à moins de 4 m |
 
+La Knacki, les deux confitures et le Caca boudin partent vers l’arrière si on freine ou recule au moment de les utiliser, comme le projectile de Rémy.
+
 Le Googoo time est prêt dès le début de la manche. La recharge est de 30 s pour chacun des huit pilotes. Le HUD affiche le pouvoir et son délai.
 
 | Pilote | Pouvoir |
