@@ -418,7 +418,10 @@ static func duree_drone(joueurs: int) -> float:
 	return clampf(4.0 + (joueurs - 2) * (8.0 / 6.0), 4.0, 12.0)
 
 static func vitesse_popups(joueurs: int) -> float:
-	return lerpf(1.0, 2.5, clampf((joueurs - 2) / 6.0, 0.0, 1.0))
+	var vitesse := lerpf(1.0, 2.5, clampf((joueurs - 2) / 6.0, 0.0, 1.0))
+	# Allonger progressivement l'intervalle de 12,5 % par pilote au-delà de quatre.
+	var facteur_delai := lerpf(1.0, 1.5, clampf((joueurs - 4) / 4.0, 0.0, 1.0))
+	return vitesse / facteur_delai
 
 func ajouter(type: String, source: int, cible: int, position_effet: Vector3, direction := Vector3.ZERO, duree := -1.0, surface: Dictionary = {}) -> void:
 	if type == "popups":

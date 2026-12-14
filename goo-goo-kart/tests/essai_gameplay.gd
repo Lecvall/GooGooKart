@@ -63,8 +63,7 @@ func verifier() -> void:
 	quit(0 if valide else 1)
 
 func verifier_popups(victime: Kart, autre: Kart) -> void:
-	exiger(pouvoirs.vitesse_popups(2) == 1.0 and pouvoirs.vitesse_popups(8) == 2.5,
-		"La cadence de la première salve augmente avec le nombre de joueurs.")
+	exiger(pouvoirs.vitesse_popups(1) == 1.0, "En solo, la salve garde sa vitesse de base.")
 	pouvoirs.objet(1, "Salve de pop-ups")
 	exiger(pouvoirs.actif(2, "popups"), "La première salve doit atteindre la victime.")
 	var numero := 0
@@ -131,17 +130,18 @@ func verifier_fenetres_popups() -> void:
 		rect.hide()
 		hud.rectangles.append(rect)
 	var etats_initiaux: Dictionary = combat.etats
-	for joueurs in [2, 8]:
+	const INTERVALLES_MS := {2:45.0, 3:36.0, 4:30.0, 5:28.928571, 6:28.125, 7:27.5, 8:27.0}
+	for joueurs: int in INTERVALLES_MS:
 		combat.etats = {}
 		for id in range(1, joueurs + 1):
 			combat.etats[id] = combat._etat_initial()
 		pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
-		verifier_cadence_fenetres(hud, joueurs, 2.5 if joueurs == 2 else 1.0)
+		verifier_cadence_fenetres(hud, joueurs, INTERVALLES_MS[joueurs])
 		pouvoirs.vider()
 		if joueurs == 8:
 			pouvoirs.ajouter("popups", 1, 2, Vector3.ZERO)
 			pouvoirs.ajouter("popups", 3, 2, Vector3.ZERO)
-			verifier_cadence_fenetres(hud, joueurs, .625)
+			verifier_cadence_fenetres(hud, joueurs, 27.0 / 1.6)
 			pouvoirs.vider()
 	combat.etats = etats_initiaux
 	hud.zone_popups.free()
@@ -150,13 +150,16 @@ func verifier_fenetres_popups() -> void:
 	hud.jauge_arbre.free()
 	hud.free()
 
-func verifier_cadence_fenetres(hud: Node, joueurs: int, duree: float) -> void:
+func verifier_cadence_fenetres(hud: Node, joueurs: int, intervalle_ms: float) -> void:
 	const PAS := 1.0 / 60.0
 	var ouvertes := {}
 	var en_fermeture := {}
 	var pic := 0
 	var temps := 0.0
 	var e: Dictionary = pouvoirs.effets[pouvoirs.numero]
+	var duree := 2.5 * intervalle_ms / 45.0
+	exiger(is_equal_approx(1000.0 * hud.INTERVALLE_ENTREE_POPUP / e.vitesse_popups, intervalle_ms),
+		"À %d pilotes, les fenêtres doivent apparaître toutes les %.3f ms." % [joueurs, intervalle_ms])
 	exiger(is_equal_approx(e.restant, duree), "La durée de la salve doit correspondre à la cadence des pilotes et des impacts.")
 	hud.afficher_popups(pouvoirs, 2)
 	exiger(hud.rectangles[0].visible and not hud.rectangles.back().visible, "Les entrées doivent être échelonnées.")

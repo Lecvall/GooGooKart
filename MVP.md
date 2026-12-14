@@ -148,7 +148,7 @@ Le serveur choisit les objets, résout les contacts, applique les dégâts et va
 |---|---|
 | Knacki froide | Roquette rectiligne, jusqu’à 100 PV au centre de l’explosion, rayon de 6 m |
 | Eau gazeuse à prouts | Turbo et nuage vert pendant 2 s, toucher un kart pendant le turbo l'élimine |
-| Salve de pop-ups | 25 fenêtres de mèmes par adversaire, réparties sur une grille de 5 × 5. Elles apparaissent en cascade avant de se refermer dans la même salve, qui dure 2,5 s en 1v1 et 1 s à huit pilotes. |
+| Salve de pop-ups | 25 fenêtres de mèmes par adversaire, réparties sur une grille de 5 × 5. Elles apparaissent en cascade avant de se refermer dans la même salve, qui dure 2,5 s en 1v1 et 1,5 s à huit pilotes. |
 | Bouclier | Bulle visible pendant 6 s, consommée au premier coup ou effet hostile |
 | Mine glitch | Mine posée derrière soi, visible des adversaires à 8 m, durée de vie de 30 s, impact à 25 PV et pixelisation de 3 s |
 | Confiture de fraises | Pot lancé tout droit. « Ramène ta fraise » : un élastique de confiture tire le kart touché jusqu’au lanceur, pendant 2 s au plus, sans dégâts |
