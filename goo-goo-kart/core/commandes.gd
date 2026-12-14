@@ -74,6 +74,10 @@ func _ready() -> void:
 			"viser_arriere":
 				_axe(nom, JOY_AXIS_RIGHT_Y, 1.0)
 
+	# Limiter la somme des lecteurs, y compris les bruitages et la musique.
+	var limiteur := AudioEffectHardLimiter.new()
+	limiteur.ceiling_db = -3.5
+	AudioServer.add_bus_effect(0, limiteur)
 	charger_reglages()
 	if DisplayServer.get_name() != "headless":
 		get_tree().node_added.connect(func(noeud: Node):
@@ -173,8 +177,10 @@ const DETAILS_PARTICULES := ["Fumées, flammes et étincelles au complet.", "Moi
 const LIMITES := [0, 60, 30]
 signal graphismes_changes
 
+const VOLUMES := {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique", "Voix": "Voix"}
+
 func charger_reglages() -> void:
-	for bus in ["Sons", "Musique"]:
+	for bus in VOLUMES:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
@@ -184,7 +190,7 @@ func charger_reglages() -> void:
 		souris_sans_verrou = visee != null and visee.precisionParDefaut
 	if cfg.load(FICHIER) != OK:
 		return
-	for bus in ["Master", "Sons", "Musique"]:
+	for bus in VOLUMES:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
 	aide_visee = cfg.get_value("venerarbre", "aide_visee", true)
 	sensibilite_souris = clampf(float(cfg.get_value("souris", "sensibilite", 1.0)), .25, 3.0)
@@ -231,7 +237,7 @@ func _action_utilisant(entree: InputEvent) -> String:
 
 func sauver_reglages() -> void:
 	var cfg := ConfigFile.new()
-	for bus in ["Master", "Sons", "Musique"]:
+	for bus in VOLUMES:
 		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
 	cfg.set_value("venerarbre", "aide_visee", aide_visee)
 	cfg.set_value("souris", "sensibilite", sensibilite_souris)
