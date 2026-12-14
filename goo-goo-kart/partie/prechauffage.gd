@@ -39,7 +39,6 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 	var balise := preload("res://effets/apparition_venerarbre.gd").new()
 	add_child(balise)
 	balise.afficher(true)
-	add_child(preload("res://effets/pilote_a_pied.gd").new())
 	# Les particules CPU et GPU doivent avoir soumis leurs premiers maillages.
 	for image in 3:
 		await RenderingServer.frame_post_draw
@@ -67,6 +66,10 @@ func _pilotes() -> void:
 		var kart := preload("res://karts/kart.tscn").instantiate() as Kart
 		kart.skin = PILOTES.skin(i)
 		kart.position.x = (i - (PILOTES.FICHES.size() - 1) * .5) * 2.5
+		var pieton := preload("res://effets/pilote_a_pied.gd").new()
+		pieton.configurer(i)
+		pieton.position = kart.position + Vector3.DOWN * 3
+		add_child(pieton)
 		add_child(kart)
 		kart.set_physics_process(false)
 		if i == 0:
