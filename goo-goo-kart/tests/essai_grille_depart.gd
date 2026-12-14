@@ -100,6 +100,7 @@ func _essayer_creation() -> void:
 	await create_timer(0.8).timeout
 	_verifier(grille.ecran == "creation" and _controle("Bataille").button_pressed,
 		"X doit ouvrir la création avec Bataille sélectionné.")
+	_verifier(_controle("Cylindrée") == null, "Bataille masque la cylindrée.")
 	_verifier(_controle("🔒 Embrouilles") is Label, "Embrouilles doit rester verrouillé.")
 	_verifier_apercu("palais")
 	_controle("Palais d'injustice   ›").grab_focus()
@@ -158,6 +159,11 @@ func _essayer_creation() -> void:
 		"La manette doit pouvoir sélectionner la Maison de Hmigo.")
 	_manette(JOY_BUTTON_DPAD_LEFT)
 	_manette(JOY_BUTTON_A)
+	_manette(JOY_BUTTON_DPAD_RIGHT)
+	_verifier(_controle("150cc") != null, "Course propose 150cc par défaut.")
+	_manette(JOY_BUTTON_DPAD_DOWN)
+	_manette(JOY_BUTTON_A)
+	_verifier(_controle("200cc") != null, "La flèche suivante augmente la cylindrée.")
 	var bots: Label = _controle("1")
 	if bots == null:
 		return
@@ -176,20 +182,26 @@ func _essayer_creation() -> void:
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
-	var salon := {"adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
+	var salon := {"cylindree": 200.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
 		"arene": "Circuit GooGoo", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "googoo"}),
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"piste": "googoo", "cylindree": 200.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
+	_carte(4).grab_focus()
+	var annonce := false
+	for texte in grille.page.find_children("*", "Label", true, false):
+		if texte.text.contains("29, 43 et 58 m") and texte.text.contains("35 %"):
+			annonce = true
+	_verifier(annonce, "Les distances annoncées par Margeniol doivent suivre les 200cc du salon.")
 	grille.liste_connue = [salon]
 	grille.tactile = true
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
 	_verifier_apercu("googoo")
-	_verifier(ligne.text.contains("Course · Circuit GooGoo"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Course · Circuit GooGoo · 200cc"), "L’annuaire doit afficher le mode et le circuit.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))
@@ -241,7 +253,7 @@ func _recevoir_post(serveur: TCPServer, salon: Dictionary) -> Dictionary:
 func _controle(texte: String) -> Control:
 	for enfant in grille.page.find_children("*", "Control", true, false):
 		if enfant is Label or enfant is Button:
-			if enfant.visible and enfant.text == texte:
+			if enfant.is_visible_in_tree() and enfant.text == texte:
 				return enfant
 	return null
 

@@ -436,7 +436,6 @@ func plaque(base: Basis, pos: Vector3, parent: Node3D = self) -> Area3D:
 	var zone := TURBO.instantiate() as Area3D
 	zone.transform = Transform3D(base, pos + Vector3.UP * 0.06)
 	parent.add_child(zone)
-	zone.get_node("Plaque").material_override = tons["turbo"]
 	for i in 3:
 		for cote in [-1, 1]:
 			var pose := Transform3D(Basis(Vector3.UP, -cote * 0.62), Vector3(cote * 0.55, 0.036, i * 1.0 - 1.0))

@@ -10,6 +10,8 @@ var confirmer_pilote: Button
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
+const Cylindree := preload("res://modes/course/cylindree.gd")
+var cylindree := Cylindree.DEFAUT
 const NIVEAUX := ["facile", "normal", "difficile"]
 const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "googoo": "Circuit GooGoo", "hmigo": "Maison de Hmigo"}
 var arene_id: String = ARENES.DEFAUT
@@ -540,6 +542,8 @@ func _remplir_liste() -> void:
 			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
 			if not arene.is_empty():
 				lieu += " · " + arene
+			if entree.has("cylindree"):
+				lieu += " · %dcc" % int(entree.cylindree)
 			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 			if entree.get("mot_de_passe",false):
 				libelle += "    🔒 Protégé"
@@ -587,6 +591,7 @@ func _creer() -> void:
 		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
 	if mode == "Course":
 		donnees["piste"] = piste_id
+		donnees["cylindree"] = cylindree
 	else:
 		donnees["arene"] = arene_id
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
@@ -631,33 +636,52 @@ func creation(retour := "") -> void:
 		_afficher_carte(piste_id if mode == "Course" else arene_id)
 	var piste_precedente := _bouton(p,"‹",278,145,72,42,changer_piste.bind(-1),28)
 	var piste_suivante := _bouton(p,"›",586,145,72,42,changer_piste.bind(1),28)
-	_texte(p,"Joueurs max",22,190,231,42,23,CREME,true)
-	_bouton(p,"‹",278,190,72,42,_places.bind(-1),28)
-	boutons_places = _texte(p,"",350,190,236,42,25,CITRON,true)
+	var ligne_cc := Control.new()
+	_placer(ligne_cc, p, 0, 190, 682, 42)
+	_texte(ligne_cc,"Cylindrée",22,0,231,42,23,CREME,true)
+	var valeur_cc := _texte(ligne_cc,"%dcc" % cylindree,350,0,236,42,25,CITRON,true)
+	valeur_cc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var changer_cc := func(delta: int):
+		var classes := Cylindree.FACTEURS.keys()
+		cylindree = classes[posmod(classes.find(cylindree) + delta, classes.size())]
+		valeur_cc.text = "%dcc" % cylindree
+	var moins_cc := _bouton(ligne_cc,"‹",278,0,72,42,changer_cc.bind(-1),28)
+	var plus_cc := _bouton(ligne_cc,"›",586,0,72,42,changer_cc.bind(1),28)
+	piste_precedente.focus_neighbor_bottom = piste_precedente.get_path_to(moins_cc)
+	piste_suivante.focus_neighbor_bottom = piste_suivante.get_path_to(plus_cc)
+	var suite := Control.new()
+	_placer(suite, p, 0, 190, 682, 208)
+	_texte(suite,"Joueurs max",22,0,231,42,23,CREME,true)
+	_bouton(suite,"‹",278,0,72,42,_places.bind(-1),28)
+	boutons_places = _texte(suite,"",350,0,236,42,25,CITRON,true)
 	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(p,"›",586,190,72,42,_places.bind(1),28)
-	_texte(p,"Bots",22,235,231,42,23,CREME,true)
-	var nombre := _texte(p,"",350,235,236,42,25,CITRON,true)
+	_bouton(suite,"›",586,0,72,42,_places.bind(1),28)
+	_texte(suite,"Bots",22,45,231,42,23,CREME,true)
+	var nombre := _texte(suite,"",350,45,236,42,25,CITRON,true)
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
 		bots_par_mode[mode] = clampi(bots_par_mode[mode] + delta, 0, 7)
 		nombre.text = str(bots_par_mode[mode])
-	_bouton(p,"‹",278,235,72,42,changer_bots.bind(-1),28)
-	_bouton(p,"›",586,235,72,42,changer_bots.bind(1),28)
-	_texte(p,"Niveau des bots",22,280,250,42,23,CREME,true)
-	bouton_niveau = _bouton(p,NIVEAUX[niveau].capitalize() + "   ›",278,280,380,42,_changer_niveau,22)
-	_texte(p,"Options",22,325,250,42,23,CREME,true)
-	var regles := _bouton(p,_resume_regles() + "   ›",278,325,380,42,choix_regles,22)
+	_bouton(suite,"‹",278,45,72,42,changer_bots.bind(-1),28)
+	_bouton(suite,"›",586,45,72,42,changer_bots.bind(1),28)
+	_texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
+	bouton_niveau = _bouton(suite,NIVEAUX[niveau].capitalize() + "   ›",278,90,380,42,_changer_niveau,22)
+	_texte(suite,"Options",22,135,250,42,23,CREME,true)
+	var regles := _bouton(suite,_resume_regles() + "   ›",278,135,380,42,choix_regles,22)
 	var taille := 22
 	while taille > 14 and police_titre.get_string_size(regles.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > 340:
 		taille -= 1
 	regles.add_theme_font_size_override("font_size", taille)
-	aide_places = _texte(p,"",24,365,635,28,18)
+	aide_places = _texte(suite,"",24,175,635,28,18)
 	_places(0)
 	var boutons_modes := {}
 	var choisir_mode := func(valeur: String):
 		mode = valeur
 		var course := mode == "Course"
+		ligne_cc.visible = course
+		suite.position.y = 235 if course else 190
+		p.position.y = 126 if course else 137
+		p.size.y = 447 if course else 402
 		lieu.text = "Circuit" if course else "Arène"
 		arene.visible = not course
 		circuit.visible = course
@@ -823,6 +847,9 @@ func choix_pilote(adresse := "") -> void:
 			var course: bool = selection.get("mode", "Bataille") == "Course"
 			pouvoir.text = PILOTES.nom_pouvoir(fiche, course)
 			effet.text = fiche.get("effet_course", fiche.effet) if course else fiche.effet
+			if course and fiche.id == &"margeniol":
+				var cc := int(selection.get("cylindree", Cylindree.DEFAUT))
+				effet.text = effet.text.format(Cylindree.impacts(Cylindree.FACTEURS.get(cc, Cylindree.FACTEURS[Cylindree.DEFAUT])))
 			var delai := PILOTES.texte_recharge(fiche)
 			recharge.text = "GOOGOO TIME" if delai.is_empty() else "GOOGOO TIME   ·   " + delai
 			etiquette.add_theme_color_override("font_color", SOMBRE))

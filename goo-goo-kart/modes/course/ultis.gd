@@ -7,12 +7,14 @@ var course: Node
 var pouvoirs: Node
 var piste: Path3D
 var portee_remy: float
+var vitesse_remy: float
 
 func _init(gestion: Node) -> void:
 	course = gestion
 	piste = course.piste
 	pouvoirs = course.partie.get_node("Pouvoirs")
-	portee_remy = pouvoirs.VITESSE_MISSILE * pouvoirs.DUREES.missile
+	vitesse_remy = pouvoirs.VITESSE_MISSILE * course.facteur
+	portee_remy = vitesse_remy * pouvoirs.DUREES.missile
 
 func sur_pont(pos: Vector3) -> bool:
 	var v: Node = course.variante
@@ -105,8 +107,8 @@ func deplacer_remy(e: Dictionary, delta: float) -> bool:
 		if not meme_branche(surface, e.cible, debut):
 			return false
 		e.direction = debut.direction_to(pouvoirs.position_cible(e.cible))
-	var fin: Vector3 = debut + e.direction.slide(haut).normalized() * pouvoirs.VITESSE_MISSILE * delta
-	avancer(surface, fin, 2.0)
+	var fin: Vector3 = debut + e.direction.slide(haut).normalized() * vitesse_remy * delta
+	avancer(surface, fin, 2.0 + vitesse_remy * delta)
 	var sol := SOL.sonder(piste.get_world_3d().direct_space_state, fin, .7, 1.2, surface.normale)
 	if sol.is_empty() or not libre(debut + haut * .48, sol.position + surface.normale * .48):
 		return false
@@ -149,7 +151,7 @@ func decider_bot(id: int, k: Kart) -> void:
 			"remy": ok = absf(local.z) > .1
 			"vinaigre": ok = local.length() < 12
 			"dj_alpinus": ok = local.length() <= RAYON_ONDE
-			"margeniol": ok = local.z < 0 and local.z >= -35 and absf(local.x) < 5
+			"margeniol": ok = local.z < 0 and local.z >= -35 * course.facteur and absf(local.x) < 5
 		if ok and libre(k.position + k.haut_effets() * .5, pos + pouvoirs.kart(autre).haut_effets() * .5):
 			pouvoirs.activer_pour(id, local.z > 0)
 			return

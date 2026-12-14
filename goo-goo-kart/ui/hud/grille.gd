@@ -15,7 +15,7 @@ const RUBRIQUES := {
 	"classement":["course","lignes"], "objet":["arme"], "fil_eliminations":["fil"],
 	"pouvoir":["pilote","pouvoir","pct","sec"], "alerte":["alerte"],
 	"compteurs":["course","rang","total","pv","pulse"],
-	"horloge":["course","tour","temps","record","tour_ecoule"]
+	"horloge":["course","cylindree","tour","temps","record","tour_ecoule"]
 }
 var rubrique := ""
 var panneaux := {}
@@ -279,7 +279,7 @@ func horloge() -> void:
 			boite(x+116,123,344,48)
 			texte("TOUR EN COURS   "+donnees.tour_ecoule,x+128,154,22,PALE,false,320,HORIZONTAL_ALIGNMENT_CENTER)
 		var dx := 53
-		for champ in [["TOUR",donnees.tour,128],["COURSE",donnees.temps,185],["MEILLEUR TOUR",donnees.record,200]]:
+		for champ in [["TOUR",donnees.tour,128],["COURSE · %dcc" % donnees.cylindree,donnees.temps,185],["MEILLEUR TOUR",donnees.record,200]]:
 			texte(champ[0],x+dx+8,63,19,PALE,false,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
 			texte(champ[1],x+dx+8,100,35,Color.WHITE,true,champ[2]-16,HORIZONTAL_ALIGNMENT_CENTER)
 			dx += int(champ[2])
