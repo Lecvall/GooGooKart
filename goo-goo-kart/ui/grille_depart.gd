@@ -798,7 +798,13 @@ func choix_pilote(adresse := "") -> void:
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(portrait, bouton, 9, 9, 136, 119)
+		# Masque arrondi : le portrait reste sous les rayures et dans la bordure de la carte.
+		var masque := Panel.new()
+		masque.add_theme_stylebox_override("panel", _style(Color.WHITE, 19))
+		masque.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		masque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_placer(masque, bouton, 9, 15, 136, 113)
+		_placer(portrait, masque, 0, 0, 136, 113)
 		_animer_carte(bouton)
 		var etiquette := _texte(bouton, "", 4, 128, 146, 38, 16, CREME, true)
 		etiquette.text = fiche.get("nom_court", fiche.nom)
