@@ -130,6 +130,8 @@ func _effets(delta: float) -> void:
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
+	if pouvoirs.actif(id, "leve_pied"):
+		annonce = "ORDRE DE RÉMY · LÈVE LE PIED !"
 	if annonce.is_empty() and pouvoirs.actif(id, "elastique"):
 		annonce = "RAMÈNE TA FRAISE !"
 	var endormi: bool = local != null and pouvoirs.actif(id, "evanoui")
@@ -247,12 +249,12 @@ func _process(delta: float) -> void:
 	var etat: Dictionary = etats.get(id,{})
 	var pv: int = etat.get("pv",100)
 	var donnees := {"pv":pv,"pulse":roundi(4+4*sin(maintenant*.008)) if pv<25 else 0,
-		"arme":etat.get("arme",""),"pilote":pilote,"pouvoir":fiche.get("pouvoir","—"),
+		"arme":etat.get("arme",""),"pilote":pilote,"pouvoir":Pilotes.nom_pouvoir(fiche, partie.course != null) if not fiche.is_empty() else "—",
 		"pct":clampi(roundi(100.0*(duree-secondes)/duree),0,100) if duree else -1,"sec":secondes,
 		"alerte":annonce,"course":partie.course != null,"lignes":[],"fil":fil.duplicate()}
 	if pilote == "aleatoire":
 		var tirage := Pilotes.fiche_par_id(pouvoirs.prochain.get(id,&""))
-		if not tirage.is_empty(): donnees.pouvoir = tirage.pouvoir
+		if not tirage.is_empty(): donnees.pouvoir = Pilotes.nom_pouvoir(tirage, partie.course != null)
 	if partie.course:
 		preload("res://modes/course/affichage.gd").actualiser(self,partie,donnees)
 		donnees.tableau = %Tableau.visible

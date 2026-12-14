@@ -49,6 +49,10 @@ func lire(delta: float) -> void:
 			local = Vector3(vers.dot(avant.cross(normale)), 0.0, -vers.dot(avant))
 		direction = clampf(atan2(local.x, -local.z) * 2.0, -1.0, 1.0)
 		gaz = 0.6
+		decision -= delta
+		if decision <= 0:
+			decision = REACTION[niveau]
+			partie.course.ultis.decider_bot(id, kart)
 		return
 	if etat == Etat.RECUL:
 		recul -= delta

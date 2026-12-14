@@ -7,32 +7,32 @@ static func orientation(normale: Vector3) -> Basis:
 		z = Vector3.RIGHT.slide(normale).normalized()
 	return Basis(normale.cross(z).normalized(), normale, z)
 
-static func sonder(espace: PhysicsDirectSpaceState3D, point: Vector3, haut := 1.0, bas := 2.0) -> Dictionary:
-	var rayon := PhysicsRayQueryParameters3D.create(point + Vector3.UP * haut, point + Vector3.DOWN * bas, 1)
+static func sonder(espace: PhysicsDirectSpaceState3D, point: Vector3, haut := 1.0, bas := 2.0, axe := Vector3.UP) -> Dictionary:
+	var rayon := PhysicsRayQueryParameters3D.create(point + axe * haut, point - axe * bas, 1)
 	rayon.hit_from_inside = true
 	var contact := espace.intersect_ray(rayon)
-	if contact.is_empty() or contact.normal.y < .57:
+	if contact.is_empty() or contact.normal.dot(axe) < .57:
 		return {}
 	return contact
 
-static func empreinte(espace: PhysicsDirectSpaceState3D, contact: Dictionary, rayon: float) -> bool:
+static func empreinte(espace: PhysicsDirectSpaceState3D, contact: Dictionary, rayon: float, axe := Vector3.UP) -> bool:
 	var repere := orientation(contact.normal)
 	# Une plaque plane ne doit ni enjamber une arête, ni traverser un mur.
 	for i in 12:
 		var angle := TAU * i / 12
 		var point: Vector3 = contact.position + (repere.x * cos(angle) + repere.z * sin(angle)) * rayon
-		var bord := sonder(espace, point, .35, .35)
+		var bord := sonder(espace, point, .35, .35, axe)
 		if bord.is_empty() or absf((bord.position - point).dot(contact.normal)) > .10 or bord.normal.dot(contact.normal) < .96:
 			return false
 	return true
 
-static func plaque(espace: PhysicsDirectSpaceState3D, point: Vector3, rayon: float, reduire := false, marge_modele := 1.0) -> Dictionary:
-	var contact := sonder(espace, point, 2, 2)
+static func plaque(espace: PhysicsDirectSpaceState3D, point: Vector3, rayon: float, reduire := false, marge_modele := 1.0, axe := Vector3.UP) -> Dictionary:
+	var contact := sonder(espace, point, 2, 2, axe)
 	if contact.is_empty():
 		return {}
 	for facteur in ([1.0, .75, .5, .25] if reduire else [1.0]):
 		var taille: float = rayon * facteur
-		if not empreinte(espace, contact, taille * marge_modele):
+		if not empreinte(espace, contact, taille * marge_modele, axe):
 			continue
 		var repere := orientation(contact.normal)
 		var volume := BoxShape3D.new()

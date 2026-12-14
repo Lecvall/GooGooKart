@@ -15,20 +15,21 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 
-func actualiser(centre: Vector3, rayon: float) -> void:
+func actualiser(centre: Vector3, rayon: float, axe := Vector3.UP) -> void:
 	dessin.clear_surfaces()
 	var espace := get_world_3d().direct_space_state
-	var sol := preload("res://partie/pose_sol.gd").sonder(espace, centre, 1, 12)
+	var sol := preload("res://partie/pose_sol.gd").sonder(espace, centre, 1, 12, axe)
 	if sol.is_empty():
 		return
 	centre = sol.position
+	var base := preload("res://partie/pose_sol.gd").orientation(axe)
 	var points: Array[Dictionary] = []
 	for i in 49:
 		var angle := TAU * i / 48
-		var point := centre + Vector3(cos(angle), 0, sin(angle)) * rayon
+		var point := centre + base * Vector3(cos(angle), 0, sin(angle)) * rayon
 		# Suivre le plan du sol puis le relief proche, sans dessiner sur un étage inférieur.
-		point.y -= sol.normal.dot(point - centre) / sol.normal.y
-		var contact := preload("res://partie/pose_sol.gd").sonder(espace, point, .8, .8)
+		point -= axe * sol.normal.dot(point - centre) / sol.normal.dot(axe)
+		var contact := preload("res://partie/pose_sol.gd").sonder(espace, point, .8, .8, axe)
 		points.append(contact)
 	var commence := false
 	for i in 48:
@@ -37,7 +38,7 @@ func actualiser(centre: Vector3, rayon: float) -> void:
 		var a: Vector3 = points[i].position
 		var b: Vector3 = points[i + 1].position
 		# Ne jamais relier deux étages ou les deux côtés d'une rupture.
-		if a.distance_to(b) > rayon * .36 or absf(a.y - centre.y) > rayon * 1.5:
+		if a.distance_to(b) > rayon * .36 or absf((a - centre).dot(axe)) > rayon * 1.5:
 			continue
 		if not commence:
 			dessin.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

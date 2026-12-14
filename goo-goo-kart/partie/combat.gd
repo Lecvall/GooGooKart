@@ -292,7 +292,7 @@ func _physics_process(delta: float) -> void:
 			pivot.visible = not pouvoirs.actif(id, "carbo") and (restant <= 0 or (restant / 120) % 2 == 0)
 			# Le serveur dédié retire le script du pivot : seuls les clients font danser le modèle.
 			if pivot is KartRig:
-				(pivot as KartRig).danse = pouvoirs.actif(id, "brouille")
+				(pivot as KartRig).danse = pouvoirs.actif(id, "brouille") or pouvoirs.actif(id, "danse")
 	if tir_auto and karts.get_child_count() == 2:
 		var id := multiplayer.get_unique_id()
 		var kart := karts.get_node_or_null(str(id)) as Kart

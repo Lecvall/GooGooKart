@@ -63,7 +63,7 @@ func creer(type: String) -> Node3D:
 	return SCENES[type].instantiate()
 
 func lancer(parent: Node, type: String, pos: Vector3, parametres: Dictionary) -> Node3D:
-	var visuel := creer(type)
+	var visuel := creer({"danse": "brouille", "leve_pied": "ordres_remy"}.get(type, type))
 	if visuel:
 		visuel.set_meta("effet_visuel", type)
 		if visuel.has_method("configurer"):
@@ -105,24 +105,34 @@ func placer(e: Dictionary, cible: Kart, local: Kart, longueur: float, distance_m
 		if e.type == "flaque":
 			var taille: float = surface.get("rayon", 2.5) / 2.5
 			v.scale = Vector3(taille, 1, taille)
+	elif cible and e.ulti_course:
+		v.basis = cible.global_basis
 	elif cible:
 		v.rotation.y = cible.rotation.y
 	match e.type:
 		"sbire":
 			v.position = e.position_affichee
-			v.rotation.y = atan2(-e.direction.x, -e.direction.z)
+			if e.ulti_course:
+				var avant: Vector3 = e.direction.slide(e.pose_sol.normale)
+				if not avant.is_zero_approx():
+					v.basis = Basis.looking_at(avant, e.pose_sol.normale)
+			else:
+				v.rotation.y = atan2(-e.direction.x, -e.direction.z)
 		"onde":
-			v.position.y += .14
+			v.position += v.basis.y * .14
+		"danse":
+			v.position += v.basis.y * (2.15 + .1 * sin(e.age * 8))
 		"brouille":
 			v.position.y += 2.15 + .1 * sin(e.age * 8)
 		"mine":
 			v.visible = local != null and (local == cible or local.position.distance_to(v.position) <= distance_mine)
 		"missile":
-			v.position.y += .48
-			var direction: Vector3 = e.direction
-			direction.y = 0
+			var haut: Vector3 = e.pose_sol.get("normale", Vector3.UP)
+			v.position = e.position_affichee if e.ulti_course else e.position
+			v.position += haut * .48
+			var direction: Vector3 = e.direction.slide(haut)
 			if not direction.is_zero_approx():
-				v.rotation.y = atan2(-direction.x, -direction.z)
+				v.basis = Basis.looking_at(direction, haut)
 		"faaah":
 			v.position.y += 2.3
 		"bouteille":

@@ -283,10 +283,47 @@ func simuler(_n: int, e: Dictionary) -> void:
 		if not autres.is_empty():
 			tirer_pour(e.source, pouvoirs.position_cible(autres.pick_random()))
 
+## Les trois destinations sont figées au même instant, sans ouvrir de caméra.
+func salve_course(id: int, k: Kart) -> bool:
+	var ultis: RefCounted = pouvoirs.get_parent().course.ultis
+	var touches := {}
+	var premiere := true
+	for distance: float in [16.0, 24.0, 32.0]:
+		var repere: Transform3D = ultis.repere_devant(k, distance)
+		var sol := preload("res://partie/pose_sol.gd").sonder(pouvoirs.get_world_3d().direct_space_state,
+			repere.origin, 2, 2, repere.basis.y)
+		if sol.is_empty():
+			continue
+		var surface: Dictionary = ultis.surface_kart(k)
+		ultis.avancer(surface, sol.position, distance + 2.0)
+		if surface.pont and ultis.course.variante.pont_fondu:
+			continue
+		surface.normale = sol.normal
+		surface.rayon = 3.0
+		surface.premiere = premiere
+		var chute: Vector3 = -sol.normal * HAUTEUR
+		pouvoirs.ajouter("bouteille", id, 0, sol.position - chute, chute, -1, surface)
+		pouvoirs.effets[pouvoirs.numero].touches = touches
+		premiere = false
+	return not premiere
+
 func exploser(n: int, e: Dictionary) -> void:
 	var centre: Vector3 = e.position + e.direction
 	pouvoirs.retirer.rpc(n)
-	impact.rpc(centre)
+	if e.ulti_course:
+		var ultis: RefCounted = pouvoirs.get_parent().course.ultis
+		impact.rpc(centre, e.pose_sol.normale, e.pose_sol.rayon)
+		for autre in pouvoirs.adversaires(e.source):
+			var pos: Vector3 = pouvoirs.position_cible(autre)
+			if e.touches.has(autre) or centre.distance_to(pos) > e.pose_sol.rayon:
+				continue
+			if not ultis.meme_branche(e.pose_sol, autre, centre) or not ultis.libre(centre + e.pose_sol.normale * .45, pos + pouvoirs.kart(autre).haut_effets() * .45):
+				continue
+			e.touches[autre] = true
+			if pouvoirs.vulnerable(autre):
+				ultis.impact(e, autre)
+		return
+	impact.rpc(centre, Vector3.UP, RAYON)
 	for autre in pouvoirs.adversaires(e.source):
 		var position_cible: Vector3 = pouvoirs.position_cible(autre)
 		var ecart := position_cible - centre
@@ -304,8 +341,8 @@ func exploser(n: int, e: Dictionary) -> void:
 			pouvoirs.combat.blesser(autre, e.source, blessure, "éclaboussé")
 
 @rpc("authority", "call_local", "reliable")
-func impact(centre: Vector3) -> void:
-	pouvoirs.formes.lancer(pouvoirs, "bulles", centre, {"temporaire":true, "duree":.8, "rayon":RAYON})
+func impact(centre: Vector3, normale := Vector3.UP, rayon := RAYON) -> void:
+	pouvoirs.formes.lancer(pouvoirs, "bulles", centre, {"temporaire":true, "duree":.8, "rayon":rayon, "orientation":preload("res://partie/pose_sol.gd").orientation(normale)})
 	pouvoirs.combat.explosion.emit(centre)
 	if pouvoirs.get_parent().journal:
 		print("Explosion de bulles d'eau")
