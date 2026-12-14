@@ -18,6 +18,8 @@ func _essayer() -> void:
 	var commandes: PlayerKartInput = pouvoirs.kart(1).commandes
 	var erreurs: Array[String] = []
 	for appareil in [0, 1, 2]:
+		# Une activation lance une salve, dont chaque élément a son propre numéro.
+		var salves_avant: Array = combat.salves.keys()
 		combat.etats[1].arme = "Knacki froide"
 		# À force de virages, les arrondis déforment légèrement l’orientation du kart.
 		pouvoirs.kart(1).basis = Basis.from_scale(Vector3.ONE * (1.0 - appareil * 0.001))
@@ -29,11 +31,16 @@ func _essayer() -> void:
 		if commandes.gaz != 1.0 or not commandes.derapage:
 			erreurs.append("Manette %d : gaz=%s, dérapage=%s" %
 				[appareil, commandes.gaz, commandes.derapage])
-		if combat.numero != appareil + 1:
-			erreurs.append("Manette %d : le bouton LB n’a pas lancé l’objet" % appareil)
+		var nouvelles := 0
+		for salve in combat.salves:
+			if salve not in salves_avant:
+				nouvelles += 1
+		if nouvelles != 1 or not combat.etats[1].arme.is_empty():
+			erreurs.append("Manette %d : LB doit lancer une seule salve et consommer l’objet" % appareil)
 		for bouton in [JOY_BUTTON_A, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
 			_bouton(appareil, bouton, false)
 
+		var avant_jet: int = pouvoirs.numero
 		pouvoirs.recharge[1] = 0
 		_bouton(appareil, JOY_BUTTON_Y, true)
 		# L’appui et le relâchement arrivent avant le prochain tick physique.
@@ -41,8 +48,14 @@ func _essayer() -> void:
 		Input.flush_buffered_events()
 		for tick in 2:
 			await physics_frame
-		if pouvoirs.numero != appareil + 1:
-			erreurs.append("Manette %d : le bouton Y n’a pas lancé la flaque" % appareil)
+		# Le nombre de flaques du jet dépend du terrain.
+		var jets := 0
+		for n: int in pouvoirs.effets:
+			var effet: Dictionary = pouvoirs.effets[n]
+			if n > avant_jet and effet.type == "flaque" and effet.pose_sol.debut_jet:
+				jets += 1
+		if jets != 1:
+			erreurs.append("Manette %d : Y doit lancer un seul jet" % appareil)
 
 	for action in root.get_node("Commandes").CLAVIER:
 		var nom := "googoo_time" if action == "googoo_time" else "p1_" + String(action)
@@ -65,14 +78,24 @@ func _essayer() -> void:
 	_bouton(0, JOY_BUTTON_START, true)
 	Input.flush_buffered_events()
 	await process_frame
-	if not quitte[0]:
-		erreurs.append("Start n’a pas quitté la partie")
+	if quitte[0] or not partie.hud.pause_menu.visible or not partie.commandes_locales_suspendues:
+		erreurs.append("Start doit ouvrir le menu et suspendre les commandes sans quitter")
 	for bouton in [JOY_BUTTON_BACK, JOY_BUTTON_START]:
 		_bouton(0, bouton, false)
 
-	for enfant in partie.get_children():
-		if enfant is AudioStreamPlayer:
-			enfant.stop()
+	_bouton(0, JOY_BUTTON_START, true)
+	Input.flush_buffered_events()
+	await process_frame
+	if quitte[0] or partie.hud.pause_menu.visible or partie.commandes_locales_suspendues:
+		erreurs.append("Un deuxième appui sur Start doit reprendre la partie")
+	_bouton(0, JOY_BUTTON_START, false)
+	Input.flush_buffered_events()
+
+	partie.process_mode = Node.PROCESS_MODE_DISABLED
+	for lecteur in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
+		lecteur.stop()
+		lecteur.stream = null
+	await create_timer(.15).timeout
 	partie.queue_free()
 	await create_timer(.1).timeout
 
