@@ -3,8 +3,9 @@ const $ = selector => document.querySelector(selector);
 const record = $("#record"), device = $("#device"), form = $("form"), field = $("#name");
 const trim = $("#trim"), normalize = $("#normalize"), preview = $("form .listen");
 const bars = Array.from({length: 60}, () => $("#meter").appendChild(document.createElement("i")));
+const grant = $("#grant");
 const session = new Set();
-let context, stream, node, chunks, length, samples, wav;
+let context, stream, source, animation, node, chunks, length, samples, wav;
 let mode = "ready", files = [], onlySession = false;
 let player, playingButton;
 
@@ -18,14 +19,16 @@ function display(next) {
   const live = mode === "live";
   $(".console").classList.toggle("live", live);
   $("#state").textContent = {
-    ready: "Prêt à enregistrer", opening: "Accès au micro…", live: "Enregistrement…",
+    ready: grant.hidden ? "Prêt à enregistrer" : "Accès à autoriser",
+    opening: "Accès au micro…", live: "Enregistrement…",
     stopping: "Traitement…", review: "Prise à nommer", saving: "Sauvegarde…"
   }[mode];
   record.hidden = reviewing;
   record.disabled = mode !== "ready" && !live;
   $("#record span").textContent = live ? "Arrêter" : "Enregistrer";
   form.hidden = !reviewing;
-  device.disabled = mode !== "ready";
+  grant.disabled = device.disabled = mode !== "ready";
+  $("#off").disabled = mode !== "ready" && mode !== "review";
   for (const control of [...form.elements, trim, normalize]) control.disabled = mode === "saving";
 }
 
@@ -74,55 +77,92 @@ function encode(data, rate) {
   return new Blob([buffer], {type: "audio/wav"});
 }
 
-async function microphones() {
-  const selected = device.value;
-  const devices = await navigator.mediaDevices.enumerateDevices();
-  device.replaceChildren(new Option("Micro par défaut", ""));
-  if (!devices.some(input => input.kind === "audioinput" && input.label)) {
-    device.add(new Option("Autoriser et choisir un micro…", "permission"));
+function microphoneError(cause) {
+  const firefox = navigator.userAgent.includes("Firefox/");
+  const browser = firefox ? "firefox" : "chromium";
+  const snap = " Si tu utilises Snap, vérifie « snap connections " + browser +
+    " ». Uniquement si audio-record est déconnecté, lance « sudo snap connect " + browser + ":audio-record ».";
+  const allow = firefox
+    ? "Dans Firefox, clique sur l’icône des permissions à gauche de l’adresse, efface le blocage du microphone puis réessaie."
+    : "À gauche de l’adresse, ouvre les paramètres du site, autorise le microphone puis recharge la page.";
+  switch (cause.name) {
+    case "SecurityError":
+      return "Ouvre http://localhost:8765 dans Firefox ou Chromium pour utiliser le micro.";
+    case "NotAllowedError":
+      return "Accès au micro refusé. " + allow + snap;
+    case "OverconstrainedError":
+    case "NotFoundError":
+      return "Le navigateur ne trouve pas le micro. Vérifie le branchement et l’entrée dans Paramètres → Son, puis réessaie." + snap;
+    case "AbortError":
+    case "NotReadableError":
+      return "Micro occupé ou inaccessible. Ferme les autres applications qui utilisent le micro et réessaie." + snap;
+    default:
+      return "Impossible de démarrer le son (" + cause.name + "). Essaie une version récente de Firefox ou Chromium.";
   }
-  for (const input of devices) {
-    if (input.kind === "audioinput" && input.deviceId && input.deviceId !== "default") {
+}
+
+async function microphones(track) {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  if (track !== stream?.getAudioTracks()[0]) return;
+  const inputs = devices.filter(d => d.kind === "audioinput" && d.deviceId);
+  const selected = track.getSettings().deviceId;
+  device.replaceChildren(new Option("Micro par défaut", ""));
+  for (const input of inputs) {
+    if (input.deviceId === "default") {
+      device.options[0].text = input.label || track.label || "Micro par défaut";
+    } else {
       device.add(new Option(input.label || "Micro " + device.length, input.deviceId));
       if (input.deviceId === selected) device.value = selected;
     }
   }
+  if (!device.value && track.label && track.label !== "Par défaut") {
+    device.options[0].text = track.label;
+  }
+  device.title = device.selectedOptions[0].text;
 }
 
-device.onchange = async () => {
-  if (device.value !== "permission") {
-    record.focus();
-    return;
+function monitor() {
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  source.connect(analyser);
+  const data = new Float32Array(analyser.fftSize);
+  function update() {
+    analyser.getFloatTimeDomainData(data);
+    meter(peakOf(data));
+    animation = requestAnimationFrame(update);
   }
-  device.value = "";
-  error();
-  display("opening");
-  try {
-    const probe = await navigator.mediaDevices.getUserMedia({audio:true});
-    try {
-      await microphones();
-    } finally {
-      probe.getTracks().forEach(track => track.stop());
-    }
-  } catch {
-    error("Autorise l’accès au micro pour afficher les entrées disponibles.");
-  } finally {
-    display("ready");
-    device.focus();
-  }
-};
+  update();
+}
 
-function release() {
+function closeMicrophone() {
+  cancelAnimationFrame(animation);
   stream?.getTracks().forEach(track => track.stop());
-  if (node) node.port.onmessage = null;
-  node?.disconnect();
-  stream = node = null;
+  source?.disconnect();
+  source = stream = null;
   meter(0);
+  grant.hidden = false;
+  device.parentElement.hidden = $("#off").hidden = true;
+  device.value = "";
+  if (mode === "ready") display("ready");
+}
+
+device.onchange = () => toggle(true);
+grant.onclick = () => toggle(true);
+$("#off").onclick = closeMicrophone;
+window.addEventListener("pagehide", closeMicrophone);
+
+function detachRecorder() {
+  if (!node) return;
+  node.port.onmessage = null;
+  if (mode === "live") node.port.postMessage("stop");
+  source?.disconnect(node);
+  node.disconnect();
+  node = null;
 }
 
 function reset() {
   silence();
-  release();
+  detachRecorder();
   field.value = "";
   samples = chunks = wav = null;
   duration(0);
@@ -132,7 +172,7 @@ function reset() {
 
 function receive({data}) {
   if (data === null) {
-    release();
+    detachRecorder();
     if (!length) {
       reset();
       error("Aucun signal reçu. Vérifie le micro et réessaie.");
@@ -153,7 +193,6 @@ function receive({data}) {
   chunks.push(data);
   length += data.length;
   duration(length / context.sampleRate);
-  meter(peakOf(data));
   if (length >= context.sampleRate * 120) stop();
 }
 
@@ -163,33 +202,61 @@ function stop() {
   node.port.postMessage("stop");
 }
 
-async function toggle() {
+async function openMicrophone() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    throw new DOMException("Micro indisponible", "SecurityError");
+  }
+  const audio = device.value ? {deviceId:{exact:device.value}} : true;
+  if (stream) closeMicrophone();
+  // Demander l’accès pendant le geste utilisateur, avant toute énumération.
+  stream = await navigator.mediaDevices.getUserMedia({audio});
+  const track = stream.getAudioTracks()[0];
+  await microphones(track);
+  await track.applyConstraints({
+    channelCount:1, echoCancellation:false, noiseSuppression:false, autoGainControl:false
+  });
+  if (!context) {
+    context = new AudioContext({sampleRate:48000});
+    await context.audioWorklet.addModule("/micro.js");
+  }
+  await context.resume();
+  if (track.readyState === "ended") throw new DOMException("Micro débranché", "NotFoundError");
+  track.onended = () => {
+    if (mode === "live") stop();
+    closeMicrophone();
+    error("Micro déconnecté. Rebranche-le puis clique sur « Autoriser le micro ».");
+  };
+  source = context.createMediaStreamSource(stream);
+  monitor();
+  grant.hidden = true;
+  device.parentElement.hidden = $("#off").hidden = false;
+}
+
+async function toggle(authorizeOnly = false) {
   if (mode === "live") return stop();
   if (mode !== "ready") return;
   error();
   silence();
   display("opening");
   try {
-    if (!context) {
-      context = new AudioContext({sampleRate:48000});
-      await context.audioWorklet.addModule("/micro.js");
+    if (authorizeOnly || !stream) await openMicrophone();
+    if (authorizeOnly) {
+      display("ready");
+      record.focus();
+      return;
     }
-    await context.resume();
-    stream = await navigator.mediaDevices.getUserMedia({audio: {
-      deviceId: device.value ? {exact:device.value} : undefined,
-      channelCount:1, echoCancellation:false, noiseSuppression:false, autoGainControl:false
-    }});
-    microphones().catch(() => {});
     chunks = [];
     length = 0;
     node = new AudioWorkletNode(context, "micro", {channelCount:1, channelCountMode:"explicit"});
     node.port.onmessage = receive;
-    stream.getAudioTracks()[0].onended = stop;
-    context.createMediaStreamSource(stream).connect(node).connect(context.destination);
+    source.connect(node).connect(context.destination);
     display("live");
-  } catch {
+  } catch (cause) {
     reset();
-    error("Micro indisponible. Autorise son accès sur localhost et vérifie l’entrée sélectionnée.");
+    closeMicrophone();
+    context?.close();
+    context = null;
+    error(microphoneError(cause));
   }
 }
 
@@ -312,7 +379,7 @@ form.onsubmit = async event => {
   }
 };
 
-record.onclick = toggle;
+record.onclick = () => toggle();
 preview.onclick = () => play(preview, wav);
 trim.onchange = normalize.onchange = () => {
   prepare();
@@ -329,11 +396,18 @@ document.onkeydown = event => {
     reset();
   }
   if (event.code === "Space" && event.target !== field && event.target !== device &&
+      event.target !== grant && event.target !== $("#off") &&
       (mode === "live" || (mode === "ready" && !event.target.matches("input")))) {
     event.preventDefault();
     if (!event.repeat) toggle();
   }
 };
-navigator.mediaDevices?.addEventListener("devicechange", () => microphones().catch(() => {}));
-navigator.mediaDevices && microphones().catch(() => {});
+navigator.mediaDevices?.addEventListener("devicechange", () => {
+  if (stream && !grant.hidden) {
+    microphones(stream.getAudioTracks()[0]).catch(cause => error(microphoneError(cause)));
+  }
+});
+if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+  error(microphoneError({name:"SecurityError"}));
+}
 refresh();
