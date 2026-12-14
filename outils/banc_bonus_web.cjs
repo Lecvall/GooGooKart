@@ -55,7 +55,7 @@ async function mesurer(navigateur, [nom, pilote, arme, trace, victime]) {
   const course = nom === "course";
   const manette = nom === "manette";
   const processus = [];
-  const scenario = course ? ["--pilote-course","--mode","course","--tours","2"] : ["--scenario-bonus",nom];
+  const scenario = course ? ["--pilote-course","--mode","course","--balade","0","--tours","2"] : ["--scenario-bonus",nom];
   const page = await navigateur.newPage({viewport:{width:900,height:540}});
   const erreurs = [];
   let dessin = 0;

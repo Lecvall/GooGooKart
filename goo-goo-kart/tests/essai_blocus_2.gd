@@ -68,13 +68,13 @@ func essayer() -> void:
 	var termines := {}
 	for id in partie._bots():
 		passages[id] = {1: [false, false], 2: [false, false], 3: [false, false]}
-	if partie.phase == "depart":
+	if partie.phase in ["balade", "depart"]:
 		partie.fin_ms = Time.get_ticks_msec()
 	for tick in 24000:
 		await physics_frame
 		for id in passages:
 			var fiche: Dictionary = course.pilotes.get(id, {})
-			if fiche.is_empty() or partie.phase == "depart" or termines.has(id):
+			if fiche.is_empty() or partie.phase in ["balade", "depart"] or termines.has(id):
 				continue
 			var tour: int = fiche.tour
 			var kart: Kart = partie.get_node("Karts/" + str(id))

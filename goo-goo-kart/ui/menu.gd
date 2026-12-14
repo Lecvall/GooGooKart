@@ -191,7 +191,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	_preparer_partie(false, arene_attendue)
 	if OS.has_feature("web"):
 		await _etape("Préparation de la musique…", 85)
-		partie.preparer_musique(arene_attendue)
+		partie.preparer_musique(arene_attendue, salon.get("mode") == "Course")
 	await _etape("Connexion au serveur…", 90)
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")

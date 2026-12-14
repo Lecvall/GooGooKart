@@ -10,6 +10,7 @@ const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
@@ -53,7 +54,7 @@ func _publier_statut(chemin: String) -> void:
 		push_warning("Statut inaccessible : " + chemin)
 		return
 	var nom := OS.get_environment("GOOGOO_NOM") if OS.has_environment("GOOGOO_NOM") else "GooGooKart officiel"
-	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ"}.get(phase, phase)) if course else phase
+	var etat := str({"en_cours":"course", "scores":"résultats", "depart":"départ", "balade":"balade"}.get(phase, phase)) if course else phase
 	var bots_presents := _bots().size()
 	var lieu: String = course.piste.get_meta("nom", "") if course else ARENES.nom(arene_id)
 	fichier.store_string(JSON.stringify({"nom":nom, "mode":"Course" if course else "Bataille",
@@ -123,7 +124,7 @@ func charger_course(chemin: String) -> void:
 
 func _raccorder_kart_course(kart: Kart) -> void:
 	kart.en_course = course != null
-	kart.course_bloquee = kart.en_course
+	kart.course_bloquee = kart.en_course and phase != "balade"
 	kart.terrain_course = course.variante if course else null
 	if "piste_gravite" in kart:
 		kart.set("piste_gravite", course.piste if course and course.piste.gravite_piste else null)
@@ -233,7 +234,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_surveillance_apparitions()
 	var maintenant := Time.get_ticks_msec()
-	if course and phase in ["depart", "en_cours"]:
+	if course and phase in ["balade", "depart", "en_cours"]:
 		course.avancer()
 		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
@@ -309,7 +310,7 @@ func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> voi
 	if course and phase != "en_cours":
 		var local := $Karts.get_node_or_null(str(multiplayer.get_unique_id())) as Kart
 		if local:
-			local.course_bloquee = true
+			local.course_bloquee = phase != "balade"
 	if hud and changement and phase == "en_cours":
 		hud.vider_fil()
 	if journal and not multiplayer.is_server() and (changement or not phase_publiee):
@@ -500,6 +501,9 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int) -> bool:
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
 				course.inscrire(id)
+			elif course and phase == "balade":
+				# Après la phase envoyée au nouveau venu : rend les collisions entre karts.
+				course.publier.call_deferred()
 			if id > 0:
 				$Admin.modes.rpc_id(id, $Admin.invincibles, $Admin.invisibles)
 				$Cubes.synchroniser(id)
@@ -617,7 +621,7 @@ func _creer_lecteur_musique() -> void:
 	musique.volume_db = -9.0
 	add_child(musique)
 
-func preparer_musique(arene_attendue: String) -> void:
+func preparer_musique(arene_attendue: String, en_course := false) -> void:
 	# La première lecture Web Audio prépare tout le sample. Conserve sa voix
 	# en pause à l'origine pour la reprendre à l'apparition du kart local.
 	_creer_lecteur_musique()
@@ -625,7 +629,7 @@ func preparer_musique(arene_attendue: String) -> void:
 	# Sur le web, la musique est servie hors du pack (core/musiques.gd) : elle peut
 	# arriver plus tard, et le lecteur a pu disparaître entre-temps (retour au menu).
 	var lecteur: WeakRef = weakref(musique)
-	Musiques.obtenir(ARENES.musique(arene_attendue), func(flux: AudioStream):
+	Musiques.obtenir(MUSIQUE_COURSE if en_course else ARENES.musique(arene_attendue), func(flux: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
 		if actuel and flux and actuel.stream == null:
 			actuel.stream = flux
@@ -639,7 +643,7 @@ func _demarrer_musique() -> void:
 	if musique == null:
 		_creer_lecteur_musique()
 	var lecteur: WeakRef = weakref(musique)
-	Musiques.obtenir(ARENES.musique(arene_id), func(morceau: AudioStream):
+	Musiques.obtenir(MUSIQUE_COURSE if course else ARENES.musique(arene_id), func(morceau: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
 		if not actuel or not morceau:
 			return
