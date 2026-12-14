@@ -203,10 +203,11 @@ def lumiere(x, y, z, c, energie, rayon):
     )
 
 
-def zone(nom, x, y, z):
+def zone(nom, x, y, z, cap=0):
     zones.append(
         f'[node name="{nom}{len(zones)}" parent="." instance=ExtResource("{nom}")]\n'
         + position(x, y, z)
+        + (f"rotation_degrees = Vector3(0, {cap}, 0)\n" if cap else "")
     )
 
 
@@ -609,8 +610,8 @@ ombre(0, 104.5, -12, 5.6, "160f29")
 ombre(0, 104.5, 12, 5.55, "145387")
 lot("Ombres")
 zone("Chute", 0, 20, -19)
-zone("Turbo", 17, -78, 0)
-zone("Turbo", -57, 42, -12)
+zone("Turbo", 17, -78, 0, cap=-90)
+zone("Turbo", -57, 42, -12, cap=180)
 
 # Ligne suivie par l'IA et portes de Course. Légers déports dans le slalom.
 axe = []

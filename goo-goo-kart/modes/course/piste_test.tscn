@@ -51,6 +51,7 @@ script = ExtResource("route")
 
 [node name="PlaqueTurbo" parent="." instance=ExtResource("turbo")]
 position = Vector3(26,0,0)
+rotation_degrees = Vector3(0, 180, 0)
 [node name="Herbe" parent="." instance=ExtResource("lent")]
 position = Vector3(19,0,0)
 [node name="Chute" parent="." instance=ExtResource("chute")]

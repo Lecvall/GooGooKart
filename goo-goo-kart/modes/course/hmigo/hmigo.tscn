@@ -2076,6 +2076,8 @@ scale = Vector3(60, 2, 70)
 
 [node name="Turbo35" parent="." instance=ExtResource("Turbo")]
 position = Vector3(17.00000, 0.00000, 78.00000)
+rotation_degrees = Vector3(0, -90, 0)
 
 [node name="Turbo36" parent="." instance=ExtResource("Turbo")]
 position = Vector3(-57.00000, -12.00000, -42.00000)
+rotation_degrees = Vector3(0, 180, 0)
