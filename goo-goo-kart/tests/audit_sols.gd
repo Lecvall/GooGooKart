@@ -42,7 +42,7 @@ func essayer() -> void:
 		await physics_frame
 		espace = piste.get_world_3d().direct_space_state
 		magnetique = piste.gravite_piste
-		verifier_volume = nom in ["blocus_2", "hmigo", "googoo"]
+		verifier_volume = nom in ["blocus_2", "hmigo", "googoo", "alpinus"]
 		sonde.collision_mask = balayage.collision_mask
 		corps_piste = piste.find_children("*", "StaticBody3D", true, false)
 		bilan.clear()
@@ -254,6 +254,7 @@ func verifier_alpinus(piste: Path3D) -> void:
 	club.set_physics_process(false)
 	# Comme pour les façades du Blocus, isoler le sol du séparateur central.
 	var exclusions: Array[RID] = [club.get_node("Rails").get_rid()]
+	sonde.exclude = exclusions
 	rayon.exclude = exclusions
 	balayage.exclude = exclusions
 	# Chaque section comporte deux triangles roulants puis deux de sous-face.
@@ -273,13 +274,18 @@ func verifier_alpinus(piste: Path3D) -> void:
 				var ancien := a
 				a = b
 				b = ancien
-			var direction := (b-c).normalized()
+			# Le kart suit la pente et le dévers de chaque triangle.
+			# Les rayons verticaux conservent l'axe du monde.
+			var haut := (b-a).cross(c-a).normalized()
+			if haut.y < 0:
+				haut = -haut
+			var base := Basis.looking_at(b-c, haut)
 			var n := ceili((b-c).length()/.81)
 			var largeur := ceili(a.distance_to(b))
 			for j in n+1:
 				var bord := b.lerp(c,float(j)/n)
 				for k in largeur:
-					sonder(Transform3D(Basis.looking_at(direction),a.lerp(bord,(k+.5)/largeur)),d,0,"route")
+					sonder(Transform3D(base,a.lerp(bord,(k+.5)/largeur)),d,0,"route")
 	for t in [0.0,PI/2,-PI/2]:
 		club.temps = t/1.35 + TAU/1.35
 		club._animer()
