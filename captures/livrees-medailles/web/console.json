@@ -1,0 +1,125 @@
+{
+  "entries": [
+    {
+      "level": "log",
+      "text": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    },
+    {
+      "level": "log",
+      "text": "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    },
+    {
+      "level": "log",
+      "text": "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"comparatif\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"comparatif\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"argent\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"argent\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"bronze\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"bronze\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"superposition\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.0450000017881393,0.045,0.045],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"superposition\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"distance\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"distance\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"axe_camera\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.0450000017881393,0.045,0.045],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"axe_camera\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    },
+    {
+      "level": "log",
+      "text": "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    },
+    {
+      "level": "log",
+      "text": "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"comparatif\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"alphas_noms\":[1.0,1.0,1.0],\"echelles_noms\":[1.0,1.0,1.0],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"comparatif\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"argent\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"alphas_noms\":[0.901769399642944,0.902461051940918,0.914522707462311],\"echelles_noms\":[0.812711596488953,0.813046276569366,0.819045901298523],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"argent\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"bronze\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"alphas_noms\":[0.901769399642944,0.902461051940918,0.914522707462311],\"echelles_noms\":[0.812711596488953,0.813046276569366,0.819045901298523],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"bronze\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"superposition\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.0450000017881393,0.045,0.045],\"alphas_noms\":[0.952075242996216,0.952568411827087,0.961027204990387],\"echelles_noms\":[0.840535759925842,0.840859234333038,0.846661865711212],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"superposition\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"distance\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.779999971389771,0.78,0.78],\"alphas_noms\":[1.0,1.0,1.0],\"echelles_noms\":[1.0,1.0,1.0],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"distance\",\"web\":true}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"pret\":false,\"vue\":\"axe_camera\"}"
+    },
+    {
+      "level": "log",
+      "text": "WEB_LIVREES {\"alphas\":[0.0450000017881393,0.045,0.045],\"alphas_noms\":[0.119999997317791,0.119999997317791,0.119999997317791],\"echelles_noms\":[0.362044453620911,0.362000226974487,0.376048058271408],\"erreurs\":[],\"joueur_opaque\":true,\"moteur\":\"WebKit WebGL\",\"noms\":[\"Bot or · Fantôme\",\"Bot argent · Fantôme\",\"Bot bronze · Fantôme\"],\"pret\":true,\"vue\":\"axe_camera\",\"web\":true}"
+    }
+  ],
+  "truncated": false
+}

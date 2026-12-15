@@ -692,6 +692,22 @@ func _sonder_sol() -> void:
 		# ce triangle puis d'être repoussé à la prochaine étape physique.
 		var appui := _contact_sol.get_normal()
 		if appui.dot(haut) > cos(floor_max_angle):
+			# Une arête de dalle peut donner à la capsule une normale oblique
+			# au-dessus d'un sol plat. Confirmer ce seul cas au point d'appui ;
+			# un triangle voisin réellement incliné garde sa normale de volume.
+			# La face confirmée doit appartenir à la forme touchée : un sol
+			# aperçu derrière un tremplin ne remplace jamais son appui.
+			# Conserver aussi l'appui de bord pendant une reprise hors piste.
+			if (n.is_equal_approx(haut) and appui.dot(n) < 0.999
+					and not (touche.collider is Node and (touche.collider as Node).is_in_group("hors_piste"))):
+				var point := _contact_sol.get_position()
+				_rayon_sol.from = point + haut * 0.2
+				_rayon_sol.to = point - haut * 0.2
+				var surface := get_world_3d().direct_space_state.intersect_ray(_rayon_sol)
+				if (not surface.is_empty() and surface.collider == _contact_sol.get_collider()
+						and int(surface.shape) == _contact_sol.get_collider_shape_index()
+						and (surface.normal as Vector3).is_equal_approx(n)):
+					appui = n
 			normale_sol = appui
 	var sol: Object = touche.collider
 	hors_piste = sol is Node and (sol as Node).is_in_group("hors_piste")

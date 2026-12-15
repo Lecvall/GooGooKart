@@ -9,7 +9,7 @@ import tempfile
 import threading
 import time
 from unittest.mock import Mock
-from urllib.request import urlopen
+from compte_essai import compte, demander, ticket
 
 racine = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(racine))
@@ -36,13 +36,17 @@ def essai():
             env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(serveur.server_port),
                        GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
             vue = ["--resolution", "1152x648"] if env.get("GGK_CAPTURES") else ["--headless"]
+
+            session = compte(serveur.server_port, "Camille")
+            env["GGK_SESSION"] = session
             if "--or" in sys.argv:
                 for n, piste in enumerate(lobby.PISTES, 1):
+                    env["GGK_TICKET"] = ticket(serveur.server_port, session)
                     env["GGK_ETAPE"] = str(n)
                     affichage = vue if n in (2, len(lobby.PISTES)) else ["--headless"]
                     commande = ["godot", *affichage, "--max-fps", "60", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
                                 "-s", "tests/essai_or.gd", "--", "--mode", "course", "--piste", lobby.PISTES[piste][1],
-                                "--cylindree", "1000", "--bots", "3", "--bot-or", "--balade", "0"]
+                                "--cylindree", "1000", "--bots", "0", "--fantomes", "--balade", "0"]
                     resultat = subprocess.run(commande, env=env, timeout=120, stdout=subprocess.PIPE,
                                               stderr=subprocess.STDOUT, text=True)
                     print(resultat.stdout, flush=True)
@@ -53,7 +57,8 @@ def essai():
                     env["GGK_PORT_TEST"] = str(reserve.getsockname()[1])
                 commande = ["godot", "--headless", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
                             "-s", "tests/essai_or_reseau.gd", "--", "--mode", "course", "--piste", lobby.PISTES["googoo"][1],
-                            "--cylindree", "1000", "--bots", "1", "--bot-or", "--balade", "0"]
+                            "--cylindree", "1000", "--bots", "0", "--fantomes", "--balade", "0"]
+                env["GGK_TICKET"] = ticket(serveur.server_port, session)
                 resultat = subprocess.run(commande, env=env, timeout=40, stdout=subprocess.PIPE,
                                           stderr=subprocess.STDOUT, text=True)
                 print(resultat.stdout, flush=True)
@@ -62,6 +67,7 @@ def essai():
                 serveur.shutdown()
                 return
             for piste, (_, scene) in lobby.PISTES.items():
+                env["GGK_TICKET"] = ticket(serveur.server_port, session)
                 if env.get("GGK_CAPTURES"):
                     # Données de démonstration limitées à la base jetable des captures.
                     for i, nom in enumerate(["Sam", "Malo", "Nina", "Inès", "Alex", "Lou", "Samir", "Anna", "Eli"]):
@@ -76,9 +82,9 @@ def essai():
                                           stderr=subprocess.STDOUT, text=True)
                 print(resultat.stdout, flush=True)
                 assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout
-                url = f"http://127.0.0.1:{serveur.server_port}/api/classement?piste={piste}&cylindree=300&pseudo=Camille"
-                with urlopen(url, timeout=3) as reponse:
-                    donnees = json.load(reponse)
+                route = f"/api/classement?piste={piste}&cylindree=300&pseudo=Usurpation"
+                assert demander(serveur.server_port, route)["personnel"] is None
+                donnees = demander(serveur.server_port, route, jeton=session)
                 if not env.get("GGK_CAPTURES"):
                     assert [e["pseudo"] for e in donnees["top"]] == ["Camille"]
                 record = donnees["personnel"]
@@ -92,6 +98,13 @@ def essai():
                 print("OK", piste, "• replacement valide, bots et déconnexion exclus, accès privé prêt")
                 if env.get("GGK_CAPTURES"):
                     break
+                invite = dict(env, GGK_TICKET="", GGK_SESSION="")
+                resultat = subprocess.run(commande, env=invite, timeout=60, capture_output=True, text=True)
+                sortie = resultat.stdout + resultat.stderr
+                print(sortie, flush=True)
+                assert resultat.returncode == 0 and "ERROR:" not in sortie
+                assert "Speedrun invité terminé" in sortie
+                assert demander(serveur.server_port, route, jeton=session) == donnees
             serveur.shutdown()
 
 

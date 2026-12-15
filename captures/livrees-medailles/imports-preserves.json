@@ -1,0 +1,22 @@
+{
+  "goo-goo-kart/assets/pilotes/vinaigre/visage_Laine.png.import": {
+    "initial_sha256": "cb16d10eb7fbae117c1d88d981ece9e1d7f7c7cf2d1676a12882f0351f0b1636",
+    "final_sha256": "cb16d10eb7fbae117c1d88d981ece9e1d7f7c7cf2d1676a12882f0351f0b1636"
+  },
+  "goo-goo-kart/assets/pilotes/vinaigre/duvet.png.import": {
+    "initial_sha256": "086384baf54b479b2fab9a47cb7bfb1942947b9f1b35cf5cab5c383e7d5a1692",
+    "final_sha256": "086384baf54b479b2fab9a47cb7bfb1942947b9f1b35cf5cab5c383e7d5a1692"
+  },
+  "goo-goo-kart/assets/pilotes/dj_alpinus/pelage.png.import": {
+    "initial_sha256": "110d8e60b52f5d1be18ffc69e8c12c98c01e794b6910a103a2c89b45fbd9db6d",
+    "final_sha256": "110d8e60b52f5d1be18ffc69e8c12c98c01e794b6910a103a2c89b45fbd9db6d"
+  },
+  "goo-goo-kart/assets/skart/textures/greyWheel_4efd6fcd.png.import": {
+    "initial_sha256": "d62bf6ce9c2b2744aa89835229078f5f646844e8c04f847e91979a611cc86489",
+    "final_sha256": "d62bf6ce9c2b2744aa89835229078f5f646844e8c04f847e91979a611cc86489"
+  },
+  "goo-goo-kart/assets/skart/textures/GoKartPalette.png.import": {
+    "initial_sha256": "af3603a7227493d87c26ad0f887e487cfa7a5ea376a58a1039bb56374f913e1c",
+    "final_sha256": "af3603a7227493d87c26ad0f887e487cfa7a5ea376a58a1039bb56374f913e1c"
+  }
+}

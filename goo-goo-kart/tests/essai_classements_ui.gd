@@ -56,7 +56,7 @@ func cliquer(b: Button) -> void:
 		await process_frame
 
 func geometrie(etat: String) -> void:
-	var progression := libelle("Défi or indisponible" if menu.pseudo == "Indisponible" else "Bot or battu")
+	var progression := libelle("Défi or indisponible" if menu.pseudo == "Indisponible" else ("Bot or battu :" if root.get_node("Compte").connecte() else "Invité : progression non sauvegardée"))
 	verifier(progression != null, etat + " : réponse progression reçue")
 	if not progression:
 		return
@@ -76,7 +76,8 @@ func geometrie(etat: String) -> void:
 		verifier(rect.end.y <= bouton("Retour").get_global_rect().position.y, etat + " : barre d’actions dégagée")
 		verifier(progression.get_parent().get_global_rect().encloses(rect), etat + " : progression dans son cartouche")
 		var titre: Rect2 = menu.nom_carte.get_global_rect()
-		verifier(not titre.intersects(bouton("Changer de pseudo").get_global_rect()), etat + " : circuit et pseudo séparés")
+		var identite := bouton("Pseudo verrouillé" if root.get_node("Compte").connecte() else "Changer de pseudo")
+		verifier(not titre.intersects(identite.get_global_rect()), etat + " : circuit et pseudo séparés")
 		var cellules: Array = menu.page.find_children("*", "Label", true, false)
 		for i in cellules.size():
 			var a: Label = cellules[i]
@@ -91,6 +92,7 @@ func geometrie(etat: String) -> void:
 func essayer() -> void:
 	menu = load("res://ui/grille_depart.gd").new()
 	menu.url_annuaire = OS.get_environment("GGK_UI_URL")
+	root.get_node("Compte").url_api = menu.url_annuaire.trim_suffix("/salons")
 	menu.tactile = false
 	root.add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -99,9 +101,10 @@ func essayer() -> void:
 		root.size = taille
 		await process_frame
 		for pseudo in ["Sans bot", "Camille", LONG, "Indisponible"]:
+			await root.get_node("Compte").connexion(pseudo, "MotDePasseLocal12")
+			await process_frame
 			menu.pseudo = pseudo
-			menu.bot_or = pseudo != "Sans bot"
-			menu.or_speedrun = menu.bot_or
+			menu.fantomes = pseudo != "Sans bot"
 			menu.classements()
 			await attendre()
 			var etat := "%dx%d-%s" % [taille.x, taille.y, {"Sans bot":"sans-or", "Camille":"or", LONG:"or-debloque-noms-longs", "Indisponible":"indisponible"}[pseudo]]
@@ -127,6 +130,8 @@ func actions() -> void:
 	await cliquer(bouton("300cc"))
 	await attendre()
 	verifier(menu.cylindree == 500, "Clic : cylindrée suivante")
+	await root.get_node("Compte").deconnexion()
+	await attendre()
 	await cliquer(bouton("Changer de pseudo"))
 	await create_timer(0.3).timeout
 	verifier(menu.modal != null, "Clic : ouverture pseudo")
@@ -146,7 +151,7 @@ func actions() -> void:
 	await attendre()
 	verifier(menu.ecran == "classements", "Clic : rouvrir classements")
 	# Vérifier aussi la navigation manette entre le sélecteur et l’action du pseudo.
-	for action in ["ui_left", "ui_down"]:
+	for action in ["ui_left", "ui_down", "ui_down"]:
 		for presse in [true, false]:
 			var ev := InputEventAction.new()
 			ev.action = action

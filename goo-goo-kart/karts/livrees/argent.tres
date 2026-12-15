@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://karts/livrees/medaille.gdshader" id="1"]
+
+[resource]
+resource_name = "Argent · Cryo-rallye"
+shader = ExtResource("1")
+shader_parameter/bronze = false
+shader_parameter/opacite_fantome = 1.0
+shader_parameter/metal = Color(0.82, 0.86, 0.92, 1)
+shader_parameter/ombre = Color(0.025, 0.05, 0.10, 1)
+shader_parameter/filet = Color(0.47, 0.76, 0.87, 1)

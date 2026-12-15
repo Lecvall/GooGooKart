@@ -55,6 +55,7 @@ func essayer() -> void:
 	root.add_child(partie)
 	partie.set_physics_process(false)
 	await process_frame
+	await preload("res://tests/compte_essai.gd").identifier(partie)
 	for kart in partie.get_node("Karts").get_children():
 		kart.set_physics_process(false)
 	hud = partie.hud

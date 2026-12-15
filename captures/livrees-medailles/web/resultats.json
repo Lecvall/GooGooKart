@@ -1,0 +1,189 @@
+{
+  "environnement": {
+    "agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.129 Electron/45.6.1 Safari/537.36",
+    "crossOriginIsolated": true,
+    "gl_error": 0,
+    "local": "http://127.0.0.1:35641",
+    "taille": [
+      1920,
+      1080
+    ],
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+  },
+  "vues": [
+    {
+      "alphas": [
+        0.779999971389771,
+        0.78,
+        0.78
+      ],
+      "alphas_noms": [
+        1,
+        1,
+        1
+      ],
+      "echelles_noms": [
+        1,
+        1,
+        1
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "comparatif",
+      "web": true,
+      "capture": "01-comparatif.png"
+    },
+    {
+      "alphas": [
+        0.779999971389771,
+        0.78,
+        0.78
+      ],
+      "alphas_noms": [
+        0.901769399642944,
+        0.902461051940918,
+        0.914522707462311
+      ],
+      "echelles_noms": [
+        0.812711596488953,
+        0.813046276569366,
+        0.819045901298523
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "argent",
+      "web": true,
+      "capture": "02-argent.png"
+    },
+    {
+      "alphas": [
+        0.779999971389771,
+        0.78,
+        0.78
+      ],
+      "alphas_noms": [
+        0.901769399642944,
+        0.902461051940918,
+        0.914522707462311
+      ],
+      "echelles_noms": [
+        0.812711596488953,
+        0.813046276569366,
+        0.819045901298523
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "bronze",
+      "web": true,
+      "capture": "03-bronze.png"
+    },
+    {
+      "alphas": [
+        0.0450000017881393,
+        0.045,
+        0.045
+      ],
+      "alphas_noms": [
+        0.952075242996216,
+        0.952568411827087,
+        0.961027204990387
+      ],
+      "echelles_noms": [
+        0.840535759925842,
+        0.840859234333038,
+        0.846661865711212
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "superposition",
+      "web": true,
+      "capture": "04-superposition.png"
+    },
+    {
+      "alphas": [
+        0.779999971389771,
+        0.78,
+        0.78
+      ],
+      "alphas_noms": [
+        1,
+        1,
+        1
+      ],
+      "echelles_noms": [
+        1,
+        1,
+        1
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "distance",
+      "web": true,
+      "capture": "05-distance.png"
+    },
+    {
+      "alphas": [
+        0.0450000017881393,
+        0.045,
+        0.045
+      ],
+      "alphas_noms": [
+        0.119999997317791,
+        0.119999997317791,
+        0.119999997317791
+      ],
+      "echelles_noms": [
+        0.362044453620911,
+        0.362000226974487,
+        0.376048058271408
+      ],
+      "erreurs": [],
+      "joueur_opaque": true,
+      "moteur": "WebKit WebGL",
+      "noms": [
+        "Bot or · Fantôme",
+        "Bot argent · Fantôme",
+        "Bot bronze · Fantôme"
+      ],
+      "pret": true,
+      "vue": "axe_camera",
+      "web": true,
+      "capture": "06-axe_camera.png"
+    }
+  ]
+}

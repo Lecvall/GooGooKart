@@ -34,7 +34,7 @@ func essayer() -> void:
 		await client.multiplayer.connected_to_server
 		var id := client.multiplayer.get_unique_id()
 		ids.append(id)
-		client.inscrire.rpc_id(1, pseudo, 0, "", true)
+		client.inscrire.rpc_id(1, pseudo, 0, "", true, OS.get_environment("GGK_TICKET") if pseudo == "Camille" else "")
 		while not client.has_node("Karts/" + str(id)):
 			await process_frame
 	for client in parties.slice(1):

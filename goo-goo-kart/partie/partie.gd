@@ -5,6 +5,7 @@ signal quitter
 signal preparation_rendu(libelle: String, progression: int)
 
 const Cylindree := preload("res://modes/course/cylindree.gd")
+const Fantomes := preload("res://partie/fantomes.gd")
 const JOUEURS_MIN := 2
 const DUREE_PARTIE := 180
 const DUREE_SCORES := 10
@@ -27,9 +28,17 @@ var commandes_locales_suspendues := false
 var scenario := ""
 var places := {}
 var inscriptions_en_attente := {}
+## Serveur uniquement : jamais inclus dans les données de kart, pilotes ou RPC.
+var identites := {}
+var sessions_invalides := {}
+var sauvegardes_autorisees := false
 var nombre_bots := 0
 var bot_or := false
 var id_bot_or := 0
+var bot_medaille := ""
+var id_bot_medaille := 0
+var fantomes := false
+var ids_bots_medailles := {}
 var prochain_bot := -1
 var phase := "attente"
 var fin_ms := 0
@@ -64,10 +73,13 @@ func _publier_statut(chemin: String) -> void:
 	var lieu: String = course.piste.get_meta("nom", "") if course else ARENES.nom(arene_id)
 	var statut := {"nom":nom, "mode":"Course" if course else "Bataille",
 		"arene":lieu, "arenes_disponibles":arenes_disponibles,
-		"joueurs":places.size() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
+		"joueurs":effectif() - bots_presents, "bots":bots_presents, "pilotes_pris":_pilotes_pris(), "max":maximum, "etat":etat,
 		"version":1, "build":Reseau.AUTH.identifiant(), "horodatage":int(Time.get_unix_time_from_system())}
 	if course:
 		statut.cylindree = course.cylindree
+	statut.bot_medaille = bot_medaille
+	statut.bot_or = bot_or
+	statut.fantomes = fantomes
 	fichier.store_string(JSON.stringify(statut))
 	fichier.close()
 	if DirAccess.rename_absolute(chemin + ".tmp", chemin) != OK:
@@ -185,7 +197,7 @@ func _ready() -> void:
 		add_child(horloge)
 		horloge.timeout.connect(_publier_statut.bind(args[indice + 1]))
 		horloge.start(2.0)
-		_publier_statut(args[indice + 1])
+		_publier_statut.call_deferred(args[indice + 1])
 	if DisplayServer.get_name() != "headless":
 		var qualite := preload("res://core/qualite_adaptative.gd").new()
 		qualite.name = "Qualite"
@@ -197,15 +209,26 @@ func _ready() -> void:
 	$Karts.child_exiting_tree.connect(_disparition)
 	set_process(journal)
 	$Combat.elimination.connect(_annoncer_elimination)
-	bot_or = serveur and course != null and "--bot-or" in args
+	if serveur and course != null:
+		fantomes = course.speedrun or "--fantomes" in args or "--bot-or" in args
+		var option_medaille := args.find("--bot-medaille")
+		if option_medaille >= 0:
+			bot_medaille = args[option_medaille + 1] if option_medaille + 1 < args.size() and args[option_medaille + 1] in Fantomes.MEDAILLES else ""
+		else:
+			bot_medaille = "or" if "--bot-or" in args else ""
+	bot_or = bot_medaille == "or"
+	if fantomes:
+		bot_or = true
+		bot_medaille = "or"
+		_remplir_fantomes()
 	if solo:
 		# Même case de départ que sur le serveur et lors de la recherche.
-		if bot_or and maximum > 1:
-			remplir_bots(1)
+		if course:
+			joueurs_min = 1
 		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
 	if serveur:
 		var total := _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
-		remplir_bots.call_deferred(maxi(total, 1) if bot_or else total)
+		remplir_bots.call_deferred(total)
 
 ## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
 ## physique et décale les échéances calculées avec l'horloge réelle du moteur.
@@ -260,12 +283,17 @@ func _physics_process(delta: float) -> void:
 		return
 	_surveillance_apparitions()
 	var maintenant := Time.get_ticks_msec()
+	if course and fantomes and attendre_humain and course.nombre_humains() == 0 and phase != "attente":
+		course.prets.clear()
+		course.lancement = 0
+		_changer_phase("attente", 0)
+		return
 	if course and phase in ["balade", "depart", "en_cours"]:
 		course.avancer()
 		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
-		var createur_present := not attendre_humain or course == null or places.size() > _bots().size()
-		if places.size() >= joueurs_min and createur_present:
+		var createur_present: bool = course == null or (not attendre_humain and not fantomes) or course.nombre_humains() > 0
+		if effectif() >= joueurs_min and createur_present:
 			_commencer()
 		elif phase != "attente" or not phase_publiee:
 			_changer_phase("attente", 0)
@@ -329,7 +357,7 @@ func _changer_phase(nouvelle_phase: String, secondes: int) -> void:
 		bilan.position_humpty = randi_range(0, bilan.lignes.size())
 	recevoir_phase.rpc(nouvelle_phase, _temps_restant_ms(), bilan)
 	if journal:
-		print("Partie %s joueurs=%d" % [phase, places.size()])
+		print("Partie %s joueurs=%d" % [phase, effectif()])
 		if phase == "scores":
 			print("Résultat : ", resultat.titre)
 
@@ -340,6 +368,8 @@ func _temps_restant_ms() -> int:
 func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
 	var changement := phase != nouvelle_phase
 	phase = nouvelle_phase
+	if course and phase in ["balade", "depart"]:
+		course.recompense = {}
 	if course and course.speedrun and phase in ["balade", "depart"]:
 		course.bilan = {}
 		course.reference = []
@@ -431,7 +461,7 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false) -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, ticket := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -440,9 +470,27 @@ func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false) -> v
 	if not Reseau.AUTH.verifier(secret):
 		refuser.rpc_id(id, "Mot de passe incorrect.")
 		return
+	var inscription := {"pseudo":pseudo.strip_edges().left(24), "pilote":pilote,
+		"kart_or":kart_or, "verification":true}
+	inscriptions_en_attente[id] = inscription
+	if not ticket.is_empty():
+		var identite := await preload("res://modes/course/annuaire.gd").demander(self,
+			"/interne/identite", {"ticket":ticket})
+		ticket = ""
+		if not is_same(inscriptions_en_attente.get(id), inscription):
+			return
+		if identite.get("pseudo") is String and identite.get("preuve") is String and not identite.preuve.is_empty():
+			identites[id] = identite
+			inscription.pseudo = identite.pseudo
+		else:
+			inscriptions_en_attente.erase(id)
+			refuser.rpc_id(id, "Identification impossible. Reconnectez votre compte ou choisissez de jouer en invité.")
+			return
 	if pilotes_uniques:
 		var choix := String(PILOTES.id(pilote if PILOTES.valide(pilote) else 0))
-		if choix in _pilotes_pris():
+		if choix in _pilotes_pris(id):
+			inscriptions_en_attente.erase(id)
+			identites.erase(id)
 			refuser.rpc_id(id, "Ce pilote est déjà pris, choisissez-en un autre.")
 			return
 		for bot in _bots():
@@ -456,8 +504,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false) -> v
 		charger_arene.rpc_id(id, arene_id)
 		if $Arene.has_method("synchroniser_decor"):
 			$Arene.synchroniser_decor(id)
-	inscriptions_en_attente[id] = {"pseudo":pseudo.strip_edges().left(24), "pilote":pilote,
-		"kart_or":kart_or, "verification":false}
+	inscription.verification = false
 	attendre_arene.rpc_id(id)
 
 func prechauffer() -> void:
@@ -503,43 +550,62 @@ func arene_prete() -> void:
 	if inscription.verification:
 		return
 	inscription.verification = true
-	var dore := false
-	if inscription.kart_or:
-		dore = await preload("res://modes/course/annuaire.gd").debloque(self, inscription.pseudo)
-		if not is_same(inscriptions_en_attente.get(id), inscription):
-			return
+	var dore: bool = inscription.kart_or and identites.get(id, {}).get("debloque", false) == true
 	inscriptions_en_attente.erase(id)
-	if places.size() >= maximum and not _bots().is_empty():
+	statut_compte.rpc_id(id, identites.has(id))
+	if effectif() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
 	if not _inscrire_kart(id, inscription.pseudo, inscription.pilote, dore):
+		identites.erase(id)
 		refuser.rpc_id(id)
 
+@rpc("authority", "reliable")
+func statut_compte(connecte: bool) -> void:
+	sauvegardes_autorisees = connecte
+
 ## Pilotes joués par des humains : les bots, eux, cèdent le leur.
-func _pilotes_pris() -> Array[String]:
+func _pilotes_pris(exclu := 0) -> Array[String]:
 	var pris: Array[String] = []
 	for id: int in places:
 		if id > 0:
 			pris.append($Pouvoirs.pilotes[id])
-	for inscription: Dictionary in inscriptions_en_attente.values():
+	for id: int in inscriptions_en_attente:
+		if id == exclu:
+			continue
+		var inscription: Dictionary = inscriptions_en_attente[id]
 		pris.append(String(PILOTES.id(inscription.pilote if PILOTES.valide(inscription.pilote) else 0)))
 	return pris
+
+func est_fantome(id: int) -> bool:
+	return id in ids_bots_medailles.values()
+
+func effectif() -> int:
+	var n := 0
+	for id: int in places:
+		if not est_fantome(id):
+			n += 1
+	return n
 
 func _bots() -> Array[int]:
 	var ids: Array[int] = []
 	for id: int in places:
-		if id < 0:
+		if id < 0 and not est_fantome(id):
 			ids.append(id)
 	return ids
 
 func remplir_bots(n: int) -> void:
 	if not serveur:
 		return
+	_remplir_fantomes()
 	nombre_bots = clampi(n, 0, COULEURS.size())
 	while _bots().size() > nombre_bots:
 		_depart(_bots().back())
-	while places.size() < maximum and _bots().size() < nombre_bots:
+	while effectif() < maximum and _bots().size() < nombre_bots:
 		var libres: Array[int] = []
-		var occupes: Array = $Pouvoirs.pilotes.values()
+		var occupes: Array = []
+		for id: int in $Pouvoirs.pilotes:
+			if not est_fantome(id):
+				occupes.append($Pouvoirs.pilotes[id])
 		if pilotes_uniques:
 			# Un pilote cédé doit rester réservé pendant le chargement du client.
 			occupes.append_array(_pilotes_pris())
@@ -558,22 +624,34 @@ func remplir_bots(n: int) -> void:
 			while pseudo in noms:
 				numero += 1
 				pseudo = "%s %d" % [base, numero]
-		var dore := bot_or and course != null and not places.has(id_bot_or)
-		if dore:
-			pseudo = "Bot or"
-			for indice in libres:
-				if PILOTES.id(indice) == &"carbo":
-					pilote = indice
-					break
-		if not _inscrire_kart(prochain_bot, pseudo, pilote, dore):
+		if not _inscrire_kart(prochain_bot, pseudo, pilote):
 			break
-		if dore:
-			id_bot_or = prochain_bot
 		prochain_bot -= 1
 
-func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false) -> bool:
-	for couleur in maximum:
-		if couleur in places.values():
+func _remplir_fantomes() -> void:
+	if not serveur or course == null:
+		return
+	# Le sélecteur CLI reste disponible pour les bancs individuels isolés.
+	var selection: Array = Fantomes.MEDAILLES if fantomes else ([bot_medaille] if not bot_medaille.is_empty() else (["or"] if bot_or else []))
+	for medaille: String in selection:
+		if places.has(ids_bots_medailles.get(medaille, 0)):
+			continue
+		var pilote := 0
+		for indice in PILOTES.FICHES.size():
+			if PILOTES.id(indice) == &"carbo":
+				pilote = indice
+				break
+		if _inscrire_kart(prochain_bot, "Bot " + medaille, pilote, medaille == "or", medaille):
+			prochain_bot -= 1
+
+func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false, medaille := "") -> bool:
+	var reference := id < 0 and (not medaille.is_empty() or dore)
+	var places_prises := []
+	for autre: int in places:
+		if not est_fantome(autre):
+			places_prises.append(places[autre])
+	for couleur in (1 if reference else maximum):
+		if not reference and couleur in places_prises:
 			continue
 		for point: Marker3D in get_tree().get_nodes_in_group("points_reapparition"):
 			if course and point != course.piste.grille[couleur]:
@@ -582,7 +660,7 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false) -> bool
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore])
+			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore, medaille])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
@@ -631,17 +709,31 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_meta("garde_apparition", Time.get_ticks_msec() + 2500)
 	_raccorder_kart_course(kart)
 	var dore: bool = donnees.size() > 6 and donnees[6]
-	kart.fantome = id < 0 and dore
+	var medaille: String = donnees[7] if donnees.size() > 7 else ("or" if id < 0 and dore else "")
+	if medaille.is_empty() and id < 0 and dore:
+		medaille = "or"
+	if id > 0 or medaille not in Fantomes.MEDAILLES:
+		medaille = ""
+	kart.fantome = not medaille.is_empty()
+	kart.set_meta("bot_medaille", medaille)
 	if kart.fantome:
+		ids_bots_medailles[medaille] = id
+		if ids_bots_medailles.size() == 3:
+			fantomes = true
+		if medaille == "or":
+			bot_or = true
+			id_bot_or = id
+			id_bot_medaille = id
 		kart.collision_layer = Kart.CALQUE_FANTOME
 		kart.collision_mask = 1
-	kart.couleur = Color.GOLD if dore else COULEURS[donnees[2]]
+	kart.couleur = Fantomes.COULEURS[medaille] if kart.fantome else (Color.GOLD if dore else COULEURS[donnees[2]])
+	if medaille in ["argent", "bronze"] and kart.get_node("KartRig") is KartRig:
+		kart.get_node("KartRig").medaille = medaille
+	if kart.fantome:
+		kart.get_node("Pseudo/Nom").modulate = kart.couleur
+		kart.get_node("Pseudo").position.y += Fantomes.MEDAILLES.find(medaille) * 0.34
 	if dore and kart.get_node("KartRig") is KartRig:
 		kart.get_node("KartRig").dore = true
-		if kart.fantome:
-			kart.ready.connect(func():
-				for piece in kart.get_node("KartRig").find_children("*", "MeshInstance3D", true, false):
-					piece.transparency = 0.22)
 		kart.get_node("Pseudo/Nom").modulate = Color.GOLD
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
@@ -650,7 +742,11 @@ func _creer_kart(donnees: Array) -> Node:
 	if not course:
 		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))
 	if id < 0 and serveur:
-		kart.commandes = preload("res://bots/or.gd").new() if dore else preload("res://bots/conduite.gd").new()
+		if medaille in ["argent", "bronze"]:
+			kart.commandes = preload("res://bots/medaille.gd").new()
+			kart.commandes.medaille = medaille
+		else:
+			kart.commandes = preload("res://bots/or.gd").new() if medaille == "or" else preload("res://bots/conduite.gd").new()
 		kart.add_child(kart.commandes)
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
 	elif id == multiplayer.get_unique_id():
@@ -671,12 +767,15 @@ func _creer_kart(donnees: Array) -> Node:
 	return kart
 
 func _depart(id: int) -> void:
+	var fantome_partant := est_fantome(id)
 	$Admin.oublier(id)
 	if serveur:
 		$Venerarbre.terminer(id)
 		$Venerarbre.charges.erase(id)
 		$Venerarbre.historiques.erase(id)
 	inscriptions_en_attente.erase(id)
+	identites.erase(id)
+	sessions_invalides.erase(id)
 	if course:
 		course.depart(id)
 	if serveur:
@@ -689,7 +788,7 @@ func _depart(id: int) -> void:
 		var kart := $Karts.get_node(str(id))
 		$Karts.remove_child(kart)
 		kart.queue_free()
-		if id > 0:
+		if id > 0 or (fantome_partant and fantomes):
 			remplir_bots.call_deferred(nombre_bots)
 
 ## Filet de sécurité limité aux 2,5 premières secondes. La correction est
@@ -787,6 +886,14 @@ func _apparition(kart: Node) -> void:
 		$Karts.get_child_count(), kart.skin.nom if kart.skin else "par défaut"])
 
 func _disparition(kart: Node) -> void:
+	var id := int(str(kart.name))
+	for medaille: String in ids_bots_medailles.keys():
+		if ids_bots_medailles[medaille] == id:
+			ids_bots_medailles.erase(medaille)
+	if id == id_bot_medaille:
+		id_bot_medaille = 0
+	if id == id_bot_or:
+		id_bot_or = 0
 	if not serveur:
 		$Combat.etats.erase(int(str(kart.name)))
 	print("Départ %s, karts=%d" % [kart.get_node("Pseudo").text, $Karts.get_child_count() - 1])

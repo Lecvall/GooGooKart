@@ -8,6 +8,7 @@ var speedrun := false
 var objets := true
 var rattrapage: RefCounted
 var bilan := {}
+var recompense := {}
 var reference: Array = []
 var cylindree := Cylindree.DEFAUT
 var facteur: float = Cylindree.FACTEURS[Cylindree.DEFAUT]
@@ -84,6 +85,7 @@ func commencer(redemarrage := false) -> void:
 	for kart: Kart in partie.get_node("Karts").get_children():
 		kart.aura.reinitialiser()
 	bilan = {}
+	recompense = {}
 	if speedrun:
 		reference = []
 		debut = 0
@@ -137,7 +139,9 @@ func mettre_en_grille() -> void:
 func inscrire(id: int) -> void:
 	var point: Marker3D = piste.grille[partie.places[id]]
 	var d: float = piste.distance_depart(partie.places[id]) if piste.gravite_piste else abscisse(point.global_position)
-	pilotes[id] = {"id":id, "bot_or":partie.get_node("Karts/"+str(id)).fantome, "pseudo":partie.get_node("Karts/"+str(id)).get_node("Pseudo").text,
+	var kart: Kart = partie.get_node("Karts/"+str(id))
+	var medaille: String = kart.get_meta("bot_medaille", "or" if kart.fantome else "")
+	pilotes[id] = {"id":id, "bot_or":medaille == "or", "bot_medaille":medaille, "pseudo":kart.get_node("Pseudo").text,
 		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
 		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
 		"passages":[], "recul":0.0, "abscisse":d, "gel":0, "abandon":false}
@@ -165,11 +169,16 @@ func hors_piste_magnetique(pos: Vector3, d: float) -> bool:
 
 func depart(id: int) -> void:
 	prets.erase(id)
+	if partie.est_fantome(id):
+		pilotes.erase(id)
+		if defi_or == id:
+			defi_or = 0
+		return
 	if pilotes.has(id) and not pilotes[id].temps:
 		pilotes[id].abandon = true
 
 func ciblable(id: int) -> bool:
-	return id != partie.id_bot_or and actif(id)
+	return not partie.est_fantome(id) and actif(id)
 
 func actif(id: int) -> bool:
 	return partie.phase == "en_cours" and pilotes.has(id) and not pilotes[id].abandon and pilotes[id].temps == 0 and pilotes[id].gel <= Time.get_ticks_msec()
@@ -186,6 +195,8 @@ func avancer() -> void:
 	var maintenant := Time.get_ticks_msec()
 	if partie.phase == "balade":
 		if nombre_humains() == 0:
+			if partie.fantomes and partie.effectif() == 0:
+				return
 			# Des bots seuls n'ont personne à attendre.
 			mettre_en_grille()
 			return
@@ -217,7 +228,7 @@ func avancer() -> void:
 		if actif(id):
 			mesurer(e, kart.global_position, maintenant)
 		tour_en_tete = maxi(tour_en_tete, e.tour)
-		if not e.temps:
+		if not e.temps and (not partie.est_fantome(id) or nombre_humains() == 0) and (not speedrun or id > 0 or nombre_humains() == 0):
 			restants += 1
 	if defi_or and partie.serveur and multiplayer.is_server():
 		valider_victoires()
@@ -247,13 +258,35 @@ func valider_victoires() -> void:
 		if rival.temps and rival.temps <= e.temps:
 			continue
 		e.victoire_or = true
-		_enregistrer_victoire(e.pseudo)
+		_enregistrer_victoire(e)
 
-func _enregistrer_victoire(pseudo: String) -> void:
-	var resultat := await Annuaire.demander(self, "/interne/speedrun", {"victoire_or":true,
-		"piste":chemin.get_file().get_basename(), "cylindree":cylindree, "pseudo":pseudo})
-	if resultat.has("erreur"):
-		push_warning("Victoire contre le Bot or non enregistrée")
+func _enregistrer_victoire(e: Dictionary) -> void:
+	var identite: Dictionary = partie.identites.get(e.id, {})
+	var resultat := {"invite":true}
+	if partie.sessions_invalides.has(e.id):
+		resultat = {"session_invalide":true, "erreur":true}
+	if not identite.is_empty():
+		resultat = await Annuaire.demander(self, "/interne/speedrun", {"victoire_or":true,
+			"piste":chemin.get_file().get_basename(), "cylindree":cylindree, "preuve":identite.preuve})
+	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
+		return
+	if resultat.get("session_invalide", false):
+		partie.identites.erase(e.id)
+		partie.sessions_invalides[e.id] = true
+	var message := {"invite":resultat.get("invite", false), "enregistree":not resultat.has("erreur") and not resultat.get("invite", false),
+		"session_invalide":resultat.get("session_invalide", false), "erreur":resultat.has("erreur")}
+	if e.id == multiplayer.get_unique_id():
+		recevoir_recompense(message)
+	else:
+		recevoir_recompense.rpc_id(e.id, message)
+
+@rpc("authority", "reliable")
+func recevoir_recompense(resultat: Dictionary) -> void:
+	recompense = resultat
+	if resultat.get("session_invalide", false):
+		partie.sauvegardes_autorisees = false
+	if partie.hud:
+		partie.hud.tableau_final_affiche = false
 
 func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 	# Deux couloirs symétriques partagent les mêmes portes et le même chrono.
@@ -323,7 +356,7 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 					_classement(e, true)
 				if partie.journal:
 					print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
-				if not limite:
+				if not limite and not partie.est_fantome(e.id):
 					limite = maintenant + delai*1000
 			else:
 				e.tour += 1
@@ -442,6 +475,7 @@ func publier() -> void:
 			ligne[cle] = e[cle]
 		ligne.gel = maxi(0,e.gel-Time.get_ticks_msec())
 		ligne.bot_or = e.get("bot_or", false)
+		ligne.bot_medaille = e.get("bot_medaille", "or" if ligne.bot_or else "")
 		ligne.points = bareme[i] if e.temps and i < bareme.size() else 0
 		affichage.append(ligne)
 	var ecoule := maxi(0,Time.get_ticks_msec()-debut) if partie.phase == "en_cours" else 0
@@ -493,15 +527,29 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 		return
 	var piste_id := chemin.get_file().get_basename()
 	var resultat: Dictionary
-	if arrivee:
+	var identite: Dictionary = partie.identites.get(e.id, {})
+	if partie.sessions_invalides.has(e.id):
+		resultat = {"session_invalide":true, "personnel":null}
+	elif identite.is_empty():
+		resultat = {"invite":true, "personnel":null}
+	elif arrivee:
 		resultat = await Annuaire.demander(self, "/interne/speedrun", {"piste":piste_id,
-			"cylindree":cylindree, "pseudo":e.pseudo, "pilote":partie.get_node("Pouvoirs").pilotes[e.id],
+			"cylindree":cylindree, "preuve":identite.preuve, "pilote":partie.get_node("Pouvoirs").pilotes[e.id],
 			"passages":e.passages})
 	else:
-		resultat = await Annuaire.demander(self, "/api/classement?piste=%s&cylindree=%d&pseudo=%s" % [
-			piste_id, cylindree, String(e.pseudo).uri_encode()])
+		resultat = await Annuaire.demander(self, "/interne/reference", {
+			"piste":piste_id, "cylindree":cylindree, "preuve":identite.preuve})
 	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
 		return
+	if resultat.get("session_invalide", false):
+		partie.identites.erase(e.id)
+		partie.sessions_invalides[e.id] = true
+	# La preuve ne doit jamais pouvoir entrer dans un RPC, même sur réponse malformée.
+	var public := {}
+	for cle in ["invite", "erreur", "session_invalide", "record", "rang", "top", "personnel"]:
+		if resultat.has(cle):
+			public[cle] = resultat[cle]
+	resultat = public
 	if arrivee:
 		resultat["temps"] = e.temps
 		resultat["meilleur"] = e.meilleur
@@ -512,6 +560,8 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 
 @rpc("authority", "reliable")
 func recevoir_classement(resultat: Dictionary, arrivee: bool) -> void:
+	if resultat.get("session_invalide", false):
+		partie.sauvegardes_autorisees = false
 	if arrivee:
 		bilan = resultat
 		if partie.hud:

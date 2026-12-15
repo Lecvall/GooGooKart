@@ -1,0 +1,160 @@
+# Pilotes Argent et Bronze · 15 décembre 2026
+
+`medaille.gd` étend `KartInput` via `or.gd`. Affecter `medaille` à `"argent"`
+ou `"bronze"` **avant** `add_child()`. Il partage les cibles géométriques,
+les plaques et la lecture du pont du pilote Or, puis écarte ses trois références
+de traces. Les douze ressources Or sont inchangées, avec leurs empreintes dans
+[`mesures_medailles/traces_or.sha256`](mesures_medailles/traces_or.sha256).
+
+Le pilote ne modifie que gaz, frein, direction et les boutons de figure.
+Il n'écrit ni position, ni vitesse, ni statistiques, ni état physique,
+ni temps de course. Il ne demande aucun replacement, objet ou pouvoir.
+Il accélère dès le premier pas piloté. Les remises en grille des bancs
+passent par les méthodes normales du jeu, avant le départ chronométré.
+La table de classement n'est jamais consultée pour conduire.
+
+Argent prend davantage la corde, freine moins tôt et réalise des figures sur
+les tremplins. Bronze suit une ligne plus centrale, garde davantage de marge
+au freinage et ne réalise pas de figures. Tous deux pilotent sans dérapage
+chargé sur le plat. L'allure maximale demandée est 0,98 pour Argent et 0,92
+pour Bronze ; Argent conserve 0,86 dans les enchaînements d'Alpinus en
+1000 cc. La courbure peut demander moins de gaz ou du frein. Les turbos et
+l'aura sont uniquement ceux obtenus par les règles physiques normales.
+
+## Références de classement : trio réel avec un humain
+
+Le coordinateur a demandé de remplacer la première table individuelle par
+les mesures du **premier départ du trio natif**, avec un humain immobile.
+Les trois fantômes partent ensemble en case 1 (indice 0), en Speedrun
+1000 cc, après le décompte complet. Les valeurs sont les millisecondes du
+chrono monotone du serveur, pour la course complète. Elles alimentent
+[`temps_medailles.gd`](temps_medailles.gd), avec les clés `or`, `argent`, `bronze`.
+
+| Circuit | Tours | Portes | Or (ms) | Argent (ms) | Bronze (ms) |
+|---|---:|---:|---:|---:|---:|
+| GooGoo | 3 | 27 | 20 925 | 25 692 | 32 849 |
+| Maison de Hmigo | 3 | 117 | 39 323 | 46 823 | 61 539 |
+| Blocus 2 | 3 | 135 | 38 349 | 44 532 | 62 375 |
+| Alpinus | 1 | 116 | 41 410 | 55 693 | 65 242 |
+| Voie Lardon | 3 | 78 | 32 949 | 42 015 | 60 265 |
+
+Preuves : [`mesures_medailles/trio_reel/`](mesures_medailles/trio_reel/),
+avec les passages cumulés, tous les franchissements, les pas physiques,
+les commandes de départ, les replacements et le code de sortie.
+
+## Comparaison individuelle conservée
+
+Les premiers départs individuels, case 1, 1000 cc, Speedrun, ont les chronos
+réels suivants. Ils restent séparés de la table de classement actuelle.
+
+| Circuit | Or (ms) | Argent (ms) | Bronze (ms) |
+|---|---:|---:|---:|
+| GooGoo | 20 910 | 25 991 | 33 137 |
+| Maison de Hmigo | 39 328 | 46 832 | 61 553 |
+| Blocus 2 | 38 349 | 44 532 | 62 381 |
+| Alpinus | 41 415 | 55 706 | 65 247 |
+| Voie Lardon | 32 949 | 42 015 | 60 264 |
+
+Preuves : [`mesures_medailles/individuel_reel/`](mesures_medailles/individuel_reel/).
+Le premier chrono Argent à Alpinus, avant le réglage final, était 52 840 ms.
+Il a été remplacé après avoir constaté une marge trop faible sur Or en case 2
+relancée. Le réglage final est celui de 55 706 ms ci-dessus.
+Ce dernier relevé individuel a été fait pendant la transition du quota de
+bots : son journal montre aussi un bot normal additionnel. Le fantôme reste
+incorporel et ses 3 342 pas sont identiques au contrôle final avec exactement
+un kart. Les 120 contrôles accélérés finaux vérifient explicitement cet
+isolement. Cette ancienne mesure est conservée pour comparaison ; la table
+actuelle utilise exclusivement les cinq trios réels décrits plus haut.
+
+Sur GooGoo, Or fait évoluer le pont pour tous les concurrents. Dans le trio,
+Argent et Bronze rejoignent donc plus tôt la voie ouverte du dernier tour.
+En pas physiques, leurs courses passent de 25 983 / 33 133 ms en individuel
+à 25 683 / 32 850 ms ensemble. Aucun temps ni état de piste n'est forcé
+par le pilote pour produire cette différence. Les autres premiers départs
+gardent les mêmes nombres de pas que les parcours individuels de case 1.
+
+## Contrôles de conduite
+
+Godot **4.7.2.stable.official.ed1daf0bf**, Jolt, 60 pas physiques/s,
+statistiques standard et pistes du dépôt partagé. Aucune importation globale,
+aucun service distant d'entraînement et aucune soumission de record.
+Chaque processus utilise un `XDG_DATA_HOME` temporaire et un annuaire limité
+à `127.0.0.1:9`. Aucun compte n'est identifié. Les mesures réelles démarrent
+depuis la scène native ; le joueur garde ses commandes normales à zéro.
+
+- **120 courses individuelles à 1000 cc** : cinq pistes × trois médailles ×
+  deux cases × Course/Speedrun × premier départ/relance. Toutes terminées,
+  toutes les portes dans l'ordre, aucun replacement, aucun abandon,
+  commandes dans les limites et gaz positifs au premier pas Argent/Bronze.
+  Or < Argent < Bronze partout avec une marge de plus de 8 % entre médailles.
+  Minimum Or→Argent : **9,17 %**, à Hmigo case 2 relancée.
+  Minimum Argent→Bronze : **13,26 %**, à Alpinus case 1 relancée.
+- **80 courses à 300/500 cc** : cinq pistes × deux pilotes × deux cylindrées ×
+  deux cases × premier départ/relance en Speedrun. Toutes terminées sans
+  replacement. Ces contrôles établissent la jouabilité des deux pilotes ;
+  ils ne comparent pas leur ordre avec Or dans ces deux cylindrées.
+- **10 courses du trio accélérées** : cinq pistes × premier départ/relance,
+  un humain et les trois fantômes natifs en case commune 0. Tous terminent,
+  avec une marge supérieure à 8 % entre médailles et aucun replacement.
+- **10 courses du trio au chronomètre réel** : mêmes cinq pistes et relances,
+  parcours de démarrage natif complet, trois fantômes et un humain immobile.
+  Le banc vérifie aussi que le chrono est à moins de 100 ms du nombre de
+  pas physiques, et que le dernier passage est le temps total.
+
+Les fichiers `mesures.json` et les journaux bruts sont conservés dans
+[`mesures_medailles/`](mesures_medailles/). En accéléré, utiliser
+`simulation_ms = round(pas × 1000 / 60)` ; le champ `ms` du serveur ne mesure
+alors que le temps de calcul et n'est jamais une référence de classement.
+La matrice accélérée charge la partie native directement pour éviter le
+préchauffage graphique ; les mesures réelles passent par le démarrage du jeu.
+
+Les relances utilisent le même kart après 30 pas de conduite, puis la remise
+en grille du jeu. Le trio emprunte `demander_recommencer()`. Les contacts
+conservés par `CharacterBody3D`, le décompte et les obstacles mobiles peuvent
+changer un parcours, surtout à Alpinus et sur la boucle magnétique. Les
+références restent donc celles du premier départ. Les contrôles couvrent
+ces scénarios déterministes, avec la graine 441 et un humain immobile ;
+ils ne garantissent pas tous les états possibles d'une course multijoueur.
+
+| Trio réel après relance | Or (ms) | Argent (ms) | Bronze (ms) |
+|---|---:|---:|---:|
+| GooGoo | 20 914 | 25 626 | 32 802 |
+| Maison de Hmigo | 39 328 | 46 786 | 61 495 |
+| Blocus 2 | 38 349 | 44 492 | 62 357 |
+| Alpinus | 44 931 | 55 722 | 65 238 |
+| Voie Lardon | 36 030 | 41 984 | 60 231 |
+
+Sur les dix trios réels, la marge minimale Or→Argent est **16,02 %**
+(Blocus 2 relancé), et Argent→Bronze **17,08 %** (Alpinus relancé).
+Le banc réel passe par le menu et son décompte complet ; les conditions de
+contact après la relance diffèrent de celles du banc accéléré qui raccourcit
+le décompte. À Alpinus, Or roule ainsi 44 931 ms en relance réelle contre
+42 950 ms simulées dans le scénario accéléré. Les deux résultats sont
+conservés, et le pilote Or n'a pas été modifié.
+
+## Reproduire depuis la racine du dépôt
+
+Utiliser les ressources déjà importées. Aucun éditeur ou `--import` n'est requis.
+
+```sh
+python3 outils/essai_medailles.py --sortie /tmp/ggk-individuel-1000
+python3 outils/essai_medailles.py --cc 300 500 --medailles argent bronze --modes speedrun --sortie /tmp/ggk-petites
+python3 outils/essai_medailles.py --reel --cases 1 --modes speedrun --departs initial --sortie /tmp/ggk-individuel-reel
+python3 outils/essai_medailles.py --trio --sortie /tmp/ggk-trio
+python3 outils/essai_medailles.py --trio --reel --sortie /tmp/ggk-trio-reel
+```
+
+`--jobs` règle le nombre de processus (3 par défaut). `--reprendre` réutilise
+uniquement des journaux valides du même dossier : l'employer seulement si le
+pilote, la physique, les pistes et le banc n'ont pas changé. Pour régénérer
+la table depuis les cinq premiers départs réels validés du trio :
+
+```sh
+python3 outils/essai_medailles.py --trio --reel --departs initial --sortie /tmp/ggk-trio-reel --reprendre --ecrire-table
+sha256sum --check goo-goo-kart/bots/mesures_medailles/traces_or.sha256
+```
+
+Le lot modifie seulement les nouveaux fichiers de `bots/`, deux nouveaux
+bancs de conduite et leur outil Python. Il ne modifie pas Partie, Kart,
+l'interface, les salons, les fichiers `.import`, le pilote Or ou ses traces.
+Aucun commit, push ou déploiement n'a été effectué.

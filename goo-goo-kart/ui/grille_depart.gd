@@ -11,6 +11,7 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
 const Cylindree := preload("res://modes/course/cylindree.gd")
+const REFERENCE_OR := preload("res://ui/reference_bot_or.gd")
 var cylindree := Cylindree.DEFAUT:
 	set(valeur):
 		cylindree = Cylindree.normaliser(valeur)
@@ -19,12 +20,11 @@ const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "go
 var arene_id: String = ARENES.DEFAUT
 var piste_id := "voie_lardon"
 var mode := "Bataille"
-var bot_or := false
+var fantomes := false # Course classique ; trio toujours présent en Speedrun.
 var kart_or := false
-var bouton_or: Button
+var bouton_fantomes: Button
 var speedrun := false
 var rattrapage := true
-var or_speedrun := false
 var bots_par_mode := {"Bataille": 0, "Course": 1, "Speedrun": 0}
 var niveau := 1
 var pilotes_uniques := false
@@ -83,6 +83,9 @@ var boutons_actions := {}
 var badges_pris: Array[Panel] = []
 ## Action dont on attend la nouvelle touche ; vide le reste du temps.
 var capture := ""
+var compte: Node
+var avis_compte := ""
+var depart_apres_compte := Callable()
 
 func _ready() -> void:
 	objets.assign(COMBAT.IDS)
@@ -93,6 +96,12 @@ func _ready() -> void:
 		var enregistre := int(prefs.get_value("profil", "pilote", pilote))
 		if PILOTES.valide(enregistre):
 			pilote = enregistre
+	compte = get_node("/root/Compte")
+	if compte.connecte():
+		pseudo = compte.pseudo
+	compte.change.connect(_compte_change)
+	compte.expire.connect(_compte_expire)
+	compte.restauration_finie.connect(_restauration_finie)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	vitrine = load("res://ui/vitrine/vitrine.gd").new()
 	add_child(vitrine)
@@ -332,6 +341,18 @@ func accueil() -> void:
 	var multi := _bouton(page,"Multijoueur         »",85,351,386,74,liste,33)
 	var classement := _bouton(page,"Classements",85,438,386,60,classements,26)
 	var parametres := _bouton(page,"Options",85,512,386,54,options,24)
+	var acces_compte := Control.new()
+	_placer(acces_compte, page, 0, 0, 1152, 570)
+	acces_compte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var profil := _panneau(acces_compte, 650, 310, 460, 254, SOMBRE)
+	var statut: String = "Connecté : " + compte.pseudo if compte.connecte() else ("Session à vérifier" if compte.restauration != "terminee" else "Invité • " + pseudo)
+	var identite := _texte(profil, statut, 18, 8, 424, 38, 25, CITRON, true)
+	identite.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_bouton(profil, "Restaurer le compte" if compte.restauration != "terminee" else ("Mon compte" if compte.connecte() else "Connexion / Inscription"), 18, 54, 424, 48, ouvrir_compte, 23)
+	var info := _texte(profil, "Compte facultatif. Jouez tout de suite !\nInvité : chronos Speedrun et progression\nBot or non sauvegardés." if not compte.connecte() else "Sauvegarde des prochains résultats\nsur les salons officiels.\nClassement public.", 18, 110, 424, 82, 18, CREME)
+	if compte.restauration != "terminee":
+		info.text = "Vérification de la session enregistrée.\nChoix hors ligne disponible, sans sauvegarde."
+	_texte(profil, "Session expirée ou révoquée.\nReconnectez-vous pour sauvegarder." if not avis_compte.is_empty() else "", 18, 197, 424, 48, 16, CITRON)
 	{"arenes":solo, "classements":classement, "options":parametres}.get(retour, multi).grab_focus()
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
@@ -400,6 +421,10 @@ func liste(avis := "") -> void:
 	_texte(panneau,"Pseudo",23,16,130,42,24,CREME,true)
 	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,16,474)
 	champ_pseudo.max_length = 24
+	champ_pseudo.editable = not compte.connecte()
+	champ_pseudo.tooltip_text = "Pseudo du compte verrouillé. Déconnectez-vous pour jouer en invité." if compte.connecte() else "Pseudo invité : aucun résultat personnel sauvegardé."
+	if compte.connecte():
+		champ_pseudo.focus_mode = Control.FOCUS_NONE
 	champ_pseudo.text_changed.connect(_memoriser)
 	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,62,620,28,16,CITRON,true)
 	var vue := ScrollContainer.new()
@@ -552,9 +577,67 @@ func _recevoir_touche(event: InputEvent) -> void:
 	_afficher_touches()
 
 func _memoriser(valeur: String) -> void:
+	if compte and compte.connecte():
+		pseudo = compte.pseudo
+		return
 	pseudo = valeur
 	prefs.set_value("profil","pseudo",pseudo)
 	prefs.save("user://pilote.cfg")
+
+func _compte_change() -> void:
+	pseudo = compte.pseudo if compte.connecte() else "Pilote"
+	if compte.connecte():
+		avis_compte = ""
+	kart_or = false
+	# Aucun ancien pseudo de compte ne devient un pseudo invité persistant.
+	if not compte.connecte() and compte.restauration == "terminee":
+		prefs.set_value("profil", "pseudo", pseudo)
+		prefs.save("user://pilote.cfg")
+	_rafraichir_compte.call_deferred()
+
+func _compte_expire() -> void:
+	avis_compte = compte.derniere_erreur
+	if modal and modal.has_method("traiter"):
+		modal._construire()
+		modal.message.text = avis_compte
+
+func _restauration_finie() -> void:
+	if modal and modal.has_method("traiter"):
+		modal._construire()
+	_rafraichir_compte.call_deferred()
+
+func _autoriser_depart(action: Callable) -> bool:
+	if compte.restauration == "terminee":
+		return true
+	depart_apres_compte = action
+	ouvrir_compte()
+	return false
+
+func _rafraichir_compte() -> void:
+	if modal or not is_inside_tree() or occupe:
+		return
+	match ecran:
+		"accueil": accueil()
+		"classements": classements()
+		"liste": liste(avis_compte)
+		"pilotes": choix_pilote(adresse_en_attente)
+
+func ouvrir_compte() -> void:
+	if modal:
+		return
+	dernier_focus = get_viewport().gui_get_focus_owner()
+	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	modal = preload("res://ui/panneau_compte.gd").new()
+	modal.compte = compte
+	modal.fermer.connect(func():
+		_fermer_modal()
+		_rafraichir_compte()
+		var suite := depart_apres_compte
+		depart_apres_compte = Callable()
+		if suite.is_valid() and compte.restauration == "terminee":
+			suite.call_deferred())
+	add_child(modal)
+	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _remplir_liste() -> void:
 	var focus := get_viewport().gui_get_focus_owner()
@@ -579,12 +662,13 @@ func _remplir_liste() -> void:
 				lieu += " · " + arene
 			if entree.has("cylindree"):
 				lieu += " · %dcc" % int(entree.cylindree)
-			if entree.get("bot_or", false):
-				libelle += "  ·  Bot or fantôme"
+			if entree.get("speedrun", false) or entree.get("fantomes", false):
+				libelle += "  ·  Bronze / Argent / Or"
 			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 			if entree.get("mot_de_passe",false):
 				libelle += "    🔒 Protégé"
 		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
+		bouton.tooltip_text = libelle
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		bouton.custom_minimum_size.y = 58
 		bouton.clip_text = true
@@ -635,32 +719,46 @@ func classements(focus_cc := false) -> void:
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,accueil)
 	_bouton(page,"Contre-la-montre   ›",755,592,355,44,_creer.bind(true))
-	aide_places = _texte(page,"Salon privé • Solo sans objets",252,592,490,44,19,CREME)
-	_bouton(page,"Changer de pseudo",35,421,317,46,func():
+	aide_places = _texte(page,"Privé · 1 humain + 3 fantômes",252,592,490,44,19,CREME)
+	_bouton(page,"Mon compte" if compte.connecte() else "Connexion / Inscription",35,225,317,48,ouvrir_compte,21)
+	_panneau(page,35,281,317,98,SOMBRE)
+	var identite := _texte(page, "Connecté :\n" + compte.pseudo if compte.connecte() else "Classement public\nInvité : aucun record personnel", 41, 295, 305, 66, 19, CREME)
+	identite.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	identite.size = Vector2(305, 66)
+	_bouton(page,"Pseudo verrouillé • Compte" if compte.connecte() else "Changer de pseudo invité",35,421,317,46,func():
+		if compte.connecte():
+			ouvrir_compte()
+			return
 		selection = {"nom":"Contre-la-montre"}
 		_dialogue("Pseudo",pseudo,false,func(valeur):
 			_memoriser(valeur.strip_edges().left(24))
 			classements()),21)
 	_encart_progression_classement()
 	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
-	var lecture := HTTPRequest.new()
-	p.add_child(lecture)
-	lecture.timeout = 5
-	var url := url_annuaire.trim_suffix("/salons") + "/classement?piste=%s&cylindree=%d&pseudo=%s" % [
-		piste_id,cylindree,pseudo.strip_edges().uri_encode()]
+	var chemin := "/classement?piste=%s&cylindree=%d" % [piste_id.uri_encode(),cylindree]
+	var reference := REFERENCE_OR.temps(piste_id, cylindree)
 	var resultat = null
-	if lecture.request(url) == OK:
-		var reponse: Array = await lecture.request_completed
-		if reponse[1] == 200:
-			resultat = JSON.parse_string(reponse[3].get_string_from_utf8())
+	var reponse: Dictionary = await compte.demander(chemin)
+	if reponse.ok:
+		resultat = reponse.donnees
 	if not is_instance_valid(p) or p.get_parent() != page:
 		return
-	lecture.queue_free()
-	if not resultat is Dictionary or not resultat.has("top"):
-		perso.text = "Classement indisponible."
+	if not _classement_valide(resultat):
+		if reference > 0:
+			_classement_reference(p, {"top": [], "personnel": null}, perso, reference, false)
+		else:
+			perso.text = "Classement indisponible."
+		return
+	# L'identité ne se déduit jamais d'un pseudo invité ou d'un ancien profil local.
+	if not compte.connecte():
+		resultat.personnel = null
+	elif resultat.get("personnel") and resultat.personnel.get("pseudo") != compte.pseudo:
+		resultat.personnel = null
+	if reference > 0:
+		_classement_reference(p, resultat, perso, reference)
 		return
 	var affichage := preload("res://modes/course/affichage.gd")
-	perso.text = "%s   ·   Record personnel   %s" % [pseudo, affichage.temps(resultat.personnel.temps) if resultat.personnel else "—"]
+	perso.text = "%s   ·   Record personnel   %s" % [compte.pseudo, affichage.temps(resultat.get("personnel").temps) if resultat.get("personnel") else "—"] if compte.connecte() else "Classement public • Connexion pour votre record personnel"
 	_ajuster(perso,680)
 	if resultat.top.is_empty():
 		_texte(p,"Aucun temps enregistré. À toi de jouer !",42,175,650,60,24,CREME,true)
@@ -671,13 +769,85 @@ func classements(focus_cc := false) -> void:
 			affichage.temps(e.meilleur),String(e.date).left(10)])
 	var largeurs := [58,120,160,108,136,110]
 	for i in lignes_top.size():
-		var couleur := CITRON if i == 0 or lignes_top[i][1] == pseudo.strip_edges() else CREME
+		var couleur := CITRON if i == 0 or (compte.connecte() and lignes_top[i][1] == compte.pseudo) else CREME
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p,lignes_top[i][j],x,68+i*29,largeurs[j]-6,29,18,couleur,i == 0)
 			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cellule.size.x = largeurs[j]-8
 			x += largeurs[j]
+
+func _classement_valide(resultat) -> bool:
+	if not resultat is Dictionary or not resultat.get("top") is Array:
+		return false
+	for entree in resultat.top:
+		if not entree is Dictionary:
+			return false
+		for cle in ["pseudo", "pilote", "date"]:
+			if not entree.get(cle) is String:
+				return false
+		for cle in ["rang", "temps", "meilleur"]:
+			if not entree.get(cle) is float and not entree.get(cle) is int:
+				return false
+	var personnel = resultat.get("personnel")
+	return personnel == null or (personnel is Dictionary and personnel.get("pseudo") is String and (personnel.get("temps") is float or personnel.get("temps") is int))
+
+## Treize lignes possibles : dix humains inchangés et trois repères sans rang.
+func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, reference: int, disponible := true) -> void:
+	var affichage := preload("res://modes/course/affichage.gd")
+	var top: Array = resultat.top
+	var lignes_top: Array = [{"cellules": ["Rang", "Pseudo", "Pilote", "Total", "Meilleur tour", "Date"]}]
+	for ligne: Dictionary in REFERENCE_OR.lignes_medailles(top, REFERENCE_OR.reperes(piste_id, cylindree)):
+		if ligne.has("reference"):
+			lignes_top.append({"medaille": ligne.medaille, "cellules": ["—", "Bot " + ligne.medaille, "Réf. Speedrun",
+				affichage.temps(ligne.reference) if ligne.reference > 0 else "En attente",
+				"Ex æquo" if ligne.egalite else ("Hors top 10" if ligne.hors_top else "—"), "1re case"]})
+		else:
+			var e: Dictionary = ligne.humain
+			lignes_top.append({"personnel": compte.connecte() and e.pseudo == compte.pseudo, "cellules": [str(int(e.rang)), e.pseudo,
+				affichage.personnage(e.pilote), affichage.temps(e.temps), affichage.temps(e.meilleur), String(e.date).left(10)]})
+	var largeurs := [58, 120, 160, 108, 136, 110]
+	for i in lignes_top.size():
+		var ligne: Dictionary = lignes_top[i]
+		var medaille: String = ligne.get("medaille", "")
+		var couleur: Color = REFERENCE_OR.couleur(medaille) if not medaille.is_empty() else (CITRON if i == 0 or ligne.get("personnel", false) else CREME)
+		var y := 68 if i == 0 else 97 + (i - 1) * 20
+		var hauteur := 29 if i == 0 else 20
+		if not medaille.is_empty():
+			var fond := _panneau(p, 18, y, 696, hauteur, Color(couleur, 0.13))
+			fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var x := 22
+		for j in largeurs.size():
+			var cellule := _texte(p, ligne.cellules[j], x, y, largeurs[j] - 8, hauteur, 17 if i == 0 else 16, couleur, i == 0)
+			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cellule.size.x = largeurs[j] - 8
+			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			x += largeurs[j]
+	_texte(p, "Bronze · Argent · Or : repères variables, sans rang", 22, 358, 685, 20, 16, Color.GOLD)
+	if top.is_empty():
+		_texte(p, "Aucun temps humain. À toi de jouer !" if disponible else "Classement indisponible.", 42, 190, 650, 50, 24, CREME, true)
+	perso.add_theme_font_size_override("font_size", 18)
+	perso.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var personnel = resultat.get("personnel") if compte.connecte() else null
+	var ecart := "Écart au Bot or : aucun record personnel" if disponible else "Écart personnel indisponible"
+	perso.text = "%s   ·   Record personnel   %s" % [compte.pseudo, affichage.temps(personnel.temps) if personnel else "—"] if compte.connecte() else "Connectez-vous pour comparer votre chrono au Bot or"
+	if personnel:
+		var delta := int(personnel.temps) - reference
+		ecart = "À égalité avec le Bot or" if delta == 0 else ("Bot or battu de " if delta < 0 else "Retard sur le Bot or : ") + affichage.temps(absi(delta))
+		var dans_top := false
+		for e: Dictionary in top:
+			if e.pseudo == personnel.pseudo:
+				dans_top = true
+		if not dans_top:
+			ecart = "Hors top 10 · " + ecart
+	_ajuster(perso, 680)
+	perso.position = Vector2(22, 379)
+	perso.size = Vector2(685, 26)
+	# Le cache de taille minimale est invalidé après le changement de police.
+	perso.set_deferred("size", Vector2(685, 26))
+	if compte.connecte():
+		# Garder une vraie marge intérieure sous la dernière ligne, même en 640×360.
+		_texte(p, ecart, 22, 406, 685, 20, 16, Color.GOLD)
 
 ## Le nom du circuit et le défi partagent un cartouche, mais jamais la même ligne.
 ## Les conteneurs réservent aussi la place du message de déblocage reçu après le HTTP.
@@ -733,6 +903,8 @@ func _attendre_salon(envoi: HTTPRequest, adresse: String) -> bool:
 func _creer(rapide := false) -> void:
 	if occupe:
 		return
+	if rapide and not _autoriser_depart(_creer.bind(rapide)):
+		return
 	occupe = true
 	var envoi := HTTPRequest.new()
 	add_child(envoi)
@@ -756,7 +928,7 @@ func _creer(rapide := false) -> void:
 		donnees.rattrapage = rattrapage and not rapide and not speedrun
 		donnees["piste"] = piste_id
 		donnees["cylindree"] = cylindree
-		donnees["bot_or"] = false if rapide else (or_speedrun if speedrun else bot_or)
+		donnees["fantomes"] = rapide or speedrun or fantomes
 	else:
 		donnees["arene"] = arene_id
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
@@ -833,36 +1005,36 @@ func creation(retour := "") -> void:
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var changer_bots := func(delta: int):
 		var cle := "Speedrun" if mode == "Course" and speedrun else mode
-		var dore := mode == "Course" and (or_speedrun if speedrun else bot_or)
-		bots_par_mode[cle] = clampi(bots_par_mode[cle] + delta, 1 if dore else 0, 7)
+		bots_par_mode[cle] = clampi(bots_par_mode[cle] + delta, 0, 7)
 		nombre.text = str(bots_par_mode[cle])
 	_bouton(suite,"‹",278,45,72,42,changer_bots.bind(-1),28)
 	_bouton(suite,"›",586,45,72,42,changer_bots.bind(1),28)
 	var titre_niveau := _texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
 	bouton_niveau = _bouton(suite,NIVEAUX[niveau].capitalize() + "   ›",278,90,380,42,_changer_niveau,22)
-	var afficher_or := func():
-		var actif := mode == "Course" and (or_speedrun if speedrun else bot_or)
-		titre_bots.text = "Bots (or inclus)" if actif else "Bots"
-		titre_niveau.text = "Niveau des autres" if actif else "Niveau des bots"
-		bouton_or.text = "Bot or · " + ("Activé" if actif else "Désactivé")
-		bouton_or.set_pressed_no_signal(actif)
+	var afficher_fantomes := func():
+		var actif := mode == "Course" and (speedrun or fantomes)
+		titre_bots.text = "Bots ordinaires" if mode == "Course" else "Bots"
+		titre_niveau.text = "Niveau des bots"
+		bouton_fantomes.text = "Trio obligatoire" if speedrun else ("Fantômes · Trio" if actif else "Fantômes · Aucun")
+		bouton_fantomes.disabled = speedrun
+		bouton_fantomes.set_pressed_no_signal(actif)
 		changer_bots.call(0)
-	var basculer_or := func():
+	var basculer_fantomes := func():
 		if speedrun:
-			or_speedrun = not or_speedrun
-		else:
-			bot_or = not bot_or
-		afficher_or.call()
+			return
+		fantomes = not fantomes
+		afficher_fantomes.call()
 		_places(0)
-	bouton_or = _bouton(suite,"",447,90,211,42,basculer_or,19)
-	bouton_or.toggle_mode = true
+	bouton_fantomes = _bouton(suite,"",447,90,211,42,basculer_fantomes,18)
+	bouton_fantomes.toggle_mode = true
+	bouton_fantomes.tooltip_text = "Bronze, Argent et Or ensemble, en plus des places humaines et des bots ordinaires. Seul Or battu à 1000cc sur chaque circuit débloque le kart or."
 	_texte(suite,"Options",22,135,250,42,23,CREME,true)
 	var regles := _bouton(suite,_resume_regles() + "   ›",278,135,380,42,choix_regles,22)
 	var taille := 22
 	while taille > 14 and police_titre.get_string_size(regles.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > 340:
 		taille -= 1
 	regles.add_theme_font_size_override("font_size", taille)
-	aide_places = _texte(suite,"",24,175,635,28,18)
+	aide_places = _texte(suite,"",24,179,635,28,18)
 	_places(0)
 	var boutons_modes := {}
 	var verrou := _texte(p,"🔒 Embrouilles",520,100,138,42,16)
@@ -874,7 +1046,7 @@ func creation(retour := "") -> void:
 		mode = valeur
 		var course := mode == "Course"
 		ligne_cc.visible = course
-		bouton_or.visible = course
+		bouton_fantomes.visible = course
 		bouton_niveau.size.x = 160 if course else 380
 		bouton_niveau.pivot_offset = bouton_niveau.size / 2
 		suite.position.y = 235 if course else 190
@@ -886,7 +1058,7 @@ func creation(retour := "") -> void:
 		piste_precedente.visible = course
 		piste_suivante.visible = course
 		_afficher_carte(piste_id if mode == "Course" else arene_id)
-		afficher_or.call()
+		afficher_fantomes.call()
 		chrono.visible = course
 		verrou.visible = not course
 		regles.disabled = course and speedrun
@@ -981,20 +1153,14 @@ func _valider_arene(id: String) -> void:
 			creation("arene")
 
 func _progression(texte: Label, bouton: Button = null) -> void:
-	var nom := pseudo.strip_edges()
-	if nom.is_empty():
+	if not compte.connecte():
+		texte.text = "Invité : progression non sauvegardée\nConnexion pour le kart or"
 		return
-	var lecture := HTTPRequest.new()
-	texte.add_child(lecture)
-	lecture.timeout = 5
-	var url := url_annuaire.trim_suffix("/salons") + "/or?pseudo=" + nom.uri_encode()
-	var resultat = null
-	if lecture.request(url) == OK:
-		var reponse: Array = await lecture.request_completed
-		if reponse[1] == 200:
-			resultat = JSON.parse_string(reponse[3].get_string_from_utf8())
-	lecture.queue_free()
-	if not resultat is Dictionary or not resultat.has("debloque"):
+	var reponse: Dictionary = await compte.demander("/or")
+	if not is_instance_valid(texte) or not texte.is_inside_tree():
+		return
+	var resultat: Dictionary = reponse.donnees
+	if not reponse.ok or not resultat.get("circuits") is Array or not resultat.has("total") or not resultat.get("debloque") is bool:
 		texte.text = "Défi or indisponible"
 		return
 	texte.text = "Bot or battu : %d/%d circuits en 1000cc" % [resultat.circuits.size(), resultat.total]
@@ -1013,6 +1179,9 @@ func choix_pilote(adresse := "") -> void:
 	_ouvrir("pilotes")
 	badges_pris.clear()
 	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
+	var avant_jeu: String = "Solo : chronos et progression Bot or non sauvegardés." if choix_solo else ("Invité : chronos Speedrun et progression Bot or non sauvegardés." if not compte.connecte() else "Connecté : " + compte.pseudo + " • Sauvegarde sur salons officiels")
+	var avis := _texte(page, avant_jeu, 380, 103, 730, 27, 16, CITRON)
+	avis.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
 	var presentation := _panneau(page, 12, 24, 349, 535, SOMBRE)
 	var grand := TextureRect.new()
@@ -1131,6 +1300,8 @@ func _marquer_pilotes() -> void:
 
 func _valider_pilote(indice: int) -> void:
 	if _pilote_pris(indice):
+		return
+	if not _autoriser_depart(_valider_pilote.bind(indice)):
 		return
 	pilote = indice
 	prefs.set_value("profil", "pilote", pilote)
@@ -1252,11 +1423,8 @@ func _afficher_regles() -> void:
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
-	if mode == "Course" and (or_speedrun if speedrun else bot_or):
-		aide_places.text = "Bot or fantôme • Bats-le sur chaque circuit à 1000cc pour le kart or !"
-		return
-	if mode == "Course" and speedrun:
-		aide_places.text = "Speedrun activé • Seuls les joueurs humains sont classés."
+	if mode == "Course" and (speedrun or fantomes):
+		aide_places.text = "Bronze · Argent · Or hors quota • Récompense : Or à 1000cc."
 		return
 	aide_places.text = "Les bots libèrent leur place quand un joueur rejoint."
 
@@ -1315,12 +1483,17 @@ func _fermer_modal() -> void:
 	modal.queue_free()
 	modal = null
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
-	dernier_focus.grab_focus()
+	if is_instance_valid(dernier_focus) and dernier_focus.is_inside_tree():
+		dernier_focus.grab_focus()
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	dernier_geste = Time.get_ticks_msec()
+	if modal and modal.has_method("traiter"):
+		if modal.traiter(event):
+			get_viewport().set_input_as_handled()
+		return
 	if occupe:
 		get_viewport().set_input_as_handled()
 		return

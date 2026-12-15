@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/livrees_medailles_web.gd" id="1"]
+
+[node name="ValidationLivreesWeb" type="Node"]
+script = ExtResource("1")

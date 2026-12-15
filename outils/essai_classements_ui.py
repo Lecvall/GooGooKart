@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import time
 from urllib.parse import parse_qs, urlparse
 
 RACINE = Path(__file__).resolve().parents[1]
@@ -38,7 +39,8 @@ def essayer():
 
         def do_GET(self):
             url = urlparse(self.path)
-            pseudo = parse_qs(url.query).get("pseudo", [""])[0]
+            assert "pseudo" not in parse_qs(url.query)
+            pseudo = self.headers.get("Authorization", "").removeprefix("Bearer ")
             if url.path == "/api/or":
                 if pseudo == "Indisponible":
                     self.repondre({}, 503)
@@ -61,7 +63,14 @@ def essayer():
                 self.repondre({}, 404)
 
         def do_POST(self):
-            creations.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            donnees = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if self.path == "/api/compte/connexion":
+                self.repondre(dict(pseudo=donnees["pseudo"], jeton=donnees["pseudo"], expiration=int(time.time()) + 90 * 86400))
+                return
+            if self.path == "/api/compte/deconnexion":
+                self.repondre({})
+                return
+            creations.append(donnees)
             self.repondre(dict(adresse="ws://127.0.0.1:19999"), 201)
 
     with tempfile.TemporaryDirectory(prefix="ggk-classements-") as temporaire:
@@ -88,7 +97,7 @@ def essayer():
             if not args.avant:
                 assert len(creations) == 1, creations
                 assert creations[0]["speedrun"] and creations[0]["bots"] == 0
-                assert not creations[0]["bot_or"] and creations[0]["piste"] == "googoo"
+                assert creations[0]["fantomes"] and creations[0]["max"] == 1 and creations[0]["piste"] == "googoo"
                 assert creations[0]["cylindree"] == 500
             print("HTTP local : aucun accès aux records" + ("." if args.avant else " ; création rapide vérifiée."))
 

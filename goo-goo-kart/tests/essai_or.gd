@@ -43,6 +43,7 @@ func essayer() -> void:
 	root.add_child(partie)
 	partie.set_physics_process(false)
 	await process_frame
+	await preload("res://tests/compte_essai.gd").identifier(partie)
 	var course = partie.course
 	partie._commencer()
 	partie.fin_ms = 0
@@ -73,14 +74,13 @@ func essayer() -> void:
 	var n := int(OS.get_environment("GGK_ETAPE"))
 	var bilan: Dictionary
 	for i in 30:
-		bilan = await Annuaire.demander(partie, "/api/or?pseudo=Camille")
+		bilan = await preload("res://tests/compte_essai.gd").demander(partie, "/api/or", {}, OS.get_environment("GGK_SESSION"), false)
 		if bilan.circuits.size() == n:
 			break
 		await create_timer(.05).timeout
 	assert(bilan.circuits.size() == n and bilan.debloque == (n == bilan.total))
-	assert(not await Annuaire.debloque(partie, "Inconnu"))
 	if n == bilan.total:
-		assert(await Annuaire.debloque(partie, "Camille"))
+		assert(bilan.debloque)
 		if captures:
 			await photo("classement")
 		partie._depart(1)

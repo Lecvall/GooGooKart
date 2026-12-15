@@ -5,19 +5,28 @@ geo $googookart_tunnel {
 }
 map "$googookart_tunnel:$http_cf_connecting_ip" $googookart_ip {
     default $remote_addr;
-    ~^1:(.+)$ $1;
+    ~^1:([0-9a-fA-F:.]+)$ $1;
 }
+# Les en-têtes du tunnel sont fiables uniquement depuis le loopback.
+# Un client direct ne peut pas usurper HTTPS ou l'adresse utilisée pour les quotas.
+map "$googookart_tunnel:$http_x_forwarded_proto" $googookart_https {
+    default 0;
+    "1:https" 1;
+}
+limit_req_zone $googookart_ip zone=ggk_api:1m rate=10r/s;
+limit_req_zone $googookart_ip zone=ggk_comptes:1m rate=6r/m;
 server {
     listen 80;
     listen [::]:80;
     server_name googookart.davidtom.ovh;
     root /home/tomda/googookart/web;
     index index.html;
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     location = /studio { return 308 https://googookart.davidtom.ovh/studio/; }
     location ^~ /studio/ {
         # Le tunnel termine TLS. Ne jamais demander le mot de passe en HTTP.
-        if ($http_x_forwarded_proto != https) { return 403; }
+        if ($googookart_https != 1) { return 403; }
         auth_basic "Studio GooGooKart";
         auth_basic_user_file /etc/nginx/.htpasswd-googookart-studio;
         client_max_body_size 16m;
@@ -41,18 +50,56 @@ server {
         try_files $uri =404;
     }
 
-    location = /api/or {
-        limit_except GET { deny all; }
-        proxy_pass http://127.0.0.1:9099;
-    }
-    location = /api/classement {
-        limit_except GET { deny all; }
-        proxy_pass http://127.0.0.1:9099;
-    }
-    location = /api/salons {
-        client_max_body_size 2k;
+    # Jamais de route publique vers les opérations réservées aux serveurs Godot.
+    location ^~ /interne { return 404; }
+    location ~ ^/api/compte/(inscription|connexion)$ {
+        default_type application/json;
+        if ($googookart_https != 1) { return 403 '{"erreur":"HTTPS requis."}'; }
+        access_log off;
+        client_max_body_size 8k;
+        client_body_buffer_size 8k;
+        client_body_timeout 10s;
+        limit_req zone=ggk_comptes burst=3 nodelay;
+        limit_req_status 429;
+        error_page 413 = @api_taille;
+        error_page 429 = @api_limite;
+        error_page 502 504 = @api_indisponible;
         proxy_set_header X-Adresse-Joueur $googookart_ip;
+        proxy_set_header Host $host;
         proxy_pass http://127.0.0.1:9099;
+    }
+    location ~ ^/api/(compte/(moi|ticket|deconnexion)|or|classement|salons)$ {
+        default_type application/json;
+        if ($googookart_https != 1) { return 403 '{"erreur":"HTTPS requis."}'; }
+        access_log off;
+        client_max_body_size 8k;
+        client_body_buffer_size 8k;
+        client_body_timeout 10s;
+        limit_req zone=ggk_api burst=20 nodelay;
+        limit_req_status 429;
+        error_page 413 = @api_taille;
+        error_page 429 = @api_limite;
+        error_page 502 504 = @api_indisponible;
+        proxy_set_header X-Adresse-Joueur $googookart_ip;
+        proxy_set_header Host $host;
+        proxy_pass http://127.0.0.1:9099;
+    }
+    location /api/ {
+        default_type application/json;
+        access_log off;
+        return 404 '{"erreur":"Route inconnue."}';
+    }
+    location @api_taille {
+        default_type application/json;
+        return 413 '{"erreur":"Requête trop volumineuse."}';
+    }
+    location @api_limite {
+        default_type application/json;
+        return 429 '{"erreur":"Trop de requêtes. Patientez."}';
+    }
+    location @api_indisponible {
+        default_type application/json;
+        return 503 '{"erreur":"Service temporairement indisponible."}';
     }
     location ~ ^/ws/(91(0[1-9]|1[0-6]))$ {
         proxy_pass http://127.0.0.1:$1;

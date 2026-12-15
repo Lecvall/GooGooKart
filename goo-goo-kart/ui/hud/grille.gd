@@ -190,7 +190,7 @@ func classement() -> void:
 	for i in lignes.size():
 		var e: Dictionary = lignes[i]
 		var y := 98+44*i
-		var couleur := BASE if e.moi else Color.WHITE
+		var couleur: Color = BASE if e.moi else e.get("couleur", Color.WHITE)
 		if e.moi or i%2:
 			boite(48,y,338,44,CITRON if e.moi else Color("#20413b"),8,Color.TRANSPARENT,0)
 		if i == 0: image("medaille",49,y+2,40)

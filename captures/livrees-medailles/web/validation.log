@@ -1,0 +1,7 @@
+comparatif OK [0.779999971389771, 0.78, 0.78]
+argent OK [0.779999971389771, 0.78, 0.78]
+bronze OK [0.779999971389771, 0.78, 0.78]
+superposition OK [0.0450000017881393, 0.045, 0.045]
+distance OK [0.779999971389771, 0.78, 0.78]
+axe_camera OK [0.0450000017881393, 0.045, 0.045]
+CHROMIUM WEBGL : 6 vues validées, aucun échec, aucune erreur console/shader.

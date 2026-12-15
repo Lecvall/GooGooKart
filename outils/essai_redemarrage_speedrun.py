@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+from compte_essai import compte, ticket
 
 racine = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(racine))
@@ -22,8 +23,8 @@ def essai():
         classement = lobby.classement
         arrivees = []
 
-        def reponse_differee(piste, cc, pseudo, course=None):
-            resultat = classement(piste, cc, pseudo, course)
+        def reponse_differee(piste, cc, pseudo, course=None, **options):
+            resultat = classement(piste, cc, pseudo, course, **options)
             if course is not None:
                 arrivees.append(course)
                 time.sleep(.2)  # La relance doit rejeter ce bilan devenu ancien.
@@ -34,7 +35,9 @@ def essai():
             threading.Thread(target=serveur.serve_forever, daemon=True).start()
             env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(serveur.server_port),
                        GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
+            env["GGK_SESSION"] = compte(serveur.server_port, "Relance")
             for mode in ("speedrun", "course", "bataille", "reseau"):
+                env["GGK_TICKET"] = ticket(serveur.server_port, env["GGK_SESSION"])
                 options = ["--mode", "course", "--piste", lobby.PISTES["googoo"][1],
                            "--cylindree", "500"] if mode != "bataille" else []
                 if mode in ("speedrun", "reseau"):

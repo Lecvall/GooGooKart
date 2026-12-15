@@ -1,0 +1,61 @@
+{
+  "entries": [
+    {
+      "url": "http://127.0.0.1:35641/index.html",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "text/html",
+      "timestamp": 1797368141695
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.js",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "text/javascript",
+      "timestamp": 1797368141795
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.wasm",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "application/wasm",
+      "timestamp": 1797368141795
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.pck",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "application/octet-stream",
+      "timestamp": 1797368141795
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.html",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "text/html",
+      "timestamp": 1797368447294
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.js",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "text/javascript",
+      "timestamp": 1797368447294
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.wasm",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "application/wasm",
+      "timestamp": 1797368447394
+    },
+    {
+      "url": "http://127.0.0.1:35641/index.pck",
+      "method": "GET",
+      "status": 200,
+      "mimeType": "application/octet-stream",
+      "timestamp": 1797368447394
+    }
+  ],
+  "truncated": false
+}

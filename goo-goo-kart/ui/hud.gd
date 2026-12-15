@@ -377,8 +377,10 @@ func ligne_hud(ligne: Dictionary, score: String) -> Dictionary:
 			if fiche.nom == kart.skin.nom:
 				pilote = fiche.id
 				break
-	return {"nom":Pilotes.nom_affiche(ligne.pseudo),"score":score,"moi":ligne.id == multiplayer.get_unique_id(),
-		"pilote":pilote}
+	var medaille := preload("res://partie/fantomes.gd").medaille(ligne)
+	return {"nom":ligne.pseudo if not medaille.is_empty() else Pilotes.nom_affiche(ligne.pseudo),
+		"score":score,"moi":ligne.id == multiplayer.get_unique_id(),
+		"pilote":pilote, "bot_medaille":medaille, "couleur":preload("res://partie/fantomes.gd").couleur(ligne)}
 
 func ajouter_elimination(texte: String) -> void:
 	if fil.size() == CAPACITE_FIL:

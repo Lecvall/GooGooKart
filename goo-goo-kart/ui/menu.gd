@@ -16,6 +16,13 @@ var fermeture_en_cours := false
 var rappels_banc: Array[JavaScriptObject] = []
 var entree_vue := false
 var menu_revele := false
+var adresse_connexion := ""
+
+## Une adresse d'annuaire ou saisie par le joueur n'est jamais une autorité.
+static func serveur_officiel(adresse: String) -> bool:
+	var format := RegEx.new()
+	format.compile("\\Awss://googookart\\.davidtom\\.ovh/ws(?:/[0-9]{4,5})?\\z")
+	return format.search(adresse) != null
 
 func _ready() -> void:
 	BANC.marquer("menu_debut")
@@ -154,6 +161,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		interface.message.text = "Saisissez un pseudo et une adresse."
 		return
 	interface.occupe = true
+	adresse_connexion = adresse
 	salon = interface.selection
 	secret = interface.secret_connexion
 	pilote = interface.pilote
@@ -246,7 +254,26 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 
 func _connecte() -> void:
 	BANC.marquer("connecte")
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or)
+	var actuelle: Node = partie
+	var ticket := ""
+	var compte := get_node_or_null("/root/Compte")
+	if serveur_officiel(adresse_connexion) and compte:
+		var resolu: bool = await compte.attendre_restauration()
+		if not is_instance_valid(actuelle) or partie != actuelle or fermeture_en_cours:
+			return
+		if not resolu:
+			_echec("Vérification du compte indisponible. Réessayez ou choisissez de jouer en invité.")
+			return
+	var identification: bool = serveur_officiel(adresse_connexion) and compte != null and compte.connecte()
+	if identification:
+		ticket = await compte.ticket()
+	if not is_instance_valid(actuelle) or partie != actuelle or fermeture_en_cours:
+		return
+	if identification and ticket.is_empty():
+		_echec("Identification impossible. Reconnectez votre compte ou choisissez de jouer en invité.")
+		return
+	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket)
+	ticket = ""
 	secret = ""
 	var karts := partie.get_node("Karts")
 	while not karts.has_node(str(multiplayer.get_unique_id())):
@@ -280,6 +307,8 @@ func _echec(message: String) -> void:
 
 func _retour_menu(message: String) -> void:
 	var depuis_solo: bool = partie != null and partie.solo
+	secret = ""
+	adresse_connexion = ""
 	Reseau.fermer()
 	if partie:
 		partie.free()

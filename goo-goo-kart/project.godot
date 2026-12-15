@@ -22,6 +22,7 @@ general/default_playback_type.web=0
 [autoload]
 
 Commandes="*res://core/commandes.gd"
+Compte="*res://core/compte.gd"
 Reseau="*res://core/reseau.gd"
 Sons="*res://core/sons.gd"
 Musiques="*res://core/musiques.gd"

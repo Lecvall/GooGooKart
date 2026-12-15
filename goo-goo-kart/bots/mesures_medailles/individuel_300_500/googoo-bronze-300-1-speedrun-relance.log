@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Arrivée Bot or, karts=1, pilote=Carbo-man
+WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
+     at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:123)
+MÉDAILLE {"case":1,"cc":300,"drifts":0,"figures":0,"freins":56,"gaz_premier":0.365597353910372,"medaille":"bronze","mode":"speedrun","ms":2324,"paliers":0,"pas":3564,"passages_ms":[796,1542,2324],"passages_pas":[1200,2394,3564],"piste":"googoo","porte_finale":0,"portes":27,"position_finale":"(-64.10302, 0.000985, -20.07018)","reel":false,"relance":true,"replacements":0,"simulation_ms":59400,"total_portes":27,"tours":3,"valide":true}
+Départ Bot or, karts=0

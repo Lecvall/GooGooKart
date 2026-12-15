@@ -1,0 +1,11 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Arrivée Bot or, karts=1, pilote=Carbo-man
+Arrivée Bot argent, karts=2, pilote=Carbo-man
+Arrivée Bot bronze, karts=3, pilote=Carbo-man
+Arrivée Pilote, karts=4, pilote=GooGoo
+TRIO {"chronos":{"argent":{"ms":44532,"pas":2672,"simulation_ms":44533},"bronze":{"ms":62375,"pas":3743,"simulation_ms":62383},"or":{"ms":38349,"pas":2301,"simulation_ms":38350}},"gaz_premier":{"argent":0.322399778899296,"bronze":0.3,"or":1.0},"passages_ms":{"argent":[16433,30498,44532],"bronze":[21283,41832,62375],"or":[14316,27049,38349]},"piste":"blocus_2","portes":{"argent":135,"bronze":135,"or":135},"reel":true,"relance":false,"replacements":{"argent":0,"bronze":0,"or":0},"total_portes":135,"valide":true}
+Départ Pilote, karts=3
+Départ Bot bronze, karts=3
+Départ Bot argent, karts=3
+Départ Bot or, karts=3

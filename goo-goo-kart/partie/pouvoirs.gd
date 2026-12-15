@@ -188,7 +188,7 @@ func secondes_recharge(id: int) -> int:
 func adversaires(id: int) -> Array[int]:
 	var autres: Array[int] = []
 	for autre: int in combat.etats:
-		if autre != id and autre != get_parent().id_bot_or and combat.etats[autre].pv > 0:
+		if autre != id and not get_parent().est_fantome(autre) and combat.etats[autre].pv > 0:
 			autres.append(autre)
 	return autres
 

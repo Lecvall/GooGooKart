@@ -13,9 +13,10 @@ from unittest.mock import patch
 
 with patch.dict(os.environ, RUNTIME_DIRECTORY=tempfile.gettempdir()):
     from salons import lobby
+    from salons import comptes, comptes_admin
 
 
-class API(unittest.TestCase):
+class ServeurLocal(unittest.TestCase):
     def setUp(self):
         ressources = ExitStack()
         self.addCleanup(ressources.close)
@@ -23,14 +24,42 @@ class API(unittest.TestCase):
         (racine / "web").mkdir()
         self.officiel = racine / "web/statut.json"
         ressources.enter_context(patch.multiple(lobby, RACINE=racine, ETATS=racine, BASE=racine / "records.sqlite3", salons={}, creations={}, LIMITE=6))
+        ressources.enter_context(patch.object(comptes, "tentatives", {}))
+        lobby.initialiser()
         self.popen = ressources.enter_context(patch.object(lobby.subprocess, "Popen"))
-        serveur = ressources.enter_context(lobby.ThreadingHTTPServer(("127.0.0.1", 0), lobby.API))
+        serveur = ressources.enter_context(lobby.ServeurHTTP(("127.0.0.1", 0), lobby.API))
+        self.serveur = serveur
         thread = threading.Thread(target=serveur.serve_forever)
         thread.start()
         self.addCleanup(thread.join)
         self.addCleanup(serveur.shutdown)
         self.connexion = HTTPConnection("127.0.0.1", serveur.server_port, timeout=2)
         self.addCleanup(self.connexion.close)
+        self.adresses = 0
+
+    def api(self, methode, chemin, donnees=None, jeton=None, headers=None):
+        self.adresses += 1
+        entetes = {"Content-Type": "application/json", "X-Adresse-Joueur": f"192.0.2.{self.adresses % 254 + 1}"}
+        if jeton is not None:
+            entetes["Authorization"] = "Bearer " + jeton
+        entetes.update(headers or {})
+        self.connexion.request(methode, chemin, json.dumps(donnees) if donnees is not None else None, entetes)
+        reponse = self.connexion.getresponse()
+        self.entetes_reponse = dict(reponse.getheaders())
+        return reponse.status, json.loads(reponse.read())
+
+    def inscrire(self, pseudo="Camille"):
+        code, resultat = self.api("POST", "/api/compte/inscription",
+                                  {"pseudo": pseudo, "mot_de_passe": "mon secret assez long"})
+        self.assertEqual(code, 200, resultat)
+        return resultat["jeton"]
+
+    def preuve(self, jeton):
+        code, resultat = self.api("POST", "/api/compte/ticket", {}, jeton)
+        self.assertEqual(code, 200, resultat)
+        code, resultat = self.api("POST", "/interne/identite", {"ticket": resultat["ticket"]}, lobby.JETON)
+        self.assertEqual(code, 200, resultat)
+        return resultat["preuve"]
 
     def requete(self, donnees=None):
         if donnees is None:
@@ -43,12 +72,14 @@ class API(unittest.TestCase):
     def course(self, **options):
         return self.requete(dict(nom="Course privée", mode="Course", max=2, piste="voie_lardon") | options)
 
+
+class API(ServeurLocal):
     def test_course_et_etat_godot(self):
         code, entree = self.course(bots=1, bots_niveau="difficile", mot_de_passe="secret",
                                    pilotes_uniques=True, objets=["mine", "eau"])
         self.assertEqual(code, 201)
         self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
-                                     max=2, cylindree=300, rattrapage=True, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     max=2, cylindree=300, rattrapage=True, bot_or=False, bot_medaille="", fantomes=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
                                      bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
                                      objets=["turbo", "triple_turbo", "aspiration"]))
         commande, = self.popen.call_args.args
@@ -79,8 +110,8 @@ class API(unittest.TestCase):
         self.assertEqual(self.course(mode="Bataille", arene="mine", bot_or=True)[0], 400)
         for bots in (0, 3):
             code, entree = self.course(bot_or=True, bots=bots)
-            self.assertEqual((code, entree["bots"]), (201, max(1, bots)))
-            self.assertIn("--bot-or", self.popen.call_args.args[0])
+            self.assertEqual((code, entree["bots"]), (201, bots))
+            self.assertIn("--fantomes", self.popen.call_args.args[0])
             self.assertTrue(self.requete()[1][-1]["bot_or"])
 
     def test_progression_or(self):
@@ -89,11 +120,16 @@ class API(unittest.TestCase):
         with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db:
             db.execute("DROP TABLE victoires_or")  # État du Pi avant migration
         lobby.initialiser()
+        comptes_admin.rattacher(lobby.BASE, "Zoé", "mon secret assez long")
+        code, resultat = self.api("POST", "/api/compte/connexion", {"pseudo": "Zoé", "mot_de_passe": "mon secret assez long"})
+        self.assertEqual(code, 200)
+        session = resultat["jeton"]
+        preuve = self.preuve(session)
         self.course(bot_or=True, cylindree=1000)
         self.assertEqual(self.popen.call_args.kwargs["env"]["GOOGOO_SPEEDRUN"], lobby.JETON)
 
         def envoyer(piste, cc=1000, jeton=lobby.JETON):
-            donnees = dict(victoire_or=True, piste=piste, cylindree=cc, pseudo="Zoé")
+            donnees = dict(victoire_or=True, piste=piste, cylindree=cc, pseudo="usurpateur", preuve=preuve)
             self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
                                    {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
             reponse = self.connexion.getresponse()
@@ -101,7 +137,7 @@ class API(unittest.TestCase):
             return reponse.status
 
         def lire():
-            self.connexion.request("GET", "/api/or?pseudo=Zo%C3%A9")
+            self.connexion.request("GET", "/api/or?pseudo=usurpateur", headers={"Authorization": "Bearer " + session})
             reponse = self.connexion.getresponse()
             self.assertEqual(reponse.status, 200)
             return json.loads(reponse.read())
@@ -133,13 +169,17 @@ class API(unittest.TestCase):
 
     def test_classement(self):
         lobby.initialiser()
+        session = self.inscrire("Zoé")
+        preuve = self.preuve(session)
         def lire(piste="googoo", cc=300):
-            self.connexion.request("GET", f"/api/classement?piste={piste}&cylindree={cc}&pseudo=Zo%C3%A9")
+            self.connexion.request("GET", f"/api/classement?piste={piste}&cylindree={cc}&pseudo=usurpateur",
+                                   headers={"Authorization": "Bearer " + session})
             reponse = self.connexion.getresponse()
             return reponse.status, json.loads(reponse.read())
 
         def envoyer(pseudo, passages, jeton=lobby.JETON):
-            donnees = dict(piste="googoo", cylindree=300, pilote="hmigo", pseudo=pseudo, passages=passages)
+            p = preuve if pseudo == "Zoé" else self.preuve(self.inscrire("Joueur" + pseudo))
+            donnees = dict(piste="googoo", cylindree=300, pilote="hmigo", pseudo="usurpateur", passages=passages, preuve=p)
             self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
                                    {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
             reponse = self.connexion.getresponse()
@@ -186,7 +226,7 @@ class API(unittest.TestCase):
         lobby.initialiser()
         with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db, db:
             for cc in (50, 100, 150, 200, 250, 500, 1000):
-                db.execute("INSERT INTO records VALUES (?,?,?,?,?,?,?,?)",
+                db.execute("INSERT INTO records(piste,cc,pseudo,pilote,temps,meilleur,passages,date) VALUES (?,?,?,?,?,?,?,?)",
                            ("googoo", cc, "Zoé", "hmigo", 12000, 12000, "[12000]", "2026-01-01"))
         lobby.initialiser()
         lobby.initialiser()

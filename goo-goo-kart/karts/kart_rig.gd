@@ -33,6 +33,8 @@ signal modele_change(modele: Node3D)
 var danse := false
 
 var dore := false
+## Livrée de référence, renseignée avant ready. Argent/bronze priment sur dore.
+var medaille: String = ""
 var kart: Kart
 var modele: Node3D
 var corps: Node3D
@@ -54,6 +56,7 @@ var _temps_danse := 0.0
 var _tete_repos := 0.0
 var _position_chassis := Vector3.ZERO
 var _debattement := 0.0
+var _fantome_visuel: RefCounted
 
 
 func _ready() -> void:
@@ -70,19 +73,33 @@ func _ready() -> void:
 	kart.turbo_debut.connect(func(_d: float): _impulsion("tangage", 3.0))
 	kart.choc.connect(func(force: float, _n: Vector3): _impulsion("roulis", force * 0.08))
 	charger_skin(kart.skin)
+	set_process(kart.fantome)
 
 
 ## Change le modèle et les couleurs (peut être appelé en jeu).
 ## La couleur du joueur ne modifie aucune ressource partagée.
 func appliquer_couleur() -> void:
-	if dore:
+	if _fantome_visuel:
+		_fantome_visuel.restaurer()
+	if medaille in ["argent", "bronze"]:
+		preload("res://karts/livrees/medailles.gd").appliquer(modele, medaille)
+	elif dore:
 		for piece: MeshInstance3D in modele.get_node("Body").find_children("*", "MeshInstance3D", true, false):
 			for surface in piece.mesh.get_surface_count():
 				piece.set_surface_override_material(surface, preload("res://karts/or.tres"))
-		return
-	var teinte := KartSkin.new()
-	teinte.couleurs["Paint"] = kart.couleur
-	teinte.appliquer(modele)
+	else:
+		var teinte := KartSkin.new()
+		teinte.couleurs["Paint"] = kart.couleur
+		teinte.appliquer(modele)
+	if kart.fantome:
+		if _fantome_visuel == null:
+			_fantome_visuel = preload("res://karts/livrees/fantome_visuel.gd").new()
+		_fantome_visuel.configurer(modele)
+
+
+func _process(delta: float) -> void:
+	if _fantome_visuel:
+		_fantome_visuel.actualiser(kart, delta)
 
 
 func charger_skin(skin: KartSkin) -> void:

@@ -33,14 +33,14 @@ func progression(e: Dictionary) -> float:
 	return course.tours * longueur if e.temps else (e.tour - 1) * longueur + e.distance
 
 func donner(id: int, e: Dictionary) -> bool:
-	if id == course.partie.id_bot_or or not course.actif(id) or e.get("cible", 0):
+	if course.partie.est_fantome(id) or not course.actif(id) or e.get("cible", 0):
 		return false
 	var distance := progression(course.pilotes[id])
 	var tete := distance
 	var rang := 1
 	var total := 0
 	for pilote: Dictionary in course.pilotes.values():
-		if pilote.abandon or pilote.id == course.partie.id_bot_or:
+		if pilote.abandon or course.partie.est_fantome(pilote.id):
 			continue
 		total += 1
 		var d := progression(pilote)
@@ -76,7 +76,7 @@ func cible(k: Kart) -> int:
 	var distance := INF
 	var surface: Dictionary = course.ultis.surface_kart(k)
 	for id: int in course.pilotes:
-		if id == course.partie.id_bot_or or not course.actif(id):
+		if course.partie.est_fantome(id) or not course.actif(id):
 			continue
 		var autre: Kart = combat.karts.get_node(str(id))
 		if autre == k:

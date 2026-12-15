@@ -32,6 +32,7 @@ func _essayer() -> void:
 	root.add_child(partie)
 	partie.set_physics_process(false)
 	await process_frame
+	await preload("res://tests/compte_essai.gd").identifier(partie)
 	var course = partie.course
 	var piste_id: String = course.chemin.get_file().get_basename()
 	assert(course.speedrun and partie.get_node("Cubes").cubes.is_empty())
@@ -55,6 +56,20 @@ func _essayer() -> void:
 	var limite := Time.get_ticks_msec() + 6000
 	while course.bilan.is_empty() and Time.get_ticks_msec() < limite:
 		await process_frame
+	if OS.get_environment("GGK_TICKET").is_empty():
+		assert(course.bilan.get("invite") and not course.bilan.has("erreur"))
+		load("res://modes/course/affichage.gd").actualiser(partie.hud, partie, {"alerte":""})
+		assert(partie.hud.get_node("%Titre").text.contains("Invité : temps non enregistré"))
+		assert(not partie.hud.get_node("%Titre").text.contains("indisponible"))
+		partie._commencer()
+		assert(course.bilan.is_empty() and course.reference.is_empty())
+		partie.free()
+		for lecteur in root.get_node("Sons").get_children():
+			lecteur.queue_free()
+		await create_timer(2.5).timeout
+		print("Speedrun invité terminé, bilan clair et relance sans sauvegarde")
+		quit()
+		return
 	assert(course.bilan.get("record") and course.bilan.top.size() == (10 if captures else 1))
 	print("Speedrun enregistré ", JSON.stringify(course.bilan))
 	if captures:

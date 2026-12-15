@@ -14,9 +14,10 @@ func _ready() -> void:
 	if not visible or DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
-	var court := "Bot or · Fantôme" if get_parent() is Kart and get_parent().fantome else Pilotes.nom_affiche(text)
+	var court := text + " · Fantôme" if get_parent() is Kart and get_parent().fantome else Pilotes.nom_affiche(text)
+	var largeur_max := 280 if get_parent() is Kart and get_parent().fantome else 225
 	# Label3D ne propose pas de troncature horizontale.
-	while court.length() > 1 and nom.font.get_string_size(court,HORIZONTAL_ALIGNMENT_LEFT,-1,nom.font_size).x > 225:
+	while court.length() > 1 and nom.font.get_string_size(court,HORIZONTAL_ALIGNMENT_LEFT,-1,nom.font_size).x > largeur_max:
 		court = court.trim_suffix("…").left(-1) + "…"
 	nom.text = court
 	var largeur := nom.font.get_string_size(court,HORIZONTAL_ALIGNMENT_LEFT,-1,nom.font_size).x
@@ -52,13 +53,18 @@ func _mesurer() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var distance := global_position.distance_to(camera.global_position) if camera else 36.0
 	var alpha := 1.0-smoothstep(18,35,distance)
+	var kart := get_parent() as Kart
+	if kart and kart.fantome:
+		# Un fantôme entre la caméra et le joueur ne doit pas recouvrir la piste
+		# avec une étiquette géante. Le départ commun (caméra à ~5 m) reste lisible.
+		scale = Vector3.ONE * minf(1.0, distance / 5.0)
+		alpha *= lerpf(0.12, 1.0, smoothstep(2.4, 4.5, distance))
 	nom.visible = alpha > 0
 	fond.visible = nom.visible
 	nom.modulate.a = alpha
 	nom.outline_modulate.a = alpha
 	fond.modulate.a = .88*alpha
 	if vie:
-		var kart := get_parent() as Kart
 		var pv := clampf(float(kart.get_meta("pv_affiches", 100)) / 100, 0, 1)
 		vie.visible = alpha > 0 and pv > 0 and not kart.en_course
 		fond_vie.visible = vie.visible

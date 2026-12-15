@@ -14,7 +14,7 @@ func ciblable(id: int) -> bool:
 
 func raison_bot(commande: String) -> String:
 	var p := get_parent()
-	if commande == "ajouter_bot" and p.places.size() >= mini(p.maximum, 8):
+	if commande == "ajouter_bot" and p.effectif() >= mini(p.maximum, 8):
 		return "Salon complet"
 	if commande == "retirer_bot" and p._bots().is_empty():
 		return "Aucun bot"

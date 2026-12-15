@@ -71,6 +71,16 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 	if final and not hud.tableau_final_affiche:
 		hud.tableau_final_affiche = true
 		hud.get_node("%Titre").text = "Résultats de la course"
+		if not partie.sauvegardes_autorisees:
+			hud.get_node("%Titre").text += " • Invité : victoires non sauvegardées"
+		if not course.recompense.is_empty():
+			var r: Dictionary = course.recompense
+			if r.get("enregistree", false):
+				hud.get_node("%Titre").text += "\nVictoire contre le Bot or enregistrée !"
+			elif r.get("session_invalide", false):
+				hud.get_node("%Titre").text += "\nSession expirée ou déconnectée : victoire non sauvegardée"
+			elif r.get("erreur", false):
+				hud.get_node("%Titre").text += "\nVictoire non sauvegardée : service indisponible"
 		var grille: GridContainer = hud.get_node("%Lignes")
 		for enfant in grille.get_children():
 			grille.remove_child(enfant)
@@ -89,7 +99,7 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		var rang := 0
 		for e: Dictionary in resultats:
 			rang += 1
-			var couleur := Color.GOLD if e.get("bot_or", false) else Color.WHITE
+			var couleur := preload("res://partie/fantomes.gd").couleur(e)
 			var valeurs := [str(rang) if e.temps else "—",e.pseudo,temps(e.temps) if e.temps else "Non classé",temps(e.meilleur) if e.meilleur else "—",str(e.points)]
 			for i in valeurs.size():
 				hud._cellule(valeurs[i],couleur,HORIZONTAL_ALIGNMENT_CENTER,280 if i == 1 else 0)
@@ -103,6 +113,12 @@ static func personnage(id: String) -> String:
 
 static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: GridContainer, total: String, solo: bool) -> void:
 	var titre: Label = hud.get_node("%Titre")
+	if bilan.get("invite", false):
+		titre.text = total + " • Invité : temps non enregistré"
+		return
+	if bilan.get("session_invalide", false):
+		titre.text = total + " • Session expirée ou déconnectée : temps non enregistré"
+		return
 	if bilan.is_empty() or bilan.has("erreur"):
 		titre.text = total + (" • Classement indisponible" if bilan.has("erreur") else " • Enregistrement…")
 		return

@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 24.2.0-devel - Compatibility - Using Device: Mesa - llvmpipe (LLVM 18.1.7, 256 bits)
+
+BOT OR UI OK : 38 cas, 99422 contrôles, 0 erreurs
+WARNING: Failed to create wd.xic as the input method or its xim server may not have started yet.
+     at: _create_xic (platform/linuxbsd/x11/display_server_x11.cpp:6347)
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+HTTP local : 88 lectures, aucune écriture ni accès aux records réels.

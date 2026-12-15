@@ -1,0 +1,580 @@
+[
+  {
+    "chronos": {
+      "argent": {
+        "ms": 25692,
+        "pas": 1541,
+        "simulation_ms": 25683
+      },
+      "bronze": {
+        "ms": 32849,
+        "pas": 1971,
+        "simulation_ms": 32850
+      },
+      "or": {
+        "ms": 20925,
+        "pas": 1255,
+        "simulation_ms": 20917
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.336469742380045,
+      "bronze": 0.3,
+      "or": 1.0
+    },
+    "passages_ms": {
+      "argent": [
+        10053,
+        17927,
+        25692
+      ],
+      "bronze": [
+        11545,
+        22210,
+        32849
+      ],
+      "or": [
+        8351,
+        14926,
+        20925
+      ]
+    },
+    "piste": "googoo",
+    "portes": {
+      "argent": 27,
+      "bronze": 27,
+      "or": 27
+    },
+    "reel": true,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 27,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "googoo-trio-1000-1-speedrun-initial.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 25626,
+        "pas": 1538,
+        "simulation_ms": 25633
+      },
+      "bronze": {
+        "ms": 32802,
+        "pas": 1968,
+        "simulation_ms": 32800
+      },
+      "or": {
+        "ms": 20914,
+        "pas": 1255,
+        "simulation_ms": 20917
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.336962108907948,
+      "bronze": 0.3,
+      "or": 0.0
+    },
+    "passages_ms": {
+      "argent": [
+        9995,
+        17886,
+        25626
+      ],
+      "bronze": [
+        11495,
+        22145,
+        32802
+      ],
+      "or": [
+        8354,
+        14925,
+        20914
+      ]
+    },
+    "piste": "googoo",
+    "portes": {
+      "argent": 27,
+      "bronze": 27,
+      "or": 27
+    },
+    "reel": true,
+    "relance": true,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 27,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "googoo-trio-1000-1-speedrun-relance.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 46823,
+        "pas": 2810,
+        "simulation_ms": 46833
+      },
+      "bronze": {
+        "ms": 61539,
+        "pas": 3693,
+        "simulation_ms": 61550
+      },
+      "or": {
+        "ms": 39323,
+        "pas": 2360,
+        "simulation_ms": 39333
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 1.0
+    },
+    "passages_ms": {
+      "argent": [
+        17403,
+        32123,
+        46823
+      ],
+      "bronze": [
+        20919,
+        41223,
+        61539
+      ],
+      "or": [
+        14430,
+        27544,
+        39323
+      ]
+    },
+    "piste": "hmigo",
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "or": 117
+    },
+    "reel": true,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 117,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "hmigo-trio-1000-1-speedrun-initial.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 46786,
+        "pas": 2807,
+        "simulation_ms": 46783
+      },
+      "bronze": {
+        "ms": 61495,
+        "pas": 3690,
+        "simulation_ms": 61500
+      },
+      "or": {
+        "ms": 39328,
+        "pas": 2360,
+        "simulation_ms": 39333
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 0.0
+    },
+    "passages_ms": {
+      "argent": [
+        17349,
+        32072,
+        46786
+      ],
+      "bronze": [
+        20866,
+        41183,
+        61495
+      ],
+      "or": [
+        14432,
+        27549,
+        39328
+      ]
+    },
+    "piste": "hmigo",
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "or": 117
+    },
+    "reel": true,
+    "relance": true,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 117,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "hmigo-trio-1000-1-speedrun-relance.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 44532,
+        "pas": 2672,
+        "simulation_ms": 44533
+      },
+      "bronze": {
+        "ms": 62375,
+        "pas": 3743,
+        "simulation_ms": 62383
+      },
+      "or": {
+        "ms": 38349,
+        "pas": 2301,
+        "simulation_ms": 38350
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.322399778899296,
+      "bronze": 0.3,
+      "or": 1.0
+    },
+    "passages_ms": {
+      "argent": [
+        16433,
+        30498,
+        44532
+      ],
+      "bronze": [
+        21283,
+        41832,
+        62375
+      ],
+      "or": [
+        14316,
+        27049,
+        38349
+      ]
+    },
+    "piste": "blocus_2",
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "or": 135
+    },
+    "reel": true,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "blocus_2-trio-1000-1-speedrun-initial.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 44492,
+        "pas": 2669,
+        "simulation_ms": 44483
+      },
+      "bronze": {
+        "ms": 62357,
+        "pas": 3741,
+        "simulation_ms": 62350
+      },
+      "or": {
+        "ms": 38349,
+        "pas": 2301,
+        "simulation_ms": 38350
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.32283255411144,
+      "bronze": 0.3,
+      "or": 0.0
+    },
+    "passages_ms": {
+      "argent": [
+        16390,
+        30455,
+        44492
+      ],
+      "bronze": [
+        21247,
+        41799,
+        62357
+      ],
+      "or": [
+        14322,
+        27046,
+        38349
+      ]
+    },
+    "piste": "blocus_2",
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "or": 135
+    },
+    "reel": true,
+    "relance": true,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "blocus_2-trio-1000-1-speedrun-relance.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 55693,
+        "pas": 3342,
+        "simulation_ms": 55700
+      },
+      "bronze": {
+        "ms": 65242,
+        "pas": 3915,
+        "simulation_ms": 65250
+      },
+      "or": {
+        "ms": 41410,
+        "pas": 2485,
+        "simulation_ms": 41417
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 1.0
+    },
+    "passages_ms": {
+      "argent": [
+        55693
+      ],
+      "bronze": [
+        65242
+      ],
+      "or": [
+        41410
+      ]
+    },
+    "piste": "alpinus",
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "or": 116
+    },
+    "reel": true,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 116,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "alpinus-trio-1000-1-speedrun-initial.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 55722,
+        "pas": 3343,
+        "simulation_ms": 55717
+      },
+      "bronze": {
+        "ms": 65238,
+        "pas": 3914,
+        "simulation_ms": 65233
+      },
+      "or": {
+        "ms": 44931,
+        "pas": 2696,
+        "simulation_ms": 44933
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 0.0
+    },
+    "passages_ms": {
+      "argent": [
+        55722
+      ],
+      "bronze": [
+        65238
+      ],
+      "or": [
+        44931
+      ]
+    },
+    "piste": "alpinus",
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "or": 116
+    },
+    "reel": true,
+    "relance": true,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 116,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "alpinus-trio-1000-1-speedrun-relance.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 42015,
+        "pas": 2521,
+        "simulation_ms": 42017
+      },
+      "bronze": {
+        "ms": 60265,
+        "pas": 3616,
+        "simulation_ms": 60267
+      },
+      "or": {
+        "ms": 32949,
+        "pas": 1977,
+        "simulation_ms": 32950
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 1.0
+    },
+    "passages_ms": {
+      "argent": [
+        16550,
+        29983,
+        42015
+      ],
+      "bronze": [
+        20533,
+        40399,
+        60265
+      ],
+      "or": [
+        12967,
+        23466,
+        32949
+      ]
+    },
+    "piste": "voie_lardon",
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "or": 78
+    },
+    "reel": true,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 78,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "voie_lardon-trio-1000-1-speedrun-initial.log"
+  },
+  {
+    "chronos": {
+      "argent": {
+        "ms": 41984,
+        "pas": 2519,
+        "simulation_ms": 41983
+      },
+      "bronze": {
+        "ms": 60231,
+        "pas": 3614,
+        "simulation_ms": 60233
+      },
+      "or": {
+        "ms": 36030,
+        "pas": 2162,
+        "simulation_ms": 36033
+      }
+    },
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "or": 0.0
+    },
+    "passages_ms": {
+      "argent": [
+        16516,
+        29949,
+        41984
+      ],
+      "bronze": [
+        20499,
+        40366,
+        60231
+      ],
+      "or": [
+        13133,
+        24983,
+        36030
+      ]
+    },
+    "piste": "voie_lardon",
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "or": 78
+    },
+    "reel": true,
+    "relance": true,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "or": 0
+    },
+    "total_portes": 78,
+    "valide": true,
+    "code": 0,
+    "moteur": "4.7.2.stable.official.ed1daf0bf",
+    "log": "voie_lardon-trio-1000-1-speedrun-relance.log"
+  }
+]
