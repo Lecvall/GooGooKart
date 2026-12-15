@@ -11,16 +11,16 @@ func _initialize() -> void:
 	essayer.call_deferred()
 
 func essayer() -> void:
-	var premier := Cylindree.reglages(150)
+	var premier := Cylindree.reglages(300)
 	var second := Cylindree.reglages(1000)
-	if (not is_equal_approx(premier.paliers_charge[-1], 2.6 / sqrt(1.5))
+	if (not is_equal_approx(premier.paliers_charge[-1], 2.6 / sqrt(2.0))
 			or not is_equal_approx(second.paliers_turbo[-1], 1.9 / sqrt(3.5))):
 		push_error("Durées de dérapage partagées entre karts")
 		erreurs += 1
 	if not comparatif:
 		await collisions()
-	for piste in ["hmigo", "voie_lardon", "blocus_2", "googoo"]:
-		for cc: int in ([150, 1000] if comparatif else Cylindree.FACTEURS.keys()):
+	for piste in ["hmigo", "voie_lardon", "blocus_2", "googoo", "alpinus"]:
+		for cc: int in ([300, 1000] if comparatif else Cylindree.FACTEURS.keys()):
 			var reference := await tour(piste, cc)
 			if comparatif:
 				var or_s := await tour(piste, cc, true)

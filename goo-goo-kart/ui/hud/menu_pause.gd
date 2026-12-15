@@ -118,9 +118,12 @@ func basculer(ouvert: bool) -> void:
 
 func accueil(cible := "") -> void:
 	retour = ""
-	vider("Pause" if hud.partie.solo else "Menu de partie", 304)
+	var redemarrage: bool = hud.partie.course != null and hud.partie.course.peut_recommencer()
+	vider("Pause" if hud.partie.solo else "Menu de partie", 382 if redemarrage else 304)
 	var reprendre := bouton("Reprendre", basculer.bind(false))
 	var parametres := bouton("Paramètres", options)
+	if redemarrage:
+		bouton("Recommencer la course", hud.partie.recommencer_speedrun)
 	bouton("Replacer le kart", func():
 		basculer(false)
 		Input.action_press("p1_retour")
@@ -235,6 +238,7 @@ func options(onglet := false) -> void:
 		var index := AudioServer.get_bus_index(bus)
 		reglage(Commandes.VOLUMES[bus], 0.0, 1.0,
 			AudioServer.get_bus_volume_linear(index), func(valeur): AudioServer.set_bus_volume_linear(index, valeur))
+	choix("Voix enregistrées", Commandes.changer_voix_enregistrees)
 	reglage("Souris à pied", .25, 3.0, Commandes.sensibilite_souris, func(valeur): Commandes.sensibilite_souris = valeur)
 	if OS.has_feature("web"):
 		var precision := CheckButton.new()
@@ -248,7 +252,7 @@ func options(onglet := false) -> void:
 		liste.add_child(precision)
 	legende("Commandes", liste)
 	for action: String in ACTIONS:
-		var b := bouton(ACTIONS[action] + " : " + Commandes.texte(action), func(): pass)
+		var b := bouton(nom_action(action) + " : " + Commandes.texte(action), func(): pass)
 		b.add_theme_font_size_override("font_size", 20)
 		b.custom_minimum_size.y = 54
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -265,6 +269,11 @@ func options(onglet := false) -> void:
 				Commandes.aide_visee = active
 				Commandes.sauver_reglages())
 			liste.add_child(aide)
+
+func nom_action(action: String) -> String:
+	if action == "retour" and hud.partie.course and hud.partie.course.speedrun:
+		return "Recommencer (clavier) / replacer"
+	return ACTIONS[action]
 
 func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree():
@@ -295,6 +304,6 @@ func _input(ev: InputEvent) -> void:
 		if not ev.is_action("p1_quitter"):
 			Commandes.changer(capture, ev)
 		for action: String in boutons_actions:
-			boutons_actions[action].text = ACTIONS[action] + " : " + Commandes.texte(action)
+			boutons_actions[action].text = nom_action(action) + " : " + Commandes.texte(action)
 		capture = ""
 	get_viewport().set_input_as_handled()

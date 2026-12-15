@@ -10,7 +10,7 @@ var rattrapage: RefCounted
 var bilan := {}
 var reference: Array = []
 var cylindree := Cylindree.DEFAUT
-var facteur: float = 1.0
+var facteur: float = Cylindree.FACTEURS[Cylindree.DEFAUT]
 var piste
 var chemin: String
 var pilotes := {}
@@ -37,6 +37,7 @@ var reception := 0
 var variante: Node
 var bifurcation: Node
 var ultis: RefCounted
+var aura_circuits: Node3D
 
 func configurer(parent: Node, scene: String) -> bool:
 	partie = parent
@@ -61,6 +62,10 @@ func configurer(parent: Node, scene: String) -> bool:
 	if objets:
 		rattrapage = preload("res://modes/course/rattrapage.gd").new(self)
 	ultis = preload("res://modes/course/ultis.gd").new(self)
+	aura_circuits = preload("res://modes/course/aura/circuits.gd").new()
+	aura_circuits.name = "AuraCircuits"
+	aura_circuits.course = self
+	add_child(aura_circuits)
 	tours = piste.tours if variante else parent._option_entier("--tours", piste.tours, 99)
 	delai = parent._option_entier("--delai-arrivee", 30, 600)
 	gel_ms = parent._option_entier("--arret", 2, 30) * 1000
@@ -74,8 +79,17 @@ func configurer(parent: Node, scene: String) -> bool:
 				bareme[i] = maxi(0, valeurs[i].to_int())
 	return true
 
-func commencer() -> void:
+## Une relance Speedrun garde la scène et les réglages, mais saute la balade.
+func commencer(redemarrage := false) -> void:
+	for kart: Kart in partie.get_node("Karts").get_children():
+		kart.aura.reinitialiser()
 	bilan = {}
+	if speedrun:
+		reference = []
+		debut = 0
+		chrono = 0
+		reception = Time.get_ticks_msec()
+		publier_a = 0
 	pilotes.clear()
 	lignes.clear()
 	limite = 0
@@ -84,12 +98,32 @@ func commencer() -> void:
 	prets.clear()
 	humains_publies = -1
 	lancement = 0
-	if balade_s > 0:
+	if balade_s > 0 and not redemarrage:
 		# Les pilotes roulent librement, puis tous rejoignent la grille.
 		partie._changer_phase("balade", 0)
 		publier()
 		return
 	mettre_en_grille()
+
+## Les Speedruns créés depuis le menu ont un seul humain ; ne jamais relancer
+## la course d'autres joueurs, même si un client invoque directement le RPC.
+func peut_recommencer(id := 0) -> bool:
+	if id == 0:
+		id = multiplayer.get_unique_id()
+	if not speedrun or partie.phase not in ["balade", "depart", "en_cours", "scores"]:
+		return false
+	var humains: Array = partie.get_node("Karts").get_children().filter(func(kart): return int(str(kart.name)) > 0)
+	return humains.size() == 1 and int(str(humains[0].name)) == id
+
+@rpc("any_peer", "call_local", "reliable")
+func demander_recommencer() -> void:
+	if not partie.serveur or not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if id == 0:
+		id = multiplayer.get_unique_id()
+	if peut_recommencer(id) and partie.places.has(id):
+		partie._commencer(true)
 
 func mettre_en_grille() -> void:
 	defi_or = partie.id_bot_or if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) else 0

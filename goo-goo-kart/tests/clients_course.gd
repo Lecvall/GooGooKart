@@ -36,6 +36,11 @@ func rejoindre() -> void:
 	while not partie.has_node(chemin):
 		await process_frame
 	karts.append(partie.get_node(chemin))
+	if OS.get_cmdline_user_args().size() > 2:
+		var cc := int(OS.get_cmdline_user_args()[2])
+		var classes := preload("res://modes/course/cylindree.gd")
+		assert(partie.course.cylindree == cc and partie.course.facteur == classes.FACTEURS[cc])
+		assert(is_equal_approx(karts[-1].stats.vitesse_max, 14.0 * classes.FACTEURS[cc]))
 	print("Inscription J%d en %s" % [numero, partie.phase])
 
 

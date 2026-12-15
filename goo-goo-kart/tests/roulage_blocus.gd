@@ -14,7 +14,7 @@ func essayer() -> void:
 	piste = load("res://modes/course/blocus_2/blocus_2.tscn").instantiate()
 	root.add_child(piste)
 	await physics_frame
-	for cc in [150, 500, 1000]:
+	for cc in [300, 500, 1000]:
 		for cote in [0, -1, 1]:
 			await tour(cc, cote)
 	quit(int(erreurs > 0))

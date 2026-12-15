@@ -17,7 +17,7 @@ func essayer() -> void:
 			# La branche de la courbe principale est ouverte au dernier tour.
 			piste.get_node("Variante").appliquer([3, 5, 25, true, true, 2.4])
 		await physics_frame
-		for cc in [150, 500, 1000]:
+		for cc in [300, 500, 1000]:
 			if nom == "googoo":
 				var avant := erreurs
 				for corps in piste.get_node("Variante/Jardin").tremplins:

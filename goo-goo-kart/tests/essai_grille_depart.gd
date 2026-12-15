@@ -170,10 +170,13 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_DPAD_LEFT)
 	_manette(JOY_BUTTON_DPAD_LEFT)
 	_verifier(grille.piste_id == "googoo", "Gauche doit sélectionner directement le circuit précédent.")
-	_verifier(_controle("150cc") != null, "Course propose 150cc par défaut.")
+	_verifier(_controle("300cc") != null, "Course propose 300cc par défaut.")
 	_manette(JOY_BUTTON_DPAD_DOWN)
 	_manette(JOY_BUTTON_A)
-	_verifier(_controle("200cc") != null, "La flèche suivante augmente la cylindrée.")
+	_verifier(_controle("500cc") != null, "La flèche suivante augmente la cylindrée.")
+	for cc in [1000, 300, 500]:
+		_manette(JOY_BUTTON_A)
+		_verifier(_controle("%dcc" % cc) != null, "Cycle des trois cylindrées uniquement : %d" % cc)
 	var bots: Label = _controle("1")
 	if bots == null:
 		return
@@ -195,26 +198,26 @@ func _essayer_creation() -> void:
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
 	_verifier(_controle("Bot or · Activé") != null and bots.text == "1", "Le bot or occupe une place.")
-	var salon := {"bot_or": true, "cylindree": 200.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
+	var salon := {"bot_or": true, "cylindree": 500.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
 		"arene": "Circuit GooGoo", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 1, "").merged({"rattrapage": true, "bot_or": true, "piste": "googoo", "cylindree": 200.0}),
+	_verifier(course == _payload_attendu("Course", 1, "").merged({"rattrapage": true, "bot_or": true, "piste": "googoo", "cylindree": 500.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
 	_carte(4).grab_focus()
 	var annonce := false
 	for texte in grille.page.find_children("*", "Label", true, false):
-		if texte.text.contains("29, 43 et 58 m") and texte.text.contains("35 %"):
+		if texte.text.contains("40, 60 et 80 m") and texte.text.contains("35 %"):
 			annonce = true
-	_verifier(annonce, "Les distances annoncées par Margeniol doivent suivre les 200cc du salon.")
+	_verifier(annonce, "Les distances annoncées par Margeniol doivent suivre les 500cc du salon.")
 	grille.liste_connue = [salon]
 	grille.tactile = true
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
 	_verifier_apercu("googoo")
-	_verifier(ligne.text.contains("Course · Circuit GooGoo · 200cc"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Course · Circuit GooGoo · 500cc"), "L’annuaire doit afficher le mode et le circuit.")
 	_verifier(ligne.text.contains("Bot or"), "L’annuaire doit annoncer le bot or.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout

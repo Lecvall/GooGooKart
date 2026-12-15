@@ -178,6 +178,15 @@ const LIMITES := [0, 60, 30]
 signal graphismes_changes
 
 const VOLUMES := {"Master": "Volume général", "Sons": "Bruitages", "Musique": "Musique", "Voix": "Voix"}
+## Les 32 prises de sons/voix sont facultatives, indépendamment de leur volume.
+signal voix_enregistrees_changees
+var voix_enregistrees := false:
+	set(active):
+		voix_enregistrees = active
+		var bus := AudioServer.get_bus_index("Voix")
+		if bus >= 0:
+			AudioServer.set_bus_mute(bus, not active)
+		voix_enregistrees_changees.emit()
 
 func charger_reglages() -> void:
 	for bus in VOLUMES:
@@ -188,7 +197,10 @@ func charger_reglages() -> void:
 	if OS.has_feature("web"):
 		var visee := JavaScriptBridge.get_interface("ggkVisee")
 		souris_sans_verrou = visee != null and visee.precisionParDefaut
-	if cfg.load(FICHIER) != OK:
+	var chargement := cfg.load(FICHIER)
+	# Même une ancienne configuration avec Voix à 100 % reste sans enregistrements.
+	voix_enregistrees = cfg.get_value("audio", "voix_enregistrees", false)
+	if chargement != OK:
 		return
 	for bus in VOLUMES:
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(bus), cfg.get_value("audio", bus, 1.0))
@@ -237,6 +249,7 @@ func _action_utilisant(entree: InputEvent) -> String:
 
 func sauver_reglages() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "voix_enregistrees", voix_enregistrees)
 	for bus in VOLUMES:
 		cfg.set_value("audio", bus, AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(bus)))
 	cfg.set_value("venerarbre", "aide_visee", aide_visee)
@@ -255,6 +268,13 @@ func sauver_reglages() -> void:
 
 
 ## Les menus d'options avancent d'un cran (pas = -1 ou 1, 0 pour lire) et affichent le texte rendu.
+func changer_voix_enregistrees(pas: int) -> String:
+	if pas != 0:
+		voix_enregistrees = not voix_enregistrees
+		sauver_reglages()
+	return "Activées" if voix_enregistrees else "Désactivées"
+
+
 func changer_aide_visee(pas: int) -> String:
 	if pas != 0:
 		aide_visee = not aide_visee

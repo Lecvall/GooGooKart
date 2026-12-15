@@ -59,14 +59,14 @@ Le rayon oblique pouvait rencontrer un flanc avant le sol. De plus, le moteur ig
 nice -n 10 godot --headless --fixed-fps 60 -s tests/audit_sols.gd
 nice -n 10 godot --headless --fixed-fps 60 -s tests/essai_blocus_2.gd -- --audit
 nice -n 10 godot --headless --fixed-fps 60 -s tests/roulage_blocus.gd
-for cc in 150 500 1000; do
+for cc in 300 500 1000; do
     nice -n 10 godot --headless --fixed-fps 60 -s tests/essai_blocus_2.gd -- --mode course --piste res://modes/course/blocus_2/blocus_2.tscn --bots 2 --balade 0 --cylindree "$cc"
 done
 nice -n 10 godot --headless --fixed-fps 60 -s tests/audit_sols.gd -- blocus_2 voie_lardon googoo hmigo
 nice -n 10 godot --headless --fixed-fps 60 -s tests/essai_sortie_pont.gd
 nice -n 10 godot --headless --fixed-fps 60 -s tests/essai_receptions.gd
 for piste in googoo hmigo; do
-    for cc in 150 500 1000; do
+    for cc in 300 500 1000; do
         nice -n 10 godot --headless --fixed-fps 60 -s "tests/essai_$piste.gd" -- --mode course --piste "res://modes/course/$piste/$piste.tscn" --bots 1 --balade 0 --cylindree "$cc"
     done
 done

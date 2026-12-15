@@ -1,7 +1,11 @@
 extends RefCounted
 
-const DEFAUT := 150
-const FACTEURS := {50: 1.0, 100: 1.25, 150: 1.5, 200: 1.8, 500: 2.5, 1000: 3.5}
+const DEFAUT := 300
+const FACTEURS := {300: 2.0, 500: 2.5, 1000: 3.5}
+
+## Une ancienne sélection ou une classe inconnue revient au choix par défaut.
+static func normaliser(cc: int) -> int:
+	return cc if cc in FACTEURS else DEFAUT
 
 ## Conserver le temps pour atteindre chaque impact après l'annonce.
 static func impacts(facteur: float) -> Array[int]:
@@ -11,7 +15,7 @@ static func impacts(facteur: float) -> Array[int]:
 ## raccordement, y compris pour les karts déjà présents lors de l'inscription.
 static func reglages(cc: int) -> KartStats:
 	var stats: KartStats = preload("res://karts/stats/standard.tres").duplicate()
-	var f: float = FACTEURS[cc]
+	var f: float = FACTEURS[normaliser(cc)]
 	var reponse := sqrt(f)
 	stats.vitesse_max *= f
 	stats.acceleration *= f
@@ -22,8 +26,7 @@ static func reglages(cc: int) -> KartStats:
 	# Le rayon minimal à fond augmente avec la classe. Freiner permet de
 	# retrouver un virage court sans rendre le volant trop vif sur la ligne droite.
 	stats.braquage *= reponse
-	if cc >= 200:
-		stats.sous_virage = 0.25
+	stats.sous_virage = 0.25
 	stats.reactivite_volant *= reponse
 	stats.reactivite_lacet *= reponse
 	stats.adherence *= reponse

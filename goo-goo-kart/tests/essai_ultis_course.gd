@@ -153,7 +153,7 @@ func voie_lardon() -> void:
 	verifier(not a.frappe_immobile and effets("bouteille").size() == 3, "Salve mobile")
 	if not effets("bouteille").is_empty():
 		verifier_marque(effets("bouteille")[0])
-	placer(b, d + 24) # Premier impact à 150cc.
+	placer(b, d + 32) # Premier impact à 300cc.
 	pas(.89)
 	verifier(not pouvoirs.actif(-2, "ralenti_frappe"), "Avertissement avant impact")
 	pas(.02)
@@ -235,9 +235,12 @@ func passerelle() -> void:
 	a.global_transform = v.jardin.repere(v.PONT, 16).translated_local(Vector3(0, .12, 0))
 	lancer("margeniol")
 	verifier(effets("bouteille").size() == 3 and effets("bouteille")[0].pose_sol.pont, "Marques sur la passerelle")
+	# En 300cc, les impacts les plus éloignés peuvent dépasser le tablier.
+	var sur_pont := effets("bouteille").filter(func(e): return e.pose_sol.pont).size()
 	v.appliquer([3, 13.0, 40.0, true, true, 0.0])
 	pas()
-	verifier(effets("bouteille").is_empty(), "Retrait des impacts à la fonte")
+	verifier(effets("bouteille").size() == 3 - sur_pont and
+		effets("bouteille").all(func(e): return not e.pose_sol.pont), "Retrait des impacts du pont à la fonte")
 	partie.free()
 
 func essayer() -> void:

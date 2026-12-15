@@ -48,13 +48,13 @@ class API(unittest.TestCase):
                                    pilotes_uniques=True, objets=["mine", "eau"])
         self.assertEqual(code, 201)
         self.assertEqual(entree, dict(nom="Course privée", adresse=f"{lobby.URL}/9101", mode="Course",
-                                     max=2, cylindree=150, rattrapage=True, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
+                                     max=2, cylindree=300, rattrapage=True, bot_or=False, piste_id="voie_lardon", arene="La Voie Lardon", bots=1,
                                      bots_niveau="difficile", mot_de_passe=True, pilotes_uniques=True,
                                      objets=["turbo", "triple_turbo", "aspiration"]))
         commande, = self.popen.call_args.args
         self.assertEqual(commande[commande.index("--mode"):], [
             "--mode", "course", "--piste", "res://modes/course/voie_lardon/voie_lardon.tscn",
-            "--cylindree", "150", "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
+            "--cylindree", "300", "--attendre-humain", "--bots", "1", "--bots-niveau", "difficile",
             "--pilotes-uniques",
         ])
         self.assertNotIn("--arene", commande)
@@ -85,7 +85,7 @@ class API(unittest.TestCase):
 
     def test_progression_or(self):
         lobby.initialiser()
-        lobby.classement("googoo", 150, "Zoé", dict(pilote="hmigo", passages=[12345]))
+        lobby.classement("googoo", 300, "Zoé", dict(pilote="hmigo", passages=[12345]))
         with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db:
             db.execute("DROP TABLE victoires_or")  # État du Pi avant migration
         lobby.initialiser()
@@ -116,7 +116,7 @@ class API(unittest.TestCase):
             lobby.initialiser()
             self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=len(lobby.PISTES), debloque=n == len(lobby.PISTES)))
         self.assertFalse(lobby.progression("zoé")["debloque"])
-        self.assertEqual(lobby.classement("googoo", 150, "Zoé")["personnel"]["temps"], 12345)
+        self.assertEqual(lobby.classement("googoo", 300, "Zoé")["personnel"]["temps"], 12345)
 
     def test_speedrun(self):
         for invalide in ({"speedrun": 1}, {"speedrun": True, "max": 1},
@@ -133,13 +133,13 @@ class API(unittest.TestCase):
 
     def test_classement(self):
         lobby.initialiser()
-        def lire(piste="googoo", cc=200):
+        def lire(piste="googoo", cc=300):
             self.connexion.request("GET", f"/api/classement?piste={piste}&cylindree={cc}&pseudo=Zo%C3%A9")
             reponse = self.connexion.getresponse()
             return reponse.status, json.loads(reponse.read())
 
         def envoyer(pseudo, passages, jeton=lobby.JETON):
-            donnees = dict(piste="googoo", cylindree=200, pilote="hmigo", pseudo=pseudo, passages=passages)
+            donnees = dict(piste="googoo", cylindree=300, pilote="hmigo", pseudo=pseudo, passages=passages)
             self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
                                    {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
             reponse = self.connexion.getresponse()
@@ -162,19 +162,44 @@ class API(unittest.TestCase):
         self.assertFalse(envoyer("Zoé", [1000])[1]["record"])
         self.assertEqual(lire()[1]["personnel"]["temps"], 900)
         self.assertEqual(envoyer("Zoé", [305])[1]["rang"], 6)
-        self.assertEqual(lire(cc=50)[1]["top"], [])
+        self.assertEqual(lire(cc=500)[1]["top"], [])
         self.assertEqual(lire("hmigo")[1]["top"], [])
 
     def test_cylindree(self):
-        for valeur in (0, 51, 1001, "500", 500.0, False, [], None):
+        for valeur in (0, 50, 100, 150, 200, 250, 51, 1001, "500", 500.0, False, [], None):
             self.assertEqual(self.course(cylindree=valeur)[0], 400)
         self.popen.assert_not_called()
-        for cc in (50, 100, 200, 500, 1000):
+        for cc in (300, 500, 1000):
             code, entree = self.course(cylindree=cc)
             self.assertEqual((code, entree["cylindree"]), (201, cc))
             commande, = self.popen.call_args.args
             self.assertEqual(commande[commande.index("--cylindree") + 1], str(cc))
             self.assertEqual(self.requete()[1][-1]["cylindree"], cc)
+
+    def test_defaut_speedrun(self):
+        code, salon = self.course(speedrun=True, max=1, mot_de_passe="privé")
+        self.assertEqual((code, salon["cylindree"]), (201, 300))
+        commande, = self.popen.call_args.args
+        self.assertEqual(commande[commande.index("--cylindree") + 1], "300")
+
+    def test_anciens_records_conserves_sans_reclassement(self):
+        lobby.initialiser()
+        with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db, db:
+            for cc in (50, 100, 150, 200, 250, 500, 1000):
+                db.execute("INSERT INTO records VALUES (?,?,?,?,?,?,?,?)",
+                           ("googoo", cc, "Zoé", "hmigo", 12000, 12000, "[12000]", "2026-01-01"))
+        lobby.initialiser()
+        lobby.initialiser()
+        self.assertEqual(lobby.classement("googoo", 300, "Zoé")["top"], [])
+        for cc in (500, 1000):
+            self.assertEqual(lobby.classement("googoo", cc, "Zoé")["personnel"]["temps"], 12000)
+        for cc in (50, 100, 150, 200, 250):
+            with self.assertRaises(ValueError):
+                lobby.classement("googoo", cc, "Zoé")
+            with self.assertRaises(ValueError):
+                lobby.classement("googoo", cc, "Zoé", dict(pilote="hmigo", passages=[11000]))
+        with lobby.closing(lobby.sqlite3.connect(lobby.BASE)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM records").fetchone()[0], 7)
 
     def test_piste_requise_et_chemins_refuses(self):
         donnees = dict(nom="Course", mode="Course", max=2)

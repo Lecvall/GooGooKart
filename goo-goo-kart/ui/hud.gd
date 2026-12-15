@@ -45,6 +45,9 @@ var panneau_arbre := PanelContainer.new()
 var jauge_arbre := ProgressBar.new()
 
 func _ready() -> void:
+	var aura_hud := preload("res://ui/hud/aura.gd").new()
+	aura_hud.partie = partie
+	$Interface.add_child(aura_hud)
 	add_to_group("hud_venerarbre")
 	panneau_arbre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$Interface.add_child(panneau_arbre)
@@ -225,6 +228,26 @@ func _input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():
 		get_viewport().set_input_as_handled()
 		pause_menu.basculer(not pause_menu.visible)
+	elif _raccourci_recommencer(evenement):
+		get_viewport().set_input_as_handled()
+		# L'action de replacement est aussi lue par la physique : cet appui
+		# clavier appartient entièrement à la nouvelle tentative.
+		Input.action_release("p1_retour")
+		partie.recommencer_speedrun()
+
+func _raccourci_recommencer(ev: InputEvent) -> bool:
+	if not ev is InputEventKey or ev.is_echo() or not ev.is_action_pressed("p1_retour"):
+		return false
+	if not partie.course or not partie.course.peut_recommencer() or not pause_menu.capture.is_empty():
+		return false
+	if pause_menu.visible and not pause_menu.retour.is_empty():
+		return false
+	# Les anciennes préférences peuvent contenir un doublon : la commande
+	# remappée ailleurs reste prioritaire sur le raccourci de redémarrage.
+	for action: String in Commandes.CLAVIER:
+		if action != "retour" and ev.is_action(Commandes.nom_action(action)):
+			return false
+	return true
 
 func _process(delta: float) -> void:
 	_actualiser_arbre()

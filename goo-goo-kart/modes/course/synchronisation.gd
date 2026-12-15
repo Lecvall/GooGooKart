@@ -43,7 +43,7 @@ var etat: Array:
 			return etat
 		return [horodatage, generation, commandes.applique, kart.transform, kart.velocity,
 			kart.vitesse_avant, kart.volant, kart.au_sol, kart.derape, kart.sens_derapage,
-			kart.palier, kart.turbo_restant, kart.vitesse_approche]
+			kart.palier, kart.turbo_restant, kart.vitesse_approche, kart.aura.instantane()]
 
 func configurer(pilote: Kart, serveur: bool, local: bool) -> void:
 	# Réception atomique : ne jamais écraser la vitesse prédite entre deux pas.
@@ -99,6 +99,8 @@ func _recevoir() -> void:
 	generation = etat[1]
 	if generation < generation_attendue:
 		return
+	if etat.size() > 13:
+		kart.aura.appliquer(etat[13], kart.commandes != null)
 	cible = etat[3]
 	if not kart.commandes:
 		kart.velocity = etat[4]

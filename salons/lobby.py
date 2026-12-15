@@ -17,7 +17,8 @@ RACINE = Path.cwd()
 ETATS = Path(os.environ["RUNTIME_DIRECTORY"])
 LIMITE = min(17, max(1, int(os.getenv("SALONS_MAX", "6"))))
 DELAI = 120  # Deux minutes consécutives sans joueur humain.
-CYLINDREES = (50, 100, 150, 200, 500, 1000)
+CYLINDREES = (300, 500, 1000)
+CYLINDREE_DEFAUT = 300
 NIVEAUX = ("facile", "normal", "difficile")
 PISTES = {
     "voie_lardon": ("La Voie Lardon", "res://modes/course/voie_lardon/voie_lardon.tscn"),
@@ -106,7 +107,7 @@ def classement(piste, cc, pseudo, course=None):
 
 
 def lancer(port, nom, maximum, secret, terrain, nom_terrain, bots, niveau, pilotes_uniques=False, objets=OBJETS,
-           *, mode="Bataille", cylindree=150, bot_or=False, speedrun=False, rattrapage=True):
+           *, mode="Bataille", cylindree=CYLINDREE_DEFAUT, bot_or=False, speedrun=False, rattrapage=True):
     officiel = port == 9080
     statut = RACINE / "web/statut.json" if officiel else ETATS / str(port)
     statut.unlink(missing_ok=True)
@@ -266,7 +267,7 @@ class API(BaseHTTPRequestHandler):
             objets = d.get("objets", list(OBJETS))
             mode = d["mode"]
             bot_or = d.get("bot_or", False)
-            cylindree = d.get("cylindree", 150)
+            cylindree = d.get("cylindree", CYLINDREE_DEFAUT)
             terrain = d["piste"] if mode == "Course" else d["arene"]
             if not re.fullmatch(r"[\w ’'.-]{1,28}", nom):
                 return self.repondre(400, {"erreur": "Nom invalide (1 à 28 caractères simples)."})

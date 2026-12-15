@@ -80,6 +80,8 @@ func variantes(effet: String, choix: Array, action: Callable, parent: Node, db: 
 
 func essayer() -> void:
 	seed(812)
+	# Activer pour cet essai seulement, sans écrire les préférences.
+	root.get_node("Commandes").voix_enregistrees = true
 	preparer("palais")
 	await physics_frame
 	await physics_frame

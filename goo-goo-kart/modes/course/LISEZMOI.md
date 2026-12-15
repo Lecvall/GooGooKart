@@ -28,9 +28,18 @@ godot --path goo-goo-kart -- --solo --mode course --piste res://modes/course/voi
 
 En réseau, passez le même chemin à `--piste` au lancement du serveur.
 
+Les menus Course, Speedrun et Classements proposent uniquement 300, 500 et 1000 cc.
+Le 300 cc utilise un facteur 2,0 par rapport aux statistiques standard de Bataille ;
+500 et 1000 cc conservent leurs facteurs 2,5 et 3,5. Vitesse, accélération, freinage,
+turbo et gravité suivent ce facteur ; braquage, adhérence, saut et durées de dérapage
+suivent sa racine selon les réglages de `cylindree.gd`.
+Une ancienne sélection (50, 100, 150, 200 ou 250 cc) ou une valeur inconnue reçue
+par le menu, la CLI ou le chargement réseau revient à 300 cc. La cylindrée n'est
+pas enregistrée dans `pilote.cfg` : un nouveau menu commence toujours à 300 cc.
+
 | Argument serveur | Valeur par défaut |
 | --- | --- |
-| `--cylindree N` | 150cc (50, 100, 150, 200, 500 ou 1000). Le serveur simule les commandes et impose la classe à tous les pilotes. |
+| `--cylindree N` | 300cc par défaut (300, 500 ou 1000 uniquement). Le serveur simule les commandes et impose la classe à tous les pilotes. |
 | `--bot-or` | Désactivé. En Course, un des bots devient le Bot or. Il compte dans `--bots` et cède sa place aux humains. Avec zéro bot, cette option en ajoute un. |
 | `--tours N` | Valeur de la piste (3) |
 | `--balade N` | 10 secondes entre « tous prêts » et la mise en grille (0 : pas de balade, départ direct) |
@@ -40,6 +49,13 @@ En réseau, passez le même chemin à `--piste` au lancement du serveur.
 | `--sans-rattrapage` | Retire les cubes et le panneau d’objet. Les ultis Course restent disponibles. |
 | `--statut chemin.json` | Écriture facultative de l’état du serveur |
 
+Vérifications ciblées depuis la racine du dépôt, après import des ressources :
+`python3 -m unittest salons.test_lobby`, `python3 outils/essai_options_cylindree.py`
+et `godot --headless --path goo-goo-kart -s tests/essai_reglages_cylindree.gd`.
+Le test CLI lance des processus successifs, sans import global. Les menus se
+vérifient avec `tests/essai_grille_depart.gd` et `tests/essai_navigation_menu.gd`
+dans un `XDG_DATA_HOME` temporaire.
+
 ## Bot or et trajectoires optimisées
 
 Le fantôme conserve les statistiques standard de sa cylindrée. Il traverse les karts et les projectiles, sans consommer les cubes ni déclencher de pouvoir. Les volumes de piste détectent aussi son calque (valeur 4). Le serveur applique ses commandes à 60 Hz, mesure ses portes, son meilleur tour et son temps total comme pour tous les pilotes. Le score de chaque concurrent figure dans le bilan commun. Un pilote n'ayant pas fini est non classé, mais garde son meilleur tour complet. Seuls les humains alimentent les records Speedrun.
@@ -48,19 +64,16 @@ Battez le Bot or en 1000cc sur tous les circuits pour obtenir la peinture or dan
 
 ### Régénération
 
-Après modification d'une courbe, de la grille, des collisions, des plaques, des portes ou de la physique, régénérez le fichier 1000cc du circuit concerné. De 50 à 500cc, le Bot or garde son pilote autonome sans TAS. Depuis `goo-goo-kart/`, avec le même Godot que le serveur et les ressources importées, exécutez séquentiellement les commandes ci-dessous. Remplacez `hmigo` par `googoo`, `voie_lardon` ou `blocus_2` selon le cas.
+Les traces 1000 cc des deux premières cases sont issues de l'[évolution locale par secteurs](../../bots/tas/LISEZMOI.md). Ce guide donne les mesures avec un joueur, les commandes de reprise et les essais de perturbation. Régénérez les traces du circuit concerné après un changement de physique, de piste, de tremplins, de grille, de collisions ou de portes. Les autres cylindrées gardent le pilote autonome.
+
+Depuis `goo-goo-kart/`, ces deux commandes vérifient le même parcours, d'abord en nombre de pas puis au chronomètre du serveur. Le second essai laisse passer le décompte complet.
 
 ```sh
-nice -n 10 timeout 900 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo
-nice -n 10 timeout 300 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo --verifier
-nice -n 10 timeout 300 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo --ecart
+nice -n 12 godot --headless --fixed-fps 10 -s tests/tas.gd -- hmigo --verifier
+nice -n 12 godot --headless --max-fps 120 -s tests/tas.gd -- hmigo --reel
 ```
 
-Le rendu à 10 images/s groupe six pas de physique par image. Le chronomètre de comparaison utilise le nombre de pas, indépendamment de la charge de la machine. Le générateur rejoue le circuit complet depuis la première case avec plusieurs réglages de corde, d'anticipation, d'entrée en dérapage et de palier de sortie. Il élimine les essais avec replacement ou plus lents que le meilleur temps et conserve les commandes, les positions de référence et les indices de passage dans `bots/tas/<circuit>_1000.res`. Versionnez ces ressources avec la modification de piste.
-
-Le pilote recale la lecture dans le secteur et le tour validés par le serveur. Il corrige la direction selon l'écart latéral et son évolution. Au-delà de quatre mètres, en cas de cap incompatible ou en l'absence de trace, le pilote autonome reprend la main jusqu'à pouvoir raccrocher. La trace ne fixe jamais la position du kart.
-
-Le test `--verifier` exige le même nombre de pas que la trajectoire, sans replacement ni pilotage de secours. Le test `--ecart` décale le kart de 4,5 m au départ et exige que le pilote de secours intervienne, que le kart raccroche la trajectoire et qu’il termine sans replacement.
+En cas d'écart, le bot reprend le volant avec les réglages du secteur ou un profil plus prudent sur le pont, la piste étroite et la boucle magnétique. Il recale sa progression dans le secteur et le tour validés sans imposer de position ni de vitesse. Le test `--ecart` vérifie le recours à ce pilote et le retour en fin de trace après un décalage latéral de 4,5 m.
 
 ## Objets de rattrapage
 

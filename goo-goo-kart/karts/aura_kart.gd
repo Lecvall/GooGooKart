@@ -1,0 +1,127 @@
+extends RefCounted
+## État de figure séparé de la conduite. Les points appartiennent à l'autorité du kart.
+const GAIN := 20.0
+const PERTE := 15.0
+const AVANT := 0.30
+const APRES := 0.25
+const BOOST := 1.0
+
+var points := 0.0
+var en_vol := false
+var figure := false
+var anneau := false
+var age := 0.0
+var duree := 0.7
+var touche := INF
+var message := ""
+var retour := 0.0
+var rampe: Node3D
+var origine := Vector3.ZERO
+var _vu_en_air := false
+var _touche_mur := false
+
+func multiplicateur(en_course: bool) -> float:
+	return 1.0 + clampf(points, 0.0, 100.0) * 0.005 if en_course else 1.0
+
+func commandes(kart, delta: float) -> void:
+	touche += delta
+	retour = maxf(0.0, retour - delta)
+	if kart.commandes.derapage_appui and not kart.bloque and not kart.paralyse and not kart.evanoui:
+		touche = 0.0
+		if en_vol and age <= APRES:
+			figure = true
+	if not en_vol:
+		return
+	age += delta
+	if kart.course_bloquee or not kart.visible:
+		annuler(kart)
+
+func decoller(kart, tremplin: Node3D) -> bool:
+	if en_vol or not kart.en_course or kart.course_bloquee or kart.bloque or kart.paralyse or kart.evanoui:
+		return false
+	en_vol = true
+	figure = touche <= AVANT
+	anneau = false
+	age = 0.0
+	rampe = tremplin
+	origine = kart.global_position
+	_vu_en_air = false
+	_touche_mur = false
+	# Même hauteur dans chaque cylindrée, avec une durée adaptée à sa gravité.
+	var impulsion := sqrt(2.0 * kart.stats.gravite_chute * 1.8)
+	duree = 2.0 * impulsion / kart.stats.gravite_chute
+	kart.decoller_aura(impulsion)
+	return true
+
+func apres_deplacement(kart) -> void:
+	if not en_vol:
+		return
+	_vu_en_air = _vu_en_air or not kart.au_sol
+	if is_instance_valid(rampe):
+		var local: Vector3 = rampe.to_local(kart.global_position)
+		# Anneau ouvert : pas de collision invisible. La traversée est balayée à haute vitesse.
+		var precedent: Vector3 = rampe.to_local(origine)
+		if precedent.z >= -7.0 and local.z < -7.0:
+			var p := precedent.lerp(local, (precedent.z + 7.0) / (precedent.z - local.z))
+			anneau = Vector2(p.x / 2.5, (p.y - 2.5) / 2.5).length_squared() <= 1.0
+		origine = kart.global_position
+	if _vu_en_air and kart.au_sol and age > 0.10:
+		terminer(kart, figure and anneau and not _touche_mur)
+	elif age > 2.5:
+		terminer(kart, false)
+
+func choc(force: float, _normale: Vector3) -> void:
+	if en_vol and force > 4.0:
+		_touche_mur = true
+
+func terminer(kart, reussite: bool) -> void:
+	if not en_vol:
+		return
+	en_vol = false
+	figure = false
+	rampe = null
+	message = "FIGURE ! +20 · TURBO" if reussite else "SAUT RATÉ · −15"
+	retour = 1.8
+	if kart.is_multiplayer_authority():
+		points = clampf(points + (GAIN if reussite else -PERTE), 0.0, 100.0)
+	# Prédiction du turbo local ; la correction et les points viennent du serveur.
+	if reussite:
+		kart.turbo(BOOST / sqrt(kart.stats.gravite_chute / 30.0))
+
+func annuler(kart) -> void:
+	if en_vol:
+		terminer(kart, false)
+	touche = INF
+
+func reinitialiser() -> void:
+	points = 0.0
+	en_vol = false
+	figure = false
+	anneau = false
+	rampe = null
+	touche = INF
+	age = 0.0
+	retour = 0.0
+	message = ""
+
+func instantane() -> Array:
+	return [points, en_vol, figure, age, duree, message, retour]
+
+func appliquer(etat: Array, predit: bool) -> void:
+	if etat.size() != 7:
+		return
+	points = clampf(float(etat[0]), 0.0, 100.0)
+	message = etat[5]
+	retour = etat[6]
+	if not predit:
+		en_vol = etat[1]
+		figure = etat[2]
+		age = etat[3]
+		duree = etat[4]
+
+func rotation_figure() -> Basis:
+	if not en_vol or not figure:
+		return Basis.IDENTITY
+	var t := clampf(age / maxf(0.15, duree * 0.88), 0.0, 1.0)
+	var angle := TAU * smoothstep(0.0, 1.0, t)
+	return Basis(Vector3.UP, angle) * Basis(Vector3.FORWARD, sin(t * PI) * 0.35)

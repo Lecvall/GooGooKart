@@ -12,6 +12,13 @@ enum OrdreRemy { GAUCHE, FREIN, TOUT_DROIT, ITEM, GOOGOO_TIME, DROITE }
 
 const CALQUE_FANTOME := 4
 var fantome := false
+## Récompenses de tremplin isolées ; inactives hors Course et Speedrun.
+var aura := preload("res://karts/aura_kart.gd").new()
+var aura_etat: Array:
+	get:
+		return aura.instantane()
+	set(valeur):
+		aura.appliquer(valeur, false)
 
 const FACTEUR_GRAVITE_VIDE := 0.4
 
@@ -69,6 +76,7 @@ var en_course := false
 var course_bloquee := false:
 	set(valeur):
 		if valeur and not course_bloquee:
+			aura.annuler(self)
 			velocity = Vector3.ZERO
 			vitesse_avant = 0.0
 			vitesse_laterale = 0.0
@@ -130,6 +138,7 @@ func _ready() -> void:
 	floor_stop_on_slope = true
 	_actualiser_gravite()
 	_point_retour = global_transform
+	choc.connect(aura.choc)
 
 
 signal tir_demande
@@ -164,7 +173,7 @@ func turbo(duree: float) -> void:
 	if turbo_restant <= 0.0:
 		turbo_debut.emit(duree)
 	turbo_restant = maxf(turbo_restant, duree)
-	var plafond := stats.vitesse_max * stats.turbo_multiplicateur
+	var plafond := stats.vitesse_max * stats.turbo_multiplicateur * aura.multiplicateur(en_course)
 	var sens := sens_turbo()
 	if sens != 0:
 		var v := vitesse_avant * sens
@@ -192,9 +201,18 @@ func propulser(vitesse: Vector3) -> void:
 	velocity = vitesse
 	_envol = true
 
+## Le tremplin garde le cap et l'élan ; seule sa composante verticale change.
+func decoller_aura(impulsion: float) -> void:
+	_saut_en_cours = false
+	_annuler_derapage()
+	propulser(velocity.slide(up_direction) + up_direction * impulsion)
+	au_sol = false
+	saut.emit()
+
 
 ## Replace le kart au dernier point sûr.
 func replacer() -> void:
+	aura.annuler(self)
 	global_transform = _point_retour
 	velocity = Vector3.ZERO
 	vitesse_approche = Vector3.ZERO
@@ -245,6 +263,8 @@ func _physics_process(delta: float) -> void:
 		commandes.frein = 1.0 if ordre == OrdreRemy.FREIN else 0.0
 	elif inverse:
 		commandes.direction *= -1
+	if en_course:
+		aura.commandes(self, delta)
 	if commandes.objet_appui:
 		tir_demande.emit()
 	var gaz := commandes.gaz
@@ -344,6 +364,8 @@ func _physics_process(delta: float) -> void:
 	if traction == Vector3.ZERO:
 		_traiter_chocs(vitesse_avant_choc)
 	_surveiller_retour(delta)
+	if en_course:
+		aura.apres_deplacement(self)
 
 
 func _actualiser_gravite() -> void:
@@ -439,7 +461,7 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	if paralyse:
 		vitesse_avant = move_toward(vitesse_avant, 0, stats.freinage * delta)
 		return
-	var vmax := stats.vitesse_max * facteur_glisse
+	var vmax := stats.vitesse_max * facteur_glisse * aura.multiplicateur(en_course)
 	if turbo_actif():
 		vmax *= stats.turbo_multiplicateur
 	elif hors_piste or zones_lentes > 0 or (terrain_course and terrain_course.ralentit(global_position)):
@@ -663,6 +685,14 @@ func _sonder_sol() -> void:
 		return
 	var n: Vector3 = touche.normal
 	normale_sol = n if rayon_sur_sol else haut
+	if not piste_gravite and test_move(global_transform, -haut * 0.05, _contact_sol):
+		# Sur un dévers triangulé, le rayon central peut lire un triangle raide
+		# pendant que le nez ou l'arrière de la capsule porte sur son voisin.
+		# Construire la vitesse sur l'appui du volume évite de plonger dans
+		# ce triangle puis d'être repoussé à la prochaine étape physique.
+		var appui := _contact_sol.get_normal()
+		if appui.dot(haut) > cos(floor_max_angle):
+			normale_sol = appui
 	var sol: Object = touche.collider
 	hors_piste = sol is Node and (sol as Node).is_in_group("hors_piste")
 	_sur_glace = sol is Node and (sol as Node).is_in_group("sol_glace")

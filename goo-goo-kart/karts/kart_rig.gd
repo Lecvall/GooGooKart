@@ -44,6 +44,7 @@ var maillages_roues := {}
 var rayons_roues := {}
 
 var _normale := Vector3.UP
+var _normale_contact := Vector3.UP
 var _lacet := 0.0
 var _rotation_roues := 0.0
 var _vitesse_precedente := 0.0
@@ -122,7 +123,11 @@ func _physics_process(delta: float) -> void:
 	var inclinaison := Quaternion.IDENTITY
 	if not kart.piste_gravite:
 		var cible_normale := kart.normale_sol if kart.au_sol else Vector3.UP
-		_normale = _normale.lerp(cible_normale, 1.0 - exp(-10.0 * delta)).normalized()
+		# Deux filtres gardent le même ordre de retard que l'ancien filtre à
+		# 10/s, tout en absorbant le changement de normale entre deux triangles.
+		var suivi := 1.0 - exp(-18.0 * delta)
+		_normale_contact = _normale_contact.lerp(cible_normale, suivi).normalized()
+		_normale = _normale.lerp(_normale_contact, suivi).normalized()
 		var haut_local := (kart.global_basis.inverse() * _normale).normalized()
 		var axe := Vector3.UP.cross(haut_local)
 		if axe.length() > 0.0001:
@@ -144,6 +149,8 @@ func _physics_process(delta: float) -> void:
 	var balancement := sin(_temps_danse * TAU * tempo_danse) * _danse
 	var hochement := sin(_temps_danse * TAU * tempo_danse * 2.0) * _danse
 	basis = Basis(inclinaison) * Basis(Vector3.UP, _lacet + balancement * deg_to_rad(lacet_danse))
+	if kart.en_course:
+		basis *= kart.aura.rotation_figure()
 
 	# Roulis (la caisse part vers l'extérieur) et tangage (le nez se lève à l'accélération).
 	var acceleration := (vitesse - _vitesse_precedente) / maxf(delta, 0.0001)
@@ -190,6 +197,8 @@ func _physics_process(delta: float) -> void:
 
 func _recaler_suspension() -> void:
 	_position_chassis = kart.global_position
+	_normale = kart.normale_sol if kart.au_sol else kart.up_direction
+	_normale_contact = _normale
 	_debattement = 0.0
 	if position.y != 0.0:
 		position.y = 0.0
@@ -205,7 +214,11 @@ func _actualiser_suspension(delta: float) -> void:
 			_debattement += (_position_chassis - origine).dot(kart.global_basis.y)
 		_debattement = clampf(_debattement * exp(-24.0 * delta), -0.035, 0.035)
 	else:
-		_debattement = 0.0
+		# Le déplacement tangent est le relief voulu. Seules les corrections
+		# perpendiculaires au sol alimentent la suspension cosmétique.
+		if kart.au_sol:
+			_debattement += (_position_chassis - origine).dot(_normale)
+		_debattement = clampf(_debattement * exp(-18.0 * delta), -0.12, 0.12)
 	if not is_equal_approx(position.y, _debattement):
 		position.y = _debattement
 	_position_chassis = origine

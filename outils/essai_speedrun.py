@@ -66,7 +66,7 @@ def essai():
                     # Données de démonstration limitées à la base jetable des captures.
                     for i, nom in enumerate(["Sam", "Malo", "Nina", "Inès", "Alex", "Lou", "Samir", "Anna", "Eli"]):
                         tour = 35250 + 457*i
-                        lobby.classement(piste, 150, nom, dict(pilote=["googoo", "remy", "carbo"][i%3],
+                        lobby.classement(piste, 300, nom, dict(pilote=["googoo", "remy", "carbo"][i%3],
                                                                passages=[tour+100, 2*tour+100, 3*tour+307]))
                 bots = ["--bots", "0"] if env.get("GGK_CAPTURES") else ["--bots", "2", "--bot-or"]
                 commande = ["godot", *vue, "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
@@ -76,7 +76,7 @@ def essai():
                                           stderr=subprocess.STDOUT, text=True)
                 print(resultat.stdout, flush=True)
                 assert resultat.returncode == 0 and "ERROR:" not in resultat.stdout
-                url = f"http://127.0.0.1:{serveur.server_port}/api/classement?piste={piste}&cylindree=150&pseudo=Camille"
+                url = f"http://127.0.0.1:{serveur.server_port}/api/classement?piste={piste}&cylindree=300&pseudo=Camille"
                 with urlopen(url, timeout=3) as reponse:
                     donnees = json.load(reponse)
                 if not env.get("GGK_CAPTURES"):

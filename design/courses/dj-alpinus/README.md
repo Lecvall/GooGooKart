@@ -4,7 +4,7 @@ Le [croquis](croquis.png) se lit départ en bas vers la gauche. La courbe de ré
 
 ## Une course en un tour
 
-Le tour complet de 2 886,85 m dure environ 2 min 31 s avec un bot à 150cc. Un tour permet de conserver la place nécessaire aux six rangées de notes et aux ondes du DJ tout en restant dans la durée visée de 2 min 30 à 3 min. Les 116 portes jalonnent les cinq secteurs du croquis.
+Le tour complet de 2 886,85 m dure environ 1 min 55 s avec un bot en 300cc, la cylindrée par défaut. Le format reste un tour, avec six rangées de notes et les ondes du DJ. Les 116 portes jalonnent les cinq secteurs du croquis.
 
 Le ruban monte au-dessus de son entrée à la sortie de la spirale de l’enceinte. Après les deux voies du batteur, des chicanes en dévers conduisent au pont articulé, à 56 m au-dessus de la piste de danse. Les gradins du festival délimitent cinq virages à angle droit de 18 m de rayon. Quatre rangées de spectateurs par côté suivent ces virages. Six variantes de silhouettes et de bâtons lumineux sont regroupées par tronçons de 100 m pour limiter le coût du rendu.
 
@@ -22,7 +22,7 @@ Depuis `goo-goo-kart`, exécuter les commandes séparément.
 nice -n 10 godot --headless --import
 nice -n 10 godot --headless --fixed-fps 60 -s tests/audit_sols.gd -- alpinus
 nice -n 10 godot --headless --fixed-fps 60 -s tests/essai_alpinus.gd
-nice -n 10 godot -- --solo --mode course --piste res://modes/course/alpinus/alpinus.tscn --bots 3 --cylindree 150
+nice -n 10 godot -- --solo --mode course --piste res://modes/course/alpinus/alpinus.tscn --bots 3 --cylindree 300
 ```
 
 L'audit suit chaque triangle du dessus du ruban exporté, y compris les deux voies. Les prismes convexes se recouvrent sous le maillage. Une sonde vérifie leur présence à 35 cm de profondeur. La capsule suit le plan de chaque triangle, y compris dans les dévers. Le séparateur central est exclu des requêtes qui visent le sol. Les trois tabliers sont contrôlés à plat puis aux deux extrêmes. Le test de Course impose trois tours pour parcourir les portes dans les deux sens de contournement du DJ et vérifie aussi le maintien d'un kart sur le pont pendant dix secondes.
@@ -32,7 +32,7 @@ Les [captures](../../../captures/course/alpinus) utilisent la caméra de poursui
 ## Mesures locales
 
 - La chaussée commune passe de 16 à 44 m, avec 38 m pour esquiver les notes. Chaque branche mesure 20 m en coupe transversale du couloir, avec 16,65 m au plus court entre les bords obliques. L’altitude de l’axe passe de 0 à 56 m au repos. Les deux articulations du pont oscillent de ±2,65 m.
-- Godot 4.7.2, physique à 60 Hz. Un bot seul sur un tour avec les obstacles actifs, départ arrêté, graine du test 441, temps calculé en pas physiques. 151,47 s en 150cc et 66,68 s en 1000cc. Aucun déplacement de plus de 3 m en une étape physique.
+- Godot 4.7.2, physique à 60 Hz. Un bot seul sur un tour avec les obstacles actifs, départ arrêté, graine du test 441, temps calculé en pas physiques par `tests/essai_cylindrees.gd` : 114,97 s en 300cc, 92,68 s en 500cc et 66,87 s en 1000cc. Aucun replacement ni porte manquée dans ces trois classes.
 - 223 608 points sur le ruban et 12 915 sur les tabliers. Aucune anomalie de rayon vertical, de rayon oblique, d’épaisseur ou de balayage de la capsule à 49 m/s. Écart vertical maximal de 5,13 cm pour le kart immobile sur le pont après stabilisation.
 - Export Web local, Chromium avec ANGLE sur AMD Radeon Graphics, sept bots, qualité 4 à demi-résolution, mesure de 15 secondes sur chaque départ. Le Club Alpinus atteint 56,6 images/s en moyenne et Le Blocus 2 52,5 images/s. Le 95ᵉ percentile des temps de trame est respectivement de 17,7 ms et 19,0 ms. Ce banc ne couvre pas un tour complet.
 

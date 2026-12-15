@@ -118,7 +118,7 @@ func charger_course(chemin: String, cc := Cylindree.DEFAUT, speedrun := false, r
 	course.name = "Course"
 	course.speedrun = speedrun
 	course.objets = rattrapage and not speedrun
-	course.cylindree = cc if cc in Cylindree.FACTEURS else Cylindree.DEFAUT
+	course.cylindree = Cylindree.normaliser(cc)
 	course.facteur = Cylindree.FACTEURS[course.cylindree]
 	if journal:
 		print("Course %dcc" % course.cylindree)
@@ -278,7 +278,20 @@ func _physics_process(delta: float) -> void:
 		prochaine_sync_ms = maintenant + 1000
 		recevoir_phase.rpc(phase, _temps_restant_ms())
 
-func _commencer() -> void:
+## Point d'entrée commun au raccourci et au bouton de pause.
+func recommencer_speedrun() -> void:
+	if not course or not course.peut_recommencer():
+		return
+	if hud and hud.pause_menu.visible:
+		hud.pause_menu.basculer(false)
+	if multiplayer.is_server():
+		course.demander_recommencer()
+	else:
+		course.demander_recommencer.rpc_id(1)
+
+func _commencer(redemarrage := false) -> void:
+	if redemarrage:
+		$Pouvoirs.appui_googoo_time = false
 	$Pouvoirs.vider()
 	$Venerarbre.reinitialiser()
 	$Combat.reinitialiser()
@@ -286,7 +299,7 @@ func _commencer() -> void:
 		$Pouvoirs.preparer(id)
 	$Cubes.reinitialiser()
 	if course:
-		course.commencer()
+		course.commencer(redemarrage)
 		return
 	var points := get_tree().get_nodes_in_group("points_reapparition")
 	for id: int in places:
@@ -327,8 +340,19 @@ func _temps_restant_ms() -> int:
 func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
 	var changement := phase != nouvelle_phase
 	phase = nouvelle_phase
-	if course and course.speedrun and changement and phase in ["balade", "depart"]:
+	if course and course.speedrun and phase in ["balade", "depart"]:
 		course.bilan = {}
+		course.reference = []
+		course.chrono = 0
+		course.reception = Time.get_ticks_msec()
+		resultat = {}
+		if hud:
+			hud.passages.clear()
+			hud.dernier_instantane = []
+			hud.classement_course = []
+			hud.tableau_final_affiche = false
+			hud.prochain_affichage = 0
+			hud.get_node("%Tableau").hide()
 	if phase == "scores":
 		$Admin.reinitialiser()
 	if changement or not bilan.is_empty():

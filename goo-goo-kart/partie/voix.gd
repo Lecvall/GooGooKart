@@ -51,11 +51,23 @@ func _ready() -> void:
 	prechauffer()
 	for i in MAX_VOIX:
 		lecteurs.append(_lecteur())
+	Commandes.voix_enregistrees_changees.connect(_regler_voix)
 	pouvoirs.voix_effet.connect(_effet)
 	pouvoirs.ordre_donne.connect(_ordre)
 	pouvoirs.replique_sbire.connect(func(id: int): _kart(id, REPLIQUES.pick_random()))
 	get_parent().get_node("Venerarbre").charge_ramassee.connect(
 		func(point: Vector3): _jouer(get_parent(), ARBRE, 0, point))
+	set_physics_process(false)
+
+
+func _regler_voix() -> void:
+	if Commandes.voix_enregistrees:
+		return
+	# Les lecteurs peuvent avoir été reparentés aux karts ou au décor.
+	for lecteur in lecteurs:
+		if is_instance_valid(lecteur):
+			lecteur.stop()
+	glisses.clear()
 	set_physics_process(false)
 
 
@@ -70,7 +82,7 @@ func _lecteur() -> AudioStreamPlayer3D:
 
 
 func _jouer(parent: Node3D, chemin: String, db: float, point := Vector3.ZERO) -> AudioStreamPlayer3D:
-	if not parent:
+	if not Commandes.voix_enregistrees or not parent:
 		return null
 	var camera := get_viewport().get_camera_3d()
 	var globale := chemin == ARBRE or chemin == MARTEAU or chemin in JETONS

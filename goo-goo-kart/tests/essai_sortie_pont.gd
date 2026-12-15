@@ -31,7 +31,7 @@ func essayer() -> void:
 			erreurs += 1
 		# Au tour 3, partir sur la culée après le barrage, sinon sur le tablier.
 		var depart := PONT.get_baked_length() - (13.0 if etat[4] else 18.0)
-		for cc in [150, 500, 1000]:
+		for cc in [300, 500, 1000]:
 			var avant := erreurs
 			for x: float in [-3.9, 0.0, 3.9, -3.6, 3.6]:
 				var pose: Transform3D = jardin.repere(PONT, depart)

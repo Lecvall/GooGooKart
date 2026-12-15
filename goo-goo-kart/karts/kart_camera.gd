@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 		return
 	var t := cible.get_global_transform_interpolated()
 	var ancrage := t.origin
-	if cible.piste_gravite and is_instance_valid(_rig):
+	if is_instance_valid(_rig):
 		# La suspension et la caméra lisent la même pose de rendu.
 		ancrage = _rig.get_global_transform_interpolated().origin
 	var vitesse := clampf(absf(cible.ratio_vitesse()), 0.0, 1.5)

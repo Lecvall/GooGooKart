@@ -7,6 +7,8 @@ extends KartInput
 @onready var id := int(str(kart.name))
 const Trace := preload("res://bots/trace.gd")
 var trace: Trace
+var trace_grille: Trace
+var trace_relance: Trace
 var enregistrer := false
 var profil := Vector4(0.42, 1.6, 0.15, 3)
 var curseur := 0
@@ -15,18 +17,37 @@ var poursuite := false
 var erreur_precedente := 0.0
 var saut := 0.0
 var sens := 0.0
+## Anticipation, seuil de freinage, décalage latéral et priorité aux rampes.
+## Au-dessus de 1, préparer la figure sans sauter et rester sur la route principale.
+var reglage := Vector4(1, 1, 0, 0)
+var appui_precedent := false
 ## Abscisse et décalage latéral dans le repère du tracé principal.
 var plaques: Array[Vector2] = []
 
 func _ready() -> void:
 	kart.replace.connect(func():
+		# Le premier pas peut déjà recevoir les gaz après la balade.
+		if trace_relance and not enregistrer:
+			trace = trace_relance if kart.is_on_floor() else trace_grille
 		curseur = 0
 		poursuite = false
 		erreur_precedente = 0
-		saut = 0)
-	var fichier := Trace.chemin(course.chemin.get_file().get_basename(), course.cylindree)
+		saut = 0
+		appui_precedent = false)
+	# Si les deux places d'un salon ont été occupées par des humains,
+	# le fantôme peut revenir dans la case laissée libre par le premier joueur.
+	var circuit: String = course.chemin.get_file().get_basename()
+	var fichier := Trace.chemin(circuit, course.cylindree)
+	if course.cylindree == 1000 and partie.places.get(id) == 1:
+		var autre := Trace.chemin(circuit, course.cylindree, true)
+		if ResourceLoader.exists(autre):
+			fichier = autre
+		var relance := Trace.chemin(circuit, course.cylindree, true, true)
+		if ResourceLoader.exists(relance):
+			trace_relance = load(relance)
 	if course.cylindree == 1000 and ResourceLoader.exists(fichier):
 		trace = load(fichier)
+		trace_grille = trace
 	for zone in piste.find_children("*", "Area3D", true, false):
 		if zone.get_script() != preload("res://modes/course/zone.gd") or zone.effet != 0:
 			continue
@@ -39,7 +60,7 @@ func _ready() -> void:
 func cible(d: float, avance: float) -> Vector3:
 	# Sur la passerelle, la projection sur le tracé principal peut sauter
 	# d'une rive à l'autre. La variante sait aussi gérer la fermeture du pont.
-	if (course.variante and d > course.variante.debut_branche - avance
+	if (course.variante and reglage.w <= 1 and d > course.variante.debut_branche - avance
 			and d < course.variante.fin_branche + 5):
 		return course.variante.cible_bot(kart.global_position, avance)
 	var longueur := piste.curve.get_baked_length()
@@ -55,19 +76,48 @@ func cible(d: float, avance: float) -> Vector3:
 	for plaque in plaques:
 		var ecart := absf(wrapf(plaque.x - distance, -longueur / 2, longueur / 2))
 		decalage = lerpf(plaque.y, decalage, smoothstep(4, 23, ecart))
+	decalage += reglage.z
+	if reglage.w > 0:
+		for rampe in course.aura_circuits.rampes:
+			var ecart := absf(wrapf(rampe.distance - distance, -longueur / 2, longueur / 2))
+			decalage *= lerpf(1, smoothstep(8, 32, ecart), minf(reglage.w, 1.0))
 	return piste.to_global(point + droite * decalage)
 
 func lire(delta: float) -> void:
 	remettre_a_zero()
 	if partie.phase != "en_cours" or kart.paralyse or kart.evanoui or kart.ordre >= 0:
 		saut = 0
+		appui_precedent = false
 		return
 	var e: Dictionary = course.pilotes[id]
-	var secteur: int = (e.tour - 1) * piste.portes.size() + e.porte
-	if not enregistrer and trace and suivre(secteur, delta):
+	if e.temps:
 		return
-	secours += 1
-	conduire(delta)
+	var secteur: int = (e.tour - 1) * piste.portes.size() + e.porte
+	var optimise := trace != null and secteur >= 0 and secteur * 2 + 1 < trace.secteurs.size()
+	if optimise:
+		profil = trace.secteurs[secteur * 2]
+		reglage = trace.secteurs[secteur * 2 + 1]
+	if enregistrer or not trace or not suivre(secteur, delta):
+		secours += 1
+		if optimise and not enregistrer:
+			# Après un écart, ne plus lancer les sauts d'une autre trajectoire.
+			# Sur les pistes étroites, réduire la corde et garder le choix
+			# de la passerelle conditionné à son état réel.
+			if course.variante:
+				profil = Vector4(2.6, 5.2, 2, 1)
+				reglage = Vector4(1, 1, 0, 0)
+			elif piste.gravite_piste or piste.largeur <= 14:
+				profil = Vector4(1.7, 4.3, 0.85, 1)
+				reglage = Vector4(1, 1, 0, 1)
+			if kart.derape:
+				sens = kart.sens_derapage
+		conduire(delta)
+	if optimise:
+		# Une figure exige un nouvel appui, même en quittant une dérive.
+		if kart.aura.en_vol and not kart.aura.figure and kart.aura.age < 0.2:
+			derapage = not appui_precedent
+		derapage_appui = derapage and not appui_precedent
+		appui_precedent = derapage
 	if enregistrer:
 		if secteur == trace.portes.size():
 			trace.portes.append(trace.points.size())
@@ -85,6 +135,24 @@ func suivre(secteur: int, delta: float) -> bool:
 	curseur = clampi(curseur, debut, fin - 1)
 	var pos := kart.global_position
 	var distance := pos.distance_squared_to(trace.points[curseur])
+	# Après une balade, Godot peut encore signaler le dernier contact au
+	# sol à la mise en grille. Attendre le premier déplacement de la trace
+	# avant de donner les gaz, sans déplacer le kart ni toucher au chrono.
+	var attente := (curseur + 1 < fin and kart.is_on_floor() and secteur == 0
+			and (trace.points[curseur + 1] - trace.points[0]).slide(Vector3.UP).length_squared() < 0.000001)
+	if attente:
+		distance = (pos - trace.points[curseur]).slide(Vector3.UP).length_squared()
+	if not trace.secteurs.is_empty():
+		# Conserver un repère de progression dans le secteur même quand la
+		# vitesse après une perturbation interdit de rejouer les appuis.
+		if poursuite or distance > 0.01 or (course.variante and course.variante.phase != course.pilotes[id].tour):
+			poursuite = true
+			for i in range(maxi(debut, curseur - 2), mini(fin, curseur + 6)):
+				var ecart := pos.distance_squared_to(trace.points[i])
+				if ecart < distance:
+					distance = ecart
+					curseur = i
+			return false
 	if distance > 0.01:
 		for i in range(debut, fin):
 			var ecart := pos.distance_squared_to(trace.points[i])
@@ -107,7 +175,7 @@ func suivre(secteur: int, delta: float) -> bool:
 	poursuite = false
 	var bits := trace.boutons[curseur]
 	frein = float((bits & 4) != 0)
-	gaz = 1 - frein
+	gaz = 0 if attente else 1 - frein
 	derapage = (bits & 1) != 0
 	derapage_appui = (bits & 2) != 0
 	var erreur := (trace.points[curseur] - pos).dot(tangente.cross(kart.up_direction))
@@ -140,13 +208,22 @@ func conduire(delta: float, sur_trace := false) -> void:
 	var avant := (-kart.global_basis.z).slide(normale).normalized()
 	var droite := avant.cross(normale)
 	var rapide := profil.z >= 2.0
-	var vitesse_saut := stats.derapage_vitesse_min if enregistrer else stats.vitesse_max * 0.7
-	var seuil_turbo := profil.z / sqrt(course.facteur) if enregistrer else 0.15
-	var seuil_sortie := (-1.6 if rapide else -0.85) if enregistrer else -0.52
+	var entrainement := enregistrer or (trace and not trace.secteurs.is_empty())
+	var vitesse_saut := stats.derapage_vitesse_min if entrainement else stats.vitesse_max * 0.7
+	var seuil_turbo := profil.z / sqrt(course.facteur) if entrainement else 0.15
+	var seuil_sortie := (-1.6 if rapide else -0.85) if entrainement else -0.52
 	var avance := clampf(4 + vitesse * 0.32, 7, 24 if rapide else 18)
 	for plaque in plaques:
 		if absf(plaque.x - d) < 30:
 			avance = minf(avance, 17.0 if rapide else 10.0)
+	avance *= reglage.x
+	var approche := false
+	if reglage.w > 1:
+		for rampe in course.aura_circuits.rampes:
+			var restant := fposmod(rampe.distance - d, piste.curve.get_baked_length())
+			if restant < 42:
+				approche = true
+				avance = minf(avance, clampf(restant + 4, 10, 17))
 	var objectif := point_devant(avance) if sur_trace else cible(d, avance)
 	var vers := (objectif - kart.global_position).slide(normale)
 	var angle := atan2(vers.dot(droite), vers.dot(avant))
@@ -156,7 +233,7 @@ func conduire(delta: float, sur_trace := false) -> void:
 	var lacet := 2 * vitesse * sin(clampf(angle, -PI / 2, PI / 2)) / maxf(vers.length(), 2)
 	direction = clampf(angle * 2.9, -1, 1)
 	gaz = 1
-	if absf(lacet) > limite * (1.85 if rapide else 1.32) and vitesse > stats.vitesse_max * 0.53:
+	if absf(lacet) > limite * reglage.y * (1.85 if rapide else 1.32) and vitesse > stats.vitesse_max * 0.53:
 		gaz = 0
 		frein = 1
 
@@ -165,7 +242,7 @@ func conduire(delta: float, sur_trace := false) -> void:
 	saut = maxf(0, saut - delta)
 	if kart.derape:
 		var demande := lacet * sens
-		derapage = kart.palier < profil.w and demande > seuil_sortie and frein == 0
+		derapage = not approche and kart.palier < profil.w and demande > seuil_sortie and frein == 0
 		if derapage:
 			var neutre := deg_to_rad(stats.derapage_neutre) * (1 - stats.sous_virage)
 			direction = sens * clampf((demande - neutre) / (neutre * 0.65), -1, 1)
@@ -175,7 +252,7 @@ func conduire(delta: float, sur_trace := false) -> void:
 	elif saut > 0:
 		derapage = true
 		direction = sens * (0.36 if rapide else 1.0)
-	elif kart.au_sol and vitesse > vitesse_saut and kart.turbo_restant < seuil_turbo and frein == 0:
+	elif not approche and kart.au_sol and vitesse > vitesse_saut and kart.turbo_restant < seuil_turbo and frein == 0:
 		var loin := (cible(d, (1.45 if rapide else 2.4) * avance) - kart.global_position).slide(normale)
 		var virage := atan2(loin.dot(droite), loin.dot(avant))
 		if absf(angle) < (0.46 if rapide else 0.28) and (profil.z > 0.3 or (absf(virage) > 0.13 and virage * angle >= 0)):

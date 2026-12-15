@@ -11,8 +11,15 @@ La procédure habituelle `outils/deployer_pi.sh` met à jour les packs client et
 L’annuaire écoute sur `127.0.0.1:9099`. À chaque démarrage il génère un secret de 32 octets aléatoires et le transmet dans `GOOGOO_SPEEDRUN` aux seuls processus Speedrun ou Bot or. Aucune clé à installer dans les clients ni dans nginx.
 
 - `POST /api/salons` accepte `"speedrun": true` en Course. Une place exige un mot de passe et supprime la balade.
-- `GET /api/classement?piste=voie_lardon&cylindree=150&pseudo=Camille` renvoie `top` (dix records maximum, ex æquo au même rang) et `personnel` (objet ou null, pseudo facultatif). Dates UTC. Les circuits sont `voie_lardon`, `blocus_2`, `googoo`, `hmigo`. Les cylindrées sont 50, 100, 150, 200, 500 et 1000.
+- `GET /api/classement?piste=voie_lardon&cylindree=300&pseudo=Camille` renvoie `top` (dix records maximum, ex æquo au même rang) et `personnel` (objet ou null, pseudo facultatif). Dates UTC. Les circuits sont `voie_lardon`, `blocus_2`, `googoo`, `hmigo`. Les cylindrées sont 300 (par défaut), 500 et 1000 cc uniquement.
 - `POST /interne/speedrun` reste local, sans route nginx. Godot fournit l’en-tête `Authorization: Bearer …` et les champs `piste`, `cylindree`, `pseudo`, `pilote` et `passages`. L’annuaire calcule le total et le meilleur tour, puis renvoie aussi le rang obtenu et le booléen `record`.
+
+Sans champ `cylindree`, la création d'un salon Course ou Speedrun choisit 300 cc.
+L'API refuse les anciennes classes (50, 100, 150, 200 et 250) pour les salons et
+les classements, en lecture comme en écriture. Les records déjà sauvegardés pour
+ces classes restent dans SQLite mais ne sont plus proposés. Ils ne sont jamais
+convertis en records 300 cc, dont l'équilibrage est différent. Les records 500 et
+1000 cc restent accessibles. Déployer l'annuaire et les packs ensemble.
 
 ## Vérifications locales
 

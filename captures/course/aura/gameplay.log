@@ -1,0 +1,152 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+AURA PLACEMENT voie_lardon : [24.0, 408.0]
+Arrivée , karts=1, pilote=par défaut
+AURA SAUT voie_lardon 24 300cc true : points 40, hauteur 2.33
+AURA SAUT voie_lardon 24 300cc true : points 100, hauteur 2.27
+AURA SAUT voie_lardon 24 500cc true : points 40, hauteur 2.31
+AURA SAUT voie_lardon 24 500cc true : points 100, hauteur 2.22
+AURA SAUT voie_lardon 24 1000cc true : points 40, hauteur 2.24
+AURA SAUT voie_lardon 24 1000cc true : points 100, hauteur 2.19
+AURA SAUT voie_lardon 24 300cc false : points 5, hauteur 2.33
+AURA SAUT voie_lardon 408 300cc true : points 40, hauteur 2.33
+AURA SAUT voie_lardon 408 300cc true : points 100, hauteur 2.27
+AURA SAUT voie_lardon 408 500cc true : points 40, hauteur 2.31
+AURA SAUT voie_lardon 408 500cc true : points 100, hauteur 2.22
+AURA SAUT voie_lardon 408 1000cc true : points 40, hauteur 2.24
+AURA SAUT voie_lardon 408 1000cc true : points 100, hauteur 2.19
+AURA SAUT voie_lardon 408 300cc false : points 5, hauteur 2.33
+AURA SAUT voie_lardon 24 300cc true : points 40, hauteur 2.33
+AURA SAUT voie_lardon 24 300cc true : points 40, hauteur 2.33
+AURA SAUT voie_lardon 24 300cc false : points 5, hauteur 2.33
+Départ , karts=0
+AURA PLACEMENT blocus_2 : [12.0, 528.0, 684.0, 388.0]
+Arrivée , karts=1, pilote=par défaut
+AURA SAUT blocus_2 12 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 12 300cc true : points 100, hauteur 2.27
+AURA SAUT blocus_2 12 500cc true : points 40, hauteur 2.31
+AURA SAUT blocus_2 12 500cc true : points 100, hauteur 2.22
+AURA SAUT blocus_2 12 1000cc true : points 40, hauteur 2.24
+AURA SAUT blocus_2 12 1000cc true : points 100, hauteur 2.19
+AURA SAUT blocus_2 12 300cc false : points 5, hauteur 2.33
+AURA SAUT blocus_2 528 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 528 300cc true : points 100, hauteur 2.27
+AURA SAUT blocus_2 528 500cc true : points 40, hauteur 2.31
+AURA SAUT blocus_2 528 500cc true : points 100, hauteur 2.22
+AURA SAUT blocus_2 528 1000cc true : points 40, hauteur 2.24
+AURA SAUT blocus_2 528 1000cc true : points 100, hauteur 2.19
+AURA SAUT blocus_2 528 300cc false : points 5, hauteur 2.33
+AURA SAUT blocus_2 684 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 684 300cc true : points 100, hauteur 2.27
+AURA SAUT blocus_2 684 500cc true : points 40, hauteur 2.31
+AURA SAUT blocus_2 684 500cc true : points 100, hauteur 2.22
+AURA SAUT blocus_2 684 1000cc true : points 40, hauteur 2.24
+AURA SAUT blocus_2 684 1000cc true : points 100, hauteur 2.19
+AURA SAUT blocus_2 684 300cc false : points 5, hauteur 2.33
+AURA SAUT blocus_2 388 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 388 300cc true : points 100, hauteur 2.27
+AURA SAUT blocus_2 388 500cc true : points 40, hauteur 2.31
+AURA SAUT blocus_2 388 500cc true : points 100, hauteur 2.22
+AURA SAUT blocus_2 388 1000cc true : points 40, hauteur 2.24
+AURA SAUT blocus_2 388 1000cc true : points 100, hauteur 2.19
+AURA SAUT blocus_2 388 300cc false : points 5, hauteur 2.33
+AURA SAUT blocus_2 12 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 12 300cc true : points 40, hauteur 2.33
+AURA SAUT blocus_2 12 300cc false : points 5, hauteur 2.33
+Départ , karts=0
+AURA PLACEMENT googoo : [472.0, 100.0, 244.0]
+Arrivée , karts=1, pilote=par défaut
+AURA SAUT googoo 472 300cc true : points 40, hauteur 2.33
+AURA SAUT googoo 472 300cc true : points 100, hauteur 2.27
+AURA SAUT googoo 472 500cc true : points 40, hauteur 2.31
+AURA SAUT googoo 472 500cc true : points 100, hauteur 2.24
+AURA SAUT googoo 472 1000cc true : points 40, hauteur 2.24
+AURA SAUT googoo 472 1000cc true : points 100, hauteur 2.19
+AURA SAUT googoo 472 300cc false : points 5, hauteur 2.33
+AURA SAUT googoo 100 300cc true : points 40, hauteur 2.33
+AURA SAUT googoo 100 300cc true : points 100, hauteur 2.27
+AURA SAUT googoo 100 500cc true : points 40, hauteur 2.31
+AURA SAUT googoo 100 500cc true : points 100, hauteur 2.22
+AURA SAUT googoo 100 1000cc true : points 40, hauteur 2.24
+AURA SAUT googoo 100 1000cc true : points 100, hauteur 2.19
+AURA SAUT googoo 100 300cc false : points 5, hauteur 2.33
+AURA SAUT googoo 244 300cc true : points 40, hauteur 2.33
+AURA SAUT googoo 244 300cc true : points 100, hauteur 2.27
+AURA SAUT googoo 244 500cc true : points 40, hauteur 2.32
+AURA SAUT googoo 244 500cc true : points 100, hauteur 2.22
+AURA SAUT googoo 244 1000cc true : points 40, hauteur 2.24
+AURA SAUT googoo 244 1000cc true : points 100, hauteur 2.19
+AURA SAUT googoo 244 300cc false : points 5, hauteur 2.33
+AURA SAUT googoo 472 300cc true : points 40, hauteur 2.33
+AURA SAUT googoo 472 300cc true : points 40, hauteur 2.33
+AURA SAUT googoo 472 300cc false : points 5, hauteur 2.33
+Départ , karts=0
+AURA PLACEMENT hmigo : [140.0, 764.0, 932.0, 644.0]
+Arrivée , karts=1, pilote=par défaut
+AURA SAUT hmigo 140 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 140 300cc true : points 100, hauteur 2.27
+AURA SAUT hmigo 140 500cc true : points 40, hauteur 2.32
+AURA SAUT hmigo 140 500cc true : points 100, hauteur 2.22
+AURA SAUT hmigo 140 1000cc true : points 40, hauteur 2.24
+AURA SAUT hmigo 140 1000cc true : points 100, hauteur 2.19
+AURA SAUT hmigo 140 300cc false : points 5, hauteur 2.33
+AURA SAUT hmigo 764 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 764 300cc true : points 100, hauteur 2.27
+AURA SAUT hmigo 764 500cc true : points 40, hauteur 2.32
+AURA SAUT hmigo 764 500cc true : points 100, hauteur 2.22
+AURA SAUT hmigo 764 1000cc true : points 40, hauteur 2.24
+AURA SAUT hmigo 764 1000cc true : points 100, hauteur 2.19
+AURA SAUT hmigo 764 300cc false : points 5, hauteur 2.33
+AURA SAUT hmigo 932 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 932 300cc true : points 100, hauteur 2.27
+AURA SAUT hmigo 932 500cc true : points 40, hauteur 2.32
+AURA SAUT hmigo 932 500cc true : points 100, hauteur 2.22
+AURA SAUT hmigo 932 1000cc true : points 40, hauteur 2.24
+AURA SAUT hmigo 932 1000cc true : points 100, hauteur 2.19
+AURA SAUT hmigo 932 300cc false : points 5, hauteur 2.33
+AURA SAUT hmigo 644 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 644 300cc true : points 100, hauteur 2.27
+AURA SAUT hmigo 644 500cc true : points 40, hauteur 2.32
+AURA SAUT hmigo 644 500cc true : points 100, hauteur 2.22
+AURA SAUT hmigo 644 1000cc true : points 40, hauteur 2.24
+AURA SAUT hmigo 644 1000cc true : points 100, hauteur 2.19
+AURA SAUT hmigo 644 300cc false : points 5, hauteur 2.33
+AURA SAUT hmigo 140 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 140 300cc true : points 40, hauteur 2.33
+AURA SAUT hmigo 140 300cc false : points 5, hauteur 2.33
+Départ , karts=0
+AURA PLACEMENT alpinus : [8.0, 216.0, 1092.0, 1868.0]
+Arrivée , karts=1, pilote=par défaut
+AURA SAUT alpinus 8 300cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 8 300cc true : points 100, hauteur 2.27
+AURA SAUT alpinus 8 500cc true : points 40, hauteur 2.32
+AURA SAUT alpinus 8 500cc true : points 100, hauteur 2.22
+AURA SAUT alpinus 8 1000cc true : points 40, hauteur 2.24
+AURA SAUT alpinus 8 1000cc true : points 100, hauteur 2.19
+AURA SAUT alpinus 8 300cc false : points 5, hauteur 2.33
+AURA SAUT alpinus 216 300cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 216 300cc true : points 100, hauteur 2.27
+AURA SAUT alpinus 216 500cc true : points 40, hauteur 2.32
+AURA SAUT alpinus 216 500cc true : points 100, hauteur 2.22
+AURA SAUT alpinus 216 1000cc true : points 40, hauteur 2.24
+AURA SAUT alpinus 216 1000cc true : points 100, hauteur 2.19
+AURA SAUT alpinus 216 300cc false : points 5, hauteur 2.33
+AURA SAUT alpinus 1092 300cc true : points 40, hauteur 2.38
+AURA SAUT alpinus 1092 300cc true : points 100, hauteur 2.41
+AURA SAUT alpinus 1092 500cc true : points 40, hauteur 2.38
+AURA SAUT alpinus 1092 500cc true : points 100, hauteur 2.37
+AURA SAUT alpinus 1092 1000cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 1092 1000cc true : points 100, hauteur 2.38
+AURA SAUT alpinus 1092 300cc false : points 5, hauteur 2.38
+AURA SAUT alpinus 1868 300cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 1868 300cc true : points 100, hauteur 2.27
+AURA SAUT alpinus 1868 500cc true : points 40, hauteur 2.32
+AURA SAUT alpinus 1868 500cc true : points 100, hauteur 2.22
+AURA SAUT alpinus 1868 1000cc true : points 40, hauteur 2.24
+AURA SAUT alpinus 1868 1000cc true : points 100, hauteur 2.19
+AURA SAUT alpinus 1868 300cc false : points 5, hauteur 2.33
+AURA SAUT alpinus 8 300cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 8 300cc true : points 40, hauteur 2.33
+AURA SAUT alpinus 8 300cc false : points 5, hauteur 2.33
+Départ , karts=0
+AURA : 415 vérifications, 0 erreur(s)

@@ -4,7 +4,7 @@ func _initialize() -> void:
 	mesurer.call_deferred()
 
 func mesurer() -> void:
-	for cc in [150, 1000]:
+	for cc in [300, 1000]:
 		for objets in [false, true]:
 			var ecart := 0.0
 			var groupes := 0.0

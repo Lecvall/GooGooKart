@@ -11,7 +11,9 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const COMBAT := preload("res://partie/combat.gd")
 const Cylindree := preload("res://modes/course/cylindree.gd")
-var cylindree := Cylindree.DEFAUT
+var cylindree := Cylindree.DEFAUT:
+	set(valeur):
+		cylindree = Cylindree.normaliser(valeur)
 const NIVEAUX := ["facile", "normal", "difficile"]
 const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "googoo": "Circuit GooGoo", "hmigo": "Maison de Hmigo", "alpinus": "Club Alpinus"}
 var arene_id: String = ARENES.DEFAUT
@@ -472,7 +474,7 @@ func _options_general() -> void:
 	_placer(vue, contenu_options, 0, 0, 654, 326)
 	vue.follow_focus = true
 	var p := Control.new()
-	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + Commandes.VOLUMES.size() + 1))
+	p.custom_minimum_size = Vector2(640, 12 + 50 * (ACTIONS.size() + Commandes.VOLUMES.size() + 2))
 	vue.add_child(p)
 	var y := 6
 	for bus in Commandes.VOLUMES:
@@ -484,6 +486,8 @@ func _options_general() -> void:
 				Commandes.sauver_reglages()
 			return "%d %%" % (dixiemes * 10))
 		y += 50
+	_reglage(p, "Voix enregistrées", y, Commandes.changer_voix_enregistrees)
+	y += 50
 	boutons_actions.clear()
 	if tactile:
 		p.custom_minimum_size.y = y + 134
@@ -637,7 +641,7 @@ func classements(focus_cc := false) -> void:
 		_dialogue("Pseudo",pseudo,false,func(valeur):
 			_memoriser(valeur.strip_edges().left(24))
 			classements()),21)
-	_progression(_texte(page,"",35,478,323,90,18,Color.GOLD,true))
+	_encart_progression_classement()
 	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
 	var lecture := HTTPRequest.new()
 	p.add_child(lecture)
@@ -674,6 +678,36 @@ func classements(focus_cc := false) -> void:
 			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cellule.size.x = largeurs[j]-8
 			x += largeurs[j]
+
+## Le nom du circuit et le défi partagent un cartouche, mais jamais la même ligne.
+## Les conteneurs réservent aussi la place du message de déblocage reçu après le HTTP.
+func _encart_progression_classement() -> void:
+	var ancien := nom_carte.get_parent()
+	var fond := PanelContainer.new()
+	var style := theme.get_stylebox("panel", "Panel").duplicate() as StyleBox
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 6
+	style.content_margin_bottom = 8
+	fond.add_theme_stylebox_override("panel", style)
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_placer(fond, page, 35, 474, 317, 0)
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 2)
+	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(colonne)
+	nom_carte.reparent(colonne)
+	nom_carte.add_theme_font_size_override("font_size", 28)
+	nom_carte.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nom_carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ajuster(nom_carte, 285)
+	page.remove_child(ancien)
+	ancien.queue_free()
+	var progression := _texte(colonne, "", 0, 0, 293, 0, 16, Color.GOLD, true)
+	progression.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	progression.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progression.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progression(progression)
 
 # Sans le détour par le choix du pilote, le serveur peut encore être en
 # train de charger la piste au moment où le POST rend son adresse.
