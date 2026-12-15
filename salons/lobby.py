@@ -315,7 +315,7 @@ class API(BaseHTTPRequestHandler):
                 q = parse_qs(urlsplit(self.path).query)
                 with comptes.connexion(BASE) as db:
                     compte = None
-                    if chemin != "/api/classement" or self.headers.get("Authorization"):
+                    if chemin != "/api/classement" or self.headers.get("Authorization") or self.headers.get("X-GGK-Web") == "1":
                         compte = comptes.compte_session(db, self.bearer())
                     if chemin == "/api/compte/moi":
                         resultat = {"pseudo": compte["pseudo"], "expiration": compte["expiration"]}

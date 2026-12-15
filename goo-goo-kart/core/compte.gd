@@ -252,7 +252,7 @@ func ticket() -> String:
 func demander(chemin: String, methode := HTTPClient.METHOD_GET, donnees := {}, public := false) -> Dictionary:
 	var authentifie := connecte()
 	var generation := _generation
-	var resultat := await _envoyer(chemin, methode, donnees, _jeton if authentifie and not public else "")
+	var resultat := await _envoyer(chemin, methode, donnees, _jeton if authentifie and not public else "", authentifie and not public)
 	if generation != _generation:
 		return {"ok": false, "donnees": {}, "code": 0}
 	if resultat.code == 401 and authentifie and not public:
@@ -261,7 +261,7 @@ func demander(chemin: String, methode := HTTPClient.METHOD_GET, donnees := {}, p
 		expire.emit()
 	return resultat
 
-func _envoyer(chemin: String, methode: int, donnees: Dictionary, jeton: String) -> Dictionary:
+func _envoyer(chemin: String, methode: int, donnees: Dictionary, jeton: String, session_web := false) -> Dictionary:
 	var echec := {"ok": false, "donnees": {}, "code": 0}
 	if not hote_autorise(url_api) or (OS.has_feature("web") and not _web_autorise()) or not chemin.begins_with("/") or chemin.contains(":") or chemin.contains("\\") or chemin.contains("..") or chemin.begins_with("//"):
 		derniere_erreur = "Adresse du service de compte non autorisée."
@@ -269,7 +269,7 @@ func _envoyer(chemin: String, methode: int, donnees: Dictionary, jeton: String) 
 	if OS.has_feature("web"):
 		var transport := preload("res://core/http_compte_web.gd").new()
 		var entetes_web := {"Content-Type": "application/json"}
-		if chemin.begins_with("/compte/"):
+		if session_web or chemin.begins_with("/compte/"):
 			entetes_web["X-GGK-Web"] = "1"
 		var reponse_web: Array = await transport.envoyer(url_api + chemin, "GET" if methode == HTTPClient.METHOD_GET else "POST", entetes_web, JSON.stringify(donnees))
 		return _interpreter(int(reponse_web[0]), int(reponse_web[1]), _json(reponse_web[2]))

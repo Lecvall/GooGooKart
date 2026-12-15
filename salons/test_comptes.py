@@ -170,6 +170,17 @@ class ComptesHTTP(ServeurLocal):
             for table in ("sessions", "tickets", "preuves", "records", "victoires_or"):
                 self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
 
+    def test_classement_web_avec_session_et_invite(self):
+        session = self.inscrire()
+        headers = WEB | {"Cookie": "__Host-ggk=" + session}
+        chemin = "/api/classement?piste=googoo&cylindree=1000"
+        self.assertEqual(self.api("POST", "/interne/speedrun", {"preuve": self.preuve(session),
+            "piste": "googoo", "cylindree": 1000, "pilote": "hmigo", "passages": [50]}, lobby.JETON)[0], 200)
+        self.assertEqual(self.api("GET", chemin, headers=headers)[1]["personnel"]["temps"], 50)
+        self.assertEqual(self.api("GET", "/api/or", headers=headers)[0], 200)
+        self.assertIsNone(self.api("GET", chemin, headers={"Cookie": headers["Cookie"]})[1]["personnel"])
+        self.assertEqual(self.api("GET", chemin, headers=headers | {"Origin": "https://evil.example"})[0], 403)
+
     def test_cookie_web_persistant_et_csrf(self):
         donnees = {"pseudo": "Camille", "mot_de_passe": MOT}
         self.assertEqual(self.api("POST", "/api/compte/inscription", donnees, headers={"X-GGK-Web": "1"})[0], 403)
