@@ -28,6 +28,8 @@ var pilote_solo := 0
 ## Revue d'une course de référence (identifiant de piste) : partie solo Speedrun
 ## 1000 cc où le kart local reste caché et immobile, comme dans le banc du trio.
 var revue := ""
+## Bot suivi par la caméra de la revue, gardé quand on la revoit.
+var revue_medaille := "or"
 var debut_pause := 0
 var commandes_locales_suspendues := false
 var scenario := ""

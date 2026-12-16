@@ -67,7 +67,10 @@ func _ouvrir_menu() -> void:
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
 	interface.jouer_solo.connect(_lancer_solo)
-	interface.revue.connect(func(piste: String): _lancer_solo("", 0, "", piste))
+	interface.revue.connect(func(piste: String, medaille: String):
+		# Un second appui avant la fermeture du menu ne crée pas une seconde partie.
+		if not partie and not is_instance_valid(chargement):
+			_lancer_solo("", 0, "", piste, medaille))
 	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.bus = "Musique"
@@ -215,7 +218,7 @@ func _fermer_accueil() -> void:
 
 ## Le bouton Solo, la revue des classements et les démarrages directs passent
 ## par le même chargement. revue : identifiant de la piste rejouée par les bots.
-func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "") -> void:
+func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or") -> void:
 	if interface:
 		_fermer_accueil()
 		Reseau.pseudo = pseudo if not pseudo.strip_edges().is_empty() else "Pilote"
@@ -233,6 +236,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	partie.solo = true
 	partie.pilote_solo = pilote_choisi
 	partie.revue = revue
+	partie.revue_medaille = medaille
 	partie.choisir_arene_initiale(arene_choisie)
 	var arene := OS.get_cmdline_user_args().find("--arene")
 	if revue.is_empty() and arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
@@ -316,10 +320,12 @@ func _echec(message: String) -> void:
 func _revoir(revue: String) -> void:
 	if fermeture_en_cours or revue.is_empty() or not partie:
 		return
+	# Garder le bot suivi par la caméra.
+	var medaille: String = partie.revue_medaille
 	partie.free()
 	partie = null
 	Reseau.fermer()
-	_lancer_solo("", 0, "", revue)
+	_lancer_solo("", 0, "", revue, medaille)
 
 func _retour_menu(message: String) -> void:
 	var depuis_solo: bool = partie != null and partie.solo

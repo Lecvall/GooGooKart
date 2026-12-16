@@ -3,7 +3,7 @@ extends Control
 signal rejoindre(adresse: String, pseudo: String)
 signal jouer_solo(arene: String, indice: int, nom: String)
 ## Revoir la course des bots de référence sur cette piste (1000 cc).
-signal revue(piste: String)
+signal revue(piste: String, medaille: String)
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var tactile := TACTILE.disponible()
 var choix_solo := false
@@ -816,7 +816,7 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		var y := 68 if i == 0 else 97 + (i - 1) * 20
 		var hauteur := 29 if i == 0 else 20
 		if not medaille.is_empty():
-			_ligne_revue(p, y, hauteur, couleur)
+			_ligne_revue(p, y, hauteur, couleur, medaille)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p, ligne.cellules[j], x, y, largeurs[j] - 8, hauteur, 17 if i == 0 else 16, couleur, i == 0)
@@ -850,8 +850,8 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		# Garder une vraie marge intérieure sous la dernière ligne, même en 640×360.
 		_texte(p, ecart, 22, 406, 685, 20, 16, Color.GOLD)
 
-## Ligne d'un bot de référence : un clic lance la revue de leur course.
-func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color) -> Button:
+## Ligne d'un bot de référence : un clic lance la revue de leur course, caméra sur ce bot.
+func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color, medaille: String) -> Button:
 	var n := Button.new()
 	n.tooltip_text = "Revoir la course des bots"
 	# Sans texte : la police du thème ne doit pas agrandir une ligne de 20 px.
@@ -868,7 +868,7 @@ func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color) -> Button:
 	n.focus_entered.connect(_son_survol)
 	n.mouse_entered.connect(_son_survol)
 	n.pressed.connect(_son_bouton.bind("menu_valider"))
-	n.pressed.connect(func(): revue.emit(piste_id))
+	n.pressed.connect(func(): revue.emit(piste_id, medaille))
 	_placer(n, p, 18, y, 696, hauteur)
 	return n
 

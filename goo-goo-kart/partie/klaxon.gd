@@ -18,7 +18,8 @@ var _prochain := {}
 @onready var partie: Node = get_parent()
 
 func _process(_delta: float) -> void:
-	if partie.commandes_locales_suspendues or not Input.is_action_just_pressed("p1_klaxon"):
+	# En revue, le kart local est caché sur la grille : il ne klaxonne pas.
+	if partie.commandes_locales_suspendues or not partie.revue.is_empty() or not Input.is_action_just_pressed("p1_klaxon"):
 		return
 	if not partie.has_node("Karts/" + str(multiplayer.get_unique_id())):
 		return

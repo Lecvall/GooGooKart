@@ -26,6 +26,7 @@ var termine := false
 ## Pas physiques écoulés depuis le départ, et temps cumulés à chaque tour.
 var pas := 0
 var passages := {}
+var stick := 0
 
 func _ready() -> void:
 	# Le HUD continue pendant la pause ; la revue, elle, se fige avec la course.
@@ -108,7 +109,7 @@ func _ready() -> void:
 	bouton_revoir = _bouton("Revoir", func(): partie.revoir.emit())
 	boutons.add_child(bouton_revoir)
 	boutons.add_child(_bouton("Classements", func(): hud.quitter.emit()))
-	_suivre(suivi)
+	_suivre(partie.revue_medaille if partie.revue_medaille in Fantomes.MEDAILLES else "or")
 
 func _boite(parent: Control, ancre: int, decalage: Vector2) -> PanelContainer:
 	var boite := PanelContainer.new()
@@ -163,6 +164,16 @@ func _bouton(texte: String, rappel: Callable) -> Button:
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_echo():
 		return
+	if ev is InputEventJoypadMotion:
+		# Le stick envoie un flot d'événements : un seul changement par poussée.
+		if ev.axis != JOY_AXIS_LEFT_X:
+			return
+		var sens := 0 if absf(ev.axis_value) < 0.5 else signi(roundi(signf(ev.axis_value)))
+		if sens != stick and sens != 0:
+			changer(sens)
+		stick = sens
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("ui_left") or ev.is_action_pressed("p1_gauche"):
 		changer(-1)
 	elif ev.is_action_pressed("ui_right") or ev.is_action_pressed("p1_droite"):
@@ -183,6 +194,7 @@ func _kart(medaille: String) -> Kart:
 
 func _suivre(medaille: String) -> void:
 	suivi = medaille
+	hud.partie.revue_medaille = medaille
 	nom_suivi.text = "Bot " + medaille
 	nom_suivi.add_theme_color_override("font_color", Fantomes.COULEURS[medaille])
 	for autre: String in Fantomes.MEDAILLES:
@@ -243,6 +255,10 @@ func _process(_delta: float) -> void:
 	elif partie.phase == "en_cours" and maintenant < 900:
 		annonce.text = "PARTEZ !"
 	var bots: Array = course.lignes.filter(func(e: Dictionary): return partie.est_fantome(int(e.id)))
+	if partie.phase != "en_cours":
+		# Sur la grille, tous sont à égalité : garder l'ordre des médailles.
+		bots.sort_custom(func(a: Dictionary, b: Dictionary):
+			return Fantomes.MEDAILLES.find(a.get("bot_medaille", "")) < Fantomes.MEDAILLES.find(b.get("bot_medaille", "")))
 	var ligne_suivie := {}
 	for e: Dictionary in bots:
 		if e.get("bot_medaille", "") == suivi:
