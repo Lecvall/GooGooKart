@@ -1,6 +1,7 @@
 extends SceneTree
 ## Revue d'une course des bots depuis Classements : vrai menu, vraie partie solo.
-## godot --path goo-goo-kart -s tests/essai_revue.gd -- [piste] ; GGK_UI_CAPTURES=dossier pour les photos.
+## godot --path goo-goo-kart -s tests/essai_revue.gd -- [piste] [indice de vitesse 0 à 4, 2 = ×1]
+## GGK_UI_CAPTURES=dossier pour les photos. Les temps doivent être identiques à toute vitesse.
 const REFERENCE := preload("res://ui/reference_bot_or.gd")
 var erreurs := 0
 var controles := 0
@@ -30,6 +31,9 @@ func accueil() -> Node:
 func essayer() -> void:
 	var args := OS.get_cmdline_user_args()
 	var piste: String = args[0] if not args.is_empty() else "googoo"
+	var revue := load("res://ui/hud/revue.gd")
+	revue.indice_vitesse = int(args[1]) if args.size() > 1 else 2
+	var vitesse: float = revue.VITESSES[revue.indice_vitesse]
 	# Classement hors ligne : les lignes des bots restent affichées sans les records réels.
 	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
 	change_scene_to_file("res://ui/menu.tscn")
@@ -70,9 +74,24 @@ func essayer() -> void:
 	bandeau.changer(1)
 	verifier(camera.cible == partie.get_node("Karts/" + str(partie.ids_bots_medailles.bronze)), "Caméra sur le Bot bronze")
 	verifier(local.global_position.distance_to(partie.course.piste.grille[0].global_position) < 1.0, "Kart local resté sur la grille")
-	var limite := Time.get_ticks_msec() + 120000
+	var limite := Time.get_ticks_msec() + int(120000 / minf(vitesse, 1.0))
+	# Ce que le panneau des commandes montrera : pas physiques où chaque entrée est active.
+	var entrees := {}
+	for medaille: String in partie.ids_bots_medailles:
+		entrees[medaille] = {"gaz": 0, "frein": 0, "volant": 0, "derapage": 0, "appui": 0, "figure": 0}
 	while not bandeau.termine and Time.get_ticks_msec() < limite:
-		await create_timer(0.5).timeout
+		await physics_frame
+		for medaille: String in entrees:
+			var kart: Kart = partie.get_node("Karts/" + str(partie.ids_bots_medailles[medaille]))
+			var c: KartInput = kart.commandes
+			var e: Dictionary = entrees[medaille]
+			e.gaz += int(c.gaz > 0.0)
+			e.frein += int(c.frein > 0.0)
+			e.volant += int(absf(c.direction) > 0.05)
+			e.derapage += int(c.derapage)
+			e.appui += int(c.derapage_appui)
+			e.figure += int(kart.aura.en_vol and kart.aura.figure)
+	print("ENTRÉES ", JSON.stringify(entrees))
 	verifier(bandeau.termine, "Les trois bots arrivent")
 	var reperes := {}
 	for r: Dictionary in REFERENCE.reperes(piste, 1000):
@@ -80,7 +99,9 @@ func essayer() -> void:
 	var temps := {}
 	for medaille: String in reperes:
 		temps[medaille] = bandeau._total(medaille)
-	print("REVUE ", JSON.stringify({"piste": piste, "temps": temps, "references": reperes}))
+	verifier(Engine.physics_ticks_per_second == roundi(60 * vitesse) and is_equal_approx(Engine.time_scale, vitesse), "Vitesse ×%s appliquée" % vitesse)
+	verifier(is_equal_approx(partie.get_physics_process_delta_time(), 1.0 / 60.0), "Pas physique de 1/60 s à ×%s" % vitesse)
+	print("REVUE ", JSON.stringify({"piste": piste, "vitesse": vitesse, "temps": temps, "references": reperes}))
 	for medaille: String in temps:
 		# Le bandeau compte les pas physiques ; le banc du trio les trouve à moins de 100 ms du chrono.
 		verifier(absi(int(temps[medaille]) - int(reperes[medaille])) <= 150, "Temps %s proche de la référence (%d / %d)" % [medaille, temps[medaille], reperes[medaille]])
@@ -95,6 +116,7 @@ func essayer() -> void:
 		await process_frame
 	await create_timer(1.0).timeout
 	verifier(accueil().interface.ecran == "classements" and accueil().interface.piste_id == piste, "Retour sur les classements de la piste")
+	verifier(Engine.physics_ticks_per_second == 60 and Engine.time_scale == 1.0, "Vitesse normale rétablie au menu")
 	print("REVUE %s : %d contrôles, %d erreurs" % ["OK" if not erreurs else "ÉCHEC", controles, erreurs])
 	quit(0 if not erreurs else 1)
 

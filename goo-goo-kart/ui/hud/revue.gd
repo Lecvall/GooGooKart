@@ -11,6 +11,10 @@ const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
 const TITRE := preload("res://ui/polices/titre.tres")
 const TEXTE := preload("res://ui/polices/texte.tres")
+## Puissances de deux : le pas physique reste exactement 1/60 s à toute vitesse.
+const VITESSES := [0.25, 0.5, 1.0, 2.0, 4.0]
+## Vitesse choisie, gardée d'une revue à l'autre pendant la session.
+static var indice_vitesse := 2
 
 var hud: CanvasLayer
 var suivi := "or"
@@ -26,7 +30,11 @@ var termine := false
 ## Pas physiques écoulés depuis le départ, et temps cumulés à chaque tour.
 var pas := 0
 var passages := {}
-var stick := 0
+var stick := Vector2i.ZERO
+var commandes := preload("res://ui/hud/revue_commandes.gd").new()
+var etiquette_vitesse := Label.new()
+## Pas physiques par seconde du projet, base du chrono et des vitesses.
+var hz_base: int = ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)
 
 func _ready() -> void:
 	# Le HUD continue pendant la pause ; la revue, elle, se fige avec la course.
@@ -85,7 +93,22 @@ func _ready() -> void:
 	nom_suivi.custom_minimum_size.x = 170
 	rangee.add_child(nom_suivi)
 	rangee.add_child(_bouton("▶", changer.bind(1)))
+	rangee.add_child(VSeparator.new())
+	rangee.add_child(_bouton("−", accelerer.bind(-1)))
+	etiquette_vitesse.add_theme_font_override("font", TITRE)
+	etiquette_vitesse.add_theme_font_size_override("font_size", 22)
+	etiquette_vitesse.add_theme_color_override("font_color", CREME)
+	etiquette_vitesse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiquette_vitesse.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	etiquette_vitesse.custom_minimum_size.x = 64
+	rangee.add_child(etiquette_vitesse)
+	rangee.add_child(_bouton("+", accelerer.bind(1)))
+	rangee.add_child(VSeparator.new())
 	rangee.add_child(_bouton("Menu", func(): hud.pause_menu.basculer(true)))
+
+	# Au-dessus de la barre du bas, qui occupe le centre jusqu'à 640 px de large.
+	_boite(self, Control.PRESET_BOTTOM_LEFT, Vector2(16, -96)).add_child(commandes)
+	_appliquer_vitesse()
 
 	# Bilan affiché quand les trois bots ont franchi la ligne.
 	bilan.add_theme_stylebox_override("panel", _style(Color(SAPIN, 0.94), 18, 22))
@@ -120,7 +143,8 @@ func _boite(parent: Control, ancre: int, decalage: Vector2) -> PanelContainer:
 	boite.set_anchors_preset(ancre)
 	boite.grow_horizontal = Control.GROW_DIRECTION_BOTH if ancre in [Control.PRESET_CENTER_TOP, Control.PRESET_CENTER_BOTTOM] \
 		else (Control.GROW_DIRECTION_BEGIN if ancre == Control.PRESET_TOP_RIGHT else Control.GROW_DIRECTION_END)
-	boite.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancre == Control.PRESET_CENTER_BOTTOM else Control.GROW_DIRECTION_END
+	boite.grow_vertical = Control.GROW_DIRECTION_BEGIN if ancre in [Control.PRESET_CENTER_BOTTOM, Control.PRESET_BOTTOM_LEFT] \
+		else Control.GROW_DIRECTION_END
 	boite.offset_left = decalage.x
 	boite.offset_right = decalage.x
 	boite.offset_top = decalage.y
@@ -166,23 +190,51 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if ev is InputEventJoypadMotion:
 		# Le stick envoie un flot d'événements : un seul changement par poussée.
-		if ev.axis != JOY_AXIS_LEFT_X:
+		if ev.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 			return
 		var sens := 0 if absf(ev.axis_value) < 0.5 else signi(roundi(signf(ev.axis_value)))
-		if sens != stick and sens != 0:
-			changer(sens)
-		stick = sens
+		var precedent := stick.x if ev.axis == JOY_AXIS_LEFT_X else stick.y
+		if sens != precedent and sens != 0:
+			if ev.axis == JOY_AXIS_LEFT_X:
+				changer(sens)
+			else:
+				# Stick vers le haut (valeur négative) : plus vite.
+				accelerer(-sens)
+		if ev.axis == JOY_AXIS_LEFT_X:
+			stick.x = sens
+		else:
+			stick.y = sens
 		get_viewport().set_input_as_handled()
 		return
 	if ev.is_action_pressed("ui_left") or ev.is_action_pressed("p1_gauche"):
 		changer(-1)
 	elif ev.is_action_pressed("ui_right") or ev.is_action_pressed("p1_droite"):
 		changer(1)
+	elif ev.is_action_pressed("ui_up"):
+		accelerer(1)
+	elif ev.is_action_pressed("ui_down"):
+		accelerer(-1)
 	elif termine and ev.is_action_pressed("ui_accept"):
 		hud.partie.revoir.emit()
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+## Plus ou moins vite : plus de pas physiques par seconde réelle, chacun
+## toujours de 1/60 s. Les bots roulent donc exactement comme à vitesse normale.
+func accelerer(sens: int) -> void:
+	indice_vitesse = clampi(indice_vitesse + sens, 0, VITESSES.size() - 1)
+	_appliquer_vitesse()
+
+func _appliquer_vitesse() -> void:
+	var vitesse: float = VITESSES[indice_vitesse]
+	Engine.physics_ticks_per_second = roundi(hz_base * vitesse)
+	Engine.time_scale = vitesse
+	etiquette_vitesse.text = {0.25: "×¼", 0.5: "×½"}.get(vitesse, "×%d" % roundi(vitesse))
+
+func _exit_tree() -> void:
+	Engine.physics_ticks_per_second = hz_base
+	Engine.time_scale = 1.0
 
 func changer(sens: int) -> void:
 	var medailles := Fantomes.MEDAILLES
@@ -203,6 +255,8 @@ func _suivre(medaille: String) -> void:
 			# Le pseudo du bot suivi masquerait la route devant la caméra.
 			kart.get_node("Pseudo").visible = autre != medaille
 	var kart := _kart(medaille)
+	commandes.kart = kart
+	commandes.couleur = Fantomes.COULEURS[medaille]
 	var camera := get_viewport().get_camera_3d() as KartCamera
 	if kart and camera:
 		camera.cible = kart
@@ -223,7 +277,7 @@ func _physics_process(_delta: float) -> void:
 			tours.append(_ms(pas))
 
 func _ms(n: int) -> int:
-	return roundi(n * 1000.0 / Engine.physics_ticks_per_second)
+	return roundi(n * 1000.0 / hz_base)
 
 ## Temps total du bot, 0 tant qu'il roule.
 func _total(medaille: String) -> int:

@@ -50,7 +50,8 @@ func appliquer(etat: Array) -> void:
 
 func avancer(tour: int, course: Node) -> bool:
 	var change := tour > phase
-	var delta := 1.0 / Engine.physics_ticks_per_second
+	# Pas physique réel : la revue des bots change le nombre de pas par seconde.
+	var delta := get_physics_process_delta_time()
 	if change:
 		phase = tour
 		age_phase = 0.0

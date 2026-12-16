@@ -117,6 +117,7 @@ func suivi(partie: Node) -> String:
 	return ""
 
 func essayer() -> void:
+	load("res://ui/hud/revue.gd").indice_vitesse = 2
 	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
 	change_scene_to_file("res://ui/menu.tscn")
 	await ouvrir_classements()
@@ -149,11 +150,11 @@ func essayer() -> void:
 	# 3. Commandes de conduite pendant la course : le kart caché ne bouge pas.
 	partie = await partie_en("en_cours")
 	var b := bandeau(partie)
+	# W accélère en course ; la flèche haut, elle, règle la vitesse de la revue.
 	await touche(KEY_W)
-	await touche(KEY_UP)
 	await create_timer(1.5).timeout
 	await touche(KEY_W, false)
-	await touche(KEY_UP, false)
+	verifier(Engine.time_scale == 1.0, "W ne change pas la vitesse de la revue")
 	verifier(local.global_position.distance_to(partie.course.piste.grille[0].global_position) < 1.0, "Kart caché immobile malgré l'accélérateur")
 	verifier(local.velocity.length() < 0.1, "Kart caché sans vitesse")
 
@@ -218,6 +219,7 @@ func essayer() -> void:
 		await process_frame
 	await create_timer(1.2).timeout
 	verifier(not paused, "Pas de pause laissée au menu")
+	verifier(Engine.time_scale == 1.0 and Engine.physics_ticks_per_second == 60, "Vitesse normale rétablie au menu")
 	verifier(accueil().interface.ecran == "classements" and accueil().interface.piste_id == PISTE and accueil().interface.cylindree == 1000, "Retour aux classements GooGoo 1000 cc")
 	verifier(lignes_bots().size() == 3, "Lignes de bots de nouveau disponibles")
 
@@ -226,8 +228,50 @@ func essayer() -> void:
 	partie = await partie_en("en_cours")
 	b = bandeau(partie)
 	verifier(suivi(partie) == "bronze", "Clic sur la ligne bronze : caméra bronze")
+	# Commandes affichées : celles du bot suivi, qui accélère dès le départ.
+	verifier(b.commandes.kart == partie.get_node("Karts/" + str(partie.ids_bots_medailles.bronze)), "Commandes du Bot bronze affichées")
+	var gaz_vu := false
+	var volant_vu := false
+	for i in 40:
+		await physics_frame
+		gaz_vu = gaz_vu or b.commandes.kart.commandes.gaz > 0.0
+		volant_vu = volant_vu or absf(b.commandes.kart.commandes.direction) > 0.01
+	verifier(gaz_vu and volant_vu, "Gaz et volant du bot lus par le panneau")
+	await photo("limites-commandes")
+	# Vitesse changée en pleine course, par toutes les commandes : temps inchangés.
+	await appui(KEY_UP)
+	verifier(Engine.time_scale == 2.0 and Engine.physics_ticks_per_second == 120, "Flèche haut : ×2 (×%s, %d Hz)" % [Engine.time_scale, Engine.physics_ticks_per_second])
+	await create_timer(1.0).timeout
+	await cliquer(bouton_texte(b, "+"))
+	verifier(Engine.time_scale == 4.0 and Engine.physics_ticks_per_second == 240, "Clic + : ×4")
+	await cliquer(bouton_texte(b, "+"))
+	verifier(Engine.time_scale == 4.0 and b.etiquette_vitesse.text == "×4", "Pas au-delà de ×4")
+	await photo("limites-vitesse-x4")
+	await create_timer(2.0).timeout
+	for valeur in [0.3, 0.6, 0.9, 0.7]:
+		var ev := InputEventJoypadMotion.new()
+		ev.axis = JOY_AXIS_LEFT_Y
+		ev.axis_value = valeur
+		Input.parse_input_event(ev)
+		await process_frame
+	verifier(Engine.time_scale == 2.0, "Stick bas une fois : ×2")
+	await bouton_manette(JOY_BUTTON_DPAD_DOWN)
+	await appui(KEY_DOWN)
+	await cliquer(bouton_texte(b, "−"))
+	await cliquer(bouton_texte(b, "−"))
+	verifier(Engine.time_scale == 0.25 and Engine.physics_ticks_per_second == 15 and b.etiquette_vitesse.text == "×¼", "Jusqu'à ×¼, pas en dessous")
+	verifier(is_equal_approx(partie.get_physics_process_delta_time(), 1.0 / 60.0), "Pas physique de 1/60 s à ×¼")
+	await create_timer(0.5).timeout
+	for i in 4:
+		await appui(KEY_UP)
+	verifier(Engine.time_scale == 4.0, "Retour à ×4 pour finir")
 	while not b.termine:
 		await create_timer(0.5).timeout
+	var attendus := {"or": 20933, "argent": 25700, "bronze": 32867}
+	for medaille: String in attendus:
+		verifier(b._total(medaille) == attendus[medaille], "Temps %s identique malgré les changements de vitesse (%d)" % [medaille, b._total(medaille)])
+	await appui(KEY_DOWN)
+	await appui(KEY_DOWN)
 	await photo("limites-bilan")
 	for taille in [Vector2i(640, 360), Vector2i(800, 600), Vector2i(1366, 768)]:
 		root.size = taille
@@ -262,6 +306,7 @@ func essayer() -> void:
 	await RenderingServer.frame_pre_draw
 	local = partie.get_node("Karts/1")
 	verifier(partie.revue.is_empty(), "Solo normal hors revue")
+	verifier(Engine.time_scale == 1.0 and Engine.physics_ticks_per_second == 60, "Solo normal à vitesse normale")
 	verifier(local.get_node("KartRig").is_visible_in_tree(), "Kart local visible en solo normal")
 	verifier(local.commandes is PlayerKartInput, "Kart local piloté en solo normal")
 	verifier((root.get_viewport().get_camera_3d() as KartCamera).cible == local, "Caméra sur le kart local en solo normal")
