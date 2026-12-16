@@ -195,6 +195,12 @@ def recul():
     return pouet(74, 0.14)
 
 
+@son
+def klaxon():
+    """Klaxon de clown : pouet court, pouet long. Chaque pilote le joue à sa hauteur."""
+    return suite((0, pouet(67, 0.12), 0.9), (0.16, pouet(67, 0.26), 1.0))
+
+
 # ------------------------------------------------------------------ combat
 
 @son

@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://partie/venerarbre.gd" id="6"]
 
+[ext_resource type="Script" path="res://partie/klaxon.gd" id="7"]
+
 [node name="Partie" type="Node3D"]
 script = ExtResource("1")
 
@@ -31,3 +33,6 @@ script = ExtResource("5")
 
 [node name="Venerarbre" type="Node3D" parent="."]
 script = ExtResource("6")
+
+[node name="Klaxon" type="Node" parent="."]
+script = ExtResource("7")

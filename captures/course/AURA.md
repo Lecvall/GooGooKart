@@ -17,6 +17,19 @@ traverser l'anneau et retomber sur la chaussée. Commandes par défaut : **Espac
   le saut : **−15**, plancher **0** ; une seule pénalité par saut.
 - Appui accepté **300 ms avant** à **250 ms après** le décollage. Un bouton
   maintenu depuis longtemps ne déclenche pas automatiquement de figure.
+- **Vol d'aura** : un adversaire qui te touche (objet, GooGoo Time) te prend
+  **10** points, ou ce qu'il te reste, et les gagne exactement. La victime est
+  ensuite à l'abri d'un nouveau vol pendant **2 s**. Le décor ne vole rien.
+- **Chute** hors du ruban ou dans une zone de chute : **−10**, plancher 0. Une
+  chute pendant un saut garde la seule pénalité du saut. Le replacement manuel
+  (R / ✚ bas) et l'évacuation du pont de Circuit GooGoo ne coûtent rien.
+- **Klaxon** (**T**, **✚ haut**) : **+5** une fois, s'il sonne dans les **2 s**
+  qui suivent une figure réussie ou un vol d'aura (à moins de **20 m** de la
+  victime pour un vol). Un klaxon par seconde au plus. En Bataille et hors de la
+  course en cours, il sonne pour rire, sans aura. Chaque pilote a sa hauteur de
+  « pouet » et un « POUET ! » jaune s'affiche au-dessus du kart. Le joueur
+  demande, le serveur décide (`partie/klaxon.gd`). Le son est `klaxon` dans
+  `outils/generer_bruitages.py`.
 - Bonus permanent de vitesse : **+0,5 % par point**, donc +10 % après une
   figure et **+50 % à 100**. Aucune décroissance passive.
 - Turbo temporaire à la réception : `1 / sqrt(gravite_chute / 30)` seconde,
@@ -78,6 +91,7 @@ Depuis la racine du dépôt :
 godot --headless --audio-driver Dummy --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_aura.gd
 godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_reseau.gd
 godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_reset.gd
+godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_vol.gd
 ```
 
 Le test réseau ouvre le port loopback 21984 ; `GOOGOO_PORT` permet de le remplacer.
@@ -85,7 +99,8 @@ Le test réseau ouvre le port loopback 21984 ; `GOOGOO_PORT` permet de le rempla
 | Vérification | Résultat |
 | --- | --- |
 | `essai_aura.gd` | **415 contrôles, zéro erreur** : 134 sauts avec le vrai kart et Jolt sur les 17 rampes, chaque classe 300/500/1000, aura basse et 100 avec turbo actif, succès, absence de drift, appuis avant/après et appui trop tardif, plafond, replacement et remise à zéro |
-| `essai_aura_reseau.gd` | **Zéro erreur** : un serveur et deux clients WebSocket indépendants, placement identique, commandes réelles, figure locale/distante, +20 et turbo serveur, correction de points forgés localement, reset répliqué |
+| `essai_aura_reseau.gd` | **Zéro erreur** : un serveur et deux clients WebSocket indépendants, placement identique, commandes réelles, figure locale/distante, +20 et turbo serveur, klaxon demandé par le client et +5 répliqué, klaxon d'un autre joueur sans effet, correction de points forgés localement, reset répliqué |
+| `essai_aura_vol.gd` | **24 contrôles, zéro erreur** : vol par `Combat.blesser` et par un GooGoo Time de Course, abri de 2 s, vol limité aux points restants, plafond 100, décor sans vol, zone de chute, sortie du ruban, chute pendant un saut, replacement manuel gratuit ; klaxon après vol et après figure, attente d'1 s, une récompense par fenêtre, portée de 20 m, fenêtre répliquée, rien hors course |
 | `essai_aura_reset.gd` | Relance par le vrai point d'entrée Speedrun depuis balade, départ, course et scores : zéro d'aura, figure annulée, rampes conservées |
 | `essai_positions.gd` | Positions et projectiles : zéro erreur, aucun diagnostic de coroutine |
 | `essai_ultis_course.gd` | Course et Bataille : zéro erreur, aucun diagnostic de coroutine |

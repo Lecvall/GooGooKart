@@ -303,18 +303,18 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 		rayon = minf(2.0 + 2.0 * precedent.distance_to(pos), minf(12.0, longueur / 4.0))
 		d = piste.abscisse_locale(piste.to_local(pos), e.abscisse, rayon)
 		if hors_piste_magnetique(pos, d):
-			replacer(e)
+			chuter(e)
 			return
 	elif variante:
 		d = variante.abscisse(piste.to_local(pos), e)
 		if pos.y < piste.global_position.y - 4.0:
-			replacer(e)
+			chuter(e)
 			return
 	else:
 		d = abscisse(pos)
 		var centre: Vector3 = piste.to_global(piste.curve.sample_baked(d))
 		if pos.y < centre.y - 5 or Vector2(pos.x-centre.x,pos.z-centre.z).length() > piste.largeur + piste.marge_replacement:
-			replacer(e)
+			chuter(e)
 			return
 	var variation := wrapf(d - float(e.abscisse), -longueur/2, longueur/2)
 	var ancienne: float = e.abscisse
@@ -445,6 +445,24 @@ func replacer(e: Dictionary) -> void:
 	e.recul = 0.0
 	e.inverse = false
 	partie.get_node("Combat").teleporter.rpc(e.id, retour)
+
+## Serveur. Chute hors du ruban ou dans une zone de chute : −10 d'aura, puis replacement.
+## Le replacement manuel et l'évacuation du pont ne coûtent rien.
+func chuter(e: Dictionary) -> void:
+	var kart: Kart = partie.get_node_or_null("Karts/"+str(e.id))
+	if kart:
+		kart.aura.chuter()
+	replacer(e)
+
+## Serveur. Un adversaire qui touche ce kart lui prend jusqu'à 10 points d'aura.
+## Les coups du décor et les fantômes ne volent rien.
+func voler_aura(tireur: int, victime: int) -> void:
+	if tireur == victime or not actif(tireur) or not ciblable(victime):
+		return
+	var voleur: Kart = partie.get_node_or_null("Karts/"+str(tireur))
+	var cible: Kart = partie.get_node_or_null("Karts/"+str(victime))
+	if voleur and cible:
+		voleur.aura.recevoir(cible.aura.ceder(), victime)
 
 func turbo_pour(kart: Kart) -> void:
 	# À contresens ou en marche arrière, la plaque laisse le kart à sa vitesse normale.

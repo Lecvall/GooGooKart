@@ -407,6 +407,8 @@ func blesser(id: int, tireur: int, perte: int, verbe: String, poussee := Vector3
 		return
 	if get_parent().course and not get_parent().course.ciblable(id):
 		return
+	if get_parent().course and not decor:
+		get_parent().course.voler_aura(tireur, id)
 	var e: Dictionary = etats[id]
 	var kart := karts.get_node(str(id)) as Kart
 	if get_parent().course and perte < e.pv:

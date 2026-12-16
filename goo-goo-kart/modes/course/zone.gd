@@ -22,7 +22,7 @@ func _entrer(corps: Node3D) -> void:
 		if corps.simule() and course.partie.phase == "en_cours" and not corps.course_bloquee:
 			course.turbo_pour(corps)
 	elif multiplayer.is_server() and course.actif(id):
-		course.replacer(course.pilotes[id])
+		course.chuter(course.pilotes[id])
 
 func _sortir(corps: Node3D) -> void:
 	if effet == 2 and corps is Kart and corps.simule():

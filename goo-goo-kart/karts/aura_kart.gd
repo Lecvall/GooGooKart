@@ -5,6 +5,14 @@ const PERTE := 15.0
 const AVANT := 0.30
 const APRES := 0.25
 const BOOST := 1.0
+## Pris par un adversaire qui touche ce kart, dans la limite de ses points.
+const VOL := 10.0
+## Après un vol, la victime est à l'abri 2 s : un sbire ou une salve ne la vident pas.
+const ABRI_VOL_MS := 2000
+const CHUTE := 10.0
+## Klaxonner juste après une figure ou un vol rapporte une fois KLAXON points.
+const KLAXON := 5.0
+const FENETRE_KLAXON_MS := 2000
 
 var points := 0.0
 var en_vol := false
@@ -19,6 +27,11 @@ var rampe: Node3D
 var origine := Vector3.ZERO
 var _vu_en_air := false
 var _touche_mur := false
+var _abri_vol_ms := 0
+## Fin de la fenêtre de klaxon, en horloge locale (reconstruite chez le client).
+var klaxon_fin_ms := 0
+## Serveur : victime du dernier vol, dont il faut rester près ; 0 après une figure.
+var klaxon_cible := 0
 
 func multiplicateur(en_course: bool) -> float:
 	return 1.0 + clampf(points, 0.0, 100.0) * 0.005 if en_course else 1.0
@@ -84,9 +97,60 @@ func terminer(kart, reussite: bool) -> void:
 	retour = 1.8
 	if kart.is_multiplayer_authority():
 		points = clampf(points + (GAIN if reussite else -PERTE), 0.0, 100.0)
+		if reussite:
+			ouvrir_klaxon(0)
 	# Prédiction du turbo local ; la correction et les points viennent du serveur.
 	if reussite:
 		kart.turbo(BOOST / sqrt(kart.stats.gravite_chute / 30.0))
+
+## Serveur. Retire au plus VOL points et renvoie ce qui a été pris (0 pendant l'abri).
+func ceder() -> float:
+	var maintenant := Time.get_ticks_msec()
+	if maintenant < _abri_vol_ms:
+		return 0.0
+	_abri_vol_ms = maintenant + ABRI_VOL_MS
+	var pris := minf(VOL, points)
+	if pris > 0.0:
+		points -= pris
+		annoncer("AURA VOLÉE · −%d" % roundi(pris))
+	return pris
+
+## Serveur. Le voleur gagne exactement ce que la victime a perdu.
+func recevoir(montant: float, victime := 0) -> void:
+	if montant <= 0.0:
+		return
+	points = minf(100.0, points + montant)
+	annoncer("VOL D'AURA · +%d" % roundi(montant))
+	ouvrir_klaxon(victime)
+
+func ouvrir_klaxon(cible: int) -> void:
+	klaxon_fin_ms = Time.get_ticks_msec() + FENETRE_KLAXON_MS
+	klaxon_cible = cible
+
+func klaxon_possible() -> bool:
+	return Time.get_ticks_msec() < klaxon_fin_ms
+
+## Serveur. Une seule récompense par fenêtre ; la portée est vérifiée par l'appelant.
+func klaxonner() -> bool:
+	if not klaxon_possible():
+		return false
+	klaxon_fin_ms = 0
+	klaxon_cible = 0
+	points = minf(100.0, points + KLAXON)
+	annoncer("KLAXON ! +%d" % roundi(KLAXON))
+	return true
+
+## Serveur. Une chute pendant un saut garde la seule pénalité du saut.
+func chuter() -> void:
+	if en_vol or points <= 0.0:
+		return
+	var perte := minf(CHUTE, points)
+	points -= perte
+	annoncer("CHUTE · −%d" % roundi(perte))
+
+func annoncer(texte: String) -> void:
+	message = texte
+	retour = 1.8
 
 func annuler(kart) -> void:
 	if en_vol:
@@ -102,17 +166,23 @@ func reinitialiser() -> void:
 	touche = INF
 	age = 0.0
 	retour = 0.0
+	_abri_vol_ms = 0
+	klaxon_fin_ms = 0
+	klaxon_cible = 0
 	message = ""
 
 func instantane() -> Array:
-	return [points, en_vol, figure, age, duree, message, retour]
+	return [points, en_vol, figure, age, duree, message, retour,
+		maxi(0, klaxon_fin_ms - Time.get_ticks_msec())]
 
 func appliquer(etat: Array, predit: bool) -> void:
-	if etat.size() != 7:
+	if etat.size() != 8:
 		return
 	points = clampf(float(etat[0]), 0.0, 100.0)
 	message = etat[5]
 	retour = etat[6]
+	var restant := int(etat[7])
+	klaxon_fin_ms = Time.get_ticks_msec() + restant if restant > 0 else 0
 	if not predit:
 		en_vol = etat[1]
 		figure = etat[2]

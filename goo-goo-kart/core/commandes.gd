@@ -13,6 +13,7 @@ const CLAVIER := {
 	"objet": [KEY_E, KEY_CTRL],
 	"retour": [KEY_R],
 	"vue_arriere": [KEY_C],
+	"klaxon": [KEY_T],
 	# Flèche bas : aussi un frein, sans gêner ceux qui conduisent en ZQSD.
 	"viser_arriere": [KEY_DOWN],
 	"tableau_scores": [KEY_TAB],
@@ -29,6 +30,7 @@ const BOUTONS := {
 	"objet": [JOY_BUTTON_LEFT_SHOULDER],
 	"retour": [JOY_BUTTON_DPAD_DOWN],
 	"vue_arriere": [JOY_BUTTON_RIGHT_STICK],
+	"klaxon": [JOY_BUTTON_DPAD_UP],
 	"tableau_scores": [JOY_BUTTON_BACK],
 	"quitter": [JOY_BUTTON_START],
 }

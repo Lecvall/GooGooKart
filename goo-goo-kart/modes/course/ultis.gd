@@ -117,6 +117,7 @@ func deplacer_remy(e: Dictionary, delta: float) -> bool:
 	return not surface.pont or not course.variante.pont_fondu
 
 func impact(e: Dictionary, id: int) -> void:
+	course.voler_aura(e.source, id)
 	match e.type:
 		"bras":
 			pouvoirs.ajouter("paralyse", e.source, id, pouvoirs.position_cible(id), Vector3.ZERO, .5, {"ulti_course": true})

@@ -130,12 +130,22 @@ func scenario() -> void:
 	if not await attendre(func(): return local.aura.points == 20 and distant.aura.points == 20, "récompense répliquée"):
 		return
 	verifier(autorite.turbo_actif(), "turbo serveur à la réception")
+	# Klaxon dans la fenêtre de la figure : demandé par le client, décidé par le serveur.
+	verifier(local.aura.klaxon_possible(), "fenêtre de klaxon visible chez le pilote")
+	clients[0].get_node("Klaxon").demander.rpc_id(1)
+	if not await attendre(func(): return local.aura.points == 25 and distant.aura.points == 25, "klaxon +5 répliqué"):
+		return
+	verifier(autorite.aura.points == 25 and not local.aura.klaxon_possible(), "klaxon décidé par le serveur, fenêtre fermée")
+	# Un autre joueur ne peut pas klaxonner à la place du pilote : rien ne bouge.
+	clients[1].get_node("Klaxon").demander.rpc_id(1)
+	await create_timer(0.15).timeout
+	verifier(autorite.aura.points == 25, "klaxon d'un autre joueur sans effet sur le pilote")
 	# Une modification locale des points ne remonte jamais à l'autorité.
 	local.aura.points = 100
 	await create_timer(0.15).timeout
-	verifier(autorite.aura.points == 20 and local.aura.points == 20, "points locaux forgés corrigés par le serveur")
+	verifier(autorite.aura.points == 25 and local.aura.points == 25, "points locaux forgés corrigés par le serveur")
 	serveur.course.commencer()
 	if not await attendre(func(): return local.aura.points == 0 and distant.aura.points == 0, "reset répliqué"):
 		return
 	verifier(not local.aura.en_vol and not distant.aura.en_vol, "figure annulée après reset")
-	print("AURA RÉSEAU OK : placements, commandes, figure locale/distante, +20, turbo, autorité, reset")
+	print("AURA RÉSEAU OK : placements, commandes, figure locale/distante, +20, turbo, klaxon +5, autorité, reset")
