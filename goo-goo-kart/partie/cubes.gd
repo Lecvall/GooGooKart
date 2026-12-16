@@ -3,6 +3,8 @@ extends Node3D
 const CUBE := preload("res://partie/cube_bonus.tscn")
 const ECLAT := preload("res://effets/cube_eclat.tscn")
 const RAYON := 1.4
+# Au-delà, le kart a été replacé : ne pas ramasser les cubes du trajet.
+const PAS_MAX := 6.0
 # Deux joueurs : 10 s ; six : 3,33 s ; huit : 3 s.
 static func delai_retour_ms(joueurs: int) -> int:
 	return clampi(roundi(10000.0 * 2.0 / maxi(2, joueurs)), 3000, 10000)
@@ -10,6 +12,7 @@ static func delai_retour_ms(joueurs: int) -> int:
 var cubes: Dictionary[StringName, Node3D] = {}
 var retours: Dictionary[StringName, int] = {}
 var animations: Dictionary[StringName, Tween] = {}
+var positions_precedentes: Dictionary[Kart, Vector3] = {}
 var temps_course := 0.0
 var journal := "--journal" in OS.get_cmdline_user_args()
 @onready var combat := $"../Combat"
@@ -49,6 +52,18 @@ func _physics_process(delta: float) -> void:
 		temps_course += delta
 		maintenant = roundi(temps_course * 1000)
 	var pilotes := karts.get_children()
+	# Tester tout le trajet du tick : à 500 cc et plus, un kart parcourt
+	# plus d'un mètre entre deux ticks et passerait à travers le cube.
+	var trajets: Dictionary[Kart, PackedVector3Array] = {}
+	for kart: Kart in pilotes:
+		var arrivee := kart.global_position
+		var depart: Vector3 = positions_precedentes.get(kart, arrivee)
+		if depart.distance_squared_to(arrivee) > PAS_MAX * PAS_MAX:
+			depart = arrivee
+		trajets[kart] = PackedVector3Array([depart, arrivee])
+	positions_precedentes.clear()
+	for kart: Kart in pilotes:
+		positions_precedentes[kart] = kart.global_position
 	for nom: StringName in cubes:
 		if retours.has(nom):
 			if maintenant < retours[nom]:
@@ -57,7 +72,9 @@ func _physics_process(delta: float) -> void:
 			afficher.rpc(nom, true)
 		var centre := cubes[nom].global_position
 		for kart: Kart in pilotes:
-			if kart.global_position.distance_squared_to(centre) > RAYON * RAYON:
+			var trajet := trajets[kart]
+			var proche := Geometry3D.get_closest_point_to_segment(centre, trajet[0], trajet[1])
+			if proche.distance_squared_to(centre) > RAYON * RAYON:
 				continue
 			if combat.donner_arme(int(str(kart.name))):
 				retours[nom] = maintenant + (350 if get_parent().course else delai_retour_ms(combat.etats.size()))
