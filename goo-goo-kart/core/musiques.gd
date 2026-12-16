@@ -47,7 +47,8 @@ func obtenir(chemin: String, rappel: Callable) -> void:
 ## Télécharge toutes les musiques servies à part, une à la fois.
 func precharger() -> void:
 	for chemin: String in adresses:
-		if not octets.has(chemin) and chemin != en_cours and chemin not in file:
+		# Celle du Konami code n'est téléchargée qu'à la demande : peu de joueurs la verront.
+		if not octets.has(chemin) and chemin != en_cours and chemin not in file and not chemin.ends_with("konami.ogg"):
 			file.append(chemin)
 	_suivant()
 

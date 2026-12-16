@@ -16,6 +16,7 @@ const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
+const MUSIQUE_KONAMI := "res://ui/musique/konami.ogg"
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
 	Color.DARK_ORANGE, Color.MEDIUM_PURPLE, Color.HOT_PINK, Color.TURQUOISE]
 var course
@@ -58,6 +59,8 @@ var attendre_humain := "--attendre-humain" in OS.get_cmdline_user_args()
 var pilotes_uniques := "--pilotes-uniques" in OS.get_cmdline_user_args()
 var duree := _option_entier("--duree", DUREE_PARTIE, 86400)
 var musique: AudioStreamPlayer
+## Konami code fait pendant cette partie : sa musique remplace celle de l'arène jusqu'à la sortie.
+var musique_konami := false
 var hud: CanvasLayer
 var journal := "--journal" in OS.get_cmdline_user_args()
 var delai := 0.0
@@ -165,6 +168,7 @@ func _raccorder_kart_course(kart: Kart) -> void:
 		kart.set("piste_gravite", course.piste if course and course.piste.gravite_piste else null)
 
 func _ready() -> void:
+	add_to_group("partie")
 	var admin := preload("res://partie/admin.gd").new()
 	admin.name = "Admin"
 	add_child(admin)
@@ -846,6 +850,21 @@ func _creer_lecteur_musique() -> void:
 	musique.volume_db = -9.0
 	add_child(musique)
 
+## Appelé par l'autoload Konami : la musique s'arrête avec la partie (le lecteur est son enfant).
+func lancer_musique_konami() -> void:
+	if serveur and not solo:
+		return
+	musique_konami = true
+	if musique == null:
+		_creer_lecteur_musique()
+	var lecteur: WeakRef = weakref(musique)
+	Musiques.obtenir(MUSIQUE_KONAMI, func(morceau: AudioStream):
+		var actuel: AudioStreamPlayer = lecteur.get_ref()
+		if actuel and morceau and actuel.stream != morceau:
+			actuel.stream = morceau
+			actuel.stream_paused = false
+			actuel.play())
+
 func preparer_musique(arene_attendue: String, en_course := false) -> void:
 	# Prépare la musique téléchargée et conserve le lecteur
 	# en pause à l'origine pour la reprendre à l'apparition du kart local.
@@ -856,7 +875,7 @@ func preparer_musique(arene_attendue: String, en_course := false) -> void:
 	var lecteur: WeakRef = weakref(musique)
 	Musiques.obtenir(MUSIQUE_COURSE if en_course else ARENES.musique(arene_attendue), func(flux: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
-		if actuel and flux and actuel.stream == null:
+		if actuel and flux and actuel.stream == null and not musique_konami:
 			actuel.stream = flux
 			actuel.play()
 			actuel.stream_paused = true)
@@ -870,7 +889,7 @@ func _demarrer_musique() -> void:
 	var lecteur: WeakRef = weakref(musique)
 	Musiques.obtenir(MUSIQUE_COURSE if course else ARENES.musique(arene_id), func(morceau: AudioStream):
 		var actuel: AudioStreamPlayer = lecteur.get_ref()
-		if not actuel or not morceau:
+		if not actuel or not morceau or musique_konami:
 			return
 		if actuel.stream == morceau and actuel.stream_paused:
 			actuel.stream_paused = false

@@ -1,6 +1,7 @@
 ## Autoload, easter egg : ↑ ↑ ↓ ↓ ← → ← → B A (ou la croix puis Ⓑ Ⓐ à la manette)
 ## fait surgir le Vénérarbre en plein écran avec un grand coup grave pendant 5 s.
 ## Marche partout : menus, partie, pause. Les touches gardent leur effet normal.
+## En partie, la musique de l'arène laisse aussi la place à ui/musique/konami.ogg jusqu'à la sortie.
 extends Node
 
 const DUREE := 5.0
@@ -73,6 +74,9 @@ func _input(event: InputEvent) -> void:
 func _surgir() -> void:
 	_calque.visible = true
 	_lecteur.play()
+	var partie := get_tree().get_first_node_in_group("partie")
+	if partie:
+		partie.lancer_musique_konami()
 	_minuteur = get_tree().create_timer(DUREE, true, false, true)
 	var ce_minuteur := _minuteur
 	await ce_minuteur.timeout
