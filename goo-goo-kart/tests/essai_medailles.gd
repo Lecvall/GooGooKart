@@ -45,7 +45,7 @@ func lancer() -> void:
 		pilote.medaille = medaille
 		kart.commandes = pilote
 		kart.add_child(pilote)
-	elif place == 1:
+	elif place == 1 and cc == 1000:
 		# Charger la trace Or de cette case comme à la création native.
 		kart.commandes.free()
 		kart.commandes = preload("res://bots/or.gd").new()

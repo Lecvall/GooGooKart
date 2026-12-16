@@ -21,6 +21,11 @@ pour Bronze ; Argent conserve 0,86 dans les enchaînements d'Alpinus en
 1000 cc. La courbure peut demander moins de gaz ou du frein. Les turbos et
 l'aura sont uniquement ceux obtenus par les règles physiques normales.
 
+Les traces Or n'existent qu'en 1000 cc. En 300 et 500 cc, Or utilise donc
+aussi `medaille.gd`, avec la ligne d'Argent, plein gaz (1,0) et une marge de
+virage de 1,2 au lieu de 0,95. Argent y descend à 0,86 pour garder l'ordre
+Or < Argent < Bronze.
+
 ## Références de classement : trio réel avec un humain
 
 Le coordinateur a demandé de remplacer la première table individuelle par
@@ -89,10 +94,11 @@ depuis la scène native ; le joueur garde ses commandes normales à zéro.
   Or < Argent < Bronze partout avec une marge de plus de 8 % entre médailles.
   Minimum Or→Argent : **9,17 %**, à Hmigo case 2 relancée.
   Minimum Argent→Bronze : **13,26 %**, à Alpinus case 1 relancée.
-- **80 courses à 300/500 cc** : cinq pistes × deux pilotes × deux cylindrées ×
-  deux cases × premier départ/relance en Speedrun. Toutes terminées sans
-  replacement. Ces contrôles établissent la jouabilité des deux pilotes ;
-  ils ne comparent pas leur ordre avec Or dans ces deux cylindrées.
+- **240 courses à 300/500 cc** : cinq pistes × trois médailles × deux
+  cylindrées × deux cases × Course/Speedrun × premier départ/relance.
+  Toutes terminées sans replacement. Or < Argent < Bronze partout :
+  minimum Or→Argent **8,8 %** (Blocus 2, 500 cc), Argent→Bronze **12,2 %**
+  (Alpinus, 300 cc relancé).
 - **10 courses du trio accélérées** : cinq pistes × premier départ/relance,
   un humain et les trois fantômes natifs en case commune 0. Tous terminent,
   avec une marge supérieure à 8 % entre médailles et aucun replacement.
@@ -138,7 +144,7 @@ Utiliser les ressources déjà importées. Aucun éditeur ou `--import` n'est re
 
 ```sh
 python3 outils/essai_medailles.py --sortie /tmp/ggk-individuel-1000
-python3 outils/essai_medailles.py --cc 300 500 --medailles argent bronze --modes speedrun --sortie /tmp/ggk-petites
+python3 outils/essai_medailles.py --cc 300 500 --sortie /tmp/ggk-petites
 python3 outils/essai_medailles.py --reel --cases 1 --modes speedrun --departs initial --sortie /tmp/ggk-individuel-reel
 python3 outils/essai_medailles.py --trio --sortie /tmp/ggk-trio
 python3 outils/essai_medailles.py --trio --reel --sortie /tmp/ggk-trio-reel

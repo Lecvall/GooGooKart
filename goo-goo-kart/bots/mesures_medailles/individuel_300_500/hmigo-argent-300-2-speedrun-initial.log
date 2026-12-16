@@ -1,7 +1,5 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 Arrivée Bot or, karts=1, pilote=Carbo-man
-WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
-     at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:123)
-MÉDAILLE {"case":2,"cc":300,"drifts":12,"figures":12,"freins":123,"gaz_premier":0.367991595653349,"medaille":"argent","mode":"speedrun","ms":3817,"paliers":0,"pas":4484,"passages_ms":[1536,2631,3817],"passages_pas":[1783,3140,4484],"piste":"hmigo","porte_finale":0,"portes":117,"position_finale":"(0.232496, 0.000893, 78.51334)","reel":false,"relance":false,"replacements":0,"simulation_ms":74733,"total_portes":117,"tours":3,"valide":true}
+MÉDAILLE {"case":2,"cc":300,"drifts":12,"figures":12,"freins":63,"gaz_premier":0.367991595653349,"medaille":"argent","mode":"speedrun","ms":10428,"paliers":0,"pas":4858,"passages_ms":[3818,7163,10428],"passages_pas":[1974,3424,4858],"piste":"hmigo","porte_finale":0,"portes":117,"position_finale":"(0.129523, 0.000889, 78.40259)","reel":false,"relance":false,"replacements":0,"simulation_ms":80967,"total_portes":117,"tours":3,"valide":true}
 Départ Bot or, karts=0

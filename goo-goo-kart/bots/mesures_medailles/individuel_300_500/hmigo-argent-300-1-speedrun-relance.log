@@ -1,5 +1,5 @@
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
 Arrivée Bot or, karts=1, pilote=Carbo-man
-MÉDAILLE {"case":1,"cc":300,"drifts":12,"figures":12,"freins":122,"gaz_premier":0.368079063440548,"medaille":"argent","mode":"speedrun","ms":3186,"paliers":0,"pas":4473,"passages_ms":[1355,2203,3186],"passages_pas":[1774,3129,4473],"piste":"hmigo","porte_finale":0,"portes":117,"position_finale":"(0.003059, 0.000874, 78.48105)","reel":false,"relance":true,"replacements":0,"simulation_ms":74550,"total_portes":117,"tours":3,"valide":true}
+MÉDAILLE {"case":1,"cc":300,"drifts":12,"figures":12,"freins":64,"gaz_premier":0.368079063440548,"medaille":"argent","mode":"speedrun","ms":10715,"paliers":0,"pas":4849,"passages_ms":[4625,8010,10715],"passages_pas":[1965,3414,4849],"piste":"hmigo","porte_finale":0,"portes":117,"position_finale":"(0.273193, 0.000938, 78.38964)","reel":false,"relance":true,"replacements":0,"simulation_ms":80817,"total_portes":117,"tours":3,"valide":true}
 Départ Bot or, karts=0

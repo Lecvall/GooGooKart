@@ -34,6 +34,9 @@ var revue_medaille := "or"
 ## Revue d'un record humain : pseudo, pilote, cylindree, temps, meilleur,
 ## passages et trace (PackedByteArray) reçus de l'annuaire. Vide pour les bots.
 var revue_trace := {}
+## Revue figée par la marche arrière (voir ui/hud/revue.gd).
+var revue_figee := false
+var suspendue := false
 var debut_pause := 0
 var commandes_locales_suspendues := false
 var scenario := ""
@@ -266,9 +269,22 @@ func basculer_pause(ouvert: bool) -> void:
 		var controle: Node = $Venerarbre.controle
 		if controle and is_instance_valid(controle.camera):
 			controle.suspendre()
-	if not solo:
+	if solo:
+		_suspendre(ouvert or revue_figee)
+
+## Revue : la marche arrière fige la course comme la pause, le temps de
+## rembobiner. Fermer le menu par-dessus ne la relance donc pas.
+func figer_revue(figee: bool) -> void:
+	revue_figee = figee
+	_suspendre(figee or commandes_locales_suspendues)
+
+## Solo : suspend la physique et décale les échéances calculées avec
+## l'horloge réelle du moteur.
+func _suspendre(suspendu: bool) -> void:
+	if suspendu == suspendue:
 		return
-	if ouvert:
+	suspendue = suspendu
+	if suspendu:
 		debut_pause = Time.get_ticks_msec()
 	elif debut_pause:
 		var duree_pause := Time.get_ticks_msec() - debut_pause
@@ -292,7 +308,7 @@ func basculer_pause(ouvert: bool) -> void:
 				if info.gel > debut_pause:
 					info.gel += duree_pause
 		debut_pause = 0
-	get_tree().paused = ouvert
+	get_tree().paused = suspendu
 
 func _physics_process(delta: float) -> void:
 	if course and course.rattrapage:
@@ -760,7 +776,9 @@ func _creer_kart(donnees: Array) -> Node:
 	if not course:
 		kart.tombe.connect($Combat.tuer_par_decor.bind(kart, "jeté dans le vide"))
 	if id < 0 and serveur:
-		if medaille in ["argent", "bronze"]:
+		# Les traces Or n'existent qu'en 1000 cc : ailleurs, Or pilote comme
+		# Argent et Bronze, avec un réglage plus offensif.
+		if medaille in ["argent", "bronze"] or (medaille == "or" and course and course.cylindree != 1000):
 			kart.commandes = preload("res://bots/medaille.gd").new()
 			kart.commandes.medaille = medaille
 		else:
