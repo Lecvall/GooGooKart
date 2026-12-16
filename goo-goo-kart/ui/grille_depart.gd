@@ -2,6 +2,8 @@ extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
 signal jouer_solo(arene: String, indice: int, nom: String)
+## Revoir la course des bots de référence sur cette piste (1000 cc).
+signal revue(piste: String)
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var tactile := TACTILE.disponible()
 var choix_solo := false
@@ -77,7 +79,7 @@ var prefs := ConfigFile.new()
 var dernier_geste := 0
 const ACTIONS := {"accelerer": "Accélérer", "freiner": "Freiner", "gauche": "Gauche", "droite": "Droite",
 	"deraper": "Déraper", "objet": "Objet", "viser_arriere": "Viser derrière (maintenir)", "googoo_time": "GooGoo Time", "venerarbre": "Vénérarbre", "retour": "Replacer le kart",
-	"vue_arriere": "Vue arrière (maintenir)", "tableau_scores": "Scores"}
+	"vue_arriere": "Vue arrière (maintenir)", "klaxon": "Klaxon", "tableau_scores": "Scores"}
 var boutons_actions := {}
 ## Cartes de l'écran « Choisir un pilote » et leur badge « Pris ».
 var badges_pris: Array[Panel] = []
@@ -801,7 +803,7 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		if ligne.has("reference"):
 			lignes_top.append({"medaille": ligne.medaille, "cellules": ["—", "Bot " + ligne.medaille, "Réf. Speedrun",
 				affichage.temps(ligne.reference) if ligne.reference > 0 else "En attente",
-				"Ex æquo" if ligne.egalite else ("Hors top 10" if ligne.hors_top else "—"), "1re case"]})
+				"Ex æquo" if ligne.egalite else ("Hors top 10" if ligne.hors_top else "—"), "▶ Revoir"]})
 		else:
 			var e: Dictionary = ligne.humain
 			lignes_top.append({"personnel": compte.connecte() and e.pseudo == compte.pseudo, "cellules": [str(int(e.rang)), e.pseudo,
@@ -814,8 +816,7 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		var y := 68 if i == 0 else 97 + (i - 1) * 20
 		var hauteur := 29 if i == 0 else 20
 		if not medaille.is_empty():
-			var fond := _panneau(p, 18, y, 696, hauteur, Color(couleur, 0.13))
-			fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_ligne_revue(p, y, hauteur, couleur)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p, ligne.cellules[j], x, y, largeurs[j] - 8, hauteur, 17 if i == 0 else 16, couleur, i == 0)
@@ -823,7 +824,7 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 			cellule.size.x = largeurs[j] - 8
 			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			x += largeurs[j]
-	_texte(p, "Bronze · Argent · Or : repères variables, sans rang", 22, 358, 685, 20, 16, Color.GOLD)
+	_texte(p, "Bronze · Argent · Or : repères variables, sans rang · ▶ revoir leur course", 22, 358, 685, 20, 16, Color.GOLD)
 	if top.is_empty():
 		_texte(p, "Aucun temps humain. À toi de jouer !" if disponible else "Classement indisponible.", 42, 190, 650, 50, 24, CREME, true)
 	perso.add_theme_font_size_override("font_size", 18)
@@ -848,6 +849,28 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 	if compte.connecte():
 		# Garder une vraie marge intérieure sous la dernière ligne, même en 640×360.
 		_texte(p, ecart, 22, 406, 685, 20, 16, Color.GOLD)
+
+## Ligne d'un bot de référence : un clic lance la revue de leur course.
+func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color) -> Button:
+	var n := Button.new()
+	n.tooltip_text = "Revoir la course des bots"
+	# Sans texte : la police du thème ne doit pas agrandir une ligne de 20 px.
+	n.add_theme_font_size_override("font_size", 8)
+	for etat in ["normal", "hover", "pressed", "focus"]:
+		var style := _style(Color(couleur, 0.13 if etat == "normal" else 0.32), 4)
+		style.content_margin_top = 0
+		style.content_margin_bottom = 0
+		if etat == "focus":
+			style.bg_color = Color.TRANSPARENT
+			style.set_border_width_all(2)
+			style.border_color = CITRON
+		n.add_theme_stylebox_override(etat, style)
+	n.focus_entered.connect(_son_survol)
+	n.mouse_entered.connect(_son_survol)
+	n.pressed.connect(_son_bouton.bind("menu_valider"))
+	n.pressed.connect(func(): revue.emit(piste_id))
+	_placer(n, p, 18, y, 696, hauteur)
+	return n
 
 ## Le nom du circuit et le défi partagent un cartouche, mais jamais la même ligne.
 ## Les conteneurs réservent aussi la place du message de déblocage reçu après le HTTP.

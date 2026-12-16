@@ -8,7 +8,8 @@ const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
 const POLICE := preload("res://ui/polices/titre.tres")
 const PICTOS := preload("res://ui/theme/pictos_pause.svg")
-const ICONES := {"Reprendre": 0, "Paramètres": 1, "Replacer le kart": 2, "Se déconnecter": 3, "Retour": 4, "Annuler": 5}
+const ICONES := {"Reprendre": 0, "Paramètres": 1, "Replacer le kart": 2, "Se déconnecter": 3, "Retour": 4, "Annuler": 5,
+	"Revoir depuis le départ": 2, "Quitter la revue": 3}
 
 var vue := ScrollContainer.new()
 var titre_page := Label.new()
@@ -118,6 +119,9 @@ func basculer(ouvert: bool) -> void:
 
 func accueil(cible := "") -> void:
 	retour = ""
+	if not hud.partie.revue.is_empty():
+		_accueil_revue(cible)
+		return
 	var redemarrage: bool = hud.partie.course != null and hud.partie.course.peut_recommencer()
 	vider("Pause" if hud.partie.solo else "Menu de partie", 382 if redemarrage else 304)
 	var reprendre := bouton("Reprendre", basculer.bind(false))
@@ -131,6 +135,19 @@ func accueil(cible := "") -> void:
 		await get_tree().physics_frame
 		Input.action_release("p1_retour"))
 	var quitter := bouton("Se déconnecter", confirmer)
+	{"Paramètres":parametres, "Se déconnecter":quitter}.get(cible, reprendre).grab_focus()
+
+## La revue n'a pas de kart à conduire : ni replacement, ni relance Speedrun.
+func _accueil_revue(cible := "") -> void:
+	vider("Revue", 304)
+	var reprendre := bouton("Reprendre", basculer.bind(false))
+	var parametres := bouton("Paramètres", options)
+	bouton("Revoir depuis le départ", func():
+		basculer(false)
+		hud.partie.revoir.emit())
+	var quitter := bouton("Quitter la revue", func():
+		basculer(false)
+		hud.quitter.emit())
 	{"Paramètres":parametres, "Se déconnecter":quitter}.get(cible, reprendre).grab_focus()
 
 func confirmer() -> void:

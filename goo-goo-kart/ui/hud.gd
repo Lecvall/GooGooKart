@@ -82,7 +82,19 @@ func _ready() -> void:
 	admin.hud = self
 	$Interface.add_child(admin)
 	admin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if TACTILE.disponible():
+	if not partie.revue.is_empty():
+		# La revue remplace tout l'affichage de conduite par son propre bandeau.
+		for enfant in $Interface.get_children():
+			if enfant != pause_menu and enfant != admin:
+				enfant.hide()
+				# L'aura et la grille se réaffichent seules : les figer aussi.
+				enfant.process_mode = Node.PROCESS_MODE_DISABLED
+		var bandeau := preload("res://ui/hud/revue.gd").new()
+		bandeau.hud = self
+		$Interface.add_child(bandeau)
+		$Interface.move_child(bandeau, pause_menu.get_index())
+		bandeau.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	elif TACTILE.disponible():
 		touches = TACTILE.new()
 		touches.solo = partie.solo
 		$Interface.add_child(touches)
@@ -228,6 +240,8 @@ func _input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():
 		get_viewport().set_input_as_handled()
 		pause_menu.basculer(not pause_menu.visible)
+	elif not partie.revue.is_empty():
+		return
 	elif _raccourci_recommencer(evenement):
 		get_viewport().set_input_as_handled()
 		# L'action de replacement est aussi lue par la physique : cet appui
@@ -250,6 +264,8 @@ func _raccourci_recommencer(ev: InputEvent) -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	if not partie.revue.is_empty():
+		return
 	_actualiser_arbre()
 	if get_tree().paused:
 		return

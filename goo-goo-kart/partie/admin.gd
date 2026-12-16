@@ -47,8 +47,11 @@ func afficher() -> void:
 		var id := int(str(kart.name))
 		# Masquer seulement le rendu conserve physique, classement et simulation.
 		var montre := ciblable(id) or id == multiplayer.get_unique_id()
+		# En revue, le kart local reste sur la grille sans être dessiné.
+		if id == multiplayer.get_unique_id() and not p.revue.is_empty():
+			montre = false
 		for enfant in kart.get_children():
-			if enfant is Node3D:
+			if enfant is Node3D and enfant is not Camera3D:
 				if not montre:
 					if not enfant.has_meta("admin_visible"):
 						enfant.set_meta("admin_visible", enfant.visible)

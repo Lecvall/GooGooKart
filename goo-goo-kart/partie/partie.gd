@@ -2,6 +2,8 @@ extends Node3D
 
 signal refus(message: String)
 signal quitter
+## Revue : relancer la même course des bots depuis le début.
+signal revoir
 signal preparation_rendu(libelle: String, progression: int)
 
 const Cylindree := preload("res://modes/course/cylindree.gd")
@@ -23,6 +25,9 @@ var arene_id := ""  # La scène technique initiale ne fait pas partie du catalog
 var serveur := false
 var solo := false
 var pilote_solo := 0
+## Revue d'une course de référence (identifiant de piste) : partie solo Speedrun
+## 1000 cc où le kart local reste caché et immobile, comme dans le banc du trio.
+var revue := ""
 var debut_pause := 0
 var commandes_locales_suspendues := false
 var scenario := ""
@@ -169,7 +174,11 @@ func _ready() -> void:
 		seed(511)
 		add_child(load("res://core/banc_reseau.gd").new())
 	var mode := args.find("--mode")
-	if serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
+	if serveur and solo and not revue.is_empty():
+		charger_course("res://modes/course/%s/%s.tscn" % [revue, revue], 1000, true, false)
+		if course:
+			course.balade_s = 0
+	elif serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST,
 			_option_entier("--cylindree", Cylindree.DEFAUT, 2147483647), "--speedrun" in args, "--sans-rattrapage" not in args)
@@ -227,7 +236,7 @@ func _ready() -> void:
 			joueurs_min = 1
 		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
 	if serveur:
-		var total := _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
+		var total := 0 if not revue.is_empty() else _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
 		remplir_bots.call_deferred(total)
 
 ## Le serveur réseau continue pendant le menu. En solo, la pause suspend la
@@ -752,8 +761,14 @@ func _creer_kart(donnees: Array) -> Node:
 	elif id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
-		var commandes := kart.commandes as PlayerKartInput if course_reseau else PlayerKartInput.new()
-		commandes.suspendu = commandes_locales_suspendues
+		# En revue, le kart local ne reçoit aucune commande : il reste sur la grille.
+		var commandes: KartInput
+		if not revue.is_empty():
+			commandes = KartInput.new()
+		else:
+			commandes = kart.commandes as PlayerKartInput if course_reseau else PlayerKartInput.new()
+		if commandes is PlayerKartInput:
+			commandes.suspendu = commandes_locales_suspendues
 		kart.commandes = commandes
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()

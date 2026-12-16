@@ -67,6 +67,7 @@ func _ouvrir_menu() -> void:
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
 	interface.jouer_solo.connect(_lancer_solo)
+	interface.revue.connect(func(piste: String): _lancer_solo("", 0, "", piste))
 	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.bus = "Musique"
@@ -212,11 +213,15 @@ func _fermer_accueil() -> void:
 	fondu_musique.tween_property(musique, "volume_db", -60.0, 1.0)
 	fondu_musique.tween_callback(musique.queue_free)
 
-## Le bouton Solo et les démarrages directs passent par le même chargement.
-func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void:
+## Le bouton Solo, la revue des classements et les démarrages directs passent
+## par le même chargement. revue : identifiant de la piste rejouée par les bots.
+func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "") -> void:
 	if interface:
 		_fermer_accueil()
 		Reseau.pseudo = pseudo if not pseudo.strip_edges().is_empty() else "Pilote"
+	if not revue.is_empty():
+		# Même graine que le banc des références du classement.
+		seed(441)
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
 	_signaler_pret()
@@ -227,15 +232,17 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "") -> void
 	partie.serveur = true
 	partie.solo = true
 	partie.pilote_solo = pilote_choisi
+	partie.revue = revue
 	partie.choisir_arene_initiale(arene_choisie)
 	var arene := OS.get_cmdline_user_args().find("--arene")
-	if arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
+	if revue.is_empty() and arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
 		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
 	add_child(partie)
 	if "--solo" in OS.get_cmdline_user_args() and not OS.has_feature("web"):
 		partie.quitter.connect(get_tree().quit)
 	else:
 		partie.quitter.connect(_echec.bind("Retour au menu."))
+	partie.revoir.connect(_revoir.bind(revue), CONNECT_DEFERRED)
 	# Le décompte et le chrono de manche commencent après les compilations.
 	partie.set_physics_process(false)
 	partie.preparation_rendu.connect(chargement.avancer)
@@ -305,8 +312,18 @@ func _echec(message: String) -> void:
 	fermeture_en_cours = true
 	_retour_menu.call_deferred(message)
 
+## Recharge toute la partie : une relance Speedrun ne reproduit pas le premier départ.
+func _revoir(revue: String) -> void:
+	if fermeture_en_cours or revue.is_empty() or not partie:
+		return
+	partie.free()
+	partie = null
+	Reseau.fermer()
+	_lancer_solo("", 0, "", revue)
+
 func _retour_menu(message: String) -> void:
 	var depuis_solo: bool = partie != null and partie.solo
+	var revue: String = partie.revue if partie else ""
 	secret = ""
 	adresse_connexion = ""
 	Reseau.fermer()
@@ -322,7 +339,11 @@ func _retour_menu(message: String) -> void:
 		chargement = null
 	$Menu.show()
 	_ouvrir_menu()
-	if not depuis_solo:
+	if not revue.is_empty():
+		interface.piste_id = revue
+		interface.cylindree = 1000
+		interface.classements()
+	elif not depuis_solo:
 		interface.liste(message)
 	if message == "Mot de passe incorrect." and salon.has("adresse"):
 		interface.demander_secret(salon, message)

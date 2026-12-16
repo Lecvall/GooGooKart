@@ -50,7 +50,8 @@ func _process(delta: float) -> void:
 		temps_moteur = 0.0
 	for i in concurrents.get_child_count():
 		var kart := concurrents.get_child(i) as Kart
-		if kart.is_node_ready():
+		# En revue, le kart local caché sur la grille reste muet.
+		if kart.is_node_ready() and not (_local(kart) and not partie.revue.is_empty()):
 			_kart(kart, delta, intervalle)
 	_vies()
 	_armes()
