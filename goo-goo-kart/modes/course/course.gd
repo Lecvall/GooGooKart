@@ -112,7 +112,7 @@ func commencer(redemarrage := false) -> void:
 func peut_recommencer(id := 0) -> bool:
 	if id == 0:
 		id = multiplayer.get_unique_id()
-	if not speedrun or partie.phase not in ["balade", "depart", "en_cours", "scores"]:
+	if not speedrun or not partie.revue.is_empty() or partie.phase not in ["balade", "depart", "en_cours", "scores"]:
 		return false
 	var humains: Array = partie.get_node("Karts").get_children().filter(func(kart): return int(str(kart.name)) > 0)
 	return humains.size() == 1 and int(str(humains[0].name)) == id
@@ -161,11 +161,13 @@ func abscisse_kart(kart: Kart) -> float:
 		return e.abscisse
 	return abscisse(kart.global_position)
 
+## Un kart tombé du ruban est replacé dès qu'il passe 1,5 m sous la chaussée
+## ou 2 m au-delà du bord : la chute dure environ 0,35 s.
 func hors_piste_magnetique(pos: Vector3, d: float) -> bool:
 	var repere: Transform3D = piste.global_transform * piste.repere(d)
 	var ecart := repere.affine_inverse() * pos
 	# L'écart longitudinal détecte aussi un kart au-delà de la portion projetée.
-	return ecart.y < -5.0 or ecart.y > piste.largeur or Vector2(ecart.x, ecart.z).length() > piste.largeur
+	return ecart.y < -1.5 or ecart.y > piste.largeur or Vector2(ecart.x, ecart.z).length() > piste.largeur * 0.5 + 2.0
 
 func depart(id: int) -> void:
 	prets.erase(id)
@@ -515,7 +517,8 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 		var id := int(str(kart.name))
 		var present: bool = (balade or actifs.has(id)) and not partie.get_node("Venerarbre").est_actif(id)
 		kart.collision_layer = (Kart.CALQUE_FANTOME if kart.fantome else 2) if present else 0
-	if mon_kart:
+	# En revue, le spectateur choisit lui-même le bot suivi.
+	if mon_kart and partie.revue.is_empty():
 		var camera := mon_kart.get_viewport().get_camera_3d() as KartCamera
 		if camera:
 			camera.cible = cible if spectateur and cible else mon_kart
