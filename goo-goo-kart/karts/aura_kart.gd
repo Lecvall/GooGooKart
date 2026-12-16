@@ -13,6 +13,8 @@ const CHUTE := 10.0
 ## Klaxonner juste après une figure ou un vol rapporte une fois KLAXON points.
 const KLAXON := 5.0
 const FENETRE_KLAXON_MS := 2000
+## Dérapage relâché au dernier palier (violet), en Course.
+const DERAPAGE_MAX := 3.0
 
 var points := 0.0
 var en_vol := false
@@ -139,6 +141,18 @@ func klaxonner() -> bool:
 	points = minf(100.0, points + KLAXON)
 	annoncer("KLAXON ! +%d" % roundi(KLAXON))
 	return true
+
+## Autorité. Un dérapage annulé (choc, vitesse) ne passe pas par ici : seul
+## le relâchement qui donne le turbo violet rapporte. Les bots de référence
+## (or, argent, bronze) n'y ont pas droit : leurs temps fixent les médailles et
+## le Bot or rejoue une trace enregistrée sans ce bonus.
+func derapage_max(kart) -> void:
+	if not kart.en_course or kart.course_bloquee or not kart.is_multiplayer_authority():
+		return
+	if not String(kart.get_meta("bot_medaille", "")).is_empty():
+		return
+	points = minf(100.0, points + DERAPAGE_MAX)
+	annoncer("DÉRAPAGE MAX · +%d" % roundi(DERAPAGE_MAX))
 
 ## Serveur. Une chute pendant un saut garde la seule pénalité du saut.
 func chuter() -> void:

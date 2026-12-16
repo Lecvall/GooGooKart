@@ -595,6 +595,8 @@ func _finir_derapage() -> void:
 	_annuler_derapage()
 	if gain > 0:
 		turbo(stats.paliers_turbo[mini(gain, stats.paliers_turbo.size()) - 1])
+		if gain >= stats.paliers_charge.size():
+			aura.derapage_max(self)
 
 
 func _annuler_derapage() -> void:

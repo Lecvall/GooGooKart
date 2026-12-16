@@ -23,6 +23,11 @@ traverser l'anneau et retomber sur la chaussée. Commandes par défaut : **Espac
 - **Chute** hors du ruban ou dans une zone de chute : **−10**, plancher 0. Une
   chute pendant un saut garde la seule pénalité du saut. Le replacement manuel
   (R / ✚ bas) et l'évacuation du pont de Circuit GooGoo ne coûtent rien.
+- **Dérapage max** : relâcher un dérapage au dernier palier (violet), donc
+  avec son turbo, rapporte **+3**. Un palier inférieur ou un dérapage annulé
+  par un choc ou un ralentissement ne rapporte rien. Les bots ordinaires y ont
+  droit, pas les bots de référence or, argent et bronze : leurs temps fixent les
+  médailles et le Bot or rejoue une trace enregistrée sans ce bonus.
 - **Klaxon** (**T**, **✚ haut**) : **+5** une fois, s'il sonne dans les **2 s**
   qui suivent une figure réussie ou un vol d'aura (à moins de **20 m** de la
   victime pour un vol). Un klaxon par seconde au plus. En Bataille et hors de la
@@ -92,6 +97,7 @@ godot --headless --audio-driver Dummy --fixed-fps 60 --path goo-goo-kart -s res:
 godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_reseau.gd
 godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_reset.gd
 godot --headless --audio-driver Dummy --path goo-goo-kart -s res://tests/essai_aura_vol.gd
+godot --headless --audio-driver Dummy --fixed-fps 60 --path goo-goo-kart -s res://tests/essai_aura_derapage.gd
 ```
 
 Le test réseau ouvre le port loopback 21984 ; `GOOGOO_PORT` permet de le remplacer.
@@ -100,6 +106,7 @@ Le test réseau ouvre le port loopback 21984 ; `GOOGOO_PORT` permet de le rempla
 | --- | --- |
 | `essai_aura.gd` | **415 contrôles, zéro erreur** : 134 sauts avec le vrai kart et Jolt sur les 17 rampes, chaque classe 300/500/1000, aura basse et 100 avec turbo actif, succès, absence de drift, appuis avant/après et appui trop tardif, plafond, replacement et remise à zéro |
 | `essai_aura_reseau.gd` | **Zéro erreur** : un serveur et deux clients WebSocket indépendants, placement identique, commandes réelles, figure locale/distante, +20 et turbo serveur, klaxon demandé par le client et +5 répliqué, klaxon d'un autre joueur sans effet, correction de points forgés localement, reset répliqué |
+| `essai_aura_derapage.gd` | **33 contrôles, zéro erreur** : vrai kart et Jolt sur la piste de test en 300/500/1000 cc, violet relâché +3, orange sans aura, violet annulé par un choc sans aura, plafond 100, bot de référence et hors Course sans aura |
 | `essai_aura_vol.gd` | **24 contrôles, zéro erreur** : vol par `Combat.blesser` et par un GooGoo Time de Course, abri de 2 s, vol limité aux points restants, plafond 100, décor sans vol, zone de chute, sortie du ruban, chute pendant un saut, replacement manuel gratuit ; klaxon après vol et après figure, attente d'1 s, une récompense par fenêtre, portée de 20 m, fenêtre répliquée, rien hors course |
 | `essai_aura_reset.gd` | Relance par le vrai point d'entrée Speedrun depuis balade, départ, course et scores : zéro d'aura, figure annulée, rampes conservées |
 | `essai_positions.gd` | Positions et projectiles : zéro erreur, aucun diagnostic de coroutine |
