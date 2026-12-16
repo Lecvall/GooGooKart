@@ -1,6 +1,7 @@
 ## Bandeau de la revue d'une course de référence : chrono, positions des trois
-## bots, choix du bot suivi par la caméra, puis bilan à l'arrivée.
-## Ne pilote rien : la course est simulée par la partie solo, comme en Speedrun.
+## bots (et du record humain rejoué), choix du kart suivi par la caméra, puis
+## bilan à l'arrivée. Ne pilote rien : la course est simulée par la partie solo,
+## comme en Speedrun, et le record suit sa trace (voir trace_course.gd).
 extends Control
 
 const Fantomes := preload("res://partie/fantomes.gd")
@@ -9,6 +10,8 @@ const PISTES := preload("res://ui/grille_depart.gd").PISTES
 const SAPIN := Color("#173934")
 const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
+## Couleur du record humain, distincte des trois médailles.
+const HUMAIN := Color("#7fd8ff")
 const TITRE := preload("res://ui/polices/titre.tres")
 const TEXTE := preload("res://ui/polices/texte.tres")
 ## Puissances de deux : le pas physique reste exactement 1/60 s à toute vitesse.
@@ -18,6 +21,8 @@ static var indice_vitesse := 2
 
 var hud: CanvasLayer
 var suivi := "or"
+## Concurrents suivis : « humain » pour le record rejoué, puis les médailles.
+var ordre: Array = Fantomes.MEDAILLES.duplicate()
 var chrono := Label.new()
 var sous_titre := Label.new()
 var annonce := Label.new()
@@ -41,13 +46,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var partie: Node = hud.partie
+	if not partie.revue_trace.is_empty():
+		ordre.push_front("humain")
 	var entete := _boite(self, Control.PRESET_TOP_LEFT, Vector2(16, 16))
 	var pile := VBoxContainer.new()
 	pile.add_theme_constant_override("separation", 0)
 	entete.add_child(pile)
 	pile.add_child(_label("REVUE", 30, CITRON, true))
 	pile.add_child(_label(PISTES.get(partie.revue, partie.revue), 20, CREME, true))
-	pile.add_child(_label("Speedrun 1000 cc · bots de référence", 15, CREME))
+	var cc: int = partie.course.cylindree if partie.course else 1000
+	pile.add_child(_label("Speedrun %d cc · %s" % [cc, "record de " + _nom("humain") if ordre.has("humain") else "bots de référence"], 15, CREME))
 
 	var centre := _boite(self, Control.PRESET_CENTER_TOP, Vector2(0, 16))
 	var pile_centre := VBoxContainer.new()
@@ -110,7 +118,7 @@ func _ready() -> void:
 	_boite(self, Control.PRESET_BOTTOM_LEFT, Vector2(16, -96)).add_child(commandes)
 	_appliquer_vitesse()
 
-	# Bilan affiché quand les trois bots ont franchi la ligne.
+	# Bilan affiché quand tous les concurrents ont franchi la ligne.
 	bilan.add_theme_stylebox_override("panel", _style(Color(SAPIN, 0.94), 18, 22))
 	bilan.hide()
 	add_child(bilan)
@@ -132,7 +140,7 @@ func _ready() -> void:
 	bouton_revoir = _bouton("Revoir", func(): partie.revoir.emit())
 	boutons.add_child(bouton_revoir)
 	boutons.add_child(_bouton("Classements", func(): hud.quitter.emit()))
-	_suivre(partie.revue_medaille if partie.revue_medaille in Fantomes.MEDAILLES else "or")
+	_suivre(partie.revue_medaille if partie.revue_medaille in ordre else ordre[0])
 
 func _boite(parent: Control, ancre: int, decalage: Vector2) -> PanelContainer:
 	var boite := PanelContainer.new()
@@ -237,26 +245,39 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
 func changer(sens: int) -> void:
-	var medailles := Fantomes.MEDAILLES
-	_suivre(medailles[wrapi(medailles.find(suivi) + sens, 0, medailles.size())])
+	_suivre(ordre[wrapi(ordre.find(suivi) + sens, 0, ordre.size())])
 
-func _kart(medaille: String) -> Kart:
-	var id: int = hud.partie.ids_bots_medailles.get(medaille, 0)
+## Identifiant du kart d'un concurrent : le kart local rejoue le record.
+func _id(cle: String) -> int:
+	return multiplayer.get_unique_id() if cle == "humain" else hud.partie.ids_bots_medailles.get(cle, 0)
+
+func _kart(cle: String) -> Kart:
+	var id := _id(cle)
 	return hud.partie.get_node_or_null("Karts/" + str(id)) as Kart if id else null
 
-func _suivre(medaille: String) -> void:
-	suivi = medaille
-	hud.partie.revue_medaille = medaille
-	nom_suivi.text = "Bot " + medaille
-	nom_suivi.add_theme_color_override("font_color", Fantomes.COULEURS[medaille])
-	for autre: String in Fantomes.MEDAILLES:
+func _cle(e: Dictionary) -> String:
+	var medaille: String = e.get("bot_medaille", "")
+	return medaille if not medaille.is_empty() else "humain"
+
+func _nom(cle: String) -> String:
+	return str(hud.partie.revue_trace.get("pseudo", "Record")) if cle == "humain" else "Bot " + cle
+
+func _couleur(cle: String) -> Color:
+	return HUMAIN if cle == "humain" else Fantomes.COULEURS.get(cle, CREME)
+
+func _suivre(cle: String) -> void:
+	suivi = cle
+	hud.partie.revue_medaille = cle
+	nom_suivi.text = _nom(cle)
+	nom_suivi.add_theme_color_override("font_color", _couleur(cle))
+	for autre: String in ordre:
 		var kart := _kart(autre)
 		if kart:
-			# Le pseudo du bot suivi masquerait la route devant la caméra.
-			kart.get_node("Pseudo").visible = autre != medaille
-	var kart := _kart(medaille)
+			# Le pseudo du kart suivi masquerait la route devant la caméra.
+			kart.get_node("Pseudo").visible = autre != cle
+	var kart := _kart(cle)
 	commandes.kart = kart
-	commandes.couleur = Fantomes.COULEURS[medaille]
+	commandes.couleur = _couleur(cle)
 	var camera := get_viewport().get_camera_3d() as KartCamera
 	if kart and camera:
 		camera.cible = kart
@@ -268,26 +289,31 @@ func _physics_process(_delta: float) -> void:
 	if partie.course == null or partie.phase != "en_cours":
 		return
 	pas += 1
-	for medaille: String in Fantomes.MEDAILLES:
-		var e: Dictionary = partie.course.pilotes.get(partie.ids_bots_medailles.get(medaille, 0), {})
+	for cle: String in ordre:
+		var e: Dictionary = partie.course.pilotes.get(_id(cle), {})
 		if e.is_empty():
 			continue
-		var tours: Array = passages.get_or_add(medaille, [])
+		var tours: Array = passages.get_or_add(cle, [])
 		if e.passages.size() > tours.size():
 			tours.append(_ms(pas))
 
 func _ms(n: int) -> int:
 	return roundi(n * 1000.0 / hz_base)
 
-## Temps total du bot, 0 tant qu'il roule.
-func _total(medaille: String) -> int:
-	var tours: Array = passages.get(medaille, [])
-	return tours[-1] if tours.size() >= hud.partie.course.tours else 0
+## Temps total, 0 tant que le kart roule. Le record garde son temps officiel :
+## la revue le rejoue à 20 images par seconde, à une étape près.
+func _total(cle: String) -> int:
+	var tours: Array = passages.get(cle, [])
+	if tours.size() < hud.partie.course.tours:
+		return 0
+	return int(hud.partie.revue_trace.get("temps", tours[-1])) if cle == "humain" else tours[-1]
 
-func _meilleur_tour(medaille: String) -> int:
+func _meilleur_tour(cle: String) -> int:
+	if cle == "humain" and hud.partie.revue_trace.has("meilleur"):
+		return int(hud.partie.revue_trace.meilleur)
 	var meilleur := 0
 	var precedent := 0
-	for passage: int in passages.get(medaille, []):
+	for passage: int in passages.get(cle, []):
 		meilleur = passage - precedent if not meilleur else mini(meilleur, passage - precedent)
 		precedent = passage
 	return meilleur
@@ -308,27 +334,41 @@ func _process(_delta: float) -> void:
 		annonce.text = str(maxi(1, ceili(partie._temps_restant_ms() / 1000.0)))
 	elif partie.phase == "en_cours" and maintenant < 900:
 		annonce.text = "PARTEZ !"
-	var bots: Array = course.lignes.filter(func(e: Dictionary): return partie.est_fantome(int(e.id)))
+	var humain := multiplayer.get_unique_id() if ordre.has("humain") else 0
+	var bots: Array = course.lignes.filter(func(e: Dictionary): return partie.est_fantome(int(e.id)) or int(e.id) == humain)
 	if partie.phase != "en_cours":
-		# Sur la grille, tous sont à égalité : garder l'ordre des médailles.
+		# Sur la grille, tous sont à égalité : garder l'ordre du sélecteur.
+		bots.sort_custom(func(a: Dictionary, b: Dictionary): return ordre.find(_cle(a)) < ordre.find(_cle(b)))
+	else:
+		# Les arrivés d'abord, par temps affiché : le classement de la course suit
+		# l'horloge réelle, faussée par l'accéléré et par le temps officiel du record.
+		var rang := {}
+		for i in bots.size():
+			rang[_cle(bots[i])] = i
 		bots.sort_custom(func(a: Dictionary, b: Dictionary):
-			return Fantomes.MEDAILLES.find(a.get("bot_medaille", "")) < Fantomes.MEDAILLES.find(b.get("bot_medaille", "")))
+			var ta := _total(_cle(a))
+			var tb := _total(_cle(b))
+			if (ta > 0) != (tb > 0):
+				return ta > 0
+			if ta > 0 and ta != tb:
+				return ta < tb
+			return rang[_cle(a)] < rang[_cle(b)])
 	var ligne_suivie := {}
 	for e: Dictionary in bots:
-		if e.get("bot_medaille", "") == suivi:
+		if _cle(e) == suivi:
 			ligne_suivie = e
 	var total := _total(suivi)
 	chrono.text = Affichage.temps(total if total else maintenant)
 	chrono.add_theme_color_override("font_color", CITRON if total else CREME)
-	sous_titre.add_theme_color_override("font_color", Fantomes.COULEURS[suivi])
+	sous_titre.add_theme_color_override("font_color", _couleur(suivi))
 	if total:
-		sous_titre.text = "Bot %s · arrivé" % suivi
+		sous_titre.text = "%s · arrivé" % _nom(suivi)
 	elif ligne_suivie.is_empty():
-		sous_titre.text = "Bot " + suivi
+		sous_titre.text = _nom(suivi)
 	else:
-		sous_titre.text = "Bot %s · tour %d / %d" % [suivi, ligne_suivie.tour, course.tours]
+		sous_titre.text = "%s · tour %d / %d" % [_nom(suivi), ligne_suivie.tour, course.tours]
 	_afficher_lignes(bots, course.tours)
-	if not termine and bots.size() == Fantomes.MEDAILLES.size() and Fantomes.MEDAILLES.all(func(m: String): return _total(m) > 0):
+	if not termine and bots.size() == ordre.size() and ordre.all(func(c: String): return _total(c) > 0):
 		termine = true
 		_afficher_bilan(bots)
 
@@ -339,33 +379,38 @@ func _afficher_lignes(bots: Array, tours: int) -> void:
 		for largeur in [28, 110, 100]:
 			var cellule := _label("", 18, CREME, true)
 			cellule.custom_minimum_size.x = largeur
+			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			cellule.clip_text = true
 			ligne.add_child(cellule)
 		ligne.get_child(2).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		lignes.add_child(ligne)
 	for i in bots.size():
 		var e: Dictionary = bots[i]
-		var medaille: String = e.get("bot_medaille", "")
+		var cle := _cle(e)
 		var cellules := lignes.get_child(i).get_children()
-		var couleur: Color = Fantomes.COULEURS.get(medaille, CREME)
-		var total := _total(medaille)
-		cellules[0].text = ("▶" if medaille == suivi else "") + str(i + 1)
-		cellules[1].text = "Bot " + medaille
+		var couleur := _couleur(cle)
+		var total := _total(cle)
+		cellules[0].text = ("▶" if cle == suivi else "") + str(i + 1)
+		cellules[1].text = _nom(cle)
 		cellules[2].text = Affichage.temps(total) if total else "Tour %d/%d" % [e.tour, tours]
 		for cellule: Label in cellules:
 			cellule.add_theme_color_override("font_color", couleur)
 
 func _afficher_bilan(bots: Array) -> void:
+	# Déjà classés par temps d'arrivée, comme au classement.
 	for e: Dictionary in bots:
 		var ligne := HBoxContainer.new()
 		ligne.add_theme_constant_override("separation", 18)
-		var medaille: String = e.get("bot_medaille", "")
-		var nom := _label("Bot " + medaille, 22, Fantomes.COULEURS.get(medaille, CREME), true)
+		var cle := _cle(e)
+		var nom := _label(_nom(cle), 22, _couleur(cle), true)
 		nom.custom_minimum_size.x = 140
+		nom.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nom.clip_text = true
 		ligne.add_child(nom)
-		var temps := _label(Affichage.temps(_total(medaille)), 22, CREME, true)
+		var temps := _label(Affichage.temps(_total(cle)), 22, CREME, true)
 		temps.custom_minimum_size.x = 130
 		temps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		ligne.add_child(temps)
-		ligne.add_child(_label("meilleur tour " + Affichage.temps(_meilleur_tour(medaille)), 16, CREME))
+		ligne.add_child(_label("meilleur tour " + Affichage.temps(_meilleur_tour(cle)), 16, CREME))
 		lignes_bilan.add_child(ligne)
 	bilan.show()

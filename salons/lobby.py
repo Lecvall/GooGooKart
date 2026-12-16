@@ -2,6 +2,8 @@
 from contextlib import closing, nullcontext
 import sqlite3
 from urllib.parse import parse_qs, urlsplit
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -42,6 +44,13 @@ salons = {}
 creations = {}
 verrou = threading.Lock()
 BASE = Path.home() / ".local/share/googookart/speedrun.sqlite3"
+# Trace d'une course Speedrun (voir trace_course.gd) : en-tête « GT », version,
+# pas physiques par échantillon, puis 28 octets par échantillon, au plus 10 min à 20 Hz.
+TRACE_ENTETE = b"GT\x01\x03"
+TRACE_ECHANTILLON = 28
+TRACE_MAX = 12000
+# Seul le serveur Godot authentifié envoie une trace, bien plus grosse qu'un JSON public.
+TAILLE_INTERNE = 640 * 1024
 # Régénéré à chaque démarrage, transmis à tous les salons officiels, jamais aux clients.
 JETON = secrets.token_hex(32)
 
@@ -61,6 +70,10 @@ def initialiser():
             meilleur INTEGER, passages TEXT, date TEXT,
             PRIMARY KEY (piste, cc, pseudo))""")
         db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste, cc, temps, pseudo)")
+        # Une trace par record : elle n'existe que pour le temps actuellement enregistré.
+        db.execute("""CREATE TABLE IF NOT EXISTS traces (
+            piste TEXT, cc INTEGER, pseudo TEXT, trace BLOB NOT NULL,
+            PRIMARY KEY (piste, cc, pseudo))""")
         db.execute("""CREATE TABLE IF NOT EXISTS victoires_or (
             pseudo TEXT NOT NULL, piste TEXT NOT NULL, date TEXT NOT NULL,
             PRIMARY KEY (pseudo, piste))""")
@@ -82,6 +95,38 @@ def progression(pseudo, victoire=None, *, compte_id=None, db=None):
         battus = {r[0] for r in db.execute(f"SELECT piste FROM victoires_or WHERE {champ}=?", (identite,))}
         return {"circuits": [p for p in PISTES if p in battus], "total": len(PISTES),
                 "debloque": bool(PISTES) and PISTES.keys() <= battus}
+
+
+def decoder_trace(valeur):
+    """Trace base64 valide, ou None : une trace refusée ne coûte jamais le record."""
+    if not isinstance(valeur, str) or len(valeur) > 4 * (len(TRACE_ENTETE) + TRACE_ECHANTILLON * TRACE_MAX + 2) // 3:
+        return None
+    try:
+        octets = base64.b64decode(valeur, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    taille = len(octets) - len(TRACE_ENTETE)
+    if (not octets.startswith(TRACE_ENTETE) or taille <= 0 or taille % TRACE_ECHANTILLON
+            or taille // TRACE_ECHANTILLON > TRACE_MAX):
+        return None
+    return octets
+
+
+def trace(piste, cc, pseudo, *, db=None):
+    """Course enregistrée d'un record public, ou None sans trace."""
+    if piste not in PISTES or type(cc) is not int or cc not in CYLINDREES:
+        raise ValueError()
+    if not isinstance(pseudo, str) or not pseudo.strip() or len(pseudo) > 24 or not pseudo.isprintable():
+        raise ValueError()
+    with (nullcontext(db) if db is not None else comptes.connexion(BASE)) as db:
+        ligne = db.execute("""SELECT r.pseudo,r.pilote,r.temps,r.meilleur,r.passages,t.trace
+            FROM records r JOIN traces t USING (piste,cc,pseudo)
+            WHERE r.piste=? AND r.cc=? AND r.pseudo=?""", (piste, cc, pseudo)).fetchone()
+        if ligne is None:
+            return None
+        return {"pseudo": ligne[0], "pilote": ligne[1], "temps": ligne[2], "meilleur": ligne[3],
+                "passages": json.loads(ligne[4]), "piste": piste, "cylindree": cc,
+                "trace": base64.b64encode(ligne[5]).decode()}
 
 
 def classement(piste, cc, pseudo, course=None, *, compte_id=None, db=None):
@@ -110,11 +155,23 @@ def classement(piste, cc, pseudo, course=None, *, compte_id=None, db=None):
                 AND records.compte_id IS excluded.compte_id""",
                 (piste, cc, pseudo, pilote, temps, meilleur, json.dumps(passages), compte_id))
             reponse["record"] = bool(changement.rowcount)
+            if changement.rowcount:
+                # L'ancienne trace ne correspond plus au nouveau temps.
+                octets = decoder_trace(course.get("trace"))
+                if octets is None:
+                    db.execute("DELETE FROM traces WHERE piste=? AND cc=? AND pseudo=?", (piste, cc, pseudo))
+                else:
+                    db.execute("""INSERT INTO traces(piste,cc,pseudo,trace) VALUES (?,?,?,?)
+                        ON CONFLICT(piste,cc,pseudo) DO UPDATE SET trace=excluded.trace""",
+                        (piste, cc, pseudo, octets))
             reponse["rang"] = db.execute("""SELECT count(*)+1 FROM records
                 WHERE piste=? AND cc=? AND temps<? AND pseudo<>?""", (piste, cc, temps, pseudo)).fetchone()[0]
         reponse["top"] = [dict(r) for r in db.execute("""SELECT pseudo,pilote,temps,meilleur,date,
-            rank() OVER (ORDER BY temps) AS rang FROM records WHERE piste=? AND cc=?
+            rank() OVER (ORDER BY temps) AS rang, EXISTS(SELECT 1 FROM traces t WHERE t.piste=records.piste
+            AND t.cc=records.cc AND t.pseudo=records.pseudo) AS revue FROM records WHERE piste=? AND cc=?
             ORDER BY temps,pseudo LIMIT 10""", (piste, cc))]
+        for ligne in reponse["top"]:
+            ligne["revue"] = bool(ligne["revue"])
         champ, identite = ("compte_id", compte_id) if compte_id is not None else ("pseudo", pseudo)
         perso = db.execute(f"""SELECT pseudo,pilote,temps,meilleur,date,passages FROM records
             WHERE piste=? AND cc=? AND {champ}=?""", (piste, cc, identite)).fetchone()
@@ -289,14 +346,14 @@ class API(BaseHTTPRequestHandler):
         age = max(0, expiration - int(time.time())) if jeton else 0
         return f"__Host-ggk={jeton}; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age={age}"
 
-    def lire_json(self):
+    def lire_json(self, limite=8192):
         if self.headers.get_content_type() != "application/json":
             raise comptes.Refus(415, "JSON requis.")
         if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1:
             raise comptes.Refus(400, "Longueur de requête invalide.")
         try:
             taille = int(self.headers["Content-Length"])
-            if not 0 < taille <= 8192:
+            if not 0 < taille <= limite:
                 raise comptes.Refus(413, "Requête trop volumineuse.")
             corps = self.rfile.read(taille)
             if len(corps) != taille:
@@ -326,6 +383,12 @@ class API(BaseHTTPRequestHandler):
                             compte["pseudo"] if compte else "", compte_id=compte["id"] if compte else None, db=db)
                         if compte is None:
                             resultat["personnel"] = None
+                return self.repondre(200, resultat)
+            if chemin == "/api/trace":
+                q = parse_qs(urlsplit(self.path).query)
+                resultat = trace(q["piste"][0], int(q["cylindree"][0]), q["pseudo"][0])
+                if resultat is None:
+                    return self.repondre(404, {"erreur": "Aucune course enregistrée pour ce record."})
                 return self.repondre(200, resultat)
             if chemin != "/api/salons":
                 return self.repondre(404, {"erreur": "Route inconnue."})
@@ -359,7 +422,7 @@ class API(BaseHTTPRequestHandler):
         publics = ("/api/compte/inscription", "/api/compte/connexion", "/api/compte/deconnexion", "/api/compte/ticket")
         if not interne and chemin not in publics and chemin != "/api/salons":
             raise comptes.Refus(404, "Route inconnue.")
-        d = self.lire_json()
+        d = self.lire_json(TAILLE_INTERNE if chemin == "/interne/speedrun" else 8192)
         if chemin in publics[:2]:
             if set(d) != {"pseudo", "mot_de_passe"}:
                 raise comptes.Refus(400, "Pseudo et mot de passe requis.")

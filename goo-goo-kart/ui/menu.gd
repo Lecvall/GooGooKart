@@ -1,5 +1,6 @@
 extends Node
 
+const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const BANC := preload("res://core/banc.gd")
 var interface: Control
@@ -71,6 +72,9 @@ func _ouvrir_menu() -> void:
 		# Un second appui avant la fermeture du menu ne crée pas une seconde partie.
 		if not partie and not is_instance_valid(chargement):
 			_lancer_solo("", 0, "", piste, medaille))
+	interface.revue_record.connect(func(course: Dictionary):
+		if not partie and not is_instance_valid(chargement):
+			_lancer_solo("", 0, "", course.piste, "humain", course))
 	BANC.marquer("menu_construit")
 	musique = AudioStreamPlayer.new()
 	musique.bus = "Musique"
@@ -217,11 +221,14 @@ func _fermer_accueil() -> void:
 	fondu_musique.tween_callback(musique.queue_free)
 
 ## Le bouton Solo, la revue des classements et les démarrages directs passent
-## par le même chargement. revue : identifiant de la piste rejouée par les bots.
-func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or") -> void:
+## par le même chargement. revue : identifiant de la piste rejouée par les bots,
+## trace : record humain rejoué avec eux (voir Partie.revue_trace).
+func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or", trace := {}) -> void:
 	if interface:
 		_fermer_accueil()
-		Reseau.pseudo = pseudo if not pseudo.strip_edges().is_empty() else "Pilote"
+		# La revue ne touche pas au pseudo du joueur.
+		if revue.is_empty():
+			Reseau.pseudo = pseudo if not pseudo.strip_edges().is_empty() else "Pilote"
 	if not revue.is_empty():
 		# Même graine que le banc des références du classement.
 		seed(441)
@@ -237,6 +244,12 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	partie.pilote_solo = pilote_choisi
 	partie.revue = revue
 	partie.revue_medaille = medaille
+	partie.revue_trace = trace
+	if not trace.is_empty():
+		# Le kart rejoué garde l'apparence du pilote du record.
+		for indice in PILOTES.FICHES.size():
+			if PILOTES.id(indice) == StringName(str(trace.get("pilote", ""))):
+				partie.pilote_solo = indice
 	partie.choisir_arene_initiale(arene_choisie)
 	var arene := OS.get_cmdline_user_args().find("--arene")
 	if revue.is_empty() and arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
@@ -246,7 +259,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 		partie.quitter.connect(get_tree().quit)
 	else:
 		partie.quitter.connect(_echec.bind("Retour au menu."))
-	partie.revoir.connect(_revoir.bind(revue), CONNECT_DEFERRED)
+	partie.revoir.connect(_revoir.bind(revue, trace), CONNECT_DEFERRED)
 	# Le décompte et le chrono de manche commencent après les compilations.
 	partie.set_physics_process(false)
 	partie.preparation_rendu.connect(chargement.avancer)
@@ -317,7 +330,7 @@ func _echec(message: String) -> void:
 	_retour_menu.call_deferred(message)
 
 ## Recharge toute la partie : une relance Speedrun ne reproduit pas le premier départ.
-func _revoir(revue: String) -> void:
+func _revoir(revue: String, trace := {}) -> void:
 	if fermeture_en_cours or revue.is_empty() or not partie:
 		return
 	# Garder le bot suivi par la caméra.
@@ -325,11 +338,12 @@ func _revoir(revue: String) -> void:
 	partie.free()
 	partie = null
 	Reseau.fermer()
-	_lancer_solo("", 0, "", revue, medaille)
+	_lancer_solo("", 0, "", revue, medaille, trace)
 
 func _retour_menu(message: String) -> void:
 	var depuis_solo: bool = partie != null and partie.solo
 	var revue: String = partie.revue if partie else ""
+	var cylindree_revue: int = int(partie.revue_trace.get("cylindree", 1000)) if partie else 1000
 	secret = ""
 	adresse_connexion = ""
 	Reseau.fermer()
@@ -347,7 +361,7 @@ func _retour_menu(message: String) -> void:
 	_ouvrir_menu()
 	if not revue.is_empty():
 		interface.piste_id = revue
-		interface.cylindree = 1000
+		interface.cylindree = cylindree_revue
 		interface.classements()
 	elif not depuis_solo:
 		interface.liste(message)

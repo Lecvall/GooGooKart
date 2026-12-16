@@ -205,6 +205,64 @@ class API(ServeurLocal):
         self.assertEqual(lire(cc=500)[1]["top"], [])
         self.assertEqual(lire("hmigo")[1]["top"], [])
 
+    def test_trace(self):
+        import base64
+        from urllib.parse import quote
+        preuve = self.preuve(self.inscrire("Zoé"))
+        def trace(n, octet=1):
+            return base64.b64encode(lobby.TRACE_ENTETE + bytes([octet]) * (lobby.TRACE_ECHANTILLON * n)).decode()
+        def envoyer(passages, valeur=None):
+            donnees = dict(piste="googoo", cylindree=1000, pilote="hmigo", passages=passages, preuve=preuve)
+            if valeur is not None:
+                donnees["trace"] = valeur
+            return self.api("POST", "/interne/speedrun", donnees, lobby.JETON)
+        def lire(pseudo="Zoé", piste="googoo", cc=1000):
+            self.connexion.request("GET", f"/api/trace?piste={piste}&cylindree={cc}&pseudo={quote(pseudo)}")
+            reponse = self.connexion.getresponse()
+            return reponse.status, json.loads(reponse.read())
+        def revue():
+            return [e["revue"] for e in lobby.classement("googoo", 1000, "")["top"]]
+
+        # Record sans trace : visible, mais rien à revoir.
+        self.assertEqual(envoyer([30000])[0], 200)
+        self.assertEqual(revue(), [False])
+        self.assertEqual(lire()[0], 404)
+        # Une trace invalide ne coûte jamais le record.
+        for i, invalide in enumerate((12, "pas du base64!", trace(0), base64.b64encode(b"GT\x02\x03" + bytes(28)).decode(),
+                         base64.b64encode(lobby.TRACE_ENTETE + bytes(27)).decode(), trace(lobby.TRACE_MAX + 1))):
+            with self.subTest(invalide=str(invalide)[:20]):
+                code, resultat = envoyer([29000 - i], invalide)
+                self.assertEqual((code, resultat.get("record")), (200, True), resultat)
+                self.assertEqual(revue(), [False])
+        # Un meilleur temps avec trace : servie publiquement, sans session.
+        code, resultat = envoyer([10000, 20000], trace(400, 7))
+        self.assertEqual((code, resultat["record"]), (200, True))
+        self.assertEqual(revue(), [True])
+        code, course = lire()
+        self.assertEqual(code, 200)
+        self.assertEqual((course["pseudo"], course["pilote"], course["temps"], course["meilleur"], course["passages"],
+                          course["piste"], course["cylindree"]), ("Zoé", "hmigo", 20000, 10000, [10000, 20000], "googoo", 1000))
+        self.assertEqual(base64.b64decode(course["trace"]), lobby.TRACE_ENTETE + bytes([7]) * (28 * 400))
+        # Un temps moins bon ne remplace pas la trace du record.
+        self.assertFalse(envoyer([25000], trace(5, 9))[1]["record"])
+        self.assertEqual(base64.b64decode(lire()[1]["trace"])[4], 7)
+        # La trace maximale (10 min) passe la limite interne, pas la limite publique.
+        code, resultat = envoyer([9000], trace(lobby.TRACE_MAX, 3))
+        self.assertEqual((code, resultat["record"]), (200, True))
+        self.assertEqual(len(base64.b64decode(lire()[1]["trace"])), 4 + 28 * lobby.TRACE_MAX)
+        # Un nouveau record sans trace efface l'ancienne, devenue fausse.
+        self.assertTrue(envoyer([8000])[1]["record"])
+        self.assertEqual((revue(), lire()[0]), ([False], 404))
+        for chemin in ("piste=absente&cylindree=1000&pseudo=Zo%C3%A9", "piste=googoo&cylindree=450&pseudo=Zo%C3%A9",
+                       "piste=googoo&cylindree=1000", "piste=googoo&cylindree=1000&pseudo=" + "a" * 25):
+            self.connexion.request("GET", "/api/trace?" + chemin)
+            reponse = self.connexion.getresponse()
+            self.assertEqual((reponse.status, reponse.read() != b""), (400, True))
+        self.assertEqual(lire("Inconnu")[0], 404)
+        # Les routes publiques gardent leur limite de 8 Kio.
+        self.connexion.request("POST", "/api/salons", "x" * 9000, {"Content-Type": "application/json"})
+        self.assertEqual(self.connexion.getresponse().status, 413)
+
     def test_cylindree(self):
         for valeur in (0, 50, 100, 150, 200, 250, 51, 1001, "500", 500.0, False, [], None):
             self.assertEqual(self.course(cylindree=valeur)[0], 400)

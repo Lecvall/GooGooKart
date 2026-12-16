@@ -105,6 +105,8 @@ var turbo_restant := 0.0
 var bloque := false
 ## Visée aérienne : arrêt temporaire décidé par le serveur.
 var frappe_immobile := false
+## Revue d'un record : la course pose le kart d'après sa trace à chaque étape.
+var rejoue := false
 
 # Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
 var _delai_derapage := -1.0
@@ -148,8 +150,9 @@ func reapparaitre(point: Transform3D) -> void:
 	replacer()
 
 ## Physique de référence et prédiction du joueur local en Course.
+## Un kart rejoué par la revue est posé de l'extérieur : il ne simule rien.
 func simule() -> bool:
-	return is_multiplayer_authority() or (en_course and commandes is PlayerKartInput)
+	return not rejoue and (is_multiplayer_authority() or (en_course and commandes is PlayerKartInput))
 
 func ratio_vitesse() -> float:
 	return vitesse_avant / stats.vitesse_max

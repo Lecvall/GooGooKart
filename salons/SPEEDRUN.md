@@ -13,6 +13,8 @@ L’annuaire écoute sur `127.0.0.1:9099`. À chaque démarrage il génère un s
 - `POST /api/salons` accepte `"speedrun": true` en Course. Une place exige un mot de passe et supprime la balade.
 - `GET /api/classement?piste=voie_lardon&cylindree=300` renvoie `top` (dix records maximum, ex æquo au même rang) et `personnel` (null en invité, record du compte avec session). Tout paramètre `pseudo` est ignoré. Dates UTC. Les circuits sont `voie_lardon`, `blocus_2`, `googoo`, `hmigo` et `alpinus`. Les cylindrées sont 300 (par défaut), 500 et 1000 cc uniquement.
 - `POST /interne/speedrun` reste local, sans route nginx. Godot fournit l’en-tête `Authorization: Bearer …`, une `preuve` de session obligatoire et les champs `piste`, `cylindree`, `pilote` et `passages`. Le pseudo fourni est ignoré. L’annuaire calcule le total et le meilleur tour, puis renvoie aussi le rang obtenu et le booléen `record`.
+- La même requête peut joindre `trace`, la course enregistrée par le serveur Godot (base64, format décrit dans `goo-goo-kart/modes/course/trace_course.gd`). Elle contient l’état du kart toutes les trois étapes physiques (20 Hz), soit environ 12 Kio pour 20 s, au plus dix minutes. La trace n’est stockée (table `traces`) que si le temps améliore le record. Un nouveau record sans trace valide efface l’ancienne. Une trace invalide ne fait jamais perdre le record. Cette route interne accepte 640 Kio, les routes publiques restent à 8 Kio.
+- `GET /api/trace?piste=googoo&cylindree=1000&pseudo=Camille` est public et renvoie le record (`pseudo`, `pilote`, `temps`, `meilleur`, `passages`, `piste`, `cylindree`) avec sa `trace`, ou 404 sans trace. Dans `top`, le booléen `revue` signale les records qui en ont une. Classements les affiche précédés de ▶ : un clic rejoue la course avec les trois bots de référence, à la cylindrée du record.
 
 Sans champ `cylindree`, la création d'un salon Course ou Speedrun choisit 300 cc.
 L'API refuse les anciennes classes (50, 100, 150, 200 et 250) pour les salons et
@@ -32,6 +34,8 @@ nice -n 10 python3 outils/essai_speedrun.py
 ```
 
 Pour les quatre captures, définir `GGK_CAPTURES` sur un répertoire temporaire existant et lancer le second test sous Xvfb. Cette variante utilise la Voie Lardon et neuf records de démonstration dans la base temporaire.
+
+`nice -n 10 python3 outils/essai_revue_record.py` (fenêtré ou sous Xvfb) fait courir un kart humain, conduit par le bot Or, sur googoo. Le serveur Godot envoie le record et sa trace à un annuaire temporaire. L'essai vérifie ensuite que la revue retrouve les mêmes passages, à une étape près. Il ouvre enfin la revue depuis le vrai menu Classements. Pour une autre piste, `tests/essai_trace_record.gd` se lance seul en headless (voir son en-tête).
 
 ## Défi du Bot or
 

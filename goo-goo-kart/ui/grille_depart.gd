@@ -4,6 +4,8 @@ signal rejoindre(adresse: String, pseudo: String)
 signal jouer_solo(arene: String, indice: int, nom: String)
 ## Revoir la course des bots de référence sur cette piste (1000 cc).
 signal revue(piste: String, medaille: String)
+## Record humain à revoir : la réponse de /api/trace, trace décodée.
+signal revue_record(course: Dictionary)
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var tactile := TACTILE.disponible()
 var choix_solo := false
@@ -85,6 +87,8 @@ var boutons_actions := {}
 var badges_pris: Array[Panel] = []
 ## Action dont on attend la nouvelle touche ; vide le reste du temps.
 var capture := ""
+## Un téléchargement de course à revoir est en cours.
+var chargement_revue := false
 var compte: Node
 var avis_compte := ""
 var depart_apres_compte := Callable()
@@ -767,16 +771,19 @@ func classements(focus_cc := false) -> void:
 		return
 	var lignes_top := [["Rang","Pseudo","Pilote","Total","Meilleur tour","Date"]]
 	for e: Dictionary in resultat.top:
-		lignes_top.append([str(int(e.rang)),e.pseudo,affichage.personnage(e.pilote),affichage.temps(e.temps),
+		lignes_top.append([_rang_revue(e),e.pseudo,affichage.personnage(e.pilote),affichage.temps(e.temps),
 			affichage.temps(e.meilleur),String(e.date).left(10)])
 	var largeurs := [58,120,160,108,136,110]
 	for i in lignes_top.size():
 		var couleur := CITRON if i == 0 or (compte.connecte() and lignes_top[i][1] == compte.pseudo) else CREME
+		if i > 0 and resultat.top[i - 1].get("revue") == true:
+			_ligne_revue(p, 68 + i * 29, 29, couleur, _revoir_record.bind(resultat.top[i - 1].pseudo), "Revoir la course de " + resultat.top[i - 1].pseudo)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p,lignes_top[i][j],x,68+i*29,largeurs[j]-6,29,18,couleur,i == 0)
 			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cellule.size.x = largeurs[j]-8
+			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			x += largeurs[j]
 
 func _classement_valide(resultat) -> bool:
@@ -806,7 +813,8 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 				"Ex æquo" if ligne.egalite else ("Hors top 10" if ligne.hors_top else "—"), "▶ Revoir"]})
 		else:
 			var e: Dictionary = ligne.humain
-			lignes_top.append({"personnel": compte.connecte() and e.pseudo == compte.pseudo, "cellules": [str(int(e.rang)), e.pseudo,
+			lignes_top.append({"personnel": compte.connecte() and e.pseudo == compte.pseudo, "revue": e.get("revue") == true,
+				"pseudo": e.pseudo, "cellules": [_rang_revue(e), e.pseudo,
 				affichage.personnage(e.pilote), affichage.temps(e.temps), affichage.temps(e.meilleur), String(e.date).left(10)]})
 	var largeurs := [58, 120, 160, 108, 136, 110]
 	for i in lignes_top.size():
@@ -816,7 +824,9 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		var y := 68 if i == 0 else 97 + (i - 1) * 20
 		var hauteur := 29 if i == 0 else 20
 		if not medaille.is_empty():
-			_ligne_revue(p, y, hauteur, couleur, medaille)
+			_ligne_revue(p, y, hauteur, couleur, func(): revue.emit(piste_id, medaille), "Revoir la course des bots")
+		elif ligne.get("revue", false):
+			_ligne_revue(p, y, hauteur, couleur, _revoir_record.bind(ligne.pseudo), "Revoir la course de " + ligne.pseudo)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p, ligne.cellules[j], x, y, largeurs[j] - 8, hauteur, 17 if i == 0 else 16, couleur, i == 0)
@@ -824,7 +834,7 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 			cellule.size.x = largeurs[j] - 8
 			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			x += largeurs[j]
-	_texte(p, "Bronze · Argent · Or : repères variables, sans rang · ▶ revoir leur course", 22, 358, 685, 20, 16, Color.GOLD)
+	_texte(p, "Bronze · Argent · Or : repères variables, sans rang · ▶ revoir la course", 22, 358, 685, 20, 16, Color.GOLD)
 	if top.is_empty():
 		_texte(p, "Aucun temps humain. À toi de jouer !" if disponible else "Classement indisponible.", 42, 190, 650, 50, 24, CREME, true)
 	perso.add_theme_font_size_override("font_size", 18)
@@ -850,10 +860,14 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 		# Garder une vraie marge intérieure sous la dernière ligne, même en 640×360.
 		_texte(p, ecart, 22, 406, 685, 20, 16, Color.GOLD)
 
-## Ligne d'un bot de référence : un clic lance la revue de leur course, caméra sur ce bot.
-func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color, medaille: String) -> Button:
+## Rang d'un record, précédé de ▶ quand sa course peut être revue.
+func _rang_revue(e: Dictionary) -> String:
+	return ("▶ " if e.get("revue") == true else "") + str(int(e.rang))
+
+## Ligne cliquable : un bot de référence, ou un record humain dont la course est enregistrée.
+func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color, rappel: Callable, info: String) -> Button:
 	var n := Button.new()
-	n.tooltip_text = "Revoir la course des bots"
+	n.tooltip_text = info
 	# Sans texte : la police du thème ne doit pas agrandir une ligne de 20 px.
 	n.add_theme_font_size_override("font_size", 8)
 	for etat in ["normal", "hover", "pressed", "focus"]:
@@ -868,9 +882,48 @@ func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color, medaille: Stri
 	n.focus_entered.connect(_son_survol)
 	n.mouse_entered.connect(_son_survol)
 	n.pressed.connect(_son_bouton.bind("menu_valider"))
-	n.pressed.connect(func(): revue.emit(piste_id, medaille))
+	n.pressed.connect(rappel)
 	_placer(n, p, 18, y, 696, hauteur)
 	return n
+
+## Télécharge la course enregistrée d'un record, puis lance sa revue.
+func _revoir_record(pseudo_record: String) -> void:
+	if chargement_revue:
+		return
+	chargement_revue = true
+	if is_instance_valid(aide_places):
+		aide_places.text = "Chargement de la course…"
+	var piste := piste_id
+	var cc := cylindree
+	var chemin := "/trace?piste=%s&cylindree=%d&pseudo=%s" % [piste.uri_encode(), cc, pseudo_record.uri_encode()]
+	var reponse: Dictionary = await compte.demander(chemin, HTTPClient.METHOD_GET, {}, true)
+	chargement_revue = false
+	if ecran != "classements" or piste != piste_id or cc != cylindree:
+		return
+	var course := _course_valide(reponse.get("donnees") if reponse.ok else null, piste, cc, pseudo_record)
+	if course.is_empty():
+		if is_instance_valid(aide_places):
+			aide_places.text = "Course indisponible pour ce record."
+		return
+	revue_record.emit(course)
+
+## Réponse de /api/trace utilisable par la revue, ou vide.
+func _course_valide(donnees, piste: String, cc: int, pseudo_record: String) -> Dictionary:
+	if not donnees is Dictionary or donnees.get("pseudo") != pseudo_record or donnees.get("piste") != piste:
+		return {}
+	if not donnees.get("trace") is String or not donnees.get("pilote") is String or not donnees.get("passages") is Array:
+		return {}
+	for cle in ["cylindree", "temps", "meilleur"]:
+		if not (donnees.get(cle) is float or donnees.get(cle) is int):
+			return {}
+	if int(donnees.cylindree) != cc or donnees.passages.is_empty() or not donnees.passages.all(func(t): return t is float or t is int):
+		return {}
+	var octets := Marshalls.base64_to_raw(donnees.trace)
+	if preload("res://modes/course/trace_course.gd").depuis(octets) == null:
+		return {}
+	return {"piste": piste, "cylindree": cc, "pseudo": pseudo_record, "pilote": donnees.pilote,
+		"temps": int(donnees.temps), "meilleur": int(donnees.meilleur),
+		"passages": donnees.passages.map(func(t): return int(t)), "trace": octets}
 
 ## Le nom du circuit et le défi partagent un cartouche, mais jamais la même ligne.
 ## Les conteneurs réservent aussi la place du message de déblocage reçu après le HTTP.

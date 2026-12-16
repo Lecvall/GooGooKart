@@ -31,6 +31,9 @@ var pilote_solo := 0
 var revue := ""
 ## Bot suivi par la caméra de la revue, gardé quand on la revoit.
 var revue_medaille := "or"
+## Revue d'un record humain : pseudo, pilote, cylindree, temps, meilleur,
+## passages et trace (PackedByteArray) reçus de l'annuaire. Vide pour les bots.
+var revue_trace := {}
 var debut_pause := 0
 var commandes_locales_suspendues := false
 var scenario := ""
@@ -181,7 +184,7 @@ func _ready() -> void:
 		add_child(load("res://core/banc_reseau.gd").new())
 	var mode := args.find("--mode")
 	if serveur and solo and not revue.is_empty():
-		charger_course("res://modes/course/%s/%s.tscn" % [revue, revue], 1000, true, false)
+		charger_course("res://modes/course/%s/%s.tscn" % [revue, revue], int(revue_trace.get("cylindree", 1000)), true, false)
 		if course:
 			course.balade_s = 0
 	elif serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
@@ -767,10 +770,16 @@ func _creer_kart(donnees: Array) -> Node:
 	elif id == multiplayer.get_unique_id():
 		kart.get_node("Pseudo").hide()
 		kart.tir_demande.connect($Combat.demander_tir.bind(kart))
-		# En revue, le kart local ne reçoit aucune commande : il reste sur la grille.
+		# En revue, le kart local ne reçoit aucune commande : il reste sur la grille,
+		# ou rejoue la trace d'un record, posé par la course à chaque étape.
 		var commandes: KartInput
 		if not revue.is_empty():
 			commandes = KartInput.new()
+			if not revue_trace.is_empty():
+				# Godot réactive _physics_process à l'entrée dans l'arbre : couper après.
+				kart.rejoue = true
+				kart.ready.connect(kart.set_physics_process.bind(false), CONNECT_ONE_SHOT)
+				kart.get_node("Pseudo").text = str(revue_trace.get("pseudo", ""))
 		else:
 			commandes = kart.commandes as PlayerKartInput if course_reseau else PlayerKartInput.new()
 		if commandes is PlayerKartInput:

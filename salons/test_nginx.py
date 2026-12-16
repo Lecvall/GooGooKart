@@ -76,7 +76,7 @@ http {{
             return reponse.status, reponse.read(), dict(reponse.getheaders())
 
     def test_https_et_routes_internes(self):
-        for route in ("/api/salons", "/api/compte/moi", "/api/compte/connexion", "/api/or", "/api/classement"):
+        for route in ("/api/salons", "/api/compte/moi", "/api/compte/connexion", "/api/or", "/api/classement", "/api/trace"):
             code, corps, _ = self.nginx(route)
             self.assertEqual(code, 403)
             self.assertEqual(json.loads(corps), {"erreur": "HTTPS requis."})

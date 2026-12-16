@@ -3,6 +3,7 @@ extends Node
 const PISTE_TEST := "res://modes/course/piste_test.tscn"
 const Cylindree := preload("res://modes/course/cylindree.gd")
 const Annuaire := preload("res://modes/course/annuaire.gd")
+const TraceCourse := preload("res://modes/course/trace_course.gd")
 var defi_or := 0
 var speedrun := false
 var objets := true
@@ -39,6 +40,10 @@ var variante: Node
 var bifurcation: Node
 var ultis: RefCounted
 var aura_circuits: Node3D
+## Étapes physiques depuis « Partez ! » : horloge des traces enregistrées et rejouées.
+var pas := 0
+## Revue d'un record humain : trace rejouée par le kart local.
+var lecture: RefCounted
 
 func configurer(parent: Node, scene: String) -> bool:
 	partie = parent
@@ -128,7 +133,7 @@ func demander_recommencer() -> void:
 		partie._commencer(true)
 
 func mettre_en_grille() -> void:
-	defi_or = partie.id_bot_or if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) else 0
+	defi_or = partie.id_bot_or if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) and partie.revue.is_empty() else 0
 	prets.clear()
 	lancement = 0
 	for id: int in partie.places:
@@ -145,6 +150,11 @@ func inscrire(id: int) -> void:
 		"tour":1, "porte":0, "distance":-1.0-float(partie.places[id]), "temps":0,
 		"meilleur":0, "debut_tour":0, "inverse":false, "precedent":point.global_position,
 		"passages":[], "recul":0.0, "abscisse":d, "gel":0, "abandon":false}
+	if speedrun and id > 0 and partie.revue.is_empty() and partie.serveur:
+		# Le serveur simule le kart : sa trace sert à revoir le record depuis le classement.
+		pilotes[id].trace = TraceCourse.new()
+		if not kart.replace.is_connected(_noter_replacement):
+			kart.replace.connect(_noter_replacement.bind(id))
 	if speedrun and id > 0:
 		_classement(pilotes[id], false)
 	partie.get_node("Combat").teleporter.rpc(id, point.global_transform)
@@ -217,13 +227,21 @@ func avancer() -> void:
 	if partie.phase == "depart" and maintenant >= partie.fin_ms:
 		debut = maintenant
 		publier_a = 0
+		pas = 0
+		lecture = TraceCourse.depuis(partie.revue_trace.trace) if partie.revue_trace.get("trace") is PackedByteArray else null
 		partie._changer_phase("en_cours", 0)
 	if partie.phase != "en_cours":
 		return
+	var etape := pas
+	pas += 1
+	if lecture:
+		_rejouer(etape)
 	var restants := 0
 	var tour_en_tete := 1
 	for id: int in pilotes:
 		var e: Dictionary = pilotes[id]
+		if e.has("trace") and not e.abandon and not e.get("trace_close", false):
+			_enregistrer(e, etape)
 		if e.temps or e.abandon:
 			continue
 		var kart: Kart = partie.get_node("Karts/"+str(id))
@@ -236,7 +254,8 @@ func avancer() -> void:
 		valider_victoires()
 	if variante and variante.avancer(tour_en_tete, self):
 		publier_a = 0
-	if restants == 0 or (limite and maintenant >= limite):
+	# En revue, le spectateur reste jusqu'à ce qu'il quitte : pas de tableau final.
+	if (restants == 0 or (limite and maintenant >= limite)) and partie.revue.is_empty():
 		publier()
 		partie.get_node("Pouvoirs").vider()
 		partie.get_node("Combat").vider_roquettes()
@@ -354,11 +373,13 @@ func mesurer(e: Dictionary, pos: Vector3, maintenant: int) -> void:
 				e.passages.append(chrono)
 			if e.tour == tours:
 				e.temps = maxi(1, chrono)
+				if e.has("trace"):
+					_clore_trace(e)
 				if speedrun and e.id > 0 and not e.abandon:
 					_classement(e, true)
 				if partie.journal:
 					print("Arrivée chronométrée ",e.pseudo," ",e.temps," ms")
-				if not limite and not partie.est_fantome(e.id):
+				if not limite and not partie.est_fantome(e.id) and partie.revue.is_empty():
 					limite = maintenant + delai*1000
 			else:
 				e.tour += 1
@@ -544,7 +565,7 @@ func etat(liste: Array, total: int, temps: int, evolution: Array = []) -> void:
 # Appelé exclusivement par la simulation serveur. Les clients ne reçoivent
 # que leurs passages de référence puis le résultat de leur propre arrivée.
 func _classement(e: Dictionary, arrivee: bool) -> void:
-	if not partie.serveur or not multiplayer.is_server() or e.id <= 0 or e.abandon:
+	if not partie.serveur or not multiplayer.is_server() or e.id <= 0 or e.abandon or not partie.revue.is_empty():
 		return
 	var piste_id := chemin.get_file().get_basename()
 	var resultat: Dictionary
@@ -554,9 +575,12 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 	elif identite.is_empty():
 		resultat = {"invite":true, "personnel":null}
 	elif arrivee:
-		resultat = await Annuaire.demander(self, "/interne/speedrun", {"piste":piste_id,
-			"cylindree":cylindree, "preuve":identite.preuve, "pilote":partie.get_node("Pouvoirs").pilotes[e.id],
-			"passages":e.passages})
+		var course := {"piste":piste_id, "cylindree":cylindree, "preuve":identite.preuve,
+			"pilote":partie.get_node("Pouvoirs").pilotes[e.id], "passages":e.passages}
+		var trace := _trace_finale(e)
+		if not trace.is_empty():
+			course.trace = trace
+		resultat = await Annuaire.demander(self, "/interne/speedrun", course)
 	else:
 		resultat = await Annuaire.demander(self, "/interne/reference", {
 			"piste":piste_id, "cylindree":cylindree, "preuve":identite.preuve})
@@ -578,6 +602,49 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 		recevoir_classement(resultat, arrivee)
 	else:
 		recevoir_classement.rpc_id(e.id, resultat, arrivee)
+
+## Serveur. Un échantillon à chaque étape multiple de PAS, avant la mesure.
+func _enregistrer(e: Dictionary, etape: int) -> void:
+	var kart: Kart = partie.get_node_or_null("Karts/" + str(e.id))
+	if not kart:
+		return
+	e.trace.noter(kart)
+	if etape % TraceCourse.PAS == 0:
+		e.trace.ajouter(kart)
+
+## Serveur, à l'arrivée. Le dernier échantillon doit être après la ligne pour
+## que la revue la franchisse : sinon, ajouter la pose actuelle, déjà au-delà.
+## Le kart s'arrête ensuite, bloqué par la fin de sa course.
+func _clore_trace(e: Dictionary) -> void:
+	var kart: Kart = partie.get_node_or_null("Karts/" + str(e.id))
+	if kart and (e.trace.nombre() - 1) * TraceCourse.PAS < pas - 1:
+		e.trace.ajouter(kart)
+	e.trace_close = true
+
+func _noter_replacement(id: int) -> void:
+	var e: Dictionary = pilotes.get(id, {})
+	if e.has("trace"):
+		e.trace.replace = true
+
+## Trace en base64, vide si elle manque ou dépasse dix minutes.
+func _trace_finale(e: Dictionary) -> String:
+	var trace: RefCounted = e.get("trace")
+	if not trace or not e.get("trace_close", false) or trace.trop_longue or trace.nombre() == 0:
+		return ""
+	return Marshalls.raw_to_base64(trace.octets)
+
+## Revue d'un record : le kart local suit la trace, puis la course le mesure
+## comme les autres. Ses passages sont donc ceux de la course d'origine.
+func _rejouer(etape: int) -> void:
+	var id := multiplayer.get_unique_id()
+	var kart: Kart = partie.get_node_or_null("Karts/" + str(id))
+	if not kart or not pilotes.has(id):
+		return
+	var hz: int = ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)
+	if lecture.appliquer(kart, etape, hz) and actif(id):
+		# Même suivi qu'au replacement d'origine, puis la pose enregistrée.
+		replacer(pilotes[id])
+		lecture.appliquer(kart, etape, hz)
 
 @rpc("authority", "reliable")
 func recevoir_classement(resultat: Dictionary, arrivee: bool) -> void:
