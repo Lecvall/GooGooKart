@@ -18,6 +18,7 @@ var facteur: float = Cylindree.FACTEURS[Cylindree.DEFAUT]
 var piste
 var chemin: String
 var pilotes := {}
+var _traces_preparees := {}
 var lignes: Array = []
 var tours: int
 var delai: int
@@ -152,6 +153,18 @@ func mettre_en_grille() -> void:
 	partie._changer_phase("depart", 3)
 	publier()
 
+## En solo Web, valider une médaille par image pendant la préparation de la carte.
+## Le paquet est immuable. Chaque départ reçoit sa propre copie de lecture.
+func precharger_trajectoires() -> void:
+	var circuit := chemin.get_file().get_basename()
+	if variante or circuit not in Trajectoire.CIRCUITS or "--fantomes-physiques" in OS.get_cmdline_user_args():
+		return
+	for medaille: String in partie.ids_bots_medailles:
+		var trace := Trajectoire.charger(circuit, cylindree, medaille)
+		if trace:
+			_traces_preparees[medaille] = trace
+		await RenderingServer.frame_post_draw
+
 ## Seul le serveur (y compris solo et revue) choisit les références. Un
 ## remplaçant inscrit en pleine course conserve son pilote jusqu'à la grille
 ## suivante. Le pont de GooGoo dépend des joueurs et reste toujours physique.
@@ -174,7 +187,13 @@ func _preparer_trajectoires() -> void:
 		var kart: Kart = partie.get_node("Karts/" + str(id))
 		if not kart.fantome or not kart.is_multiplayer_authority() or kart.get_meta("bot_medaille") != medaille:
 			continue
-		var trace := Trajectoire.charger(circuit, cylindree, medaille)
+		var modele: Resource = _traces_preparees.get(medaille)
+		var trace: Resource
+		if modele and modele.cc == cylindree and modele.circuit == circuit \
+				and is_equal_approx(float(Engine.physics_ticks_per_second), 60.0 * Engine.time_scale):
+			trace = modele.duplicate()
+		else:
+			trace = Trajectoire.charger(circuit, cylindree, medaille)
 		if trace and trace.tours == tours and trace.empreinte_piste == empreinte:
 			kart.trajectoire = trace
 

@@ -149,7 +149,7 @@ func _precharger() -> void:
 	await get_tree().create_timer(1.5).timeout
 	preload("res://core/banc.gd").marquer("precharge_debut")
 	for i in PILOTES.FICHES.size():
-		images.append(load(PILOTES.portrait(i)))
+		images.append(load("res://ui/refonte/selections/portraits/%s.png" % PILOTES.id(i)))
 		await get_tree().process_frame
 	for id in ARENES.ARENES.keys() + PISTES.keys():
 		images.append(_vignette(id))
@@ -933,6 +933,7 @@ func choix_pilote(adresse := "") -> void:
 	var vue := preload("res://ui/refonte/selections/pilotes.gd").new()
 	vue.menu = self
 	page.add_child(vue)
+	preload("res://core/banc.gd").marquer("pilotes")
 	if selection.get("pilotes_uniques", false):
 		actualiser()
 		horloge.start(5)

@@ -5,7 +5,7 @@ extends SubViewport
 const PILOTES := preload("res://karts/pilotes.gd")
 
 
-func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
+func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> Array[Texture2D]:
 	size = Vector2i(128, 96)
 	world_3d = World3D.new()
 	world_3d.environment = carte.get_world_3d().environment
@@ -20,6 +20,12 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 	progression.emit("Préparation du décor…", 40)
 	await RenderingServer.frame_post_draw
 	_materiaux(carte)
+	# Les livrées transparentes des fantômes ont leurs propres variantes sous les lampes.
+	var avec_lampes := not carte.find_children("*", "OmniLight3D", true, false).is_empty()
+	if avec_lampes and OS.has_feature("web"):
+		for kart: Kart in get_parent().get_node("Karts").get_children():
+			if kart.fantome:
+				_materiaux(kart.get_node("KartRig"))
 	await RenderingServer.frame_post_draw
 	progression.emit("Préparation des pilotes…", 55)
 	_pilotes()
@@ -34,7 +40,12 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 	traits_vitesse.actualiser(1.0, 0.0, false)
 	var grille := preload("res://ui/hud/grille.gd").new()
 	add_child(grille)
-	grille.prechauffer()
+	var textures := grille.prechauffer()
+	if OS.has_feature("web"):
+		var podium := preload("res://ui/refonte/en_jeu/podium.gd").new()
+		podium.size = Vector2(64, 64)
+		add_child(podium)
+		podium.afficher(PILOTES.skin(0))
 	add_child(preload("res://partie/cube_bonus.tscn").instantiate())
 	var eclat := preload("res://effets/cube_eclat.tscn").instantiate() as CPUParticles3D
 	add_child(eclat)
@@ -50,7 +61,7 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 		await RenderingServer.frame_post_draw
 	# Une lampe de couloir qui entre dans le champ active une autre variante
 	# même pour les objets transparents et les MultiMesh du décor.
-	if not carte.find_children("*", "OmniLight3D", true, false).is_empty():
+	if avec_lampes:
 		progression.emit("Préparation des éclairages…", 80)
 		var lampe := OmniLight3D.new()
 		lampe.omni_range = 40
@@ -66,6 +77,7 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> void:
 			await RenderingServer.frame_post_draw
 	if "--mesure-effets" in OS.get_cmdline_user_args():
 		print("Effets préchauffés")
+	return textures
 
 
 func _pilotes() -> void:

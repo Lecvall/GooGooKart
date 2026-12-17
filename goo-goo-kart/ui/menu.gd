@@ -103,9 +103,17 @@ func _menu_dessine() -> void:
 	await RenderingServer.frame_post_draw
 	BANC.marquer("menu_affiche")
 	if OS.has_feature("web") and not menu_revele:
-		# Les premières images du menu font entrer la vitrine et ses effets : WebGL compile
-		# alors une cinquantaine de programmes. La page de démarrage, animée par le navigateur,
-		# reste devant jusqu’à dix images fluides d’affilée (5 s au plus).
+		# Préparer les shaders du plateau hors champ avant de révéler le menu.
+		# Une connexion directe a déjà fermé l’accueil.
+		if interface:
+			var plateau := preload("res://ui/refonte/selections/plateau.gd").new()
+			plateau.size = Vector2(96, 96)
+			plateau.position = Vector2(-128, 0)
+			add_child(plateau)
+			plateau.afficher(interface.pilote)
+			await RenderingServer.frame_post_draw
+			plateau.queue_free()
+		# Attendre dix images fluides d’affilée (5 s au plus).
 		var debut := Time.get_ticks_msec()
 		var fluides := 0
 		var precedent := Time.get_ticks_usec()

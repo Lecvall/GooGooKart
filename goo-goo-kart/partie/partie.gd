@@ -23,6 +23,8 @@ const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREE
 var course
 var arenes_disponibles := {}
 var carte_prechauffee: Node3D
+# Garder les portraits et icônes en cache après la destruction de la vue temporaire.
+var _textures_hud: Array[Texture2D] = []
 var arene_id := ""  # La scène technique initiale ne fait pas partie du catalogue.
 var serveur := false
 var solo := false
@@ -557,9 +559,13 @@ func prechauffer() -> void:
 	preload("res://partie/voix.gd").prechauffer()
 	var vue := preload("res://partie/prechauffage.gd").new()
 	add_child(vue)
-	await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
+	_textures_hud = await vue.dessiner(carte, $Pouvoirs.formes, preparation_rendu)
 	carte_prechauffee = carte
 	vue.queue_free()
+	if solo and course and fantomes and OS.has_feature("web"):
+		preload("res://core/banc.gd").marquer("traces_debut")
+		await course.precharger_trajectoires()
+		preload("res://core/banc.gd").marquer("traces_fin")
 
 @rpc("authority", "reliable")
 func attendre_arene() -> void:

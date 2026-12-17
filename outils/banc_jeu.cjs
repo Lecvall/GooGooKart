@@ -8,12 +8,16 @@ const executer = promisify(execFile);
 // Options : --arenes palais,docks  --sans-effets  --derapage  --variante sans_ombres  --qualite haute|auto|0..4  --resolution 1920x1080
 // --pistes blocus_2,voie_lardon,googoo (course seule)  --captures dossier (Web, hors mesures)
 // --balade 0 (sans balade avant la grille de Course)
+// --selection (Web, trois ouvertures du choix de pilote)  --gpu (Chromium fenêtré, refuser le rendu logiciel)
+// --grille (Web Course, inclure le salon et la mise en grille des quatre fantômes)
+// --tactile (pointeur tactile)  --cpu-jeu 4 (ralentir seulement en jeu, après le chargement)
 // --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
 // --projet /copie/du/projet (natif)  --moteur "arguments moteur"  --profil /chemin/base (profil CPU Chromium)
 const positionnels = [], options = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
-  if (a === "--sans-effets") options.sansEffets = true;
+  if (["--selection", "--grille", "--gpu", "--tactile"].includes(a)) options[a.slice(2)] = true;
+  else if (a === "--sans-effets") options.sansEffets = true;
   else if (a === "--derapage") options.derapage = true;
   else if (a.startsWith("--")) options[a.slice(2)] = process.argv[++i];
   else positionnels.push(a);
@@ -22,10 +26,16 @@ const [mode, secondes = "60", web] = positionnels;
 const projet = path.resolve(options.projet || path.join(__dirname, "../goo-goo-kart"));
 if (!["natif", "web"].includes(mode) || !(Number(secondes) > 0) || (mode === "web" && !web))
   throw Error("Usage : banc_jeu.cjs natif|web secondes [dossier-export-web] [options]");
+if (options.selection && (mode !== "web" || options.pistes || options.arenes || options.profil || options.captures || options["cpu-jeu"]))
+  throw Error("--selection s'utilise seul en mode web.");
+if (options.variante === "tableaux" && (options.pistes || Number(secondes) < 6))
+  throw Error("La variante tableaux demande une bataille de 6 s au minimum.");
+if (options.grille && (mode !== "web" || !options.pistes || options.balade != null))
+  throw Error("--grille demande --pistes en mode web et règle déjà la durée de balade.");
 if (options.pistes && options.arenes) throw Error("Choisir --pistes ou --arenes.");
 if (options.pistes && !/^[a-z0-9_]+(,[a-z0-9_]+)*$/.test(options.pistes))
   throw Error("Indiquer les noms de dossiers de pistes séparés par des virgules.");
-const arènes = (options.pistes || options.arenes || "palais,docks,mine,toits,lac").split(",");
+const arènes = (options.pistes || options.arenes || (options.selection ? "selection" : "palais,docks,mine,toits,lac")).split(",");
 const [largeur, hauteur] = (options.resolution || "900x540").split("x").map(Number);
 async function mesure() {
   let serveur, navigateur;
@@ -44,14 +54,15 @@ async function mesure() {
       });
       await new Promise(resolve => serveur.listen(0, "127.0.0.1", resolve));
       navigateur = await require("playwright").chromium.launch({
-        headless:true, executablePath:process.env.DOCKS_CHROMIUM,
-        args:["--mute-audio","--use-gl=angle","--use-angle=gl","--disable-background-timer-throttling"],
+        headless:!options.gpu, executablePath:process.env.DOCKS_CHROMIUM,
+        args:["--mute-audio",...(options.gpu ? ["--enable-gpu","--ignore-gpu-blocklist"] : []),"--use-gl=angle","--use-angle=gl","--disable-background-timer-throttling"],
       });
     }
     for (const arene of arènes) {
       const moteur = options.moteur ? options.moteur.trim().split(/\s+/) : [];
       const carte = options.pistes ? ["--mode", "course", "--piste", `res://modes/course/${arene}/${arene}.tscn`] : ["--arene", arene];
       const args = ["--solo", ...carte, "--bots", "7", "--banc-jeu", secondes];
+      if (options.grille) args.push("--fantomes", "--banc", "--balade", "1");
       if (options.pistes && options.balade != null) args.push("--balade", options.balade);
       if (options.sansEffets) args.push("--banc-sans-effets");
       if (options.derapage) args.push("--banc-derapage");
@@ -60,9 +71,21 @@ async function mesure() {
       let ligne;
       let raf;
       if (mode === "web") {
-        const page = await navigateur.newPage({viewport:{width:largeur,height:hauteur}});
+        const page = await navigateur.newPage({hasTouch:!!options.tactile, viewport:{width:largeur,height:hauteur}});
+        if (options.selection) {
+          args.splice(0, args.length, "--banc");
+          await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1"
+            ? route.continue() : route.abort());
+        }
         await page.addInitScript(() => {
           window.horodatagesBanc = [];
+          window.marquesBanc = {};
+          const journal = console.log;
+          console.log = (...args) => {
+            if (typeof args[0] === "string" && args[0].startsWith("BANC "))
+              window.marquesBanc[args[0].slice(5)] = performance.now();
+            journal.apply(console, args);
+          };
           window.traitementsBanc = new Map();
           window.programmesBanc = [];
           // Isoler le chargement de la carte du téléchargement et du décompte.
@@ -106,9 +129,15 @@ async function mesure() {
           }
           requestAnimationFrame(relever);
         });
-        if (Number(options["cpu-lent"]) > 1) {
+        let ralentissement;
+        const rate = Number(options["cpu-jeu"] || options["cpu-lent"]);
+        if (rate > 1) {
           const cdp = await page.context().newCDPSession(page);
-          await cdp.send("Emulation.setCPUThrottlingRate", {rate:Number(options["cpu-lent"])});
+          const ralentir = () => cdp.send("Emulation.setCPUThrottlingRate", {rate});
+          if (options["cpu-jeu"]) {
+            ralentissement = page.waitForEvent("console", {predicate:m=>m.text()==="BANC_JEU_DEBUT", timeout:90000})
+              .then(ralentir);
+          } else await ralentir();
         }
         page.on("pageerror", e => console.error("Erreur navigateur", e.message));
         page.on("console", m => {
@@ -135,44 +164,85 @@ async function mesure() {
             fs.writeFileSync(options.profil.replace(/(\.cpuprofile)?$/, "-"+arene+".cpuprofile"), JSON.stringify(profile));
           }).catch(e => console.error("Profil impossible", e.message));
         }
-        const resultat = page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
+        const salon = options.grille && page.waitForEvent("console", {predicate:m=>m.text()==="BANC jouable", timeout:90000});
+        const resultat = options.selection
+          ? page.waitForEvent("console", {predicate:m=>m.text()==="BANC precharge_fin", timeout:90000})
+          : page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
           timeout:(Number(secondes)+90)*1000});
         // Le pilote Dummy natif fait échouer le démarrage du moteur WebAssembly.
         const moteurWeb = moteur.filter((argument, index) =>
           !(argument === "--audio-driver" && moteur[index + 1] === "Dummy") &&
           !(argument === "Dummy" && moteur[index - 1] === "--audio-driver"));
         await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify([...moteurWeb, "--", ...args])));
-        const [message] = await Promise.all([resultat, capture]);
+        if (salon) {
+          await salon;
+          await page.waitForTimeout(500);
+          for (const touche of ["Tab", "Tab", "e"]) {
+            await page.keyboard.press(touche, {delay:80});
+            await page.waitForTimeout(360);
+          }
+        }
+        const [message] = await Promise.all([resultat, capture, ralentissement]);
         ligne = message.text();
-        raf = await page.evaluate(duree => {
+        const passages = [];
+        if (options.selection) {
+          await page.mouse.click(largeur * .22, hauteur * .51);
+          for (let i = 0; i < 3; i++) {
+            await page.waitForTimeout(1000);
+            const pret = page.waitForEvent("console", {predicate:m=>m.text()==="BANC pilotes", timeout:10000});
+            const debut = await page.evaluate(() => window.horodatagesBanc.length - 1);
+            await page.keyboard.press("Enter");
+            await pret;
+            // Inclure l’intervalle de compilation même s’il dépasse toute la fenêtre.
+            await page.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+            await page.waitForTimeout(Number(secondes)*1000);
+            passages.push(await page.evaluate(i => window.horodatagesBanc.slice(i), debut));
+            await page.keyboard.press("Escape");
+          }
+          ligne = "BANC_JEU " + JSON.stringify({arene});
+        }
+        raf = await page.evaluate(({duree, passages, grille}) => {
           const gl = document.querySelector("canvas")?.getContext("webgl2");
           const info = gl?.getExtension("WEBGL_debug_renderer_info");
           const renderer = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
-          const limite = performance.now() - 1000*duree;
-          const t = window.horodatagesBanc.filter(x => x >= limite);
+          const limite = grille ? window.marquesBanc.jouable : (passages[0]?.[0] ?? (performance.now() - 1000*duree));
+          const lots = passages.length ? passages : [window.horodatagesBanc.filter(x => x >= limite)];
+          const t = lots.flat();
           const actifs = t.map(x=>window.traitementsBanc.get(x) || 0).sort((a,b)=>a-b);
-          const blocages = window.programmesBanc.filter(x=>x.t>=limite);
+          const mesure = x => lots.some(lot => x >= lot[0] && x <= lot.at(-1));
+          const blocages = window.programmesBanc.filter(x=>mesure(x.t));
           const programmesParImage = new Map();
           for (const appel of blocages) {
             programmesParImage.set(appel.image, (programmesParImage.get(appel.image) || 0) + appel.duree);
           }
-          const intervalles = t.slice(0, -1).map((image, i) => ({
-            s:(image-limite)/1000, ms:t[i+1]-image,
+          const intervalles = lots.flatMap((lot, passage) => lot.slice(0, -1).map((image, i) => ({
+            passage:passage+1,
+            s:(image-limite)/1000, ms:lot[i+1]-image,
             actif:window.traitementsBanc.get(image) || 0,
             programmes:programmesParImage.get(image) || 0,
-          })).sort((a,b)=>b.ms-a.ms);
-          const accrocs = intervalles.filter(x=>x.ms>50).slice(0, 20);
+          }))).sort((a,b)=>b.ms-a.ms);
+          const accrocs = intervalles.filter(x=>x.ms>33).slice(0, 20);
           const dt = intervalles.map(x=>x.ms).reverse();
+          const seuils = {};
+          for (const seuil of [33,50,100,250]) {
+            const longues = dt.filter(x=>x>seuil);
+            seuils["sup"+seuil] = longues.length;
+            seuils["cumul"+seuil+"_ms"] = longues.reduce((a,b)=>a+b,0);
+          }
           return {renderer, chargement_ms:window.chargementBanc,
-            liaisons:window.liaisonsBanc.filter(t=>t>=limite).length,
+            liaisons:window.liaisonsBanc.filter(mesure).length,
+            marques:window.marquesBanc,
+            pics_ms:lots.map(lot => lot.reduce((pic,t,i)=>i ? Math.max(pic,t-lot[i-1]) : pic,0)),
             traitement_moy:actifs.reduce((a,b)=>a+b,0)/actifs.length,
             traitement_p50:actifs[Math.ceil(.5*actifs.length)-1],
             traitement_p95:actifs[Math.ceil(.95*actifs.length)-1],
             traitement_p99:actifs[Math.ceil(.99*actifs.length)-1],
             traitement_max:actifs.at(-1), blocages_programmes:blocages, accrocs, n:dt.length, p95:dt[Math.ceil(.95*dt.length)-1],
             p99:dt[Math.ceil(.99*dt.length)-1], max:dt.at(-1),
-            sup33:dt.filter(x=>x>33).length, sup50:dt.filter(x=>x>50).length};
-        }, Number(secondes));
+            ...seuils};
+        }, {duree:Number(secondes), passages, grille:options.grille});
+        if (options.gpu && (!raf.renderer || /swiftshader|llvmpipe|software/i.test(raf.renderer)))
+          throw Error("GPU matériel indisponible : " + raf.renderer);
         await page.close();
       } else {
         const {stdout, stderr} = await executer("godot", ["--path",projet,

@@ -1,8 +1,9 @@
 ## Sonde activée exclusivement par --banc-jeu SECONDES.
 ## --banc-sans-effets supprime les salves forcées (mine et bouclier toutes les 4 s).
-## --banc-variante NOM retire un poste pour en chiffrer le coût (diagnostic seulement) :
+## --banc-variante NOM active un scénario ou retire un poste pour en chiffrer le coût.
 ## sans_ombres, sans_pilotes, sans_decor, sans_hud, sans_etiquettes, sans_particules,
 ## chronos (temps par famille de nœuds, en réordonnant les rappels : diagnostic seulement),
+## tableaux (solo Bataille, au moins 6 s) ouvre deux fois les scores puis le podium.
 ## sans_sons, derapage_tous (les huit karts affichent étincelles, poussière, flammes et éclats de palier).
 ## --banc-derapage fait déraper le kart humain dans chaque virage (étincelles, paliers, turbo).
 extends Node
@@ -11,6 +12,7 @@ var duree := 60
 var debut := 0
 var precedent := 0
 var tick := 0
+var _ticks_image := 0
 var frames := PackedFloat64Array()
 var intervalles := PackedFloat64Array()
 var appels := PackedFloat64Array()
@@ -108,6 +110,7 @@ func _physics_process(_delta: float) -> void:
 	if debut == 0:
 		return
 	var instant := Time.get_ticks_usec()
+	_ticks_image += 1
 	if tick:
 		intervalles.append((instant - tick) / 1000.0)
 	tick = instant
@@ -159,6 +162,9 @@ func _process(_delta: float) -> void:
 			return
 		debut = instant
 		precedent = instant
+		# Les bornes tournent déjà pendant le chargement.
+		_scripts_physique = 0
+		_moteur_physique = 0
 		print("BANC_JEU_DEBUT")
 		if derapage and partie.solo:
 			var kart := partie.get_node_or_null("Karts/1") as Kart
@@ -184,7 +190,10 @@ func _process(_delta: float) -> void:
 			nouveaux.append(e.type)
 	if frames[-1] > 40.0 and accrocs.size() < 40:
 		accrocs.append({"s":snappedf((instant - debut) / 1000000.0, 0.01), "ms":frames[-1],
+			"ticks":_ticks_image, "scripts_physique_ms":_scripts_physique / 1000.0,
+			"scripts_process_ms":_scripts_process / 1000.0, "moteur_physique_ms":_moteur_physique / 1000.0,
 			"nouveaux_effets":nouveaux_precedents + nouveaux, "roquettes":partie.get_node("Combat").roquettes.size()})
+	_ticks_image = 0
 	nouveaux_precedents = nouveaux
 	if variante == "derapage_tous":
 		_deraper_partout(instant)
@@ -205,7 +214,10 @@ func _process(_delta: float) -> void:
 	rendu_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vue))
 	if instant - debut >= duree * 1000000:
 		var pilotes := []
+		var trajectoires := 0
 		for kart in partie.get_node("Karts").get_children():
+			if kart.trajectoire:
+				trajectoires += 1
 			if kart.skin:
 				pilotes.append(kart.skin.nom)
 		print("BANC_JEU ", JSON.stringify({"arene":partie.course.chemin.get_file().get_basename() if partie.course else partie.arene_id,
@@ -213,7 +225,7 @@ func _process(_delta: float) -> void:
 			"effets":effets, "derapage":derapage, "variante":variante,
 			"ticks_derapage":ticks_derapage, "karts_derapage_force":effets_derapage.size(),
 			"qualite":partie.get_node("Qualite").niveau if partie.has_node("Qualite") else -1, "pilotes":pilotes,
-			"taille":get_viewport().get_visible_rect().size,
+			"trajectoires":trajectoires, "taille":get_viewport().get_visible_rect().size,
 			"echelle_3d":get_viewport().scaling_3d_scale,
 			"accrocs":accrocs, "chronos":_bilan_chronos(),
 			"etabli_ms":resume(frames.slice(debut_etabli) if debut_etabli >= 0 and debut_etabli < frames.size() else frames),
@@ -230,9 +242,12 @@ func _process(_delta: float) -> void:
 			get_tree().quit()
 
 
-## Retire un poste entier, sans le reconstruire : uniquement pour le diagnostic.
+## Variantes réservées au diagnostic.
 func _appliquer_variante() -> void:
 	match variante:
+		"tableaux":
+			if partie.solo and not partie.course:
+				_tableaux()
 		"sans_ombres":
 			for lumiere in partie.find_children("*", "Light3D", true, false):
 				lumiere.shadow_enabled = false
@@ -382,3 +397,17 @@ func _bilan_chronos() -> Dictionary:
 	for cle: String in _chronos:
 		bilan[cle] = snappedf(_chronos[cle] / 1000.0 / maxi(frames.size(), 1), 0.001)
 	return bilan
+
+
+func _tableaux() -> void:
+	for i in 2:
+		await get_tree().create_timer(1.0).timeout
+		print("BANC scores_", i)
+		Input.action_press("p1_tableau_scores")
+		await get_tree().create_timer(.5).timeout
+		Input.action_release("p1_tableau_scores")
+	await get_tree().create_timer(1.0).timeout
+	# Garantir un vainqueur unique pour afficher son modèle sur le podium.
+	partie.get_node("Combat").etats[1].eliminations = 100
+	print("BANC podium")
+	partie._changer_phase("scores", 10)

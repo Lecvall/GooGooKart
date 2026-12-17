@@ -109,7 +109,8 @@ func _ready() -> void:
 		salon.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_adapter()
 
-func prechauffer() -> void:
+func prechauffer() -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
 	cadre.hide()
 	custom_minimum_size = Vector2(64, 64)
 	var index := 0
@@ -117,12 +118,15 @@ func prechauffer() -> void:
 	noms.append_array(["googoo", "hmigo", "remy", "carbo", "aleatoire", "dj_alpinus", "margeniol", "vinaigre"])
 	for nom: String in noms:
 		var chemin := S.portrait(nom) if nom in ["googoo", "hmigo", "remy", "carbo", "aleatoire", "dj_alpinus", "margeniol", "vinaigre"] else "res://ui/hud/%s.webp" % nom
-		S.placer(S.image(self, chemin), (index % 8) * 8, (index / 8) * 8, 8, 8)
+		var icone := S.image(self, chemin)
+		textures.append(icone.texture)
+		S.placer(icone, (index % 8) * 8, (index / 8) * 8, 8, 8)
 		index += 1
 	for taille in [18, 22, 26, 30, 38, 42, 100]:
 		var l := S.texte(self, taille)
 		l.text = "Classement Écart Prêt Rémy 0123456789:./ᵉʳ"
 		S.placer(l, 0, 0, 128, 96)
+	return textures
 
 func afficher(etat: Dictionary) -> void:
 	donnees = etat
