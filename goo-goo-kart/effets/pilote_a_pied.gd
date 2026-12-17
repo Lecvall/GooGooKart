@@ -5,6 +5,17 @@ extends Node3D
 const PERSONNAGE := preload("res://partie/personnage_venerarbre.gd")
 const PILOTES := preload("res://karts/pilotes.gd")
 const FUSIL := preload("res://effets/fusil_venerarbre.gd")
+# Les Head de conduite sont des repères osseux. Le corps à pied attend les
+# visages détachables historiques avec leurs accessoires. GooGoo reste procédural.
+const KARTS_RIGIDES := {
+	&"aleatoire": preload("res://karts/visual/modele_aleatoire_rigide.tscn"),
+	&"hmigo": preload("res://karts/visual/modele_hmigo_rigide.tscn"),
+	&"remy": preload("res://karts/visual/modele_remy_rigide.tscn"),
+	&"margeniol": preload("res://karts/visual/modele_margeniol_rigide.tscn"),
+	&"vinaigre": preload("res://karts/visual/modele_vinaigre_rigide.tscn"),
+	&"carbo": preload("res://karts/visual/modele_carbo_rigide.tscn"),
+	&"dj_alpinus": preload("res://karts/visual/modele_dj_alpinus_rigide.tscn"),
+}
 const CORPS := {
 	&"googoo": preload("res://assets/pilotes/googoo/marche.glb"),
 	&"aleatoire": preload("res://assets/pilotes/aleatoire/marche.glb"),
@@ -97,9 +108,10 @@ func configurer(pilote_id: int) -> void:
 	var modele := (CORPS[id] as PackedScene).instantiate() as Node3D
 	_torse = modele.get_node("Torse")
 	_queue = modele.get_node_or_null("Queue")
-	# Réutiliser les vraies têtes, avec leurs accessoires et matériaux.
-	var kart := (PILOTES.FICHES[indice].modele as PackedScene).instantiate()
-	var pilote := kart.get_node("Body/Driver")
+	var googoo := id == &"googoo"
+	var kart := preload("res://karts/visual/modele_googoo.gd").new() if googoo else (
+			KARTS_RIGIDES[id] as PackedScene).instantiate()
+	var pilote := kart if googoo else kart.get_node("Body/Driver")
 	_tete = pilote.get_node("Head")
 	if id == &"aleatoire":
 		var dessin := pilote.get_node("Pilote")

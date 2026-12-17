@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://karts/visual/chassis_skart.tscn" id="1"]
-[ext_resource type="PackedScene" path="res://assets/pilotes/vinaigre/buste.glb" id="2"]
-[ext_resource type="PackedScene" path="res://assets/pilotes/vinaigre/visage.glb" id="3"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/vinaigre/pilote_rig.glb" id="2"]
+[ext_resource type="Script" path="res://karts/visual/pilote_margeniol_vinaigre.gd" id="3"]
 [ext_resource type="PackedScene" path="res://assets/pilotes/vinaigre/chenilles.glb" id="4"]
 [ext_resource type="Script" path="res://karts/visual/kart_vinaigre.gd" id="5"]
 
@@ -12,12 +12,11 @@ script = ExtResource("5")
 [node name="Chenilles" parent="." instance=ExtResource("4")]
 
 [node name="Driver" type="Node3D" parent="Body"]
-position = Vector3(0, 0.358, 0.105)
-scale = Vector3(1.13, 1.13, 1.13)
-
-[node name="Buste" parent="Body/Driver" instance=ExtResource("2")]
+position = Vector3(0, 0.39, 0.236)
+script = ExtResource("3")
 
 [node name="Head" type="Node3D" parent="Body/Driver"]
-position = Vector3(0, 0.42, 0)
+position = Vector3(0, 0.473, -0.071)
 
-[node name="Visage" parent="Body/Driver/Head" instance=ExtResource("3")]
+[node name="Personnage" parent="Body/Driver" instance=ExtResource("2")]
+rotation = Vector3(0, 3.141593, 0)

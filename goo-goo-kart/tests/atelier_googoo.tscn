@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/atelier_googoo.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/googoo/pilote.glb" id="2"]
+[ext_resource type="PackedScene" path="res://karts/visual/modele_googoo.tscn" id="3"]
+
+[sub_resource type="Environment" id="Studio"]
+background_mode = 1
+background_color = Color(0.072, 0.116, 0.171, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.91, 1, 1)
+ambient_light_energy = 0.28
+
+[sub_resource type="Shader" id="Fond"]
+code = "shader_type spatial;
+render_mode unshaded;
+uniform float rayon = 0.6;
+void fragment() {
+	float r = length(UV - 0.5) * 32.0;
+	vec3 fond = vec3(0.072, 0.116, 0.171);
+	float halo = 1.0 - smoothstep(0.0, 3.5, r);
+	ALBEDO = fond + vec3(0.079, 0.123, 0.146) * halo;
+	ALBEDO *= 0.44 + 0.56 * smoothstep(0.0, rayon, r);
+	float cercle = abs(r - rayon);
+	ALBEDO += vec3(0.10, 0.15, 0.18) * (1.0 - smoothstep(0.0, fwidth(r) + 0.004, cercle));
+}"
+
+[sub_resource type="ShaderMaterial" id="Sol"]
+shader = SubResource("Fond")
+
+[sub_resource type="PlaneMesh" id="Plateau"]
+material = SubResource("Sol")
+size = Vector2(32, 32)
+
+[node name="AtelierGooGoo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Camera" type="Camera3D" parent="."]
+environment = SubResource("Studio")
+projection = 1
+far = 9.0
+size = 2.15
+position = Vector3(0, 0.94, -4)
+rotation = Vector3(-0.04, 3.141593, 0)
+current = true
+
+[node name="Sol" type="MeshInstance3D" parent="."]
+mesh = SubResource("Plateau")
+position = Vector3(0, -0.003, 0)
+
+[node name="Diffuseur" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -137, 0)
+light_color = Color(1, 0.94, 0.86, 1)
+light_energy = 0.44
+shadow_enabled = true
+shadow_opacity = 0.39
+shadow_bias = 0.04
+shadow_normal_bias = 1.1
+directional_shadow_mode = 0
+directional_shadow_max_distance = 7.0
+
+[node name="Reflet" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-26, 40, 0)
+light_color = Color(0.64, 0.81, 1, 1)
+light_energy = 0.34
+
+[node name="Face" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-10, 124, 0)
+light_energy = 0.15
+
+[node name="Pilote" parent="." instance=ExtResource("2")]
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="Kart" parent="." instance=ExtResource("3")]
+visible = false
+
+[node name="Outils" type="VBoxContainer" parent="."]
+layout_mode = 1
+offset_left = 28.0
+offset_top = 26.0
+theme_override_constants/separation = 7

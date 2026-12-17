@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/pilotes/aleatoire/pilote.png" id="2"]
+[ext_resource type="Script" path="res://karts/visual/tete_aleatoire_rig.gd" id="3"]
+
+[node name="Pilote" type="Node3D"]
+process_priority = 10
+script = ExtResource("3")
+
+[node name="Avant" type="Sprite3D" parent="."]
+rotation = Vector3(0, 3.1415927, 0)
+billboard = 0
+double_sided = false
+alpha_cut = 1
+texture_filter = 0
+pixel_size = 0.014
+texture = ExtResource("2")
+hframes = 8
+vframes = 15

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://karts/visual/pilote_remy_dj.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/pilotes/dj_alpinus/pilote_rig.glb" id="2"]
+
+[node name="Driver" type="Node3D"]
+script = ExtResource("1")
+spasmes = true
+
+[node name="Head" type="Node3D" parent="."]
+position = Vector3(0, 0.521, 0)
+
+[node name="Personnage" parent="." instance=ExtResource("2")]
+rotation = Vector3(0, 3.141593, 0)

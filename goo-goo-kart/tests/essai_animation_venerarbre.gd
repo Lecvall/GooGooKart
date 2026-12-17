@@ -17,6 +17,34 @@ func _verifier(ok: bool, message: String) -> void:
 		echecs += 1
 
 
+func _maillage(noeud: Node) -> bool:
+	return noeud is MeshInstance3D and noeud.visible and noeud.mesh != null and noeud.mesh.get_surface_count() > 0
+
+
+func _verifier_visage(id: StringName, tete: Node3D, modele: Node3D) -> void:
+	# Un repère Head vide passe les contrôles de respiration, mais ne dessine rien.
+	if id == &"aleatoire":
+		var dessin := tete.get_node_or_null("Pilote")
+		var avant := tete.get_node_or_null("Pilote/Avant") as Sprite3D
+		_verifier(dessin != null and dessin.a_pied and dessin.get_child_count() == 8
+				and avant != null and avant.texture != null and avant.region_enabled,
+				"Huit vues du visage à pied d’Aléatoire")
+		return
+	var visible := _maillage(tete)
+	for partie in tete.find_children("*", "MeshInstance3D", true, false):
+		visible = visible or _maillage(partie)
+	_verifier(visible, "Visage à pied de %s" % id)
+	if id == &"dj_alpinus":
+		_verifier(_maillage(tete), "Visage de DJ sous les lunettes")
+		_verifier(_maillage(modele.get_node_or_null("Torse/Bijou")), "Bijou attaché au torse de DJ")
+		_verifier(_maillage(tete.get_node_or_null("Lunettes")) and _maillage(tete.get_node_or_null("Skateboard")),
+				"Lunettes et skateboard de DJ")
+	if id == &"margeniol":
+		_verifier(_maillage(tete) and _maillage(tete.get_node_or_null("Bouteilles")), "Crâne et bouteilles")
+	if id == &"remy":
+		_verifier(_maillage(modele.get_node_or_null("Queue")), "Queue de Rémy")
+
+
 func _essayer() -> void:
 	var partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = true
@@ -58,6 +86,7 @@ func _essayer() -> void:
 		var pied := modele.get_node("PiedD") as MeshInstance3D
 		var autre := modele.get_node("PiedG") as MeshInstance3D
 		var tete := modele.get_node("Head") as Node3D
+		_verifier_visage(id, tete, modele)
 		var repos := tete.global_position
 		var hauteur := -INF
 		for m: VisualInstance3D in modele.find_children("*", "VisualInstance3D", true, false):

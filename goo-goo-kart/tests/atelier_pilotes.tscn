@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/atelier_pilotes.gd" id="1"]
+[ext_resource type="Font" path="res://ui/polices/titre.tres" id="2"]
+[ext_resource type="Font" path="res://ui/polices/gras.tres" id="3"]
+
+[node name="AtelierPilotes" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Galerie" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.11, 0.18, 1)
+
+[node name="Contenu" type="VBoxContainer" parent="Galerie"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="Titre" type="Label" parent="Galerie/Contenu"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 44
+text = "Atelier des pilotes"
+horizontal_alignment = 1
+
+[node name="Grille" type="GridContainer" parent="Galerie/Contenu"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 4
+
+[node name="Aide" type="Label" parent="Galerie/Contenu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.81, 0.91, 1)
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 16
+text = "Choisis un pilote pour explorer ses poses et ses animations."
+horizontal_alignment = 1
+
+[node name="Retour" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -192.0
+offset_top = 22.0
+offset_right = -24.0
+offset_bottom = 64.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 16
+text = "Galerie   ·   Échap"
+
+[connection signal="pressed" from="Retour" to="." method="retour"]
