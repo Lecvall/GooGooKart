@@ -801,6 +801,15 @@ func _attendre_salon(envoi: HTTPRequest, adresse: String) -> bool:
 					return true
 	return false
 
+func nom_serveur_par_defaut() -> String:
+	# Mêmes caractères et même longueur que ceux acceptés par l'annuaire.
+	var propre := RegEx.create_from_string("[^\\p{L}\\p{N}_ ’'.-]").sub(pseudo, "", true).strip_edges()
+	return ("Chez " + (propre if not propre.is_empty() else "Pilote")).left(28).strip_edges()
+
+func nom_serveur_effectif() -> String:
+	var saisi := nom_serveur.strip_edges()
+	return saisi if not saisi.is_empty() else nom_serveur_par_defaut()
+
 func _creer(rapide := false) -> void:
 	if occupe:
 		return
@@ -810,7 +819,7 @@ func _creer(rapide := false) -> void:
 	var envoi := HTTPRequest.new()
 	add_child(envoi)
 	envoi.timeout = 10
-	var donnees := {"nom":nom_serveur,"mode":mode,"bots":bots_par_mode[mode],"bots_niveau":NIVEAUX[niveau],"max":places,
+	var donnees := {"nom":nom_serveur_effectif(),"mode":mode,"bots":bots_par_mode[mode],"bots_niveau":NIVEAUX[niveau],"max":places,
 		"pilotes_uniques":pilotes_uniques,"objets":objets,"mot_de_passe":mot_de_passe}
 	var secret := mot_de_passe
 	if rapide:

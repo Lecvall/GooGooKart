@@ -535,7 +535,7 @@ static func creation(m, retour: String) -> void:
 	icone(acces_bouton, "public" if public else "prive", Rect2(14, 11, 27, 27))
 	icone(acces_bouton, "droite", Rect2(128, 12, 24, 25))
 	var nom_ligne := ligne(m, "Nom du serveur", 130)
-	var nom := champ(m, nom_ligne, m.nom_serveur, "Chez Knacki", Rect2(255, 13, 326, 48))
+	var nom := champ(m, nom_ligne, m.nom_serveur, m.nom_serveur_par_defaut(), Rect2(255, 13, 326, 48))
 	nom.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nom.add_theme_font_size_override("font_size", 22)
 	nom.max_length = 28
