@@ -1,0 +1,72 @@
+name: Construire GooGooKart
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Empreinte complète du commit en tête de main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: construction-googookart
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      COMMIT: ${{ inputs.commit }}
+      SORTIE: /tmp/googookart-sortie
+      OUTILS: /tmp/googookart-godot
+      XDG_DATA_HOME: /tmp/googookart-data
+      XDG_CACHE_HOME: /tmp/googookart-cache
+    steps:
+      - name: Vérifier la référence demandée
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_REF" = refs/heads/main
+          test "$COMMIT" = "$GITHUB_SHA"
+      - name: Lire main
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Vérifier la tête de main
+        run: test "$(git rev-parse HEAD)" = "$COMMIT"
+      - name: Cache des téléchargements Godot
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ${{ env.OUTILS }}/*.zip
+            ${{ env.OUTILS }}/*.tpz
+          key: godot-linux-x64-${{ hashFiles('outils/bot_deploiement/installer_godot_ci.sh') }}
+      - name: Cache des compressions Brotli
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.XDG_CACHE_HOME }}/googookart/br
+          key: brotli-ubuntu24-v1-${{ inputs.commit }}
+          restore-keys: brotli-ubuntu24-v1-
+      - name: Installer Godot et vérifier les empreintes SHA-512
+        run: bash outils/bot_deploiement/installer_godot_ci.sh "$OUTILS"
+      - name: Exporter le jeu
+        run: |
+          export PATH="$OUTILS:$PATH"
+          mkdir "$SORTIE"
+          bash outils/construire_jeu.sh "$SORTIE"
+      - name: Ajouter les fichiers des salons et le manifeste
+        run: |
+          cp salons/{lobby.py,comptes.py,comptes_admin.py,COMPTES.md} "$SORTIE/"
+          python3 outils/bot_deploiement/artefact.py "$SORTIE" "$COMMIT" goo-goo-kart/reseau/version.json
+      - name: Publier l’artefact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: googookart-${{ inputs.commit }}
+          path: ${{ env.SORTIE }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

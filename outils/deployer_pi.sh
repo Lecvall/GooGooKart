@@ -6,15 +6,7 @@ pi=tomda@100.99.220.75
 dossier="$(mktemp -d)"
 trap 'rm -rf -- "$dossier"' EXIT
 
-python3 "$projet/../outils/generer_version.py"
-godot --headless --audio-driver Dummy --path "$projet" --import
-godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Linux" "$dossier/goo.pck"
-mkdir "$dossier/web"
-godot --headless --audio-driver Dummy --path "$projet" --export-pack "Client Linux" "$dossier/web/GooGooKart-PC.pck"
-godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$dossier/web/index.html"
-# Empreintes (cache immutable) et brotli : voir outils/optimiser_web.cjs.
-node "$projet/../outils/optimiser_web.cjs" "$dossier/web"
-grep -Eq 'src="index-[0-9a-f]{16}\.js"' "$dossier/web/index.html"
+bash "$projet/../outils/construire_jeu.sh" "$dossier"
 ssh "$pi" 'test -x ~/googookart/godot && systemctl --user cat googookart.service >/dev/null'
 rsync -ac -- "$projet"/../outils/studio-sons/{studio.py,index.html,studio.js,micro.js,studio.css,studio-sons.service} \
     "$projet/ui/polices/Nunito-Italic.ttf" "$pi:googookart/studio/"

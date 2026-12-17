@@ -1,0 +1,25 @@
+[Unit]
+Description=GoogooBot, déploiement Discord de GooGooKart
+After=googookart.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/lib/googookart-bot
+ExecStart=%h/.local/lib/googookart-bot/.venv/bin/python -B %h/.local/lib/googookart-bot/bot.py
+Restart=always
+RestartSec=10
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+PrivateUsers=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/googookart %h/.local/share/googookart %h/.local/share/googookart-bot
+ReadOnlyPaths=-%h/googookart/godot -%h/googookart/studio
+ReadOnlyPaths=%h/googookart/googookart.nginx %h/googookart/googookart.service %h/googookart/installer_pi.sh
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=default.target
