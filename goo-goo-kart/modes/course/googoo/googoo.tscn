@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://modes/course/googoo/variante.gd" id="3"]
 [ext_resource type="Script" path="res://modes/course/googoo/jardin.gd" id="4"]
 
+[ext_resource type="PackedScene" path="res://modes/course/plaque_turbo.tscn" id="5"]
+
 [node name="CircuitGooGoo" type="Path3D"]
 curve = ExtResource("2")
 script = ExtResource("1")
@@ -18,3 +20,12 @@ script = ExtResource("3")
 
 [node name="Jardin" type="Node3D" parent="Variante"]
 script = ExtResource("4")
+
+[node name="Turbo 1" parent="Variante/Jardin" instance=ExtResource("5")]
+transform = Transform3D(-0.98105085, 0, -0.19375062, 0, 1, 0, 0.19375062, 0, -0.98105085, 65, 0.06, 4)
+
+[node name="Turbo 2" parent="Variante/Jardin" instance=ExtResource("5")]
+transform = Transform3D(-0.99942684, 0, -0.033852857, 0, 1, 0, 0.033852857, 0, -0.99942684, 77, 0.06, 25)
+
+[node name="Turbo 3" parent="Variante/Jardin" instance=ExtResource("5")]
+transform = Transform3D(-0.83408093, 0, 0.5516421, 0, 1, 0, -0.5516421, 0, -0.83408093, 55, 0.06, 55)

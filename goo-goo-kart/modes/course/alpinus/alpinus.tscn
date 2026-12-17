@@ -2,10 +2,26 @@
 
 [ext_resource type="Script" path="res://modes/course/piste.gd" id="1"]
 [ext_resource type="Curve3D" path="res://modes/course/alpinus/trace.tres" id="2"]
-[ext_resource type="PackedScene" path="res://modes/course/alpinus/club.glb" id="3"]
+[ext_resource type="Script" path="res://modes/course/alpinus/pieces/piece.gd" id="3"]
 [ext_resource type="Script" path="res://modes/course/alpinus/club.gd" id="4"]
 [ext_resource type="PackedScene" path="res://modes/course/alpinus/ambiance.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://modes/course/zone_chute.tscn" id="6"]
+
+[ext_resource type="PackedScene" path="res://modes/course/alpinus/pieces/mur_courbe.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://modes/course/plaque_turbo.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://modes/course/alpinus/pieces/public.scn" id="9"]
+
+[sub_resource type="BoxShape3D" id="Rail40"]
+size = Vector3(0.65, 5, 40.44)
+
+[sub_resource type="BoxShape3D" id="Plancher40"]
+size = Vector3(22.1, 1.2, 40.44)
+
+[sub_resource type="BoxShape3D" id="Rail80"]
+size = Vector3(0.65, 5, 80.44)
+
+[sub_resource type="BoxShape3D" id="Plancher80"]
+size = Vector3(22.1, 1.2, 80.44)
 
 [node name="ClubAlpinus" type="Path3D"]
 curve = ExtResource("2")
@@ -19,7 +35,3072 @@ metadata/nom = "Club Alpinus"
 [node name="Bifurcation" type="Node3D" parent="."]
 script = ExtResource("4")
 
-[node name="Scene" parent="Bifurcation" instance=ExtResource("3")]
+[node name="Pièces" type="Node3D" parent="Bifurcation"]
+
+[node name="Turbo 1" parent="Bifurcation" instance=ExtResource("8")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -34.642258, 0.04, 0)
+
+[node name="Turbo 2" parent="Bifurcation" instance=ExtResource("8")]
+transform = Transform3D(0.9783997, -0.026962599, -0.20495616, 0, 0.99145764, -0.13042924, 0.20672205, 0.12761192, 0.9700419, -101.65946, 30.744114, -146.04417)
+
+[node name="Turbo 3" parent="Bifurcation" instance=ExtResource("8")]
+transform = Transform3D(-0.08799328, -0.17375599, -0.9808497, 0, 0.9846691, -0.1744326, 0.99612105, -0.015348897, -0.08664427, 178.15175, 27.895788, -658.30023)
+
+[node name="Turbo 4" parent="Bifurcation" instance=ExtResource("8")]
+transform = Transform3D(-0.18001433, 0.2828638, -0.9421162, 0, 0.9577622, 0.28756142, 0.983664, 0.051765174, -0.17241092, 211.52611, 18.551128, -209.64914)
+
+[node name="Turbo 5" parent="Bifurcation" instance=ExtResource("8")]
+transform = Transform3D(-0.57267636, -0.044685546, 0.8185628, 0, 0.99851334, 0.054509085, -0.8197816, 0.031216064, -0.57182497, 100.88848, 5.1586003, -13.129927)
+
+[node name="Animations" type="Node3D" parent="Bifurcation"]
+
+[node name="Pont" type="Node3D" parent="Bifurcation"]
+
+[node name="01 Départ et montée" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="02 Notes" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="03 Lacets" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="04 Spirale" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="05 Descente" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="06 Couloir du DJ" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="07 Bifurcation" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="08 Montée du 67" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="09 Viaduc" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="10 Descente du pont" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="11 Festival" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="12 Retour" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="Salle" type="Node3D" parent="Bifurcation/Pièces"]
+
+[node name="Sol 01" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-30, 0, 0)
+script = ExtResource("3")
+modele = "Sol 0"
+
+[node name="Mur gauche 01" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-29, 0, 11)
+profil = PackedVector3Array(29.03177, 0, 2.00756, 23.14156, 0, 1.77177, 17.26661, 0, 1.28375, 11.38229, 0, 0.94899, 5.49691, 0, 0.63312, -0.38827, 0, 0.31376, -6.27327, 0, -0.00922, -12.15756, 0.00019, -0.34515, -18.04042, 0.00227, -0.70539, -23.92143, 0.01728, -1.09403, -29.80136, 0.08266, -1.4926)
+
+[node name="Mur droit 01" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-29, 0, -11)
+rose = true
+interieur = true
+profil = PackedVector3Array(29.03177, 0, -2.00756, 23.14157, 0, -1.77177, 17.26663, 0, -1.28375, 11.38232, 0, -0.94899, 5.49696, 0, -0.63312, -0.38821, 0, -0.31376, -6.27319, 0, 0.00922, -12.15747, 0.00011, 0.34514, -18.04032, 0.00182, 0.70539, -23.92133, 0.01456, 1.09402, -29.80136, 0.06991, 1.4926)
+
+[node name="Sol 02" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-80, 1, -0)
+script = ExtResource("3")
+modele = "Sol 19"
+
+[node name="Mur gauche 02" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-82, 2, 8)
+profil = PackedVector3Array(23.19864, -1.91734, 1.5074, 17.86733, -1.76648, 1.26928, 12.53969, -1.50076, 1.05077, 7.21981, -1.10138, 0.84755, 1.91241, -0.56251, 0.63863, -3.37976, 0.10762, 0.40722, -8.65569, 0.85455, 0.03103, -13.68982, 1.5818, -0.75591, -17.74784, 2.16144, -1.50736, -21.02601, 2.6397, -2.7908)
+
+[node name="Mur droit 02" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-81, 1, -9)
+rose = true
+interieur = true
+profil = PackedVector3Array(22.19864, -0.93009, -0.5074, 16.48607, -0.79623, -0.25323, 10.77554, -0.56889, -0.02019, 5.06895, -0.25347, 0.20668, -0.63274, 0.14601, 0.42436, -6.32776, 0.65422, 0.57229, -11.13746, 1.25699, 0.43565, -12.33759, 1.45452, 0.25148, -13.65756, 1.7042, -0.14165, -15.3506, 2.08626, -0.87502)
+
+[node name="Sol 03" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-112, 7, -17)
+script = ExtResource("3")
+modele = "Sol 33"
+
+[node name="Mur gauche 03" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-119, 8, -14)
+profil = PackedVector3Array(15.97399, -3.3603, 19.2092, 12.40461, -2.84486, 17.66564, 9.0583, -2.31466, 15.37946, 5.43202, -1.69698, 12.35482, 1.7202, -0.98398, 8.41316, -1.5661, -0.25301, 4.03741, -4.38223, 0.48876, -0.65303, -6.65028, 1.2297, -5.59227, -8.16062, 1.89198, -10.27248, -8.97397, 2.45097, -14.45799, -9.36285, 3.01055, -18.85112, -9.04395, 3.62282, -23.73813)
+
+[node name="Mur droit 03" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-105, 6, -23)
+rose = true
+interieur = true
+profil = PackedVector3Array(8.6494, -2.91374, 13.12498, 6.95345, -2.47382, 12.08934, 5.10724, -1.96122, 10.59431, 2.88796, -1.31096, 8.28132, 0.47204, -0.53033, 5.03377, -1.64774, 0.29087, 1.29905, -3.07587, 1.04106, -2.15682, -3.8439, 1.6818, -4.96381, -4.15662, 2.23291, -7.1892, -4.18768, 2.69331, -8.92178, -4.06682, 2.97947, -9.97279, -3.66585, 3.39594, -11.50494)
+
+[node name="Sol 04" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-107, 13, -54)
+script = ExtResource("3")
+modele = "Sol 46"
+
+[node name="Mur gauche 04" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-115, 14, -61)
+profil = PackedVector3Array(-13.04395, -2.37718, 23.26187, -12.49602, -1.84735, 18.88981, -11.03972, -1.28782, 14.24468, -8.92119, -0.69713, 9.25531, -6.26529, -0.14062, 4.47138, -3.19545, 0.36941, -0.06216, 0.23406, 0.81889, -4.33676, 4.02246, 1.1824, -8.30705, 8.10065, 1.42164, -11.76658, 11.86496, 1.5227, -14.25059, 15.3628, 1.53949, -16.07898, 19.53381, 1.49344, -17.42598)
+
+[node name="Mur droit 04" parent="Bifurcation/Pièces/01 Départ et montée" instance=ExtResource("7")]
+position = Vector3(-98, 13, -47)
+rose = true
+interieur = true
+profil = PackedVector3Array(-10.66585, -3.60406, 12.49506, -9.70473, -2.97701, 10.13637, -8.0555, -2.27082, 7.26611, -5.30435, -1.45826, 3.64128, -1.66651, -0.6637, -0.07458, 1.64123, -0.05949, -2.70204, 3.85473, 0.3343, -4.04069, 5.24555, 0.60174, -4.65294, 6.17346, 0.80196, -4.92075, 6.85562, 0.96347, -5.02678, 7.77752, 1.18155, -5.04815, 8.31605, 1.29007, -4.98565)
+
+[node name="Flèche1" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-93, 6, 9)
+script = ExtResource("3")
+modele = "Flèche1"
+
+[node name="Flèche2" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-100, 7, 7)
+script = ExtResource("3")
+modele = "Flèche2"
+
+[node name="Flèche3" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-107, 8, 5)
+script = ExtResource("3")
+modele = "Flèche3"
+
+[node name="Flèche4" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-113, 9, 0)
+script = ExtResource("3")
+modele = "Flèche4"
+
+[node name="Flèche5" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-119, 10, -6)
+script = ExtResource("3")
+modele = "Flèche5"
+
+[node name="Flèche6" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-124, 12, -13)
+script = ExtResource("3")
+modele = "Flèche6"
+
+[node name="Flèche7" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-127, 13, -20)
+script = ExtResource("3")
+modele = "Flèche7"
+
+[node name="Flèche8" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-129, 14, -29)
+script = ExtResource("3")
+modele = "Flèche8"
+
+[node name="Flèche9" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-129, 15, -38)
+script = ExtResource("3")
+modele = "Flèche9"
+
+[node name="Flèche10" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-127, 16, -47)
+script = ExtResource("3")
+modele = "Flèche10"
+
+[node name="Flèche11" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-123, 17, -55)
+script = ExtResource("3")
+modele = "Flèche11"
+
+[node name="Flèche12" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-119, 18, -62)
+script = ExtResource("3")
+modele = "Flèche12"
+
+[node name="Flèche13" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-113, 18, -69)
+script = ExtResource("3")
+modele = "Flèche13"
+
+[node name="Flèche14" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-107, 19, -74)
+script = ExtResource("3")
+modele = "Flèche14"
+
+[node name="Flèche15" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+position = Vector3(-99, 19, -78)
+script = ExtResource("3")
+modele = "Flèche15"
+
+[node name="Arche et damier" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+script = ExtResource("3")
+modele = "Arrivee"
+
+[node name="Enseigne" type="MeshInstance3D" parent="Bifurcation/Pièces/01 Départ et montée"]
+script = ExtResource("3")
+modele = "CLUB  ALPINUS"
+transform = Transform3D(0,1,0, 0,0,-1, -1,0,0, 1.35,11,0)
+
+[node name="Sol 05" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-74, 15, -66)
+script = ExtResource("3")
+modele = "Sol 59"
+
+[node name="Mur gauche 05" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(-74, 15, -83)
+profil = PackedVector3Array(-21.46619, 0.49344, 4.57402, -15.92641, 0.36195, 2.72254, -10.18992, 0.19309, 1.5757, -4.45772, 0.07038, 0.43896, 1.26464, 0.01666, -0.74908, 5.65062, 0.00336, -1.86795, 6.45588, 0.00235, -2.03165, 7.17824, 0.00165, -2.08206, 10.69776, 0.00022, -2.00985, 16.54245, 0, -2)
+
+[node name="Mur droit 05" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(-73, 15, -49)
+rose = true
+interieur = true
+profil = PackedVector3Array(-16.68395, -0.70993, -2.98565, -14.50905, -0.43897, -2.38744, -9.10721, -0.15576, -1.18327, -3.67693, -0.04854, -0.08025, 1.73977, -0.01038, 1.08973, 4.8267, -0.00312, 1.91119, 5.57282, -0.00223, 2.04458, 6.24949, -0.00159, 2.08111, 10.00043, -0.00019, 2.00835, 15.54245, 0, 2)
+
+[node name="Sol 06" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-19, 15, -66)
+script = ExtResource("3")
+modele = "Sol 74"
+
+[node name="Mur gauche 06" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(-17, 15, -85)
+profil = PackedVector3Array(-40.45755, 0, 0, -34.61311, 0, 0, -28.76868, 0, 0, -22.92424, 0, 0, -17.07981, 0, 0, -11.23537, 0, 0, -5.39094, 0, 0, 0.4535, 0, 0, 6.29794, 0, 0, 12.14237, 0, 0, 17.98681, 0, 0, 23.83124, 0, 0, 29.67568, 0, 0, 35.52011, 0, 0, 41.36455, 0, 0)
+
+[node name="Mur droit 06" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(-17, 15, -47)
+rose = true
+interieur = true
+profil = PackedVector3Array(-40.45755, 0, 0, -34.61311, 0, 0, -28.76868, 0, 0, -22.92424, 0, 0, -17.0798, 0, 0, -11.23537, 0, 0, -5.39093, 0, 0, 0.45351, 0, 0, 6.29794, 0, 0, 12.14238, 0, 0, 17.98682, 0, 0, 23.83125, 0, 0, 29.67569, 0, 0, 35.52012, 0, 0, 41.36456, 0, 0)
+
+[node name="Sol 07" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(45, 15, -66)
+script = ExtResource("3")
+modele = "Sol 96"
+
+[node name="Mur gauche 07" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(45, 15, -85)
+profil = PackedVector3Array(-20.63545, 0, 0, -14.97099, 0, 0, -9.30653, 0, -0.00008, -3.64207, 0.00017, -0.00184, 2.02229, 0.00289, -0.02926, 6.1379, 0.02285, -0.22433, 7.12009, 0.036, -0.31422, 7.75278, 0.04697, -0.27623, 9.30299, 0.08226, -0.08591, 12.20184, 0.17831, -0.09162)
+
+[node name="Mur droit 07" parent="Bifurcation/Pièces/02 Notes" instance=ExtResource("7")]
+position = Vector3(47, 15, -48)
+rose = true
+interieur = true
+profil = PackedVector3Array(-22.63544, 0, 1, -17.14684, 0, 1.00802, -11.65823, 0, 1.00828, -6.16961, 0.00013, 1.01191, -0.68058, 0.00168, 1.02171, 4.80709, 0.01224, 0.89361, 8.79763, 0.03262, 0.64719, 10.61877, 0.04704, 0.32214, 14.97617, 0.09675, -0.79684, 20.10386, 0.18879, -2.76747)
+
+[node name="Projecteur1" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-67.4855, 19.0025, -88.6)
+script = ExtResource("3")
+modele = "Projecteur1"
+
+[node name="Projecteur2" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-67.4855, 18.9975, -43.4)
+script = ExtResource("3")
+modele = "Projecteur2"
+
+[node name="Projecteur3" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-24.5068, 19, -88.6)
+script = ExtResource("3")
+modele = "Projecteur3"
+
+[node name="Projecteur4" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-24.5068, 19, -43.4)
+script = ExtResource("3")
+modele = "Projecteur4"
+
+[node name="Projecteur5" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(34.6671, 19, -88.6)
+script = ExtResource("3")
+modele = "Projecteur5"
+
+[node name="Projecteur6" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(34.6684, 19, -43.4)
+script = ExtResource("3")
+modele = "Projecteur6"
+
+[node name="Flèche16" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(-92, 19, -81)
+script = ExtResource("3")
+modele = "Flèche16"
+
+[node name="Flèche17" type="MeshInstance3D" parent="Bifurcation/Pièces/02 Notes"]
+position = Vector3(60, 18, -47)
+script = ExtResource("3")
+modele = "Flèche17"
+
+[node name="Sol 08" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(78, 16, -79)
+script = ExtResource("3")
+modele = "Sol 110"
+
+[node name="Mur gauche 08" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(69, 16, -90)
+profil = PackedVector3Array(-11.79816, -0.82169, 4.90838, -8.33243, -0.65981, 4.43867, -4.99023, -0.4663, 3.53444, -1.66464, -0.25255, 2.16703, 1.47559, -0.02395, 0.38947, 4.047, 0.24416, -1.5243, 5.67381, 0.53128, -3.08172, 6.96257, 0.8961, -4.68527, 8.16402, 1.39793, -6.67328)
+
+[node name="Mur droit 08" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(88, 17, -68)
+rose = true
+interieur = true
+profil = PackedVector3Array(-20.89614, -1.81121, 17.23253, -15.80469, -1.67867, 15.16732, -11.03235, -1.49816, 12.4452, -6.46718, -1.25822, 9.40133, -2.19669, -0.9479, 5.96163, 1.73773, -0.56165, 2.14834, 5.28235, -0.10559, -2.02388, 8.36137, 0.40132, -6.54584, 10.91447, 0.93684, -11.38168, 12.87498, 1.45767, -16.20506, 14.02614, 1.99396, -21.39471)
+
+[node name="Sol 09" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(91, 21, -112)
+script = ExtResource("3")
+modele = "Sol 123"
+
+[node name="Mur gauche 09" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(80, 20, -113)
+profil = PackedVector3Array(-2.83598, -2.60207, 16.32672, -1.67638, -1.9229, 13.60926, -0.52966, -1.00617, 9.50849, 0.40462, -0.04129, 4.10582, 1.02746, 0.64617, -1.45201, 1.42229, 0.98942, -7.0618, 1.44448, 0.98657, -10.16212, 1.24474, 0.91105, -11.61705, 0.47107, 0.60751, -14.52726)
+
+[node name="Mur droit 09" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(101, 21, -112)
+rose = true
+interieur = true
+profil = PackedVector3Array(1.02614, -2.00604, 22.60529, 1.949, -1.41373, 16.88241, 2.00099, -0.80677, 11.08496, 1.66357, -0.18308, 5.30593, 1.00128, 0.43344, -0.44409, 0.14205, 0.96053, -6.17673, -1.00968, 1.27702, -11.87262, -2.30101, 1.33454, -17.44941, -3.96614, 1.20454, -21.91463)
+
+[node name="Sol 10" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(75, 18, -145)
+script = ExtResource("3")
+modele = "Sol 136"
+
+[node name="Mur gauche 10" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(71, 18, -138)
+profil = PackedVector3Array(9.47107, 2.60751, 10.47274, 8.3489, 2.16862, 7.82136, 6.87936, 1.64346, 5.32922, 4.8444, 0.98225, 2.69539, 2.32332, 0.2224, 0.15767, -0.31469, -0.53581, -1.91229, -2.72816, -1.20664, -3.35931, -4.92542, -1.78709, -4.32509, -7.18416, -2.32528, -4.99116, -9.0426, -2.71233, -5.29608, -13.16933, -3.42213, -5.41188)
+
+[node name="Mur droit 10" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(80, 19, -151)
+rose = true
+interieur = true
+profil = PackedVector3Array(17.03386, 3.20454, 17.08537, 15.05975, 2.9117, 12.60348, 12.27831, 2.47026, 8.4563, 8.80991, 1.858, 4.31554, 4.73061, 1.11429, 0.50263, 0.39099, 0.32553, -2.65455, -3.81819, -0.42013, -4.98932, -7.86384, -1.11642, -6.6173, -11.82902, -1.78936, -7.67489, -16.6102, -2.61066, -8.46831, -22.12111, -3.58569, -8.62166)
+
+[node name="Sol 11" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(39, 12, -151)
+script = ExtResource("3")
+modele = "Sol 149"
+
+[node name="Mur gauche 11" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(36, 12, -143)
+profil = PackedVector3Array(21.83067, 2.57787, -0.41188, 16.1763, 1.81292, -0.1205, 10.51872, 1.16653, 0.35442, 4.8505, 0.59422, 0.80844, -0.83952, 0.08395, 1.0536, -6.47017, -0.36941, 0.76532, -10.73414, -0.69351, 0.12574, -14.81994, -1.0188, -0.92287, -19.57523, -1.46664, -3.11494)
+
+[node name="Mur droit 11" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(39, 12, -160)
+rose = true
+interieur = true
+profil = PackedVector3Array(18.87889, 3.41431, 0.37834, 13.0785, 2.34409, 0.37241, 7.29238, 1.26801, 0.76636, 1.4995, 0.20905, 1.05087, -4.16908, -0.81887, 1.06045, -7.05498, -1.35211, 0.7831, -8.82313, -1.68243, 0.34533, -10.83785, -2.02126, -0.43493, -13.9639, -2.38824, -2.16504)
+
+[node name="Sol 12" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(3, 9, -165)
+script = ExtResource("3")
+modele = "Sol 162"
+
+[node name="Mur gauche 12" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(-3, 8, -157)
+profil = PackedVector3Array(19.42477, 2.53336, 10.88506, 14.35469, 1.97684, 8.30849, 9.59135, 1.36112, 5.21145, 4.81336, 0.69866, 2.15753, -0.04997, -0.01512, -0.7449, -4.82422, -0.76003, -3.15624, -7.72149, -1.24553, -4.21478, -9.59906, -1.57687, -4.64133, -10.95193, -1.81618, -4.70546, -12.45795, -2.05783, -4.76188)
+
+[node name="Mur droit 12" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(4, 9, -175)
+rose = true
+interieur = true
+profil = PackedVector3Array(21.0361, 0.61176, 12.83496, 16.35088, 0.30292, 9.57623, 11.77394, 0.11212, 6.08629, 7.19164, -0.03302, 2.59997, 2.49737, -0.16393, -0.73736, -2.39787, -0.3024, -3.77686, -7.41386, -0.46433, -6.2151, -11.89796, -0.63666, -7.74867, -16.53058, -0.85134, -8.7812, -19.24062, -1.00018, -8.82387)
+
+[node name="Sol 13" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-36, 5, -166)
+script = ExtResource("3")
+modele = "Sol 175"
+
+[node name="Mur gauche 13" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(-33, 5, -157)
+profil = PackedVector3Array(17.54205, 0.94217, -4.76188, 15.88962, 0.75981, -4.80387, 14.20998, 0.63418, -4.76882, 11.61078, 0.50969, -4.29442, 7.2672, 0.39905, -2.92556, 1.96066, 0.32937, -0.72572, -3.295, 0.26939, 1.59843, -8.65059, 0.18373, 3.69002, -14.07817, 0.05688, 5.20315, -18.47477, -0.07864, 5.93223, -23.03291, -0.24741, 5.87649)
+
+[node name="Mur droit 13" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(-38, 6, -175)
+rose = true
+interieur = true
+profil = PackedVector3Array(22.75938, 1.99982, -8.82387, 19.8412, 1.80401, -8.75568, 14.62569, 1.37762, -7.58746, 9.28247, 0.84082, -5.6988, 3.92729, 0.1964, -3.08729, -1.2104, -0.50696, -0.08962, -6.28353, -1.24288, 3.00426, -11.35546, -1.95612, 5.7235, -14.7154, -2.37015, 7.05895, -17.14728, -2.60923, 7.66601, -18.19225, -2.69566, 7.78024)
+
+[node name="Sol 14" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-76, 3, -166)
+script = ExtResource("3")
+modele = "Sol 189"
+
+[node name="Mur gauche 14" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(-77, 4, -157)
+profil = PackedVector3Array(20.96709, 0.75259, 5.87649, 16.57613, 0.58602, 5.90016, 12.50344, 0.40805, 5.24205, 7.57715, 0.15781, 3.89884, 2.47624, -0.13506, 1.89301, -2.44993, -0.43054, -0.50534, -7.2911, -0.69811, -3.06931, -12.16052, -0.90298, -5.58293, -17.13915, -1.01771, -7.87773, -22.2717, -1.04754, -9.80296)
+
+[node name="Mur droit 14" parent="Bifurcation/Pièces/03 Lacets" instance=ExtResource("7")]
+position = Vector3(-71, 3, -174)
+rose = true
+interieur = true
+profil = PackedVector3Array(14.80775, 0.30434, 6.78024, 13.8166, 0.22637, 6.74474, 11.5155, 0.07956, 6.34953, 8.60226, -0.02871, 5.45791, 4.4135, -0.07044, 3.55898, -0.62875, -0.03057, 0.67814, -5.55102, 0.02934, -2.40565, -10.52003, 0.06998, -5.41545, -15.62643, 0.07947, -8.18612, -20.84044, 0.06491, -10.74823)
+
+[node name="Pilier1" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(87.5393, -15.28455, -87.7341)
+script = ExtResource("3")
+modele = "Pilier1"
+
+[node name="Pilier2" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(91.0381, -13.235, -119.3502)
+script = ExtResource("3")
+modele = "Pilier2"
+
+[node name="Pilier3" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(74.5971, -14.89425, -147.31549)
+script = ExtResource("3")
+modele = "Pilier3"
+
+[node name="Pilier6" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-100.7695, -8.3462, -150.6209)
+script = ExtResource("3")
+modele = "Pilier6"
+
+[node name="Pilier7" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-74.5244, -4.76405, -208.4184)
+script = ExtResource("3")
+modele = "Pilier7"
+
+[node name="Projecteur7" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(62.8698, 19.5597, -89.7793)
+script = ExtResource("3")
+modele = "Projecteur7"
+
+[node name="Projecteur8" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(83.6056, 19.7711, -55.7897)
+script = ExtResource("3")
+modele = "Projecteur8"
+
+[node name="Flèche18" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(67, 18, -50)
+script = ExtResource("3")
+modele = "Flèche18"
+
+[node name="Flèche19" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(75, 19, -53)
+script = ExtResource("3")
+modele = "Flèche19"
+
+[node name="Flèche20" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(82, 19, -58)
+script = ExtResource("3")
+modele = "Flèche20"
+
+[node name="Flèche21" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(89, 19, -63)
+script = ExtResource("3")
+modele = "Flèche21"
+
+[node name="Flèche22" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(95, 20, -70)
+script = ExtResource("3")
+modele = "Flèche22"
+
+[node name="Flèche23" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(99, 21, -77)
+script = ExtResource("3")
+modele = "Flèche23"
+
+[node name="Flèche24" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(102, 22, -85)
+script = ExtResource("3")
+modele = "Flèche24"
+
+[node name="Flèche25" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(104, 23, -93)
+script = ExtResource("3")
+modele = "Flèche25"
+
+[node name="Flèche26" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(104, 23, -100)
+script = ExtResource("3")
+modele = "Flèche26"
+
+[node name="Flèche27" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(102, 25, -120)
+script = ExtResource("3")
+modele = "Flèche27"
+
+[node name="Flèche28" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(100, 26, -127)
+script = ExtResource("3")
+modele = "Flèche28"
+
+[node name="Flèche29" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(98, 25, -134)
+script = ExtResource("3")
+modele = "Flèche29"
+
+[node name="Flèche30" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(94, 25, -141)
+script = ExtResource("3")
+modele = "Flèche30"
+
+[node name="Flèche31" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(89, 24, -148)
+script = ExtResource("3")
+modele = "Flèche31"
+
+[node name="Flèche32" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(83, 23, -153)
+script = ExtResource("3")
+modele = "Flèche32"
+
+[node name="Flèche33" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(76, 22, -157)
+script = ExtResource("3")
+modele = "Flèche33"
+
+[node name="Flèche34" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(69, 20, -160)
+script = ExtResource("3")
+modele = "Flèche34"
+
+[node name="Flèche35" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(61, 19, -161)
+script = ExtResource("3")
+modele = "Flèche35"
+
+[node name="Flèche36" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(37, 15, -141)
+script = ExtResource("3")
+modele = "Flèche36"
+
+[node name="Flèche37" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(30, 15, -141)
+script = ExtResource("3")
+modele = "Flèche37"
+
+[node name="Flèche38" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(23, 14, -142)
+script = ExtResource("3")
+modele = "Flèche38"
+
+[node name="Flèche39" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(16, 14, -145)
+script = ExtResource("3")
+modele = "Flèche39"
+
+[node name="Flèche40" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(4, 12, -178)
+script = ExtResource("3")
+modele = "Flèche40"
+
+[node name="Flèche41" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-3, 12, -182)
+script = ExtResource("3")
+modele = "Flèche41"
+
+[node name="Flèche42" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-11, 11, -184)
+script = ExtResource("3")
+modele = "Flèche42"
+
+[node name="Flèche43" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-20, 11, -184)
+script = ExtResource("3")
+modele = "Flèche43"
+
+[node name="Flèche44" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-28, 10, -182)
+script = ExtResource("3")
+modele = "Flèche44"
+
+[node name="Flèche45" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-35, 9, -179)
+script = ExtResource("3")
+modele = "Flèche45"
+
+[node name="Flèche46" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-44, 8, -151)
+script = ExtResource("3")
+modele = "Flèche46"
+
+[node name="Flèche47" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-52, 8, -150)
+script = ExtResource("3")
+modele = "Flèche47"
+
+[node name="Flèche48" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-60, 8, -150)
+script = ExtResource("3")
+modele = "Flèche48"
+
+[node name="Flèche49" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-68, 7, -151)
+script = ExtResource("3")
+modele = "Flèche49"
+
+[node name="Flèche50" type="MeshInstance3D" parent="Bifurcation/Pièces/03 Lacets"]
+position = Vector3(-75, 7, -154)
+script = ExtResource("3")
+modele = "Flèche50"
+
+[node name="Sol 15" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-119, 3, -184)
+script = ExtResource("3")
+modele = "Sol 203"
+
+[node name="Mur gauche 15" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-121, 3, -173)
+profil = PackedVector3Array(21.7283, -0.04754, 6.19704, 16.25716, -0.03469, 4.48577, 10.75754, -0.01709, 2.86794, 5.24232, -0.00637, 1.30405, -0.29347, -0.00188, -0.18523, -5.85918, -0.00032, -1.55809, -11.47101, 0.00111, -2.72639, -16.86219, 0.01222, -3.46728, -20.67138, 0.05841, -3.54031)
+
+[node name="Mur droit 15" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-116, 3, -194)
+rose = true
+interieur = true
+profil = PackedVector3Array(24.15956, 0.06491, 9.25177, 19.0078, 0.04065, 6.75226, 13.74722, 0.02007, 4.49048, 8.47564, 0.00814, 2.25691, 3.17434, 0.0027, 0.09476, -2.16217, 0.00072, -1.97928, -7.54055, 0.0005, -3.94343, -12.98019, 0.00292, -5.73467, -18.49412, 0.01572, -7.30661, -24.167, 0.05841, -8.12873)
+
+[node name="Sol 16" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-160, 4, -184)
+script = ExtResource("3")
+modele = "Sol 218"
+
+[node name="Mur gauche 16" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-155, 5, -172)
+profil = PackedVector3Array(13.32862, -1.94159, -4.54031, 9.3452, -1.77552, -4.19826, 5.94436, -1.50565, -3.74169, 2.26089, -1.07763, -2.71474, -1.15851, -0.55067, -1.30357, -4.11369, 0.00924, 0.35393, -6.6055, 0.56211, 2.17828, -8.74452, 1.09959, 4.18202, -10.78534, 1.67487, 6.63873)
+
+[node name="Mur droit 16" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-164, 4, -195)
+rose = true
+interieur = true
+profil = PackedVector3Array(23.833, -0.94159, -7.12873, 20.00005, -0.88073, -7.59956, 15.61202, -0.76643, -7.24804, 9.99118, -0.53289, -6.38959, 4.48814, -0.20294, -4.97476, -0.84679, 0.20728, -3.03457, -5.95857, 0.67282, -0.57441, -10.78427, 1.16846, 2.40412, -15.25751, 1.67333, 5.88868, -19.37383, 2.17601, 9.79633, -22.83034, 2.67487, 14.29508)
+
+[node name="Sol 17" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-182, 10, -151)
+script = ExtResource("3")
+modele = "Sol 232"
+
+[node name="Mur gauche 17" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-169, 10, -150)
+profil = PackedVector3Array(3.21466, -3.32513, -15.36127, 1.33681, -2.71485, -12.38591, -0.19582, -2.09835, -9.10905, -1.36872, -1.43864, -5.52281, -2.08599, -0.7484, -1.88733, -2.34531, -0.03671, 1.66617, -2.16943, 0.70334, 5.20989, -1.54105, 1.47951, 8.83129, -0.45063, 2.282, 12.44278, 1.10645, 3.1235, 15.95594)
+
+[node name="Mur droit 17" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-194, 10, -152)
+rose = true
+interieur = true
+profil = PackedVector3Array(7.16966, -3.32513, -28.70492, 3.95161, -2.82676, -24.05369, 1.46448, -2.31992, -18.97217, -0.57814, -1.79687, -13.7038, -2.09335, -1.25144, -8.26252, -3.06106, -0.6802, -2.7001, -3.45967, -0.08371, 2.92931, -3.27948, 0.53407, 8.56761, -2.52691, 1.16744, 14.15644, -1.22073, 1.81168, 19.64091, 0.53229, 2.46405, 25.00386, 3.04415, 3.1235, 30.05286)
+
+[node name="Sol 18" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-163, 17, -114)
+script = ExtResource("3")
+modele = "Sol 248"
+
+[node name="Mur gauche 18" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-157, 16, -125)
+profil = PackedVector3Array(-10.89355, -2.8765, -9.04406, -9.10395, -2.08003, -6.0881, -7.24558, -1.35752, -3.72972, -5.19093, -0.65425, -1.68474, -2.81669, 0.05187, 0.16809, -0.00536, 0.77961, 1.8655, 3.2558, 1.54062, 3.3363, 6.78765, 2.3348, 4.44787, 10.34449, 3.15654, 5.11628, 13.99836, 4.05024, 5.34735)
+
+[node name="Mur droit 18" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-169, 17, -104)
+rose = true
+interieur = true
+profil = PackedVector3Array(-21.95585, -3.8765, -17.94714, -19.10451, -3.18483, -12.82108, -15.50114, -2.4915, -8.18886, -11.44473, -1.80269, -3.95351, -6.92328, -1.12361, -0.21707, -2.00622, -0.45508, 2.98245, 3.22845, 0.20856, 5.63071, 8.70909, 0.87905, 7.71969, 14.37171, 1.57029, 9.23848, 20.14836, 2.2929, 10.24785, 26.00384, 3.05024, 10.38898)
+
+[node name="Sol 19" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-124, 24, -113)
+script = ExtResource("3")
+modele = "Sol 263"
+
+[node name="Mur gauche 19" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-130, 24, -124)
+profil = PackedVector3Array(-13.00164, -3.94976, 4.34735, -9.43594, -3.03566, 4.12649, -5.96539, -2.12195, 3.4883, -2.5082, -1.18366, 2.42695, 0.67902, -0.2655, 1.02788, 3.36183, 0.58836, -0.54197, 5.49039, 1.36066, -2.1466, 7.17998, 2.06439, -3.76229, 8.61482, 2.73693, -5.50049, 10.09234, 3.4903, -7.82205)
+
+[node name="Mur droit 19" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-118, 24, -103)
+rose = true
+interieur = true
+profil = PackedVector3Array(-24.99616, -3.94976, 9.38898, -19.48795, -3.20881, 9.27998, -14.05573, -2.44856, 8.36652, -8.72051, -1.67751, 7.02399, -3.53936, -0.90339, 5.17494, 1.43948, -0.13284, 2.83338, 6.15831, 0.62761, -0.00014, 10.54079, 1.37157, -3.3352, 14.49656, 2.09365, -7.14695, 18.01483, 2.79547, -11.35491, 20.81981, 3.4903, -16.10457)
+
+[node name="Sol 20" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-103, 30, -144)
+script = ExtResource("3")
+modele = "Sol 277"
+
+[node name="Mur gauche 20" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-115, 30, -147)
+profil = PackedVector3Array(-4.90766, -2.5097, 15.17795, -3.04233, -1.50401, 11.13041, -1.25159, -0.48619, 5.74165, 0.18645, 0.41396, 0.13388, 1.43574, 1.26745, -5.52653, 2.5098, 2.06681, -11.23011, 3.32015, 2.78939, -16.98825)
+
+[node name="Mur droit 20" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-91, 30, -140)
+rose = true
+interieur = true
+profil = PackedVector3Array(-6.18019, -2.5097, 20.89543, -3.60152, -1.81796, 16.02011, -1.72053, -1.12337, 10.83447, -0.09931, -0.42619, 5.56934, 1.29343, 0.26197, 0.23912, 2.49222, 0.92011, -5.11969, 3.26068, 1.54478, -10.55756, 3.79278, 2.15774, -16.04976, 4.13298, 2.77337, -21.55633)
+
+[node name="Sol 21" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-95, 35, -183)
+script = ExtResource("3")
+modele = "Sol 290"
+
+[node name="Mur gauche 21" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-105, 35, -187)
+profil = PackedVector3Array(-6.67985, -2.21061, 23.01175, -5.9847, -1.55691, 17.40289, -5.17831, -0.92092, 11.80611, -4.13335, -0.28705, 6.24725, -2.71624, 0.34718, 0.76935, -0.7701, 0.9729, -4.54534, 1.25893, 1.46495, -8.68371, 3.48586, 1.86942, -12.03821, 7.09772, 2.39765, -16.41541, 11.36697, 2.87094, -20.16022)
+
+[node name="Mur droit 21" parent="Bifurcation/Pièces/04 Spirale" instance=ExtResource("7")]
+position = Vector3(-84, 35, -179)
+rose = true
+interieur = true
+profil = PackedVector3Array(-2.86702, -2.22663, 17.44367, -2.49353, -1.57672, 11.69141, -1.98484, -0.92936, 5.94964, -1.14556, -0.30439, 0.35756, -0.05477, 0.1775, -3.80573, 1.4942, 0.69291, -7.68701, 2.83599, 1.08538, -10.22891, 4.94822, 1.59617, -13.2074)
+
+[node name="Pilier4" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-140.0506, -13.71645, -106.7392)
+script = ExtResource("3")
+modele = "Pilier4"
+
+[node name="Pilier5" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-111.7444, -10.75545, -120.681)
+script = ExtResource("3")
+modele = "Pilier5"
+
+[node name="Flèche51" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-133, 6, -202)
+script = ExtResource("3")
+modele = "Flèche51"
+
+[node name="Flèche52" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-140, 6, -203)
+script = ExtResource("3")
+modele = "Flèche52"
+
+[node name="Flèche53" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-147, 6, -203)
+script = ExtResource("3")
+modele = "Flèche53"
+
+[node name="Flèche54" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-155, 7, -202)
+script = ExtResource("3")
+modele = "Flèche54"
+
+[node name="Flèche55" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-162, 7, -200)
+script = ExtResource("3")
+modele = "Flèche55"
+
+[node name="Flèche56" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-170, 8, -197)
+script = ExtResource("3")
+modele = "Flèche56"
+
+[node name="Flèche57" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-176, 8, -193)
+script = ExtResource("3")
+modele = "Flèche57"
+
+[node name="Flèche58" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-182, 9, -188)
+script = ExtResource("3")
+modele = "Flèche58"
+
+[node name="Flèche59" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-188, 10, -181)
+script = ExtResource("3")
+modele = "Flèche59"
+
+[node name="Flèche60" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-192, 10, -175)
+script = ExtResource("3")
+modele = "Flèche60"
+
+[node name="Flèche61" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-195, 11, -167)
+script = ExtResource("3")
+modele = "Flèche61"
+
+[node name="Flèche62" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-197, 12, -160)
+script = ExtResource("3")
+modele = "Flèche62"
+
+[node name="Flèche63" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-198, 13, -152)
+script = ExtResource("3")
+modele = "Flèche63"
+
+[node name="Flèche64" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-198, 14, -144)
+script = ExtResource("3")
+modele = "Flèche64"
+
+[node name="Flèche65" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-197, 14, -136)
+script = ExtResource("3")
+modele = "Flèche65"
+
+[node name="Flèche66" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-195, 15, -129)
+script = ExtResource("3")
+modele = "Flèche66"
+
+[node name="Flèche67" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-192, 16, -121)
+script = ExtResource("3")
+modele = "Flèche67"
+
+[node name="Flèche68" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-188, 17, -115)
+script = ExtResource("3")
+modele = "Flèche68"
+
+[node name="Flèche69" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-183, 18, -109)
+script = ExtResource("3")
+modele = "Flèche69"
+
+[node name="Flèche70" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-176, 19, -103)
+script = ExtResource("3")
+modele = "Flèche70"
+
+[node name="Flèche71" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-170, 20, -99)
+script = ExtResource("3")
+modele = "Flèche71"
+
+[node name="Flèche72" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-162, 21, -96)
+script = ExtResource("3")
+modele = "Flèche72"
+
+[node name="Flèche73" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-155, 22, -94)
+script = ExtResource("3")
+modele = "Flèche73"
+
+[node name="Flèche74" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-147, 23, -93)
+script = ExtResource("3")
+modele = "Flèche74"
+
+[node name="Flèche75" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-139, 24, -93)
+script = ExtResource("3")
+modele = "Flèche75"
+
+[node name="Flèche76" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-131, 25, -94)
+script = ExtResource("3")
+modele = "Flèche76"
+
+[node name="Flèche77" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-124, 26, -96)
+script = ExtResource("3")
+modele = "Flèche77"
+
+[node name="Flèche78" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-116, 27, -99)
+script = ExtResource("3")
+modele = "Flèche78"
+
+[node name="Flèche79" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-110, 28, -103)
+script = ExtResource("3")
+modele = "Flèche79"
+
+[node name="Flèche80" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-103, 29, -109)
+script = ExtResource("3")
+modele = "Flèche80"
+
+[node name="Flèche81" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-98, 30, -115)
+script = ExtResource("3")
+modele = "Flèche81"
+
+[node name="Flèche82" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-94, 31, -122)
+script = ExtResource("3")
+modele = "Flèche82"
+
+[node name="Flèche83" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-92, 32, -129)
+script = ExtResource("3")
+modele = "Flèche83"
+
+[node name="Flèche84" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-109, 38, -185)
+script = ExtResource("3")
+modele = "Flèche84"
+
+[node name="Flèche85" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-106, 39, -193)
+script = ExtResource("3")
+modele = "Flèche85"
+
+[node name="Flèche86" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-102, 40, -200)
+script = ExtResource("3")
+modele = "Flèche86"
+
+[node name="Flèche87" type="MeshInstance3D" parent="Bifurcation/Pièces/04 Spirale"]
+position = Vector3(-97, 41, -205)
+script = ExtResource("3")
+modele = "Flèche87"
+
+[node name="Sol 22" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-72, 38, -209)
+script = ExtResource("3")
+modele = "Sol 303"
+
+[node name="Mur gauche 22" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-76, 39, -217)
+profil = PackedVector3Array(-17.63303, -1.12906, 9.83978, -13.0636, -0.70408, 6.202, -8.03945, -0.33976, 3.21197, -2.8407, -0.04669, 0.54112, 2.52229, 0.14331, -1.79308, 8.04586, 0.18802, -3.716, 13.30385, 0.07816, -5.70496, 18.96465, -0.22956, -7.166)
+
+[node name="Mur droit 22" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-66, 38, -202)
+rose = true
+interieur = true
+profil = PackedVector3Array(-13.05178, -1.40383, 9.7926, -9.8924, -0.79101, 6.37098, -5.89775, -0.21714, 2.91061, -1.50494, 0.19926, -0.26099, 3.13716, 0.42654, -3.07614, 4.99596, 0.45838, -3.99531, 7.19275, 0.44476, -4.69914, 12.49478, 0.27691, -5.87534)
+
+[node name="Sol 23" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-34, 36, -221)
+script = ExtResource("3")
+modele = "Sol 315"
+
+[node name="Mur gauche 23" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-37, 35, -229)
+profil = PackedVector3Array(-20.03535, 3.77044, 4.834, -14.85425, 3.30596, 3.6026, -9.61588, 2.67076, 2.74653, -4.41223, 1.86517, 1.83923, 0.7179, 0.87106, 0.72875, 5.17586, -0.21474, -0.62802, 8.46188, -1.20469, -2.06335, 10.28446, -1.83639, -3.10493, 12.18157, -2.5961, -4.57556, 15.47018, -4.11049, -7.73062)
+
+[node name="Mur droit 23" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-30, 36, -212)
+rose = true
+interieur = true
+profil = PackedVector3Array(-23.50522, 2.27691, 4.12466, -18.19572, 1.97625, 3.36808, -12.86694, 1.58687, 2.80804, -7.54543, 1.11922, 2.2312, -2.25575, 0.57281, 1.4522, 2.96079, -0.05732, 0.31312, 7.99629, -0.77969, -1.31794, 12.67263, -1.58487, -3.40274, 17.44771, -2.52023, -5.70006, 21.81405, -3.56643, -8.66636)
+
+[node name="Sol 24" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-5, 26, -244)
+script = ExtResource("3")
+modele = "Sol 329"
+
+[node name="Mur gauche 24" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-16, 25, -249)
+profil = PackedVector3Array(-5.52982, 5.88951, 12.26938, -2.36979, 4.08949, 8.41108, -0.30848, 2.53509, 5.12051, 0.91741, 1.25607, 2.45919, 1.62398, 0.16357, 0.19314, 2.00249, -0.85584, -1.97782, 2.11101, -1.95889, -4.53858, 1.974, -2.57297, -6.15481, 1.03303, -4.23295, -11.38573)
+
+[node name="Mur droit 24" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(6, 27, -239)
+rose = true
+interieur = true
+profil = PackedVector3Array(-14.18595, 5.43357, 18.33364, -9.91075, 4.30438, 15.28481, -6.10012, 3.12362, 11.6866, -2.57451, 1.91505, 7.82336, 0.53091, 0.69089, 3.61835, 3.13478, -0.54542, -0.90745, 5.18634, -1.79556, -5.68488, 6.6603, -3.07021, -10.61613, 7.90698, -4.41624, -15.65846, 8.86622, -5.85516, -20.73636)
+
+[node name="Sol 25" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(0, 17, -277)
+script = ExtResource("3")
+modele = "Sol 342"
+
+[node name="Mur gauche 25" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(-18, 16, -278)
+profil = PackedVector3Array(3.03303, 4.76705, 17.61427, 1.9667, 3.172, 11.93987, 1.02409, 1.62542, 6.23025, 0.10745, 0.16212, 0.49482, -0.78997, -1.15497, -5.27876, -1.6847, -2.26451, -11.09599, -2.58331, -3.10568, -16.95728)
+
+[node name="Mur droit 25" parent="Bifurcation/Pièces/05 Descente" instance=ExtResource("7")]
+position = Vector3(18, 17, -277)
+rose = true
+interieur = true
+profil = PackedVector3Array(-3.13378, 4.14484, 17.26364, -2.20817, 2.67918, 12.31966, -1.37591, 1.2431, 7.3505, -0.56182, -0.10879, 2.35498, 0.23071, -1.3519, -2.67208, 1.01329, -2.45447, -7.73328, 1.79739, -3.3847, -12.82857, 2.58331, -4.10568, -17.95728)
+
+[node name="Pilier8" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-42.7539, -5.3058, -218.0233)
+script = ExtResource("3")
+modele = "Pilier8"
+
+[node name="Pilier9" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-12.5969, -8.573, -230.69449)
+script = ExtResource("3")
+modele = "Pilier9"
+
+[node name="Flèche88" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-92, 41, -210)
+script = ExtResource("3")
+modele = "Flèche88"
+
+[node name="Flèche89" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-86, 42, -214)
+script = ExtResource("3")
+modele = "Flèche89"
+
+[node name="Flèche90" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-80, 42, -217)
+script = ExtResource("3")
+modele = "Flèche90"
+
+[node name="Flèche91" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-74, 42, -220)
+script = ExtResource("3")
+modele = "Flèche91"
+
+[node name="Flèche92" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-67, 42, -222)
+script = ExtResource("3")
+modele = "Flèche92"
+
+[node name="Flèche93" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-31, 40, -210)
+script = ExtResource("3")
+modele = "Flèche93"
+
+[node name="Flèche94" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-24, 39, -211)
+script = ExtResource("3")
+modele = "Flèche94"
+
+[node name="Flèche95" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-17, 38, -214)
+script = ExtResource("3")
+modele = "Flèche95"
+
+[node name="Flèche96" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-11, 36, -218)
+script = ExtResource("3")
+modele = "Flèche96"
+
+[node name="Flèche97" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(-4, 35, -222)
+script = ExtResource("3")
+modele = "Flèche97"
+
+[node name="Flèche98" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(1, 33, -227)
+script = ExtResource("3")
+modele = "Flèche98"
+
+[node name="Flèche99" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(6, 31, -233)
+script = ExtResource("3")
+modele = "Flèche99"
+
+[node name="Flèche100" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(10, 30, -240)
+script = ExtResource("3")
+modele = "Flèche100"
+
+[node name="Flèche101" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(13, 28, -247)
+script = ExtResource("3")
+modele = "Flèche101"
+
+[node name="Flèche102" type="MeshInstance3D" parent="Bifurcation/Pièces/05 Descente"]
+position = Vector3(15, 26, -254)
+script = ExtResource("3")
+modele = "Flèche102"
+
+[node name="Sol 26" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(0, 12, -324)
+script = ExtResource("3")
+modele = "Sol 354"
+
+[node name="Mur gauche 26" parent="Bifurcation/Pièces/06 Couloir du DJ" instance=ExtResource("7")]
+position = Vector3(-22, 12, -322)
+profil = PackedVector3Array(1.41669, 0.89432, 27.04272, 0.44968, 0.36742, 21.22564, -0.05314, 0.20307, 18.16276, -0.07918, 0.12071, 15.74681, 0, 0.02474, 9.82703, 0, 0.00321, 3.90612, 0, 0.00022, -2.01485, 0, 0, -7.93581, 0, 0, -13.85678, 0, 0, -19.77774, 0, 0, -25.69871, 0, 0, -31.61967)
+
+[node name="Mur droit 26" parent="Bifurcation/Pièces/06 Couloir du DJ" instance=ExtResource("7")]
+position = Vector3(22, 12, -322)
+rose = true
+interieur = true
+profil = PackedVector3Array(-1.41669, 0.89432, 27.04272, -0.44968, 0.36742, 21.22564, 0.05314, 0.20307, 18.16276, 0.07918, 0.12071, 15.74681, 0, 0.02474, 9.82703, 0, 0.00321, 3.90612, 0, 0.00022, -2.01485, 0, 0, -7.93581, 0, 0, -13.85678, 0, 0, -19.77774, 0, 0, -25.69871, 0, 0, -31.61967)
+
+[node name="Sol 27" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-0, 12, -387)
+script = ExtResource("3")
+modele = "Sol 373"
+
+[node name="Mur gauche 27" parent="Bifurcation/Pièces/06 Couloir du DJ" instance=ExtResource("7")]
+position = Vector3(-21, 12, -388)
+profil = PackedVector3Array(-1, 0, 34.38033, -1.03021, 0, 28.67883, -0.84924, 0, 22.98034, -0.63412, 0, 17.28318, -0.44589, 0, 11.58514, -0.26095, 0, 5.88699, -0.07881, 0, 0.18876, 0.10142, 0, -5.50954, 0.27255, 0, -11.20813, 0.45133, 0, -16.90647, 0.63064, 0, -22.6048, 0.81089, 0, -28.30309, 0.9875, 0, -34.00146)
+
+[node name="Mur droit 27" parent="Bifurcation/Pièces/06 Couloir du DJ" instance=ExtResource("7")]
+position = Vector3(21, 12, -388)
+rose = true
+interieur = true
+profil = PackedVector3Array(1, 0, 34.38033, 1.03021, 0, 28.67883, 0.84924, 0, 22.98034, 0.63412, 0, 17.28318, 0.44589, 0, 11.58514, 0.26095, 0, 5.88699, 0.07881, 0, 0.18876, -0.10142, 0, -5.50954, -0.27255, 0, -11.20813, -0.45133, 0, -16.90647, -0.63064, 0, -22.6048, -0.81089, 0, -28.30309, -0.9875, 0, -34.00146)
+
+[node name="Enceinte1" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-38, 19, -293)
+script = ExtResource("3")
+modele = "Enceinte1"
+
+[node name="Enceinte2" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-38, 19, -322)
+script = ExtResource("3")
+modele = "Enceinte2"
+
+[node name="Enceinte3" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-38, 19, -351)
+script = ExtResource("3")
+modele = "Enceinte3"
+
+[node name="Enceinte4" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-38, 19, -380)
+script = ExtResource("3")
+modele = "Enceinte4"
+
+[node name="Enceinte5" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-38, 19, -409)
+script = ExtResource("3")
+modele = "Enceinte5"
+
+[node name="Enceinte6" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(38, 19, -293)
+script = ExtResource("3")
+modele = "Enceinte6"
+
+[node name="Enceinte7" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(38, 19, -322)
+script = ExtResource("3")
+modele = "Enceinte7"
+
+[node name="Enceinte8" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(38, 19, -351)
+script = ExtResource("3")
+modele = "Enceinte8"
+
+[node name="Enceinte9" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(38, 19, -380)
+script = ExtResource("3")
+modele = "Enceinte9"
+
+[node name="Enceinte10" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(38, 19, -409)
+script = ExtResource("3")
+modele = "Enceinte10"
+
+[node name="Projecteur9" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-24.1833, 16.8834, -294.9599)
+script = ExtResource("3")
+modele = "Projecteur9"
+
+[node name="Projecteur10" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(24.1833, 16.8834, -294.9599)
+script = ExtResource("3")
+modele = "Projecteur10"
+
+[node name="Projecteur11" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-25.6, 16, -341.0285)
+script = ExtResource("3")
+modele = "Projecteur11"
+
+[node name="Projecteur12" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(25.6, 16, -341.0285)
+script = ExtResource("3")
+modele = "Projecteur12"
+
+[node name="Projecteur13" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(-24.7, 16, -387.14178)
+script = ExtResource("3")
+modele = "Projecteur13"
+
+[node name="Projecteur14" type="MeshInstance3D" parent="Bifurcation/Pièces/06 Couloir du DJ"]
+position = Vector3(24.7, 16, -387.14178)
+script = ExtResource("3")
+modele = "Projecteur14"
+
+[node name="Sol 28 voie gauche" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(-10, 12, -435)
+script = ExtResource("3")
+modele = "Sol 395"
+
+[node name="Mur gauche 28 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-20, 12, -435)
+profil = PackedVector3Array(-0.0125, 0, 12.99854, 0, 0, 7.94623, 0, 0, 2.89387, 0, 0, -2.15849, 0, 0, -7.21084, -0.0076, 0, -12.26318)
+
+[node name="Sol 29 voie droite" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(10, 12, -435)
+script = ExtResource("3")
+modele = "Sol 396"
+
+[node name="Mur droit 29 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(20, 12, -435)
+rose = true
+interieur = true
+profil = PackedVector3Array(0.0125, 0, 12.99854, 0, 0, 7.94623, 0, 0, 2.89387, 0, 0, -2.15849, 0, 0, -7.21084, 0.0076, 0, -12.26318)
+
+[node name="Sol 30 voie gauche" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(-21, 12, -468)
+script = ExtResource("3")
+modele = "Sol 411"
+
+[node name="Mur gauche 30 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-28, 12, -463)
+profil = PackedVector3Array(7.9924, 0, 15.73682, 7.93709, 0, 13.67544, 7.82148, 0, 13.02238, 7.60679, 0, 12.32874, 7.26329, 0, 11.5673, 5.84829, 0, 9.31243, 2.71404, 0, 4.58857, -0.44757, 0, -0.11729, -3.5463, 0, -4.86545, -6.48641, 0, -9.71465, -9.15925, 0, -14.71823, -11.48915, 0, -19.89829, -12.97274, 0, -25.30346)
+
+[node name="Mur droit 30 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-9, 12, -465)
+rose = true
+interieur = true
+profil = PackedVector3Array(9, 0, 14.68018, 8.87374, 0, 14.15474, 8.59811, 0, 13.58911, 8.10599, 0, 12.87036, 4.68558, 0, 8.00167, 1.3775, 0, 3.05386, -1.88323, 0, -1.92525, -4.98228, 0, -7.00616, -7.80387, 0, -12.24551, -10.18405, 0, -17.69829, -11.92035, 0, -23.3158)
+
+[node name="Sol 31 voie droite" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(21, 12, -468)
+script = ExtResource("3")
+modele = "Sol 412"
+
+[node name="Mur gauche 31 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(9, 12, -465)
+profil = PackedVector3Array(-9, 0, 14.68018, -8.87374, 0, 14.15474, -8.59811, 0, 13.58911, -8.10599, 0, 12.87036, -4.68558, 0, 8.00167, -1.3775, 0, 3.05386, 1.88323, 0, -1.92525, 4.98228, 0, -7.00616, 7.80387, 0, -12.24551, 10.18405, 0, -17.69829, 11.92035, 0, -23.3158)
+
+[node name="Mur droit 31 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(28, 12, -463)
+rose = true
+interieur = true
+profil = PackedVector3Array(-7.9924, 0, 15.73682, -7.93709, 0, 13.67544, -7.82148, 0, 13.02238, -7.60679, 0, 12.32874, -7.26329, 0, 11.5673, -5.84829, 0, 9.31243, -2.71404, 0, 4.58857, 0.44757, 0, -0.11729, 3.5463, 0, -4.86545, 6.48641, 0, -9.71465, 9.15925, 0, -14.71823, 11.48915, 0, -19.89829, 12.97274, 0, -25.30346)
+
+[node name="Sol 32 voie gauche" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(-32, 12, -512)
+script = ExtResource("3")
+modele = "Sol 437"
+
+[node name="Mur gauche 32 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-42, 12, -512)
+profil = PackedVector3Array(1.02726, 0, 23.69654, 0.0229, 0, 18.93006, -0.08604, 0, 14.28426, -0.00977, 0, 8.5697, 0, 0, 2.85657, 0, 0, -2.85657, -0.00977, 0, -8.5697, -0.08604, 0, -14.28426, 0.0229, 0, -18.93006, 1.02726, 0, -23.69654)
+
+[node name="Mur droit 32 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-22, 12, -512)
+rose = true
+interieur = true
+profil = PackedVector3Array(1.07965, 0, 23.6842, 0.25137, 0, 18.93348, 0.00836, 0, 13.97378, 0, 0, 8.38429, 0, 0, 2.79476, 0, 0, -2.79476, 0, 0, -8.38429, 0.00836, 0, -13.97378, 0.25932, 0, -18.9326, 1.07965, 0, -23.6842)
+
+[node name="Sol 33 voie droite" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(32, 12, -512)
+script = ExtResource("3")
+modele = "Sol 438"
+
+[node name="Mur gauche 33 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(22, 12, -512)
+profil = PackedVector3Array(-1.07965, 0, 23.6842, -0.25137, 0, 18.93348, -0.00836, 0, 13.97378, 0, 0, 8.38429, 0, 0, 2.79476, 0, 0, -2.79476, 0, 0, -8.38429, -0.00836, 0, -13.97378, -0.25932, 0, -18.9326, -1.07965, 0, -23.6842)
+
+[node name="Mur droit 33 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(42, 12, -512)
+rose = true
+interieur = true
+profil = PackedVector3Array(-1.02726, 0, 23.69654, -0.0229, 0, 18.93006, 0.08604, 0, 14.28426, 0.00977, 0, 8.5697, 0, 0, 2.85657, 0, 0, -2.85657, 0.00977, 0, -8.5697, 0.08604, 0, -14.28426, -0.0229, 0, -18.93006, -1.02726, 0, -23.69654)
+
+[node name="Sol 34 voie gauche" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(-21, 12, -556)
+script = ExtResource("3")
+modele = "Sol 467"
+
+[node name="Mur gauche 34 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-28, 12, -561)
+profil = PackedVector3Array(-12.97274, 0, 25.30346, -11.4892, 0, 19.89841, -9.15936, 0, 14.71845, -6.48657, 0, 9.71498, -3.54654, 0, 4.86588, -0.44791, 0, 0.11779, 2.71359, 0, -4.58798, 5.84779, 0, -9.31173, 7.26315, 0, -11.56715, 7.60668, -0, -12.3286, 7.82139, 0, -13.02227, 7.93702, 0, -13.67537, 7.99239, 0, -15.73676)
+
+[node name="Mur droit 34 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-9, 12, -559)
+rose = true
+interieur = true
+profil = PackedVector3Array(-11.92035, 0, 23.3158, -10.18412, 0, 17.69845, -7.80402, 0, 12.24583, -4.98253, 0, 7.00661, -1.88359, 0, 1.92584, 1.37699, 0, -3.05315, 4.68498, 0, -8.00082, 8.10522, 0, -12.86942, 8.59798, 0, -13.58896, 8.8736, 0, -14.15461, 9, 0, -14.68006)
+
+[node name="Sol 35 voie droite" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(21, 12, -556)
+script = ExtResource("3")
+modele = "Sol 468"
+
+[node name="Mur gauche 35 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(9, 12, -559)
+profil = PackedVector3Array(11.92035, 0, 23.3158, 10.18412, 0, 17.69845, 7.80402, 0, 12.24583, 4.98253, 0, 7.00661, 1.88359, 0, 1.92584, -1.37699, 0, -3.05315, -4.68498, 0, -8.00082, -8.10522, 0, -12.86942, -8.59798, 0, -13.58896, -8.8736, 0, -14.15461, -9, 0, -14.68006)
+
+[node name="Mur droit 35 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(28, 12, -561)
+rose = true
+interieur = true
+profil = PackedVector3Array(12.97274, 0, 25.30346, 11.4892, 0, 19.89841, 9.15936, 0, 14.71845, 6.48657, 0, 9.71498, 3.54654, 0, 4.86588, 0.44791, 0, 0.11779, -2.71359, 0, -4.58798, -5.84779, 0, -9.31173, -7.26315, 0, -11.56715, -7.60668, -0, -12.3286, -7.82139, 0, -13.02227, -7.93702, 0, -13.67537, -7.99239, 0, -15.73676)
+
+[node name="Sol 36 voie gauche" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(-10, 12, -589)
+script = ExtResource("3")
+modele = "Sol 493"
+
+[node name="Mur gauche 36 voie gauche" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(-20, 12, -591)
+profil = PackedVector3Array(-0.00761, 0, 14.26324, 0, 0, 8.32837, 0, 0, 2.39349, 0, 0, -3.54139, -0.24171, 0.00809, -9.44921, -0.02778, 0.11229, -10.96482)
+
+[node name="Sol 37 voie droite" type="MeshInstance3D" parent="Bifurcation/Pièces/07 Bifurcation"]
+position = Vector3(10, 12, -589)
+script = ExtResource("3")
+modele = "Sol 494"
+
+[node name="Mur droit 37 voie droite" parent="Bifurcation/Pièces/07 Bifurcation" instance=ExtResource("7")]
+position = Vector3(20, 12, -591)
+rose = true
+interieur = true
+profil = PackedVector3Array(0.00761, 0, 14.26324, 0, 0, 8.32185, 0, 0, 2.38044, 0, 0, -3.56097, 0.23218, -0.00767, -9.46125, 0.03084, 0.08112, -10.93079)
+
+[node name="Sol 38" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(1, 17, -619)
+script = ExtResource("3")
+modele = "Sol 509"
+
+[node name="Mur gauche 38" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(-15, 17, -620)
+profil = PackedVector3Array(-5.02778, -4.88771, 18.03518, -4.952, -4.6724, 16.88322, -3.78336, -3.45852, 12.73278, -2.57335, -1.94734, 7.69254, -1.28646, -0.46243, 2.66281, 0.21324, 0.90938, -2.33988, 1.87983, 2.11856, -7.33291, 3.77798, 3.15882, -12.2814, 6.01309, 4.04564, -17.12543, 8.8742, 4.82039, -21.64767)
+
+[node name="Mur droit 38" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(18, 16, -616)
+rose = true
+interieur = true
+profil = PackedVector3Array(2.03084, -3.91888, 14.06921, 1.96673, -3.72721, 13.03588, 0.86827, -2.59181, 9.23812, -0.38431, -0.97195, 3.98816, -1.59755, 0.73368, -1.24387, -2.12991, 1.67988, -4.23185, -2.19618, 2.40553, -6.76756, -1.90437, 3.24319, -10.23228, -1.05444, 4.0524, -14.21449)
+
+[node name="Sol 39" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(18, 24, -649)
+script = ExtResource("3")
+modele = "Sol 522"
+
+[node name="Mur gauche 39" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(13, 25, -657)
+profil = PackedVector3Array(-19.1258, -3.17961, 15.35233, -16.13267, -2.46875, 10.80989, -12.55801, -1.80451, 6.69921, -8.65671, -1.17234, 2.89725, -4.57964, -0.59895, -0.25137, -0.84706, -0.1312, -2.45783, 2.79502, 0.29198, -4.07427, 6.36497, 0.68984, -5.15457, 11.2166, 1.26237, -6.40316, 15.82621, 1.82275, -7.21761, 21.27042, 2.4903, -7.34374)
+
+[node name="Mur droit 39" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(25, 23, -642)
+rose = true
+interieur = true
+profil = PackedVector3Array(-8.05444, -2.9476, 11.78551, -6.50276, -2.09371, 7.3451, -4.61062, -1.25982, 3.51247, -2.83327, -0.50106, 0.80051, -1.31571, 0.14976, -0.9885, 0.0872, 0.72549, -2.27492, 1.14774, 1.12662, -3.04913, 1.78893, 1.3447, -3.3941, 2.57694, 1.58791, -3.69452, 5.39207, 2.3625, -4.39323, 9.94278, 3.40956, -4.94497)
+
+[node name="Sol 40" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(53, 29, -653)
+script = ExtResource("3")
+modele = "Sol 535"
+
+[node name="Mur gauche 40" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(56, 29, -661)
+profil = PackedVector3Array(-21.72958, -1.5097, -3.34374, -16.18753, -0.82785, -3.35625, -10.66824, -0.17422, -2.81245, -5.16635, 0.40844, -2.07729, 0.29431, 0.87338, -1.00997, 5.53729, 1.17396, 0.54768, 10.60753, 1.32257, 2.49794, 15.34202, 1.3366, 4.8152, 19.95697, 1.23691, 7.9636)
+
+[node name="Mur droit 40" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(52, 29, -645)
+rose = true
+interieur = true
+profil = PackedVector3Array(-17.05722, -2.59044, -1.94497, -11.29233, -1.53509, -2.06772, -5.49488, -0.71704, -1.76684, 0.24702, -0.11143, -1.03541, 4.75805, 0.24529, 0.02141, 6.48841, 0.35502, 0.68159, 9.59388, 0.52039, 2.37683, 14.04671, 0.74092, 5.56041)
+
+[node name="Sol 41" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(90, 30, -635)
+script = ExtResource("3")
+modele = "Sol 548"
+
+[node name="Mur gauche 41" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(94, 29, -642)
+profil = PackedVector3Array(-18.04303, 1.23691, -11.0364, -13.15276, 1.03635, -7.58265, -8.41651, 0.77658, -3.92377, -3.48005, 0.48218, -0.54985, 0.43355, 0.25067, 1.58575, 2.86543, 0.10859, 2.52382, 4.62396, 0.00032, 2.9473, 6.06289, -0.09963, 3.09806, 8.52083, -0.29875, 3.05188, 9.96918, -0.43994, 2.81637, 11.89295, -0.65658, 2.2248)
+
+[node name="Mur droit 41" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(91, 30, -625)
+rose = true
+interieur = true
+profil = PackedVector3Array(-24.95329, -0.25908, -14.43959, -20.65092, -0.0283, -10.86204, -16.39497, 0.21021, -7.22856, -12.03472, 0.44049, -3.71728, -7.43717, 0.64205, -0.5171, -2.8046, 0.78566, 2.04095, 1.26191, 0.85412, 3.67234, 5.07933, 0.8648, 4.6815, 8.57399, 0.82354, 5.1668, 11.09497, 0.75514, 5.2037, 14.38574, 0.60913, 4.84019, 18.15185, 0.36029, 4.06253, 22.04621, -0.02083, 2.43405)
+
+[node name="Sol 42" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(126, 27, -642)
+script = ExtResource("3")
+modele = "Sol 562"
+
+[node name="Mur gauche 42" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(122, 27, -650)
+profil = PackedVector3Array(-16.10705, 1.34342, 10.2248, -13.51321, 1.01659, 9.01149, -9.59814, 0.49331, 6.54204, -5.11151, -0.08888, 3.18523, -0.6672, -0.58613, -0.24336, 3.93063, -0.97981, -3.48067, 8.77464, -1.2587, -6.35137, 13.79563, -1.41576, -8.91604, 19.00699, -1.45639, -11.06644)
+
+[node name="Mur droit 42" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(131, 27, -634)
+rose = true
+interieur = true
+profil = PackedVector3Array(-17.95379, 2.97917, 11.43405, -13.36395, 2.36132, 9.2115, -8.77506, 1.49924, 5.97063, -4.4189, 0.51048, 2.45368, -0.15923, -0.51038, -1.16705, 4.24233, -1.42465, -4.64063, 8.9028, -2.0353, -7.67955, 11.45888, -2.19511, -8.96346, 15.90692, -2.27164, -10.48634)
+
+[node name="Sol 43" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(163, 26, -657)
+script = ExtResource("3")
+modele = "Sol 575"
+
+[node name="Mur gauche 43" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(165, 27, -666)
+profil = PackedVector3Array(-23.99301, -1.45639, 4.93356, -18.75991, -1.39843, 2.8933, -13.36667, -1.2382, 1.33048, -7.93604, -0.95228, -0.06519, -2.46193, -0.50824, -1.23081, 3.04436, 0.10674, -2.14296, 8.57819, 0.87256, -2.72192, 14.1267, 1.73805, -2.82046, 16.7934, 2.16793, -2.69858, 20.31685, 2.75681, -1.72999)
+
+[node name="Mur droit 43" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(165, 26, -647)
+rose = true
+interieur = true
+profil = PackedVector3Array(-18.09308, -1.27164, 2.51366, -12.92888, -1.16679, 1.18415, -7.69906, -0.94721, 0.15814, -2.42891, -0.64157, -0.6065, 2.86664, -0.23735, -1.10123, 8.12978, 0.32288, -1.24289, 11.84361, 0.90551, -0.92351, 15.56108, 1.78511, -0.49705)
+
+[node name="Sol 44" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(199, 34, -645)
+script = ExtResource("3")
+modele = "Sol 588"
+
+[node name="Mur gauche 44" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(205, 35, -651)
+profil = PackedVector3Array(-19.68315, -5.24319, -16.72999, -14.66233, -4.37173, -15.17915, -10.11173, -3.4924, -12.83714, -5.37908, -2.47221, -9.65702, -0.97768, -1.38738, -5.82218, 2.94072, -0.26977, -1.50388, 6.34365, 0.86994, 3.22626, 9.09617, 1.9997, 8.25697, 10.98052, 3.01959, 13.09479, 12.16499, 3.92384, 17.559, 12.53618, 4.87201, 22.32858)
+
+[node name="Mur droit 44" parent="Bifurcation/Pièces/08 Montée du 67" instance=ExtResource("7")]
+position = Vector3(192, 33, -639)
+rose = true
+interieur = true
+profil = PackedVector3Array(-11.43892, -5.21489, -8.49705, -9.06327, -4.48117, -7.96372, -6.76873, -3.69479, -7.11284, -4.1782, -2.74975, -5.74421, -1.27537, -1.61811, -3.6911, 1.72139, -0.32012, -0.93321, 4.31778, 1.01598, 2.15378, 6.19791, 2.2615, 5.08426, 7.42651, 3.38726, 7.68646, 8.19943, 4.44194, 10.10052, 8.52443, 5.19076, 11.85321)
+
+[node name="Pilier10" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(21.2019, -11.69925, -652.91461)
+script = ExtResource("3")
+modele = "Pilier10"
+
+[node name="Pilier11" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(52.1087, -9.39745, -654.40796)
+script = ExtResource("3")
+modele = "Pilier11"
+
+[node name="Pilier12" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(81.48669, -9.00005, -638.01746)
+script = ExtResource("3")
+modele = "Pilier12"
+
+[node name="Pilier13" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(112.1573, -9.5902, -632.47961)
+script = ExtResource("3")
+modele = "Pilier13"
+
+[node name="Pilier14" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(141.06239, -11.4277, -651.68005)
+script = ExtResource("3")
+modele = "Pilier14"
+
+[node name="Pilier15" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(174.0723, -10.405, -658.44128)
+script = ExtResource("3")
+modele = "Pilier15"
+
+[node name="Pilier16" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(203.67499, -6.56565, -642.42267)
+script = ExtResource("3")
+modele = "Pilier16"
+
+[node name="Projecteur15" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(-18.3845, 21.958, -622.56256)
+script = ExtResource("3")
+modele = "Projecteur15"
+
+[node name="Projecteur16" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(19.7658, 20.9594, -617.771)
+script = ExtResource("3")
+modele = "Projecteur16"
+
+[node name="Flèche103" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(-15, 22, -625)
+script = ExtResource("3")
+modele = "Flèche103"
+
+[node name="Flèche104" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(-12, 23, -632)
+script = ExtResource("3")
+modele = "Flèche104"
+
+[node name="Flèche105" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(-9, 24, -639)
+script = ExtResource("3")
+modele = "Flèche105"
+
+[node name="Flèche106" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(-5, 26, -645)
+script = ExtResource("3")
+modele = "Flèche106"
+
+[node name="Flèche107" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(0, 26, -651)
+script = ExtResource("3")
+modele = "Flèche107"
+
+[node name="Flèche108" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(6, 27, -657)
+script = ExtResource("3")
+modele = "Flèche108"
+
+[node name="Flèche109" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(13, 28, -661)
+script = ExtResource("3")
+modele = "Flèche109"
+
+[node name="Flèche110" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(20, 29, -664)
+script = ExtResource("3")
+modele = "Flèche110"
+
+[node name="Flèche111" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(27, 30, -665)
+script = ExtResource("3")
+modele = "Flèche111"
+
+[node name="Flèche112" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(34, 31, -665)
+script = ExtResource("3")
+modele = "Flèche112"
+
+[node name="Flèche113" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(41, 31, -665)
+script = ExtResource("3")
+modele = "Flèche113"
+
+[node name="Flèche114" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(47, 32, -665)
+script = ExtResource("3")
+modele = "Flèche114"
+
+[node name="Flèche115" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(54, 33, -664)
+script = ExtResource("3")
+modele = "Flèche115"
+
+[node name="Flèche116" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(60, 33, -662)
+script = ExtResource("3")
+modele = "Flèche116"
+
+[node name="Flèche117" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(67, 33, -659)
+script = ExtResource("3")
+modele = "Flèche117"
+
+[node name="Flèche118" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(74, 33, -656)
+script = ExtResource("3")
+modele = "Flèche118"
+
+[node name="Flèche119" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(78, 34, -628)
+script = ExtResource("3")
+modele = "Flèche119"
+
+[node name="Flèche120" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(85, 34, -624)
+script = ExtResource("3")
+modele = "Flèche120"
+
+[node name="Flèche121" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(92, 34, -620)
+script = ExtResource("3")
+modele = "Flèche121"
+
+[node name="Flèche122" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(101, 34, -619)
+script = ExtResource("3")
+modele = "Flèche122"
+
+[node name="Flèche123" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(110, 34, -620)
+script = ExtResource("3")
+modele = "Flèche123"
+
+[node name="Flèche124" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(117, 33, -623)
+script = ExtResource("3")
+modele = "Flèche124"
+
+[node name="Flèche125" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(123, 32, -628)
+script = ExtResource("3")
+modele = "Flèche125"
+
+[node name="Flèche126" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(128, 29, -656)
+script = ExtResource("3")
+modele = "Flèche126"
+
+[node name="Flèche127" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(134, 29, -659)
+script = ExtResource("3")
+modele = "Flèche127"
+
+[node name="Flèche128" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(141, 29, -662)
+script = ExtResource("3")
+modele = "Flèche128"
+
+[node name="Flèche129" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(167, 30, -669)
+script = ExtResource("3")
+modele = "Flèche129"
+
+[node name="Flèche130" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(174, 31, -670)
+script = ExtResource("3")
+modele = "Flèche130"
+
+[node name="Flèche131" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(182, 32, -670)
+script = ExtResource("3")
+modele = "Flèche131"
+
+[node name="Flèche132" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(190, 34, -668)
+script = ExtResource("3")
+modele = "Flèche132"
+
+[node name="Flèche133" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(197, 35, -664)
+script = ExtResource("3")
+modele = "Flèche133"
+
+[node name="Flèche134" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(204, 37, -658)
+script = ExtResource("3")
+modele = "Flèche134"
+
+[node name="Flèche135" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(210, 38, -652)
+script = ExtResource("3")
+modele = "Flèche135"
+
+[node name="Flèche136" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(214, 40, -645)
+script = ExtResource("3")
+modele = "Flèche136"
+
+[node name="Flèche137" type="MeshInstance3D" parent="Bifurcation/Pièces/08 Montée du 67"]
+position = Vector3(217, 42, -637)
+script = ExtResource("3")
+modele = "Flèche137"
+
+[node name="Sol 45" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(204, 44, -606)
+script = ExtResource("3")
+modele = "Sol 601"
+
+[node name="Mur gauche 45" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(211, 45, -603)
+profil = PackedVector3Array(6.53618, -5.12799, -25.67142, 6.92203, -4.07266, -20.57007, 6.41348, -2.91874, -15.09307, 5.41839, -1.75543, -9.60646, 3.98083, -0.64479, -4.20929, 2.16828, 0.35853, 1.09417, 0.01467, 1.19932, 6.29714, -2.48572, 1.8238, 11.37416, -5.36687, 2.1992, 16.2709, -7.33762, 2.3054, 19.15741, -11.22461, 2.30957, 23.12601)
+
+[node name="Mur droit 45" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(196, 43, -611)
+rose = true
+interieur = true
+profil = PackedVector3Array(4.52443, -4.80924, -16.14679, 4.56106, -4.02155, -14.19768, 4.18398, -2.6216, -10.50915, 3.03759, -0.89434, -5.45668, 1.27827, 0.64591, -0.24663, -0.95243, 1.86859, 4.86633, -3.63071, 2.73424, 9.83477, -6.65762, 3.22548, 14.31481, -9.6879, 3.44422, 18.14264)
+
+[node name="Sol 46" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(177, 47, -573)
+script = ExtResource("3")
+modele = "Sol 616"
+
+[node name="Mur gauche 46" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(183, 46, -566)
+profil = PackedVector3Array(16.77539, 1.30957, -13.87399, 12.67878, 1.16513, -9.97776, 8.14624, 0.92359, -6.60285, 3.57562, 0.62387, -3.29554, -0.97968, 0.29083, 0.02842, -5.40986, -0.05888, 3.51484, -9.3943, -0.39321, 7.14834, -11.76454, -0.6, 9.85856, -13.10991, -0.71166, 11.87053)
+
+[node name="Mur droit 46" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(169, 47, -577)
+rose = true
+interieur = true
+profil = PackedVector3Array(17.3121, -0.55578, -15.85736, 13.26401, -0.43724, -11.91343, 8.80272, -0.34696, -8.1834, 4.2578, -0.2644, -4.55434, -0.23246, -0.18946, -0.85618, -4.55986, -0.12613, 3.03473, -8.56779, -0.07879, 7.25726, -11.86276, -0.05053, 11.47863, -13.93179, -0.03346, 15.45392)
+
+[node name="Sol 47" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(166, 48, -539)
+script = ExtResource("3")
+modele = "Sol 629"
+
+[node name="Mur gauche 47" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(172, 47, -544)
+profil = PackedVector3Array(-2.10991, -1.71166, -10.12947, -2.85858, -1.75452, -8.58981, -3.25622, -1.74812, -7.39172, -3.47421, -1.70433, -6.299, -3.52454, -1.65454, -5.54967, -3.46767, -1.57677, -4.65288, -3.1779, -1.39396, -3.11735, -2.55418, -1.08625, -1.18885, -1.26166, -0.53267, 1.56259, 1.3491, 0.48083, 5.68327, 4.7696, 1.73246, 10.14274, 8.41735, 2.99998, 14.4156, 11.96404, 4.2184, 18.78657)
+
+[node name="Mur droit 47" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(157, 48, -540)
+rose = true
+interieur = true
+profil = PackedVector3Array(-1.93179, -1.03346, -21.54608, -3.46423, -1.01732, -18.21643, -4.16981, -0.99564, -15.13115, -4.58608, -0.96352, -12.24769, -4.65942, -0.87837, -7.99, -4.32579, -0.77283, -4.74774, -3.52765, -0.61322, -1.19309, -2.08534, -0.36054, 2.86508, 0.29963, 0.05151, 7.63366, 3.24955, 0.58533, 12.26878, 6.49359, 1.21706, 16.68719, 9.87198, 1.94433, 20.98653, 13.20592, 2.786, 25.29849)
+
+[node name="Sol 48" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(184, 54, -496)
+script = ExtResource("3")
+modele = "Sol 643"
+
+[node name="Mur gauche 48" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(193, 54, -498)
+profil = PackedVector3Array(-9.03596, -2.7816, -27.21343, -5.50394, -1.68913, -22.7515, -2.90196, -0.875, -18.26523, -1.21747, -0.34298, -14.36821, -0.10319, 0.06793, -10.50595, 0.91878, 0.54886, -4.852, 1.47257, 0.94849, 0.93561, 1.80135, 1.285, 6.74274, 2.10234, 1.5602, 12.55368, 2.40317, 1.76506, 18.36744, 2.69733, 1.90359, 24.1835, 3, 2, 30)
+
+[node name="Mur droit 48" parent="Bifurcation/Pièces/09 Viaduc" instance=ExtResource("7")]
+position = Vector3(174, 54, -495)
+rose = true
+interieur = true
+profil = PackedVector3Array(-3.79408, -3.214, -19.70151, -0.96592, -2.24292, -15.4979, 0.23813, -1.5995, -13.13524, 0.8723, -1.09056, -11.36434, 1.31495, -0.56955, -9.36323, 1.49663, -0.11273, -7.12428, 1.43785, 0.67853, -1.47208, 1.1816, 1.18958, 4.20878, 0.88139, 1.53503, 9.90017, 0.58512, 1.76187, 15.59779, 0.29668, 1.90372, 21.29862, 0, 2, 27)
+
+[node name="Pilier17" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(206.39949, -2.1053, -610.02936)
+script = ExtResource("3")
+modele = "Pilier17"
+
+[node name="Pilier18" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(188.61949, -0.58135, -582.28021)
+script = ExtResource("3")
+modele = "Pilier18"
+
+[node name="Pilier19" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(162.48079, -0.93775, -557.82489)
+script = ExtResource("3")
+modele = "Pilier19"
+
+[node name="Pilier20" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(170.94949, 0.5996, -527.58557)
+script = ExtResource("3")
+modele = "Pilier20"
+
+[node name="Pilier21" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(184.8429, 3.2809, -499.56918)
+script = ExtResource("3")
+modele = "Pilier21"
+
+[node name="Flèche138" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(219, 43, -629)
+script = ExtResource("3")
+modele = "Flèche138"
+
+[node name="Flèche139" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(219, 45, -621)
+script = ExtResource("3")
+modele = "Flèche139"
+
+[node name="Flèche140" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(218, 46, -614)
+script = ExtResource("3")
+modele = "Flèche140"
+
+[node name="Flèche141" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(216, 48, -607)
+script = ExtResource("3")
+modele = "Flèche141"
+
+[node name="Flèche142" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(214, 49, -600)
+script = ExtResource("3")
+modele = "Flèche142"
+
+[node name="Flèche143" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(211, 50, -594)
+script = ExtResource("3")
+modele = "Flèche143"
+
+[node name="Flèche144" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(207, 50, -587)
+script = ExtResource("3")
+modele = "Flèche144"
+
+[node name="Flèche145" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(203, 50, -582)
+script = ExtResource("3")
+modele = "Flèche145"
+
+[node name="Flèche146" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(198, 50, -577)
+script = ExtResource("3")
+modele = "Flèche146"
+
+[node name="Flèche147" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(164, 50, -575)
+script = ExtResource("3")
+modele = "Flèche147"
+
+[node name="Flèche148" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(158, 50, -569)
+script = ExtResource("3")
+modele = "Flèche148"
+
+[node name="Flèche149" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(154, 50, -562)
+script = ExtResource("3")
+modele = "Flèche149"
+
+[node name="Flèche150" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(152, 50, -554)
+script = ExtResource("3")
+modele = "Flèche150"
+
+[node name="Flèche151" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(151, 50, -546)
+script = ExtResource("3")
+modele = "Flèche151"
+
+[node name="Flèche152" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(154, 51, -538)
+script = ExtResource("3")
+modele = "Flèche152"
+
+[node name="Flèche153" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(157, 51, -531)
+script = ExtResource("3")
+modele = "Flèche153"
+
+[node name="Flèche154" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(189, 56, -520)
+script = ExtResource("3")
+modele = "Flèche154"
+
+[node name="Flèche155" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(192, 57, -514)
+script = ExtResource("3")
+modele = "Flèche155"
+
+[node name="Flèche156" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(194, 57, -507)
+script = ExtResource("3")
+modele = "Flèche156"
+
+[node name="Flèche157" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+position = Vector3(195, 58, -500)
+script = ExtResource("3")
+modele = "Flèche157"
+
+[node name="Enseigne 67" type="MeshInstance3D" parent="Bifurcation/Pièces/09 Viaduc"]
+script = ExtResource("3")
+modele = "6   7"
+transform = Transform3D(0,-1,0, 0,0,-1, 1,0,0, 221,72,-388)
+
+[node name="Sol 49" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(185, 55, -296)
+script = ExtResource("3")
+modele = "Sol 661"
+
+[node name="Mur gauche 49" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(196, 55, -295)
+profil = PackedVector3Array(0, 1.0339, -13, 0.00818, 1.05076, -7.76338, 0.00994, 0.97953, -2.52617, -0.21937, 0.65295, 2.69577, -0.64461, 0.00677, 7.88184, -1.66329, -0.89549, 12.94539)
+
+[node name="Mur droit 49" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(174, 55, -297)
+rose = true
+interieur = true
+profil = PackedVector3Array(0, 0.9661, -11, -0.01211, 0.84339, -5.39926, -0.08521, 0.45904, 0.18782, -0.2354, -0.49279, 5.70256, -0.74455, -2.01811, 10.91734)
+
+[node name="Sol 50" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(177, 49, -270)
+script = ExtResource("3")
+modele = "Sol 670"
+
+[node name="Mur gauche 50" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(186, 50, -267)
+profil = PackedVector3Array(8.33671, 4.10451, -15.05461, 7.01794, 2.9082, -9.40357, 5.24037, 1.86408, -5.07357, 3.44388, 0.98582, -1.87343, 0.07733, -0.53469, 2.69607, -3.70764, -2.3337, 6.87813, -7.43406, -4.43566, 10.96447, -10.25408, -6.54448, 14.68515)
+
+[node name="Mur droit 50" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(168, 49, -274)
+rose = true
+interieur = true
+profil = PackedVector3Array(5.25545, 3.98189, -12.08266, 4.51184, 2.6255, -8.54583, 3.38322, 1.20552, -5.23124, 2.38734, 0.3655, -3.03917, 0.17761, -0.79804, 0.59913, -2.76411, -1.99636, 4.88644, -5.64629, -3.15281, 9.23516, -7.82619, -4.30429, 13.86796)
+
+[node name="Sol 51" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(167, 38, -239)
+script = ExtResource("3")
+modele = "Sol 681"
+
+[node name="Mur gauche 51" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(175, 38, -241)
+profil = PackedVector3Array(0.74592, 5.45552, -11.31485, -0.60016, 4.0493, -8.8988, -1.35573, 2.98196, -6.95001, -1.60258, 2.48695, -5.97655, -1.70303, 2.04725, -5.07103, -1.62462, 0.98249, -2.72182, -1.02836, -0.65599, 1.21339, 0.0844, -2.31107, 5.15593, 1.31875, -3.69245, 8.04998, 2.50546, -4.84135, 10.04696, 3.69392, -5.91495, 11.56657)
+
+[node name="Mur droit 51" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(159, 39, -239)
+rose = true
+interieur = true
+profil = PackedVector3Array(1.17381, 5.69571, -21.13204, -0.57086, 4.62425, -16.84375, -1.28743, 3.73328, -13.18785, -1.8772, 2.48685, -8.192, -2.1595, 1.34233, -3.66834, -1.81444, -0.11809, 1.96939, -0.84349, -1.57319, 7.5358, 0.7308, -2.95405, 12.80418, 2.58037, -4.11766, 17.17271, 5.00208, -5.18577, 20.82712)
+
+[node name="Sol 52" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(185, 27, -216)
+script = ExtResource("3")
+modele = "Sol 693"
+
+[node name="Mur gauche 52" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(188, 27, -225)
+profil = PackedVector3Array(-9.30608, 5.08505, -4.43343, -8.2495, 4.19515, -3.41194, -6.30991, 2.7132, -1.93372, -4.86082, 1.79335, -1.03193, -2.60256, 0.64323, 0.03226, 1.42629, -0.98955, 1.40468, 6.2499, -2.65965, 2.63295, 11.15019, -4.23236, 3.67479, 16.08552, -5.75159, 4.62763)
+
+[node name="Mur droit 52" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(180, 28, -209)
+rose = true
+interieur = true
+profil = PackedVector3Array(-15.99792, 5.81423, -9.17288, -13.49768, 4.78369, -5.80934, -11.30012, 4.04062, -3.82582, -8.95348, 3.27231, -2.07559, -5.02996, 2.02067, 0.16312, -0.22975, 0.47406, 2.15265, 4.95504, -1.2416, 3.69026, 10.20791, -3.01194, 4.88933, 15.49297, -4.79749, 5.90403, 20.80013, -6.57429, 6.80969)
+
+[node name="Sol 53" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(226, 15, -206)
+script = ExtResource("3")
+modele = "Sol 705"
+
+[node name="Mur gauche 53" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(229, 15, -214)
+profil = PackedVector3Array(-24.91448, 6.24841, -6.37237, -19.33314, 4.58889, -5.34789, -13.74111, 2.98992, -4.28541, -8.14426, 1.47481, -3.12808, -2.55549, 0.07453, -1.79892, 3.01912, -1.18708, -0.28149, 8.5336, -2.29233, 1.54555, 13.9892, -3.24695, 3.61794, 19.4171, -4.0671, 5.82495, 24.63726, -4.78253, 8.51572)
+
+[node name="Mur droit 53" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(223, 15, -197)
+rose = true
+interieur = true
+profil = PackedVector3Array(-22.19987, 6.42571, -5.19031, -17.15413, 4.75709, -4.32275, -12.10052, 3.11464, -3.45113, -7.04852, 1.51228, -2.49971, -2.00102, -0.02167, -1.42111, 3.03667, -1.44235, -0.15834, 8.06858, -2.7191, 1.27104, 13.08092, -3.85912, 2.87351, 18.03949, -4.89912, 4.69608, 22.90619, -5.8815, 6.77866)
+
+[node name="Sol 54" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(260, 8, -189)
+script = ExtResource("3")
+modele = "Sol 720"
+
+[node name="Mur gauche 54" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(266, 8, -193)
+profil = PackedVector3Array(-12.36274, 2.21747, -12.48428, -7.19779, 1.57016, -9.66113, -3.0223, 1.02137, -6.46425, -0.12178, 0.60785, -3.63627, 2.06507, 0.25286, -0.87472, 3.78693, -0.07806, 1.97558, 5.32614, -0.45345, 5.52831, 6.71077, -0.87256, 9.95199, 7.41848, -1.31075, 15.54575)
+
+[node name="Mur droit 54" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(254, 7, -184)
+rose = true
+interieur = true
+profil = PackedVector3Array(-8.09381, 2.1185, -6.22134, -3.45416, 1.16138, -3.73854, -1.06486, 0.62101, -2.04201, 0.22481, 0.29903, -0.84344, 1.09569, 0.06941, 0.21329, 1.78565, -0.11188, 1.32212, 2.28374, -0.24137, 2.41328, 2.82087, -0.39442, 4.25818, 3.48649, -0.60331, 8.31058)
+
+[node name="Sol 55" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(266, 6, -166)
+script = ExtResource("3")
+modele = "Sol 730"
+
+[node name="Mur gauche 55" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(274, 6, -166)
+profil = PackedVector3Array(-0.58152, 0.68925, -11.45425, -0.05507, 0.36507, -5.86305, -0.01984, 0.15147, -0.24163, 0.0123, 0.01867, 5.37851, 0, 0, 11)
+
+[node name="Mur droit 55" parent="Bifurcation/Pièces/10 Descente du pont" instance=ExtResource("7")]
+position = Vector3(258, 6, -165)
+rose = true
+interieur = true
+profil = PackedVector3Array(-0.51351, 0.39669, -10.68942, -0.15901, 0.22046, -5.33986, -0.03821, 0.0935, 0.02233, -0.0093, 0.00202, 5.38644, -0.2, 0, 10)
+
+[node name="Pilier22" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(184.75479, 3.6305, -292.4006)
+script = ExtResource("3")
+modele = "Pilier22"
+
+[node name="Pilier23" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(173.1494, -0.51035, -264.03418)
+script = ExtResource("3")
+modele = "Pilier23"
+
+[node name="Pilier24" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(166.72189, -5.7502, -233.4346)
+script = ExtResource("3")
+modele = "Pilier24"
+
+[node name="Pilier25" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(186.7762, -10.7373, -214.5947)
+script = ExtResource("3")
+modele = "Pilier25"
+
+[node name="Flèche158" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(196, 58, -285)
+script = ExtResource("3")
+modele = "Flèche158"
+
+[node name="Flèche159" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(195, 57, -278)
+script = ExtResource("3")
+modele = "Flèche159"
+
+[node name="Flèche160" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(192, 55, -271)
+script = ExtResource("3")
+modele = "Flèche160"
+
+[node name="Flèche161" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(188, 53, -265)
+script = ExtResource("3")
+modele = "Flèche161"
+
+[node name="Flèche162" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(163, 50, -268)
+script = ExtResource("3")
+modele = "Flèche162"
+
+[node name="Flèche163" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(159, 48, -261)
+script = ExtResource("3")
+modele = "Flèche163"
+
+[node name="Flèche164" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(157, 46, -253)
+script = ExtResource("3")
+modele = "Flèche164"
+
+[node name="Flèche165" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(156, 44, -245)
+script = ExtResource("3")
+modele = "Flèche165"
+
+[node name="Flèche166" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(156, 42, -238)
+script = ExtResource("3")
+modele = "Flèche166"
+
+[node name="Flèche167" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(157, 41, -231)
+script = ExtResource("3")
+modele = "Flèche167"
+
+[node name="Flèche168" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(160, 39, -224)
+script = ExtResource("3")
+modele = "Flèche168"
+
+[node name="Flèche169" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(163, 37, -218)
+script = ExtResource("3")
+modele = "Flèche169"
+
+[node name="Flèche170" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(168, 35, -212)
+script = ExtResource("3")
+modele = "Flèche170"
+
+[node name="Flèche171" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(174, 33, -208)
+script = ExtResource("3")
+modele = "Flèche171"
+
+[node name="Flèche172" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(181, 31, -205)
+script = ExtResource("3")
+modele = "Flèche172"
+
+[node name="Flèche173" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(251, 14, -208)
+script = ExtResource("3")
+modele = "Flèche173"
+
+[node name="Flèche174" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(257, 13, -205)
+script = ExtResource("3")
+modele = "Flèche174"
+
+[node name="Flèche175" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(264, 12, -200)
+script = ExtResource("3")
+modele = "Flèche175"
+
+[node name="Flèche176" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(269, 11, -195)
+script = ExtResource("3")
+modele = "Flèche176"
+
+[node name="Flèche177" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(272, 11, -188)
+script = ExtResource("3")
+modele = "Flèche177"
+
+[node name="Flèche178" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(274, 10, -181)
+script = ExtResource("3")
+modele = "Flèche178"
+
+[node name="Flèche179" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(275, 10, -174)
+script = ExtResource("3")
+modele = "Flèche179"
+
+[node name="Flèche180" type="MeshInstance3D" parent="Bifurcation/Pièces/10 Descente du pont"]
+position = Vector3(275, 9, -158)
+script = ExtResource("3")
+modele = "Flèche180"
+
+[node name="Sol 56" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(259, 6, -144)
+script = ExtResource("3")
+modele = "Sol 738"
+
+[node name="Virage gauche 56" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -155)
+rotation_degrees = Vector3(0, 0, 0)
+rayon = 26.0
+
+[node name="Virage droit 56" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -155)
+rose = true
+rotation_degrees = Vector3(0, 0, 0)
+rayon = 9.8
+interieur = true
+
+[node name="Sol 57" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(222, 6, -137)
+script = ExtResource("3")
+modele = "Sol 750"
+
+[node name="Mur gauche 57" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(222, 6, -129)
+profil = PackedVector3Array(26, 0, 0, 20.32258, 0, 0, 14.64516, 0, 0, 8.96774, 0, 0, 3.29032, 0, 0, -2.3871, 0, 0, -8.06453, 0, 0, -13.74195, 0, 0, -19.41937, 0, 0, -25.09679, 0, 0)
+
+[node name="Mur droit 57" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(222, 6, -145)
+rose = true
+interieur = true
+profil = PackedVector3Array(26, 0, -0.2, 20.32719, 0, 0, 14.64919, 0, 0, 8.97119, 0, 0, 3.2932, 0, 0, -2.3848, 0, 0, -8.0628, 0, 0, -13.74079, 0, 0, -19.41879, 0, 0, -25.09679, 0, 0)
+
+[node name="Sol 58" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(173, 6, -137)
+script = ExtResource("3")
+modele = "Sol 766"
+
+[node name="Mur gauche 58" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -129)
+profil = PackedVector3Array(23.90321, 0, 0, 17.91466, 0, 0, 11.92611, 0, 0, 5.93756, 0, 0, -0.05099, 0, 0, -6.03953, 0, 0, -12.02808, 0, 0, -18.01663, 0, 0, -24, 0, 0.2)
+
+[node name="Mur droit 58" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -145)
+rose = true
+interieur = true
+profil = PackedVector3Array(23.90321, 0, 0, 17.91531, 0, 0, 11.92741, 0, 0, 5.93951, 0, 0, -0.04839, 0, 0, -6.0363, 0, 0, -12.0242, 0, 0, -18.0121, 0, 0, -24, 0, 0)
+
+[node name="Sol 59" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(138, 6, -130)
+script = ExtResource("3")
+modele = "Sol 781"
+
+[node name="Virage gauche 59" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(149, 6, -119)
+rotation_degrees = Vector3(0, 180, 0)
+rayon = 9.8
+interieur = true
+
+[node name="Virage droit 59" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(149, 6, -119)
+rose = true
+rotation_degrees = Vector3(0, 180, 0)
+rayon = 26.0
+
+[node name="Sol 60" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(131, 6, -110)
+script = ExtResource("3")
+modele = "Sol 793"
+
+[node name="Mur gauche 60" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(139, 6, -110)
+profil = PackedVector3Array(0.2, 0, -9, 0, 0, -4.68589, 0, 0, 0.11142, 0, 0, 4.90874, 0.2, 0, 9)
+
+[node name="Mur droit 60" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(123, 6, -110)
+rose = true
+interieur = true
+profil = PackedVector3Array(0, 0, -9, 0, 0, -4.5, 0, 0, 0, 0, 0, 4.5, 0, 0, 9)
+
+[node name="Sol 61" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(138, 6, -90)
+script = ExtResource("3")
+modele = "Sol 800"
+
+[node name="Virage gauche 61" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(149, 6, -101)
+rotation_degrees = Vector3(0, -90, 0)
+rayon = 9.8
+interieur = true
+
+[node name="Virage droit 61" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(149, 6, -101)
+rose = true
+rotation_degrees = Vector3(0, -90, 0)
+rayon = 26.0
+
+[node name="Sol 62" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(173, 6, -83)
+script = ExtResource("3")
+modele = "Sol 812"
+
+[node name="Mur gauche 62" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -91)
+profil = PackedVector3Array(-24, 0, -0.2, -18.01663, 0, 0, -12.02808, 0, 0, -6.03953, 0, 0, -0.05099, 0, 0, 5.93756, 0, 0, 11.92611, 0, 0, 17.91466, 0, 0, 23.90321, 0, 0)
+
+[node name="Mur droit 62" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -75)
+rose = true
+interieur = true
+profil = PackedVector3Array(-24, 0, 0, -18.0121, 0, 0, -12.0242, 0, 0, -6.0363, 0, 0, -0.04839, 0, 0, 5.93951, 0, 0, 11.92741, 0, 0, 17.91531, 0, 0, 23.90321, 0, 0)
+
+[node name="Sol 63" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(222, 6, -83)
+script = ExtResource("3")
+modele = "Sol 827"
+
+[node name="Mur gauche 63" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(222, 6, -91)
+profil = PackedVector3Array(-25.09679, 0, 0, -19.41937, 0, 0, -13.74195, 0, 0, -8.06453, 0, 0, -2.3871, 0, 0, 3.29032, 0, 0, 8.96774, 0, 0, 14.64516, 0, 0, 20.32258, 0, 0, 26, 0, 0)
+
+[node name="Mur droit 63" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(222, 6, -75)
+rose = true
+interieur = true
+profil = PackedVector3Array(-25.09679, 0, 0, -19.41879, 0, 0, -13.74079, 0, 0, -8.0628, 0, 0, -2.3848, 0, 0, 3.2932, 0, 0, 8.97119, 0, 0, 14.64919, 0, 0, 20.32719, 0, 0, 26, 0, 0.2)
+
+[node name="Sol 64" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(259, 6, -76)
+script = ExtResource("3")
+modele = "Sol 843"
+
+[node name="Virage gauche 64" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -65)
+rotation_degrees = Vector3(0, -270, 0)
+rayon = 26.0
+
+[node name="Virage droit 64" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -65)
+rose = true
+rotation_degrees = Vector3(0, -270, 0)
+rayon = 9.8
+interieur = true
+
+[node name="Sol 65" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(266, 6, -55)
+script = ExtResource("3")
+modele = "Sol 855"
+
+[node name="Mur gauche 65" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(274, 6, -56)
+profil = PackedVector3Array(0, 0, -9, 0, 0, -4.25, 0, 0, 0.5, 0, 0, 5.25, 0, 0, 10)
+
+[node name="Mur droit 65" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(258, 6, -55)
+rose = true
+interieur = true
+profil = PackedVector3Array(-0.2, 0, -10, -0.0004, 0, -5.25124, 0, 0, -0.49732, 0, 0, 4.25661, -0.2, 0, 9)
+
+[node name="Sol 66" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(259, 6, -35)
+script = ExtResource("3")
+modele = "Sol 861"
+
+[node name="Virage gauche 66" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -46)
+rotation_degrees = Vector3(0, 0, 0)
+rayon = 26.0
+
+[node name="Virage droit 66" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(248, 6, -46)
+rose = true
+rotation_degrees = Vector3(0, 0, 0)
+rayon = 9.8
+interieur = true
+
+[node name="Sol 67" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(223, 6, -28)
+script = ExtResource("3")
+modele = "Sol 873"
+
+[node name="Mur gauche 67" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(223, 6, -20)
+profil = PackedVector3Array(25, 0, 0, 19.44444, 0, 0, 13.88889, 0, 0, 8.33333, 0, 0, 2.77778, 0, 0, -2.77778, 0, 0, -8.33333, 0, 0, -13.88889, 0, 0, -19.44444, 0, 0, -25, 0, 0)
+
+[node name="Mur droit 67" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(223, 6, -36)
+rose = true
+interieur = true
+profil = PackedVector3Array(25, 0, -0.2, 19.44915, 0, 0, 13.89301, 0, 0, 8.33686, 0, 0, 2.78072, 0, 0, -2.77542, 0, 0, -8.33157, 0, 0, -13.88771, 0, 0, -19.44386, 0, 0, -25, 0, 0)
+
+[node name="Sol 68" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(173, 6, -28)
+script = ExtResource("3")
+modele = "Sol 889"
+
+[node name="Mur gauche 68" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -20)
+profil = PackedVector3Array(25, 0, 0, 19.37668, 0, 0, 13.75336, 0, 0, 8.13004, 0, 0, 2.50671, 0, 0, -3.11661, 0, 0, -8.73993, 0, 0, -14.36325, 0, 0, -19.98657, 0, 0.00048, -24.71179, 0, 0.04289)
+
+[node name="Mur droit 68" parent="Bifurcation/Pièces/11 Festival" instance=ExtResource("7")]
+position = Vector3(173, 6, -36)
+rose = true
+interieur = true
+profil = PackedVector3Array(25, 0, 0, 19.4128, 0, 0, 13.8256, 0, 0, 8.2384, 0, 0, 2.65119, 0, 0, -2.93601, 0, 0, -8.52321, 0, 0, -14.11041, 0, 0, -19.69762, 0, -0.0305, -25.28479, 0, 0.0027)
+
+[node name="Tour lumineuse1" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -170)
+script = ExtResource("3")
+modele = "Tour lumineuse1"
+
+[node name="Tour lumineuse2" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -145)
+script = ExtResource("3")
+modele = "Tour lumineuse2"
+
+[node name="Tour lumineuse3" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -120)
+script = ExtResource("3")
+modele = "Tour lumineuse3"
+
+[node name="Tour lumineuse4" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -95)
+script = ExtResource("3")
+modele = "Tour lumineuse4"
+
+[node name="Tour lumineuse5" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -70)
+script = ExtResource("3")
+modele = "Tour lumineuse5"
+
+[node name="Tour lumineuse6" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(110, 10, -45)
+script = ExtResource("3")
+modele = "Tour lumineuse6"
+
+[node name="Tour lumineuse7" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -170)
+script = ExtResource("3")
+modele = "Tour lumineuse7"
+
+[node name="Tour lumineuse8" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -145)
+script = ExtResource("3")
+modele = "Tour lumineuse8"
+
+[node name="Tour lumineuse9" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -120)
+script = ExtResource("3")
+modele = "Tour lumineuse9"
+
+[node name="Tour lumineuse10" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -95)
+script = ExtResource("3")
+modele = "Tour lumineuse10"
+
+[node name="Tour lumineuse11" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -70)
+script = ExtResource("3")
+modele = "Tour lumineuse11"
+
+[node name="Tour lumineuse12" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -45)
+script = ExtResource("3")
+modele = "Tour lumineuse12"
+
+[node name="Tour lumineuse13" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(296, 10, -20)
+script = ExtResource("3")
+modele = "Tour lumineuse13"
+
+[node name="Gradin1" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(209, 6, -110)
+script = ExtResource("3")
+modele = "Gradin1"
+
+[node name="Gradin2" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(183, 6, -55)
+script = ExtResource("3")
+modele = "Gradin2"
+
+[node name="Gradin3" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(198, 6, -180)
+script = ExtResource("3")
+modele = "Gradin3"
+
+[node name="Gradin4" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(201, 6, -6)
+script = ExtResource("3")
+modele = "Gradin4"
+
+[node name="Podium1" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(209, 4, -102)
+script = ExtResource("3")
+modele = "Podium1"
+
+[node name="Dalles1" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(125, 6, -104)
+script = ExtResource("3")
+modele = "Dalles1"
+
+[node name="Dalles2" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(135, 6, -104)
+script = ExtResource("3")
+modele = "Dalles2"
+
+[node name="Dalles3" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(145, 6, -104)
+script = ExtResource("3")
+modele = "Dalles3"
+
+[node name="Dalles4" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(155, 6, -104)
+script = ExtResource("3")
+modele = "Dalles4"
+
+[node name="Dalles5" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(165, 6, -104)
+script = ExtResource("3")
+modele = "Dalles5"
+
+[node name="Dalles6" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(175, 6, -104)
+script = ExtResource("3")
+modele = "Dalles6"
+
+[node name="Dalles7" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(185, 6, -104)
+script = ExtResource("3")
+modele = "Dalles7"
+
+[node name="Dalles8" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(195, 6, -104)
+script = ExtResource("3")
+modele = "Dalles8"
+
+[node name="Dalles9" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(205, 6, -104)
+script = ExtResource("3")
+modele = "Dalles9"
+
+[node name="Dalles10" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(215, 6, -104)
+script = ExtResource("3")
+modele = "Dalles10"
+
+[node name="Dalles11" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(225, 6, -104)
+script = ExtResource("3")
+modele = "Dalles11"
+
+[node name="Dalles12" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(235, 6, -104)
+script = ExtResource("3")
+modele = "Dalles12"
+
+[node name="Dalles13" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(245, 6, -104)
+script = ExtResource("3")
+modele = "Dalles13"
+
+[node name="Dalles14" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(255, 6, -104)
+script = ExtResource("3")
+modele = "Dalles14"
+
+[node name="Dalles15" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(265, 6, -104)
+script = ExtResource("3")
+modele = "Dalles15"
+
+[node name="Dalles16" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(275, 6, -104)
+script = ExtResource("3")
+modele = "Dalles16"
+
+[node name="Dalles17" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(285, 6, -104)
+script = ExtResource("3")
+modele = "Dalles17"
+
+[node name="Flèche181" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(275, 9, -152)
+script = ExtResource("3")
+modele = "Flèche181"
+
+[node name="Flèche182" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(273, 9, -145)
+script = ExtResource("3")
+modele = "Flèche182"
+
+[node name="Flèche183" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(269, 9, -139)
+script = ExtResource("3")
+modele = "Flèche183"
+
+[node name="Flèche184" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(264, 9, -134)
+script = ExtResource("3")
+modele = "Flèche184"
+
+[node name="Flèche185" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(258, 9, -130)
+script = ExtResource("3")
+modele = "Flèche185"
+
+[node name="Flèche186" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(252, 9, -128)
+script = ExtResource("3")
+modele = "Flèche186"
+
+[node name="Flèche187" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(245, 9, -128)
+script = ExtResource("3")
+modele = "Flèche187"
+
+[node name="Flèche188" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(149, 9, -146)
+script = ExtResource("3")
+modele = "Flèche188"
+
+[node name="Flèche189" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(142, 9, -145)
+script = ExtResource("3")
+modele = "Flèche189"
+
+[node name="Flèche190" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(135, 9, -143)
+script = ExtResource("3")
+modele = "Flèche190"
+
+[node name="Flèche191" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(130, 9, -138)
+script = ExtResource("3")
+modele = "Flèche191"
+
+[node name="Flèche192" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(125, 9, -133)
+script = ExtResource("3")
+modele = "Flèche192"
+
+[node name="Flèche193" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(123, 9, -126)
+script = ExtResource("3")
+modele = "Flèche193"
+
+[node name="Flèche194" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(122, 9, -120)
+script = ExtResource("3")
+modele = "Flèche194"
+
+[node name="Flèche195" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(122, 9, -104)
+script = ExtResource("3")
+modele = "Flèche195"
+
+[node name="Flèche196" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(122, 9, -98)
+script = ExtResource("3")
+modele = "Flèche196"
+
+[node name="Flèche197" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(124, 9, -91)
+script = ExtResource("3")
+modele = "Flèche197"
+
+[node name="Flèche198" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(128, 9, -85)
+script = ExtResource("3")
+modele = "Flèche198"
+
+[node name="Flèche199" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(133, 9, -80)
+script = ExtResource("3")
+modele = "Flèche199"
+
+[node name="Flèche200" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(139, 9, -76)
+script = ExtResource("3")
+modele = "Flèche200"
+
+[node name="Flèche201" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(145, 9, -74)
+script = ExtResource("3")
+modele = "Flèche201"
+
+[node name="Flèche202" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(152, 9, -74)
+script = ExtResource("3")
+modele = "Flèche202"
+
+[node name="Flèche203" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(248, 9, -92)
+script = ExtResource("3")
+modele = "Flèche203"
+
+[node name="Flèche204" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(255, 9, -91)
+script = ExtResource("3")
+modele = "Flèche204"
+
+[node name="Flèche205" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(262, 9, -89)
+script = ExtResource("3")
+modele = "Flèche205"
+
+[node name="Flèche206" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(267, 9, -84)
+script = ExtResource("3")
+modele = "Flèche206"
+
+[node name="Flèche207" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(272, 9, -79)
+script = ExtResource("3")
+modele = "Flèche207"
+
+[node name="Flèche208" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(274, 9, -72)
+script = ExtResource("3")
+modele = "Flèche208"
+
+[node name="Flèche209" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(275, 9, -66)
+script = ExtResource("3")
+modele = "Flèche209"
+
+[node name="Flèche210" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(275, 9, -45)
+script = ExtResource("3")
+modele = "Flèche210"
+
+[node name="Flèche211" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(274, 9, -39)
+script = ExtResource("3")
+modele = "Flèche211"
+
+[node name="Flèche212" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(272, 9, -32)
+script = ExtResource("3")
+modele = "Flèche212"
+
+[node name="Flèche213" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(267, 9, -27)
+script = ExtResource("3")
+modele = "Flèche213"
+
+[node name="Flèche214" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(262, 9, -22)
+script = ExtResource("3")
+modele = "Flèche214"
+
+[node name="Flèche215" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(255, 9, -20)
+script = ExtResource("3")
+modele = "Flèche215"
+
+[node name="Flèche216" type="MeshInstance3D" parent="Bifurcation/Pièces/11 Festival"]
+position = Vector3(249, 9, -19)
+script = ExtResource("3")
+modele = "Flèche216"
+
+[node name="Sol 69" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(134, 6, -27)
+script = ExtResource("3")
+modele = "Sol 905"
+
+[node name="Mur gauche 69" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(131, 6, -18)
+profil = PackedVector3Array(17.28821, 0, -1.95711, 12.76331, 0, -1.41577, 7.3955, 0, -0.74501, 2.02905, 0, -0.0634, -3.33826, 0, 0.61132, -4.10963, -0.00241, 0.73749, -4.81532, -0.00643, 0.8815, -5.45533, -0.01206, 1.04335, -6.02965, -0.01928, 1.22304, -6.5383, -0.02812, 1.42056, -6.98126, -0.03855, 1.63593)
+
+[node name="Mur droit 69" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(130, 6, -35)
+rose = true
+interieur = true
+profil = PackedVector3Array(17.71521, 0, -0.9973, 11.81273, 0, -0.89801, 5.91072, 0, -0.77322, 0.00834, 0, -0.66794, -5.89563, 0, -0.65187, -8.21356, -0.00239, -0.54136, -9.86644, -0.01024, -0.28717, -12.84474, -0.03855, 0.85189)
+
+[node name="Sol 70" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(105, 5, -16)
+script = ExtResource("3")
+modele = "Sol 914"
+
+[node name="Mur gauche 70" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(110, 5, -7)
+profil = PackedVector3Array(14.01874, 0.96145, -9.36407, 11.45814, 0.89518, -7.99043, 7.1658, 0.72579, -5.39675, 2.4973, 0.4733, -1.91825, -2.10958, 0.18766, 1.64032, -6.79816, -0.12422, 5.09004, -11.60056, -0.46383, 8.38803, -16.76843, -0.84253, 11.07042)
+
+[node name="Mur droit 70" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(100, 5, -25)
+rose = true
+interieur = true
+profil = PackedVector3Array(17.15526, 0.96145, -9.14811, 12.05616, 0.87782, -7.23435, 7.26673, 0.74963, -4.64211, 2.65326, 0.56569, -1.76208, -1.86562, 0.32249, 1.25643, -6.41674, 0.0181, 4.21879, -11.09221, -0.35898, 6.97032, -15.91255, -0.84253, 9.27533)
+
+[node name="Sol 71" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(68, 2, -1)
+script = ExtResource("3")
+modele = "Sol 926"
+
+[node name="Mur gauche 71" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(70, 2, 10)
+profil = PackedVector3Array(23.23157, 2.15747, -5.92958, 18.40931, 1.75459, -3.56373, 13.33624, 1.28574, -1.81454, 8.17493, 0.74634, -0.38821, 2.93732, 0.15754, 0.69588, -2.34945, -0.44051, 1.4957, -7.66832, -0.99448, 2.08093, -13.01029, -1.4482, 2.51771, -18.35985, -1.7602, 3.04111, -23.29718, -1.91744, 2.9992)
+
+[node name="Mur droit 71" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(66, 2, -13)
+rose = true
+interieur = true
+profil = PackedVector3Array(18.08745, 2.15747, -2.72467, 14.07049, 1.66182, -1.36405, 8.74741, 0.89876, -0.28919, 3.10276, 0.04921, 0.26658, -2.57797, -0.72892, 0.42987, -8.28124, -1.33843, 0.34521, -13.99374, -1.73223, -0.06302, -19.3627, -1.91744, -0.01043)
+
+[node name="Sol 72" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(24, 0, -0)
+script = ExtResource("3")
+modele = "Sol 940"
+
+[node name="Mur gauche 72" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(23, 0, 13)
+profil = PackedVector3Array(23.70282, 0.08256, -0.0008, 17.8693, 0.01531, 0.00775, 12.03535, 0.00175, 0.00814, 6.20138, 0.00014, 0.008, 0.36741, 0, 0, -5.46655, 0, 0, -11.30052, 0, 0, -17.13441, 0, 0.12656, -22.96823, 0, 0.00756)
+
+[node name="Mur droit 72" parent="Bifurcation/Pièces/12 Retour" instance=ExtResource("7")]
+position = Vector3(23, 0, -13)
+rose = true
+interieur = true
+profil = PackedVector3Array(23.6373, 0.08256, -0.01043, 17.81199, 0.0151, -0.00058, 11.98623, 0.00172, -0.00001, 6.16045, 0.00014, 0, 0.33467, 0, 0, -5.49112, 0, 0, -11.3169, 0, 0, -17.14259, 0, -0.1264, -22.96823, 0, -0.00756)
+
+[node name="Flèche217" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(129, 9, -37)
+script = ExtResource("3")
+modele = "Flèche217"
+
+[node name="Flèche218" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(121, 9, -36)
+script = ExtResource("3")
+modele = "Flèche218"
+
+[node name="Flèche219" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(114, 9, -34)
+script = ExtResource("3")
+modele = "Flèche219"
+
+[node name="Flèche220" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(107, 9, -31)
+script = ExtResource("3")
+modele = "Flèche220"
+
+[node name="Flèche221" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(97, 8, 3)
+script = ExtResource("3")
+modele = "Flèche221"
+
+[node name="Flèche222" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(90, 7, 7)
+script = ExtResource("3")
+modele = "Flèche222"
+
+[node name="Flèche223" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(83, 6, 9)
+script = ExtResource("3")
+modele = "Flèche223"
+
+[node name="Flèche224" type="MeshInstance3D" parent="Bifurcation/Pièces/12 Retour"]
+position = Vector3(76, 6, 11)
+script = ExtResource("3")
+modele = "Flèche224"
+
+[node name="Piste de danse1" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(185, 0, -388)
+script = ExtResource("3")
+modele = "Piste de danse1"
+
+[node name="Platine1" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(-143, 2, -148)
+script = ExtResource("3")
+modele = "Platine1"
+
+[node name="Platine2" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(0, 2, -512)
+script = ExtResource("3")
+modele = "Platine2"
+
+[node name="Platine3" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(185, 2, -388)
+script = ExtResource("3")
+modele = "Platine3"
+
+[node name="Égaliseur1" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(-282, 33, -380)
+script = ExtResource("3")
+modele = "Égaliseur1"
+
+[node name="Égaliseur2" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(403, 33, -380)
+script = ExtResource("3")
+modele = "Égaliseur2"
+
+[node name="Égaliseur3" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(60, 33, 84)
+script = ExtResource("3")
+modele = "Égaliseur3"
+
+[node name="Égaliseur4" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(60, 33, -843)
+script = ExtResource("3")
+modele = "Égaliseur4"
+
+[node name="Fond1" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(60, -49, -380)
+script = ExtResource("3")
+modele = "Fond1"
+
+[node name="Boule à facettes 1" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(-143, 65, -148)
+script = ExtResource("3")
+modele = "Disco"
+scale = Vector3(14,14,14)
+
+[node name="Boule à facettes 2" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(185, 104, -388)
+script = ExtResource("3")
+modele = "Disco"
+scale = Vector3(14,14,14)
+
+[node name="Boule à facettes 3" type="MeshInstance3D" parent="Bifurcation/Pièces/Salle"]
+position = Vector3(185, 42, -97)
+script = ExtResource("3")
+modele = "Disco"
+scale = Vector3(14,14,14)
+
+[node name="Batteur" type="Node3D" parent="Bifurcation/Animations"]
+position = Vector3(0, 0, -512)
+rotation_degrees = Vector3(0,180,0)
+scale = Vector3(54, 54, 54)
+metadata/_edit_group_ = true
+
+[node name="Porteur" type="Node3D" parent="Bifurcation/Animations"]
+position = Vector3(239, 33, -388)
+rotation_degrees = Vector3(0,90,0)
+scale = Vector3(100, 62, 63)
+metadata/_edit_group_ = true
+
+[node name="Caisson" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(-143, 44, -148)
+script = ExtResource("3")
+modele = "Caisson"
+
+[node name="Impacts" type="Node3D" parent="Bifurcation/Animations"]
+
+[node name="Onde" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(-11, 12, -422)
+script = ExtResource("3")
+modele = "Onde"
+
+[node name="Note" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(-54, 15, -66)
+script = ExtResource("3")
+modele = "Note"
+rotation_degrees = Vector3(0,90,0)
+
+[node name="Disco" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(0, 63, -338)
+script = ExtResource("3")
+modele = "Disco"
+scale = Vector3(14,14,14)
+
+[node name="Public" parent="Bifurcation/Animations" instance=ExtResource("9")]
+
+[node name="Confettis 1" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(200, 8, -90)
+script = ExtResource("3")
+modele = "Pluie0"
+visibility_range_end = 180.0
+
+[node name="Confettis 2" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(200, 14, -90)
+script = ExtResource("3")
+modele = "Pluie1"
+visibility_range_end = 180.0
+
+[node name="Confettis 3" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(200, 20, -90)
+script = ExtResource("3")
+modele = "Pluie2"
+visibility_range_end = 180.0
+
+[node name="Laser 1" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(110, 21, -145)
+script = ExtResource("3")
+modele = "Laser"
+rotation_degrees = Vector3(0,90,0)
+
+[node name="Laser 2" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(296, 21, -145)
+script = ExtResource("3")
+modele = "Laser"
+rotation_degrees = Vector3(0,-90,0)
+
+[node name="Laser 3" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(110, 21, -70)
+script = ExtResource("3")
+modele = "Laser"
+rotation_degrees = Vector3(0,90,0)
+
+[node name="Laser 4" type="MeshInstance3D" parent="Bifurcation/Animations"]
+position = Vector3(296, 21, -70)
+script = ExtResource("3")
+modele = "Laser"
+rotation_degrees = Vector3(0,-90,0)
+
+[node name="Poursuite 1" type="SpotLight3D" parent="Bifurcation/Animations"]
+position = Vector3(-16, 38, -334)
+rotation_degrees = Vector3(-90,0,0)
+light_color = Color(0, 1, 1, 1)
+light_energy = 4.0
+spot_range = 56.0
+spot_angle = 33.0
+
+[node name="Poursuite 2" type="SpotLight3D" parent="Bifurcation/Animations"]
+position = Vector3(16, 38, -334)
+rotation_degrees = Vector3(-90,0,0)
+light_color = Color(1, 0.41176, 0.70588, 1)
+light_energy = 4.0
+spot_range = 56.0
+spot_angle = 33.0
+
+[node name="Bijou" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur"]
+script = ExtResource("3")
+modele = "Bijou"
+
+[node name="Torse" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur"]
+script = ExtResource("3")
+modele = "Torse"
+
+[node name="Tête" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur"]
+position = Vector3(0, 0.45, 0)
+script = ExtResource("3")
+modele = "Head"
+
+[node name="Gauche" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur"]
+position = Vector3(-0.232, 0.365, 0)
+script = ExtResource("3")
+modele = "Gauche"
+scale = Vector3(1,1,3)
+
+[node name="Droite" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur"]
+position = Vector3(0.232, 0.365, 0)
+script = ExtResource("3")
+modele = "Droite"
+scale = Vector3(1,1,3)
+
+[node name="Lunettes" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur/Tête"]
+script = ExtResource("3")
+modele = "Lunettes"
+
+[node name="Skateboard" type="MeshInstance3D" parent="Bifurcation/Animations/Batteur/Tête"]
+script = ExtResource("3")
+modele = "Skateboard"
+
+[node name="Bijou" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur"]
+script = ExtResource("3")
+modele = "Bijou"
+
+[node name="Torse" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur"]
+script = ExtResource("3")
+modele = "Torse"
+
+[node name="Tête" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur"]
+position = Vector3(0, 0.45, 0)
+script = ExtResource("3")
+modele = "Head"
+
+[node name="Gauche" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur"]
+position = Vector3(-0.232, 0.365, 0)
+script = ExtResource("3")
+modele = "Gauche"
+scale = Vector3(1,1,1.92)
+
+[node name="Droite" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur"]
+position = Vector3(0.232, 0.365, 0)
+script = ExtResource("3")
+modele = "Droite"
+scale = Vector3(1,1,1.92)
+
+[node name="Lunettes" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur/Tête"]
+script = ExtResource("3")
+modele = "Lunettes"
+
+[node name="Skateboard" type="MeshInstance3D" parent="Bifurcation/Animations/Porteur/Tête"]
+script = ExtResource("3")
+modele = "Skateboard"
+
+[node name="Cible" type="MeshInstance3D" parent="Bifurcation/Animations/Impacts"]
+script = ExtResource("3")
+modele = "Cible"
+transform = Transform3D(0.9732766, -0.03068481, -0.22757636, 0, 0.9910321, -0.13362387, 0.2296357, 0.13005298, 0.9645484, -103.230354, 30.489454, -144.7534)
+
+[node name="Impact 2" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.98484856, 0.02264146, 0.17193209, 0, 0.99144024, -0.13056117, -0.17341648, -0.12858298, -0.97641855, -183.22618, 9.139631, -154.32524)
+
+[node name="Impact 3" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.30792224, 0.08298954, 0.94778514, 0, 0.9961884, -0.08722781, -0.95141155, -0.026859382, -0.30674857, -155.36934, 3.9134703, -182.29562)
+
+[node name="Impact 4" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.9834362, -0.023058305, -0.17978181, 0, 0.9918752, -0.12721509, 0.18125448, 0.12510793, 0.975446, -98.99343, 31.095192, -148.60956)
+
+[node name="Impact 5" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.1807285, 0.059234735, 0.9817477, 0, 0.9981848, -0.06022648, -0.983533, -0.010884642, -0.18040043, -150.85689, 3.4312894, -188.78844)
+
+[node name="Impact 6" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.9707339, -0.035307553, -0.23754813, 0, 0.98913383, -0.14701818, 0.24015772, -0.14271553, -0.9601857, -179.77551, 11.680829, -137.62822)
+
+[node name="Impact 7" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.31594998, -0.14059056, -0.9383016, 0, 0.98896027, -0.148181, 0.9487758, -0.046817787, -0.312462, -155.97823, 17.684517, -113.67172)
+
+[node name="Impact 8" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.5585411, 0.0972246, 0.8237592, 0, 0.99310696, -0.117211945, -0.8294769, -0.06546769, -0.554691, -168.99672, 5.134595, -184.864)
+
+[node name="Impact 9" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.104900144, -0.16230334, -0.98114914, 0, 0.9865924, -0.16320378, 0.99448276, -0.017120099, -0.10349368, -148.72894, 19.130598, -104.17815)
+
+[node name="Impact 10" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.8298099, -0.08684836, -0.5512467, 0, 0.98781556, -0.15562935, 0.55804616, -0.12914278, -0.8196991, -179.59935, 13.879851, -122.04975)
+
+[node name="Impact 11" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.8810454, 0.055120856, 0.46980914, 0, 0.99318755, -0.11652679, -0.4730316, -0.102665395, -0.8750434, -183.38489, 7.3642745, -170.16512)
+
+[node name="Impact 12" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.07257162, 0.037466038, 0.9966593, 0, 0.9992942, -0.03756509, -0.9973632, -0.0027261595, -0.0725204, -146.37567, 3.1965463, -190.22958)
+
+[node name="Impact 13" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.8753186, 0.05626576, 0.48026195, 0, 0.99320704, -0.11636056, -0.48354667, -0.10185256, -0.8693726, -183.49838, 7.3603396, -170.32802)
+
+[node name="Impact 14" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.6786746, -0.11432649, -0.7254863, 0, 0.98780996, -0.15566503, 0.7344392, -0.105645895, -0.67040145, -172.94678, 15.033261, -117.54436)
+
+[node name="Impact 15" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.95227855, 0.0372634, 0.30294716, 0, 0.9925199, -0.1220829, -0.30523032, -0.11625692, -0.94515544, -182.48021, 8.306898, -160.79175)
+
+[node name="Impact 16" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.43299457, -0.16275151, -0.886582, 0, 0.983565, -0.18055484, 0.9013966, 0.07817926, 0.42587826, -123.9945, 23.70572, -112.30128)
+
+[node name="Impact 17" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.86864936, 0.05753924, 0.49207476, 0, 0.99323285, -0.116140604, -0.49542743, -0.10088546, -0.86277103, -173.03535, 7.078276, -167.21106)
+
+[node name="Impact 18" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.111403376, -0.16167243, -0.9805363, 0, 0.9866781, -0.1626851, 0.9937753, -0.01812367, -0.109919265, -148.62183, 19.068037, -108.69503)
+
+[node name="Impact 19" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.11420367, 0.045516178, 0.9924142, 0, 0.99895, -0.045815933, -0.9934574, -0.0052323476, -0.11408375, -146.16522, 3.2084866, -185.71693)
+
+[node name="Impact 20" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.93832135, -0.05211333, -0.34181458, 0, 0.98857665, -0.15071921, 0.34576437, 0.14142305, 0.9276026, -103.249214, 28.62507, -131.01836)
+
+[node name="Impact 21" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.10528204, -0.17523935, -0.97888047, 0, 0.9843511, -0.1762187, 0.9944424, 0.018552665, 0.10363449, -139.2996, 20.782444, -111.07089)
+
+[node name="Impact 22" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.24013744, -0.14789978, -0.9594059, 0, 0.98832536, -0.15235794, 0.9707389, -0.036586843, -0.23733394, -153.176, 18.330114, -108.83131)
+
+[node name="Impact 23" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.73462963, 0.08025462, 0.6737051, 0, 0.9929794, -0.11828794, -0.67846835, -0.08689783, -0.7294721, -171.8605, 6.045687, -176.1472)
+
+[node name="Impact 24" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.5586295, 0.09722936, 0.8236987, 0, 0.9931053, -0.11722611, -0.8294173, -0.06548596, -0.5547779, -165.51413, 5.187267, -178.89378)
+
+[node name="Impact 25" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.9518198, -0.044598415, -0.3033977, 0, 0.9893681, -0.1454337, 0.30665806, 0.13842666, 0.94170004, -108.3122, 29.26451, -137.26167)
+
+[node name="Impact 26" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.984871, 0.02262328, 0.17180619, 0, 0.9914415, -0.1305521, -0.17328928, -0.12857696, -0.9764419, -185.12517, 8.932257, -156.25842)
+
+[node name="Impact 27" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.78501123, -0.09722833, -0.6118039, 0, 0.9876064, -0.15695114, 0.6194815, -0.12320841, -0.77528214, -179.30069, 14.09651, -120.22657)
+
+[node name="Impact 28" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.30547935, -0.17104784, -0.9367097, 0, 0.9837335, -0.1796346, 0.95219874, 0.054874662, 0.30051023, -128.60178, 22.423304, -104.31671)
+
+[node name="Impact 29" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.4967737, -0.15720701, -0.8535232, 0, 0.98345745, -0.18113908, 0.8678801, 0.08998513, 0.48855582, -123.556076, 24.07995, -115.47002)
+
+[node name="Impact 30" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.8298099, -0.08684836, -0.5512467, 0, 0.98781556, -0.15562935, 0.55804616, -0.12914278, -0.8196991, -176.70337, 13.661081, -125.67064)
+
+[node name="Impact 31" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(-0.9016357, 0.050616924, 0.42952412, 0, 0.9931279, -0.11703435, -0.43249628, -0.10552235, -0.89543957, -176.50314, 7.673292, -163.72806)
+
+[node name="Impact 32" type="Marker3D" parent="Bifurcation/Animations/Impacts"]
+transform = Transform3D(0.7518003, -0.11748352, -0.64884055, 0, 0.98399985, -0.17816976, 0.6593909, 0.13394807, 0.7397713, -113.66836, 26.351028, -121.3542)
+
+[node name="Rampe d’entrée" type="AnimatableBody3D" parent="Bifurcation/Pont"]
+position = Vector3(185, 56, -468)
+sync_to_physics = false
+metadata/_edit_group_ = true
+
+[node name="Bascule" type="AnimatableBody3D" parent="Bifurcation/Pont"]
+position = Vector3(185, 56, -428)
+sync_to_physics = false
+metadata/_edit_group_ = true
+
+[node name="Rampe de sortie" type="AnimatableBody3D" parent="Bifurcation/Pont"]
+position = Vector3(185, 56, -348)
+sync_to_physics = false
+metadata/_edit_group_ = true
+
+[node name="Tablier" type="MeshInstance3D" parent="Bifurcation/Pont/Rampe d’entrée"]
+script = ExtResource("3")
+modele = "Rampe"
+
+[node name="Rail gauche" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe d’entrée"]
+position = Vector3(-11.325, 1.35, 20)
+shape = SubResource("Rail40")
+
+[node name="Plancher" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe d’entrée"]
+position = Vector3(0, -0.6, 20)
+shape = SubResource("Plancher40")
+
+[node name="Rail droit" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe d’entrée"]
+position = Vector3(11.325, 1.35, 20)
+shape = SubResource("Rail40")
+
+[node name="Tablier" type="MeshInstance3D" parent="Bifurcation/Pont/Bascule"]
+script = ExtResource("3")
+modele = "Bascule"
+
+[node name="Rail gauche" type="CollisionShape3D" parent="Bifurcation/Pont/Bascule"]
+position = Vector3(-11.325, 1.35, 40)
+shape = SubResource("Rail80")
+
+[node name="Plancher" type="CollisionShape3D" parent="Bifurcation/Pont/Bascule"]
+position = Vector3(0, -0.6, 40)
+shape = SubResource("Plancher80")
+
+[node name="Rail droit" type="CollisionShape3D" parent="Bifurcation/Pont/Bascule"]
+position = Vector3(11.325, 1.35, 40)
+shape = SubResource("Rail80")
+
+[node name="Tablier" type="MeshInstance3D" parent="Bifurcation/Pont/Rampe de sortie"]
+script = ExtResource("3")
+modele = "Rampe"
+
+[node name="Rail gauche" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe de sortie"]
+position = Vector3(-11.325, 1.35, 20)
+shape = SubResource("Rail40")
+
+[node name="Plancher" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe de sortie"]
+position = Vector3(0, -0.6, 20)
+shape = SubResource("Plancher40")
+
+[node name="Rail droit" type="CollisionShape3D" parent="Bifurcation/Pont/Rampe de sortie"]
+position = Vector3(11.325, 1.35, 20)
+shape = SubResource("Rail40")
 
 [node name="Ambiance" parent="." instance=ExtResource("5")]
 

@@ -13,9 +13,14 @@ class CombatEssai extends Node:
 		teleportations += 1
 
 class PartieEssai extends Node3D:
+	var revue := ""
+	var serveur := false
 	var journal := false
 	var places := {1: 0}
 	var phase := "en_cours"
+
+	func est_fantome(_id: int) -> bool:
+		return false
 
 class VenerarbreEssai extends Node:
 	func est_actif(_id: int) -> bool:

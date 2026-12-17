@@ -18,13 +18,26 @@ signal reperes_generes
 		rangees = valeur
 		_planifier()
 @export_range(1, 99) var tours := 3
+@export_range(0, 40, 0.1, "suffix:m") var recul_grille := 2.5:
+	set(valeur):
+		recul_grille = valeur
+		_planifier()
+@export_range(1, 10, 0.1, "suffix:m") var pas_grille := 2.2:
+	set(valeur):
+		pas_grille = valeur
+		_planifier()
 ## Ancrages facultatifs sur le tracé, après la ligne d'arrivée.
-@export var ancrages_portes := PackedVector3Array()
+@export var ancrages_portes := PackedVector3Array():
+	set(valeur):
+		ancrages_portes = valeur
+		_planifier()
 @export var gravite_piste := false:
 	set(valeur):
 		gravite_piste = valeur
 		_planifier()
 @export_tool_button("Régénérer les repères") var regeneration := generer
+@export_tool_button("Afficher / masquer les collisions") var apercu := _voir_collisions
+var _volumes: Array[MeshInstance3D] = []
 var portes: Array[Marker3D] = []
 var grille: Array[Marker3D] = []
 var distances := PackedFloat32Array()
@@ -53,7 +66,36 @@ func repere(distance: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(avant.normalized()), curve.sample_baked(d))
 
 func distance_depart(place: int) -> float:
-	return -2.5 - place * 2.2
+	return -recul_grille - place * pas_grille
+
+# L’aperçu est enfant de la pièce et n’est jamais enregistré.
+func _voir_collisions() -> void:
+	if not _volumes.is_empty():
+		for volume in _volumes:
+			if is_instance_valid(volume):
+				volume.queue_free()
+		_volumes.clear()
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(Color.GREEN_YELLOW, .55)
+	for objet in find_children("*", "Node3D", true, false):
+		var forme: Shape3D
+		if objet is CollisionShape3D and not objet.disabled:
+			forme = objet.shape
+		elif objet.has_method("faces_collision"):
+			var faces: PackedVector3Array = objet.faces_collision()
+			if not faces.is_empty():
+				forme = ConcavePolygonShape3D.new()
+				forme.set_faces(faces)
+		if forme:
+			var volume := MeshInstance3D.new()
+			volume.name = "ApercuCollisions"
+			volume.mesh = forme.get_debug_mesh()
+			volume.material_override = mat
+			objet.add_child(volume)
+			_volumes.append(volume)
 
 ## Projette sur la portion joignable depuis l'abscisse précédente, raccord compris.
 func abscisse_locale(position_locale: Vector3, origine: float, rayon: float) -> float:

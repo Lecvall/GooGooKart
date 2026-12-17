@@ -24,7 +24,7 @@ Pour dessiner un circuit, pars de `res://modes/course/piste_base.tscn`. Sur la r
 | `res://modes/course/googoo/googoo.tscn` | Les portes suivent les **Ancrages portes** de la racine. `res://modes/course/googoo/jardin.gd` construit le terrain et place les cubes en jeu. `res://modes/course/googoo/variante.gd` gère les phases. |
 | `res://modes/course/voie_lardon/voie_lardon.tscn` | `res://modes/course/voie_lardon/generer_voie_lardon.gd` réécrit `trace.tres` et `chaussee.scn`. Le circuit utilise la gravité de piste pour les passages à l’envers. |
 | `res://modes/course/hmigo/hmigo.tscn` | La maquette assemblée est dans `design/courses/hmigo/MaisonCourse.blend`. Le script Blender `design/courses/hmigo/construire.py` produit le GLB et la scène Godot. |
-| `res://modes/course/alpinus/alpinus.tscn` | Le décor et les deux branches viennent de `design/courses/dj-alpinus/Club.blend`. Le script Blender `design/courses/dj-alpinus/club.py` exporte le GLB et la courbe Godot. |
+| `res://modes/course/alpinus/alpinus.tscn` | Ouvrez **Bifurcation > Pièces** pour déplacer un mur, un sol ou un décor. Voir le [guide illustré](design/editer-les-circuits.md). |
 
 Pour reconstruire la Voie Lardon depuis les réglages du script, lance depuis la racine du dépôt `godot --headless --path goo-goo-kart -s res://modes/course/voie_lardon/generer_voie_lardon.gd`. Les fichiers générés sont écrasés. Pour les sources Blender et le Bot or après une modification du tracé ou des collisions, voir le [guide Course](goo-goo-kart/modes/course/LISEZMOI.md), la [fiche Hmigo](design/courses/hmigo/README.md) et la [fiche Alpinus](design/courses/dj-alpinus/README.md).
 

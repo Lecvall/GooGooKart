@@ -461,8 +461,6 @@ func construire_decor_course(trace: Curve3D, branche: Curve3D) -> void:
 	fleche(Vector3(-64, 0.051, -28), 4.8, "rouge")
 	fleche(Vector3(-59.8, 0.051, -29), 3.0, "ivoire")
 	fleche(Vector3(-68.2, 0.051, -29), 3.0, "ivoire")
-	for pos: Vector3 in [Vector3(65, 0, 4), Vector3(77, 0, 25), Vector3(55, 0, 55)]:
-		plaque(repere(trace, trace.get_closest_offset(pos)).basis, pos)
 	# Le bois est plus long. Le turbo laisse assez de ligne droite pour en profiter.
 	var elan := repere(branche, 30.0)
 	turbo_pont = plaque(elan.basis, elan.origin, pont)

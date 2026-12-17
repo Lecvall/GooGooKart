@@ -6,7 +6,9 @@ from mathutils import Vector
 
 base = Path(__file__).resolve().parent
 jeu = base.parents[2]/'goo-goo-kart'
-dest = jeu/'modes/course/alpinus'
+# L'assemblage et le tracé du jeu sont édités dans Godot.
+dest = base/'apercu'
+dest.mkdir(exist_ok=True)
 random.seed(67)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0

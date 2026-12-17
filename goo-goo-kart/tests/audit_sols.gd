@@ -259,7 +259,7 @@ func verifier_alpinus(piste: Path3D) -> void:
 	balayage.exclude = exclusions
 	# Chaque section comporte deux triangles roulants puis deux de sous-face.
 	# Échantillonner les arêtes communes aussi, y compris dans les deux voies.
-	var faces: PackedVector3Array = club.get_node("Scene/Sol").mesh.get_faces()
+	var faces: PackedVector3Array = club.get_node("Sol").get_child(-1).shape.get_faces()
 	for i in range(0,faces.size(),12):
 		var d := piste.curve.get_closest_offset(club.projeter(faces[i]))
 		for decalage in [0,3]:
