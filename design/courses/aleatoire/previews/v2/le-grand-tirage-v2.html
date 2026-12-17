@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le Grand Tirage · Cachez cet arbre</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background, #161616);
+      color: var(--foreground, #f8f8f8);
+      font: 1rem/1.5 var(--font-sans, system-ui, sans-serif);
+    }
+
+    header {
+      padding-block: 1.25rem 1.5rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.15rem, 6vw, 4.25rem);
+      font-weight: 850;
+      letter-spacing: -.055em;
+      line-height: 1.045;
+    }
+
+    header p {
+      margin: .6rem 0 0;
+      color: var(--muted-foreground, #bdbdbd);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+      gap: 1rem;
+    }
+
+    figure {
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid var(--border, #424242);
+      border-radius: var(--radius, .5rem);
+      background: var(--card, #222);
+      color: var(--card-foreground, #f8f8f8);
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #101010;
+      filter: grayscale(1);
+    }
+
+    figcaption {
+      padding: 1rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.22rem;
+      line-height: 1.2;
+    }
+
+    figcaption > p {
+      margin: .45rem 0 .85rem;
+      color: var(--muted-foreground, #bdbdbd);
+      font-size: .92rem;
+    }
+
+    summary {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      min-height: 2.75rem;
+      padding: .45rem .8rem;
+      list-style: none;
+      cursor: pointer;
+      border: 1px solid var(--border, #626262);
+      border-radius: var(--radius, .5rem);
+      font-size: .86rem;
+      font-weight: 650;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::before {
+      content: "";
+      width: .43rem;
+      height: .43rem;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    summary:hover {
+      background: var(--accent, #f0f0f0);
+      color: var(--accent-foreground, #191919);
+    }
+
+    summary:focus-visible {
+      outline: 2px solid var(--ring, #f0f0f0);
+      outline-offset: 3px;
+    }
+
+    details[open] summary::before {
+      transform: rotate(225deg);
+    }
+
+    .label-open,
+    details[open] .label-closed {
+      display: none;
+    }
+
+    details[open] .label-open {
+      display: inline;
+    }
+
+    ul {
+      display: grid;
+      gap: .4rem;
+      margin: .9rem 0 0;
+      padding-inline-start: 1.15rem;
+      font-size: .85rem;
+    }
+
+    @media (max-width: 64rem) {
+      .gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 42rem) {
+      .gallery {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Cachez cet arbre</h1>
+      <p>Le Grand Tirage · Aléatoire traverse une ville qui essaie de planquer le Vénérarbre.</p>
+    </header>
+
+    <section class="gallery" aria-label="Trois scènes du Grand Tirage">
+      <figure>
+        <img src="01-le-mur-nord.png" alt="Caméra derrière le kart. Sur le bord du virage, le Vénérarbre dépasse d’un petit mur que Hmigo tente de déplacer.">
+        <figcaption>
+          <h2>Le mur nord</h2>
+          <p>Hmigo a beau s’étirer, le mur est trop petit.</p>
+          <details>
+            <summary><span class="label-closed">Révéler les gags</span><span class="label-open">Masquer les gags</span></summary>
+            <ul>
+              <li>L’arbre mème dépassait déjà du mur nord de l’arène web.</li>
+              <li>Les bras d’Hmigo détournent son GooGoo Time.</li>
+              <li>Rémy met son « Lève le pied ! » en rébus, avec un Troll Face des pop-ups.</li>
+            </ul>
+          </details>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="02-la-deviation.png" alt="Dans le canal en pixel art, GooGoo arrose le Vénérarbre déplacé sur un chariot pendant que Carbo-man glisse sur le ventre.">
+        <figcaption>
+          <h2>La déviation</h2>
+          <p>GooGoo arrose. Carbo-man prend le courant.</p>
+          <details>
+            <summary><span class="label-closed">Révéler les gags</span><span class="label-open">Masquer les gags</span></summary>
+            <ul>
+              <li>Le jardinage recycle les flaques de GooGoo en arrosoir.</li>
+              <li>Carbo-man détourne son Ventre-glisse en numéro de surf.</li>
+              <li>DJ Alpinus pose en Chill Guy, l’un des mèmes des pop-ups.</li>
+            </ul>
+          </details>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="03-la-regie.png" alt="Au revers des façades, Vinaigre et ses sbires tirent une corde sous le visage géant du Vénérarbre. Margeniol tient un gland géant.">
+        <figcaption>
+          <h2>La régie</h2>
+          <p>Vinaigre tire sur la corde. Le Vénérarbre prend tout le cadre.</p>
+          <details>
+            <summary><span class="label-closed">Révéler les gags</span><span class="label-open">Masquer les gags</span></summary>
+            <ul>
+              <li>La tête géante et la manette rappellent le code Konami.</li>
+              <li>Les sbires de Vinaigre deviennent machinistes.</li>
+              <li>La perruque du juge et le gland rappellent le Palais d’injustice et le lance-glands.</li>
+            </ul>
+          </details>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+</body>
+<!--
+Prompts des nouvelles vues, générées avec ImageGen de Codex.
+
+01-le-mur-nord.png
+One original 16:9 horizontal screenshot-quality environment concept of a comedic closed-circuit kart
+track in the user's own game GooGooKart, titled Le Grand Tirage (title is metadata only, never place
+it in image). Visual continuity: use the first reference's monochrome traffic surface
+geometry/rendering and flat pixel scenery grammar but replace all casino iconography with new city
+staging. Everything decorative is honest 2D pixel art: flat cutout silhouettes, pixel stair-step
+contours, chunky 16-bit sprites at a consistent grid, few hard shade bands, selective checker
+dithering, solid high-contrast shapes. Keep neutral grayscale only, RGB R=G=B throughout, white
+black and grays, no tint. Only the road, curbs, true traffic barriers, and small playable kart
+chassis are spatial 3D; drivers painted 2D. Stage people and tree are flat sprites, export one
+landscape view. Graphic reading order: road and bend first, one clear comic vignette second, one or
+two unobtrusive details last. Road is a clearly visible continuous wide asphalt strip rising from
+foreground through the turn, continuous white edge lines and alternating black-white curbs, high
+contrast uncluttered asphalt, on-route chevrons ONLY pointing along the bend. All characters, comic
+props and hazards-free gags completely off roadway behind curb. No text, numbers, HUD, chat bubbles,
+casino or logos. Keep composition like a camera in a racing game, not a standalone comic panel or
+collage. Match the user's real character silhouettes from references, redrawn in black and white
+pixels; remove backgrounds from portrait refs.
+Shot one, "The North Wall", ambient daytime. Authentic behind-player chase camera, a small kart in
+the foreground with Aléatoire's elderly face variant (white side hair around bald crown and grey
+knitted vest, top right on sheet, seen from rear three-quarter) driving into a right bend. Smooth
+road occupies the lower half, the kart should be subordinate to scene. Vignette on left beyond
+outside guardrail: the Vénérarbre (image 2: reproduce its face's large crooked nose, half-lidded
+eyes and wide canopy) awkwardly attempts to hide behind a laughably undersized horizontal gray
+cardboard wall, broad umbrella crown and tilted half-lidded carved eyes unmistakably sticking over
+it. In front of that wall Hmigo (image 5: circular ears, slim black arms, bow tie, striped sweater,
+white gloves), stretching two very long arms as if adjusting/repositioning the tiny wall to cover
+the conspicuous tree's face. On the right verge by the wall's end, Rémy the chubby official gerbil
+cook (image 4 with huge white chef hat, bulging eyes, buckteeth, whiskers and tail) very seriously
+holds up a big hand-held clipboard bearing one unmistakable large white sole-of-shoe icon, as a
+rebus for his "lift your foot" ability; no written text. A thumbnail-sized sticker nods to the
+squinting, stretched grin of the classic black-and-white Troll Face meme, on the BACK of the
+clipboard near its bottom, just for replays. Flat low city skylines behind the tree with white pixel
+clouds. Comedic contrast between the giant deadpan face and the ridiculous wall is clear in one
+glance. Distinct medium grey sky and near-black dark road. Use angular 2D pixel gradients, no
+photographic leaves or limbs. Do not copy the slot machine or portraits from the first shot.
+
+02-la-deviation.png
+One original 16:9 horizontal screenshot-quality environment concept of a comedic closed-circuit kart
+track in the user's own game GooGooKart, titled Le Grand Tirage (title is metadata only, never place
+it in image). Visual continuity: use the first reference's monochrome traffic surface
+geometry/rendering and flat pixel scenery grammar but replace all casino iconography with new city
+staging. Everything decorative is honest 2D pixel art: flat cutout silhouettes, pixel stair-step
+contours, chunky 16-bit sprites at a consistent grid, few hard shade bands, selective checker
+dithering, solid high-contrast shapes. Keep neutral grayscale only, RGB R=G=B throughout, white
+black and grays, no tint. Only the road, curbs, true traffic barriers, and small playable kart
+chassis are spatial 3D; drivers painted 2D. Stage people and tree are flat sprites, export one
+landscape view. Graphic reading order: road and bend first, one clear comic vignette second, one or
+two unobtrusive details last. Road is a clearly visible continuous wide asphalt strip rising from
+foreground through the turn, continuous white edge lines and alternating black-white curbs, high
+contrast uncluttered asphalt, on-route chevrons ONLY pointing along the bend. All characters, comic
+props and hazards-free gags completely off roadway behind curb. No text, numbers, HUD, chat bubbles,
+casino or logos. Keep composition like a camera in a racing game, not a standalone comic panel or
+collage. Match the user's real character silhouettes from references, redrawn in black and white
+pixels; remove backgrounds from portrait refs.
+Shot two, "La déviation", a different section along the same road. Daylight graphic inks. Low
+sideways approx 30-degree three-quarter race photo, from near the exterior curb looking along an
+asphalt S bend on a shallow causeway. In the background and beside the roadway a flat black ink
+spill has chunky white two-dimensional wave sprites, inspired by image 1 scene geography, but build
+an ORIGINAL story. At the left bank, GooGoo (third reference, exact white round head, one simple
+rounded cap with light circular patch, huge bulging eyes and light jersey, wearing no other outfit)
+hiccups a huge arc of white pixel vomit like a municipal gardener watering a relocated cardboard
+Vénérarbre (image 2). The cranky deadpan tree is now a flat medium-sized cardboard sheet visible
+from the side with goofy eyes and crown, riding on a flat small hand trolley stage prop, off the
+track. In the right off-road canal, Carbo-man (fourth reference: sauce-coated human, tall black hair
+peaks, white cartoon shirt and visible lardon cubes) belly-surfs on his stomach with forearms
+forward down a short splash of grey over black; one clear flat side silhouette and sprawled
+expression. Flat black foam and concentric pixel rings show these things are safely below the clear
+3D roadway. A small optional replay gag: on a dry stage curb at the far bank, DJ Alpinus (fifth ref
+gorilla, angular dark glasses, obvious skateboard planted in head, banana pendant) stands casually
+watching with hands in pockets, like the posture of the laid-back Chill Guy meme; do not draw a
+separate dog. Keep the tree/gardening as foreground joke and simplify everything else into distinct
+readily recognized silhouettes. A tiny foreground racing kart optionally has the black mohawk of
+Aléatoire's punk variant. Zero text, no real puddles or depth rendering in decor.
+
+03-la-regie.png
+One original 16:9 horizontal screenshot-quality environment concept of a comedic closed-circuit kart
+track in the user's own game GooGooKart, titled Le Grand Tirage (title is metadata only, never place
+it in image). Visual continuity: use the first reference's monochrome traffic surface
+geometry/rendering and flat pixel scenery grammar but replace all casino iconography with new city
+staging. Everything decorative is honest 2D pixel art: flat cutout silhouettes, pixel stair-step
+contours, chunky 16-bit sprites at a consistent grid, few hard shade bands, selective checker
+dithering, solid high-contrast shapes. Keep neutral grayscale only, RGB R=G=B throughout, white
+black and grays, no tint. Only the road, curbs, true traffic barriers, and small playable kart
+chassis are spatial 3D; drivers painted 2D. Stage people and tree are flat sprites, export one
+landscape view. Graphic reading order: road and bend first, one clear comic vignette second, one or
+two unobtrusive details last. Road is a clearly visible continuous wide asphalt strip rising from
+foreground through the turn, continuous white edge lines and alternating black-white curbs, high
+contrast uncluttered asphalt, on-route chevrons ONLY pointing along the bend. All characters, comic
+props and hazards-free gags completely off roadway behind curb. No text, numbers, HUD, chat bubbles,
+casino or logos. Keep composition like a camera in a racing game, not a standalone comic panel or
+collage. Match the user's real character silhouettes from references, redrawn in black and white
+pixels; remove backgrounds from portrait refs.
+Shot three, "La Régie", reveal around the FINAL bend behind the scenic city on the same closed loop.
+Very legible chiaroscuro with large dark negative spaces, night moon as pixel stencil. Side-on view
+clearly sees both full edges of right-hand asphalt hairpin in foreground, safe striped barriers
+where necessary, kart of Aléatoire in fedora exiting into light. Huge but very FLAT die-cut backdrop
+on outer stage bends open sideways revealing its drawn supports and the gag behind it, above track
+level beyond the edge. Staging: at left a relatively small copy of the same flat tree sign, back of
+wall and flat wheeled trolley are visible; in center-right the REAL Vénérarbre, exact half-lidded
+face and broad flattened crown from the second reference, appears theatrically enormous, peers
+through the black backdrop like a sudden image on a screen, perfectly flat pixel sprite. The giant
+"real" tree underlights a tiny stage prop judge's curled powdered wig knocked askew at base, a wink
+at the actual Palais d'injustice judge. At the foot of the screen, Vinaigre Balzamik (third ref,
+turtle with giant eyes, blunt mustache and fur ushanka star) operates a stage rope for the reveal.
+He is assisted by several much smaller turtle lookalike minions in a tug-of-war toward him, each
+with a separate little shell silhouette. Margeniol (fourth ref skeleton with military cap, three
+distinctive capped water bottles on hat, medal epaulettes) tries to quietly shelve a big paper acorn
+with a comic wince instead of a conflict or fire. One subtle replay gag: a black-and-white D-pad
+controller pictogram painted on a flat case near the pulley (one simple cross plus two round
+buttons, not road directions) hints at the secret Konami key code; no typography. Optional one or
+two spare flat face cutouts on a wall from the real Aléatoire sheet not in camera foreground,
+especially a punk with the mohawk and startled cap. Read primarily as a clear visual punchline to
+the other two shots: the same peeking tree is now bigger than the backstage room and embarrasses its
+handlers. No slot machine, no alternate routes and no words.
+
+Retouche de la déviation
+Edit only this image. Very precise single change: ERASE all four black rectangular roadside signs
+containing left-pointing white chevrons (two beside the high distant curve and two in the
+middle/near middle beside the roadway), including their posts. Fill the tiny gaps seamlessly with
+the existing dark ink or offroad gray scenery. Do NOT add new signs or arrows anywhere. Keep every
+other element and position pixel-close: preserve exactly the clear 3D uninterrupted S-road, its
+dashed line and black-white curb stones and their edges, tree on trolley, GooGoo's vomit arc, DJ
+Alpinus with hands in pockets and skateboard, belly-surfing Carbo-man, Aléatoire punk in small kart,
+sprites and skyline, monochrome palette, same 16:9 dimensions and composition. The road direction
+already reads through the curbs and center stripe and only the four potentially confusing sign faces
+must be removed. No text or HUD.
+-->
+</html>

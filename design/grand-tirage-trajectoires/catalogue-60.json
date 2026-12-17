@@ -1,0 +1,776 @@
+{
+  "version_format": 1,
+  "hz": 60,
+  "date_utc": "2026-12-17T00:59:40.085409+00:00",
+  "moteur": "4.7.2.stable.official.ed1daf0bf",
+  "captures": [
+    {
+      "arrivees_pas": {
+        "argent": 4853,
+        "bronze": 6496,
+        "diamant": 3761,
+        "or": 4305
+      },
+      "cc": 300,
+      "circuit": "hmigo",
+      "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+      "erreur_etat": 1.9073486328125e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/hmigo_300_argent.res",
+        "bronze": "res://bots/trajectoires/hmigo_300_bronze.res",
+        "diamant": "res://bots/trajectoires/hmigo_300_diamant.res",
+        "or": "res://bots/trajectoires/hmigo_300_or.res"
+      },
+      "portes": {
+        "argent": 117,
+        "bronze": 117,
+        "diamant": 117,
+        "or": 117
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "hmigo-300.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 3906,
+        "bronze": 5185,
+        "diamant": 3411,
+        "or": 3525
+      },
+      "cc": 500,
+      "circuit": "hmigo",
+      "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/hmigo_500_argent.res",
+        "bronze": "res://bots/trajectoires/hmigo_500_bronze.res",
+        "diamant": "res://bots/trajectoires/hmigo_500_diamant.res",
+        "or": "res://bots/trajectoires/hmigo_500_or.res"
+      },
+      "portes": {
+        "argent": 117,
+        "bronze": 117,
+        "diamant": 117,
+        "or": 117
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "hmigo-500.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 2810,
+        "bronze": 3693,
+        "diamant": 2135,
+        "or": 2360
+      },
+      "cc": 1000,
+      "circuit": "hmigo",
+      "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/hmigo_1000_argent.res",
+        "bronze": "res://bots/trajectoires/hmigo_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/hmigo_1000_diamant.res",
+        "or": "res://bots/trajectoires/hmigo_1000_or.res"
+      },
+      "portes": {
+        "argent": 117,
+        "bronze": 117,
+        "diamant": 117,
+        "or": 117
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "hmigo-1000.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 4715,
+        "bronze": 6499,
+        "diamant": 3793,
+        "or": 4256
+      },
+      "cc": 300,
+      "circuit": "blocus_2",
+      "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+      "erreur_etat": 1.9073486328125e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/blocus_2_300_argent.res",
+        "bronze": "res://bots/trajectoires/blocus_2_300_bronze.res",
+        "diamant": "res://bots/trajectoires/blocus_2_300_diamant.res",
+        "or": "res://bots/trajectoires/blocus_2_300_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "blocus_2-300.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 3785,
+        "bronze": 5214,
+        "diamant": 3175,
+        "or": 3479
+      },
+      "cc": 500,
+      "circuit": "blocus_2",
+      "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/blocus_2_500_argent.res",
+        "bronze": "res://bots/trajectoires/blocus_2_500_bronze.res",
+        "diamant": "res://bots/trajectoires/blocus_2_500_diamant.res",
+        "or": "res://bots/trajectoires/blocus_2_500_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "blocus_2-500.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 2672,
+        "bronze": 3743,
+        "diamant": 2279,
+        "or": 2301
+      },
+      "cc": 1000,
+      "circuit": "blocus_2",
+      "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/blocus_2_1000_argent.res",
+        "bronze": "res://bots/trajectoires/blocus_2_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/blocus_2_1000_diamant.res",
+        "or": "res://bots/trajectoires/blocus_2_1000_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "blocus_2-1000.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 5879,
+        "bronze": 6709,
+        "diamant": 4394,
+        "or": 5242
+      },
+      "cc": 300,
+      "circuit": "alpinus",
+      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+      "erreur_etat": 1.9073486328125e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/alpinus_300_argent.res",
+        "bronze": "res://bots/trajectoires/alpinus_300_bronze.res",
+        "diamant": "res://bots/trajectoires/alpinus_300_diamant.res",
+        "or": "res://bots/trajectoires/alpinus_300_or.res"
+      },
+      "portes": {
+        "argent": 116,
+        "bronze": 116,
+        "diamant": 116,
+        "or": 116
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "alpinus-300.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 4771,
+        "bronze": 5386,
+        "diamant": 3339,
+        "or": 4237
+      },
+      "cc": 500,
+      "circuit": "alpinus",
+      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/alpinus_500_argent.res",
+        "bronze": "res://bots/trajectoires/alpinus_500_bronze.res",
+        "diamant": "res://bots/trajectoires/alpinus_500_diamant.res",
+        "or": "res://bots/trajectoires/alpinus_500_or.res"
+      },
+      "portes": {
+        "argent": 116,
+        "bronze": 116,
+        "diamant": 116,
+        "or": 116
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "alpinus-500.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 3342,
+        "bronze": 3915,
+        "diamant": 2138,
+        "or": 2485
+      },
+      "cc": 1000,
+      "circuit": "alpinus",
+      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+      "erreur_etat": 3.80836031865783e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/alpinus_1000_argent.res",
+        "bronze": "res://bots/trajectoires/alpinus_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/alpinus_1000_diamant.res",
+        "or": "res://bots/trajectoires/alpinus_1000_or.res"
+      },
+      "portes": {
+        "argent": 116,
+        "bronze": 116,
+        "diamant": 116,
+        "or": 116
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "alpinus-1000.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 4963,
+        "bronze": 6330,
+        "diamant": 3471,
+        "or": 4343
+      },
+      "cc": 300,
+      "circuit": "voie_lardon",
+      "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+      "erreur_etat": 2.72750854435344e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/voie_lardon_300_argent.res",
+        "bronze": "res://bots/trajectoires/voie_lardon_300_bronze.res",
+        "diamant": "res://bots/trajectoires/voie_lardon_300_diamant.res",
+        "or": "res://bots/trajectoires/voie_lardon_300_or.res"
+      },
+      "portes": {
+        "argent": 78,
+        "bronze": 78,
+        "diamant": 78,
+        "or": 78
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "voie_lardon-300.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 3950,
+        "bronze": 5067,
+        "diamant": 2751,
+        "or": 3463
+      },
+      "cc": 500,
+      "circuit": "voie_lardon",
+      "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/voie_lardon_500_argent.res",
+        "bronze": "res://bots/trajectoires/voie_lardon_500_bronze.res",
+        "diamant": "res://bots/trajectoires/voie_lardon_500_diamant.res",
+        "or": "res://bots/trajectoires/voie_lardon_500_or.res"
+      },
+      "portes": {
+        "argent": 78,
+        "bronze": 78,
+        "diamant": 78,
+        "or": 78
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "voie_lardon-500.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 2521,
+        "bronze": 3616,
+        "diamant": 1950,
+        "or": 1977
+      },
+      "cc": 1000,
+      "circuit": "voie_lardon",
+      "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+      "erreur_etat": 3.8101673141e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/voie_lardon_1000_argent.res",
+        "bronze": "res://bots/trajectoires/voie_lardon_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/voie_lardon_1000_diamant.res",
+        "or": "res://bots/trajectoires/voie_lardon_1000_or.res"
+      },
+      "portes": {
+        "argent": 78,
+        "bronze": 78,
+        "diamant": 78,
+        "or": 78
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "voie_lardon-1000.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 5189,
+        "bronze": 7272,
+        "diamant": 4036,
+        "or": 4589
+      },
+      "cc": 300,
+      "circuit": "aleatoire",
+      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "erreur_etat": 1.9073486328125e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/aleatoire_300_argent.res",
+        "bronze": "res://bots/trajectoires/aleatoire_300_bronze.res",
+        "diamant": "res://bots/trajectoires/aleatoire_300_diamant.res",
+        "or": "res://bots/trajectoires/aleatoire_300_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "aleatoire-300.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 4142,
+        "bronze": 5813,
+        "diamant": 3242,
+        "or": 3693
+      },
+      "cc": 500,
+      "circuit": "aleatoire",
+      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/aleatoire_500_argent.res",
+        "bronze": "res://bots/trajectoires/aleatoire_500_bronze.res",
+        "diamant": "res://bots/trajectoires/aleatoire_500_diamant.res",
+        "or": "res://bots/trajectoires/aleatoire_500_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "aleatoire-500.log"
+    },
+    {
+      "arrivees_pas": {
+        "argent": 2742,
+        "bronze": 4147,
+        "diamant": 2328,
+        "or": 2557
+      },
+      "cc": 1000,
+      "circuit": "aleatoire",
+      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "erreur_etat": 3.814697265625e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/aleatoire_1000_argent.res",
+        "bronze": "res://bots/trajectoires/aleatoire_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/aleatoire_1000_diamant.res",
+        "or": "res://bots/trajectoires/aleatoire_1000_or.res"
+      },
+      "portes": {
+        "argent": 135,
+        "bronze": 135,
+        "diamant": 135,
+        "or": 135
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "aleatoire-1000.log"
+    }
+  ],
+  "valide": true,
+  "ressources": {
+    "alpinus_1000_argent.res": {
+      "octets": 244193,
+      "sha256": "af4158b8dc7032f054ab5fb0765b034cb67a9e95e2e1402a7652c2b8f31dcc7e"
+    },
+    "alpinus_1000_bronze.res": {
+      "octets": 273789,
+      "sha256": "63a5bc7792ef2b486562c16218ef9f172dd0def572a9cbec47303940732dd813"
+    },
+    "alpinus_1000_diamant.res": {
+      "octets": 176065,
+      "sha256": "cf3e3c63acf50267ca409b996563c9fb39753d0b95ffbe793be3ad8da1a4c1b7"
+    },
+    "alpinus_1000_or.res": {
+      "octets": 194388,
+      "sha256": "a55561d42685e5f923460d82131500b13fee2accbcbf6225fc1b5b775b9eca2a"
+    },
+    "alpinus_300_argent.res": {
+      "octets": 393527,
+      "sha256": "382c50d3e2bba13e6bdf5d570a3fc3b8552e0afbf9fc2b1058d05ff81b6b8849"
+    },
+    "alpinus_300_bronze.res": {
+      "octets": 436365,
+      "sha256": "b60a2bcee294c817125e127e5d34be3e60d9f73bad6d19a6ca4335baef7d64d8"
+    },
+    "alpinus_300_diamant.res": {
+      "octets": 318865,
+      "sha256": "379cc9d2d584428888cd0ef141687526bbc42ae5da9a14bcfcc96b1a7db20886"
+    },
+    "alpinus_300_or.res": {
+      "octets": 357768,
+      "sha256": "05ba45ffe0e9efd0873ddd7e737832c3ab0acfdce757fa6507b481edf9c53633"
+    },
+    "alpinus_500_argent.res": {
+      "octets": 328082,
+      "sha256": "a7d059422a984980c1269b01a6464259407ddbeaf32c3247500446dc8b6d6af0"
+    },
+    "alpinus_500_bronze.res": {
+      "octets": 360402,
+      "sha256": "11e41b818ff4d9d264938e7dce7966d505cefa2ffc45f39d549ec6dae018ca9c"
+    },
+    "alpinus_500_diamant.res": {
+      "octets": 259146,
+      "sha256": "a436fda8015ca056001112a1be21e4e46028944cbe4ed40dfe7b4e12abb61289"
+    },
+    "alpinus_500_or.res": {
+      "octets": 297633,
+      "sha256": "725ccb86663cdf85e8cd90f0d760c66af88624ba4e7a902101e97abc0fc4ae0b"
+    },
+    "blocus_2_1000_argent.res": {
+      "octets": 205741,
+      "sha256": "fee029ceb64b9a6623c94f3c01b95d0afbff8a8770300f9f7a7f1921361ca676"
+    },
+    "blocus_2_1000_bronze.res": {
+      "octets": 262652,
+      "sha256": "f17dea8cb670537f12bf2ee1c903963c5b0e925f25ba1f36e1d54f5392a38b07"
+    },
+    "blocus_2_1000_diamant.res": {
+      "octets": 179572,
+      "sha256": "1ce061bdfe9f5bfaeb6579714cee939685d245b052d338a1d67397930d2a6338"
+    },
+    "blocus_2_1000_or.res": {
+      "octets": 180910,
+      "sha256": "d73333fcdeebb8233f24e178126d8623b29d9aaf422a9c4fc4a8d806726ff629"
+    },
+    "blocus_2_300_argent.res": {
+      "octets": 327454,
+      "sha256": "9b94ee3c40670469a3e591c2c67180d2b610d05ea2b4762652599378bbb3c5cf"
+    },
+    "blocus_2_300_bronze.res": {
+      "octets": 423509,
+      "sha256": "614f151c857e5020f82e77f120dfdf1ac4f212a32df42ac483b7ab679ffad057"
+    },
+    "blocus_2_300_diamant.res": {
+      "octets": 273551,
+      "sha256": "d86471d6e42a4d851553db58ebff8edafe490c9d31709c7400d5b8b30a466855"
+    },
+    "blocus_2_300_or.res": {
+      "octets": 299593,
+      "sha256": "fc3a4a5a72f545ba50a54ea203a4db35d617b5b1fdf83b9b663a9c660596c3f9"
+    },
+    "blocus_2_500_argent.res": {
+      "octets": 271023,
+      "sha256": "a0616728ee2ac916870186b76fb9a9645f447860df62b54748c92c9849617a0d"
+    },
+    "blocus_2_500_bronze.res": {
+      "octets": 348585,
+      "sha256": "c994771c490a79099483b245cab543ff347cec949ce3232a208bd5d6815f41ce"
+    },
+    "blocus_2_500_diamant.res": {
+      "octets": 234698,
+      "sha256": "40f7854ba486e074807a74da35d9437ae7c085e7edba9563b621ca45486c0a37"
+    },
+    "blocus_2_500_or.res": {
+      "octets": 252782,
+      "sha256": "71bf9aebc0b1a5b44d96e3713b43b2133d31135907d37fa684fb29d0d5e63ded"
+    },
+    "hmigo_1000_argent.res": {
+      "octets": 209001,
+      "sha256": "ad5af9806cff48b3ed81dc071af460b702def2cb9549c9b882708a122609f1e1"
+    },
+    "hmigo_1000_bronze.res": {
+      "octets": 250691,
+      "sha256": "e76e40087af6b0f5a5b9d5e781e8da2c3e74fd60a86f18a5865962825aeb282f"
+    },
+    "hmigo_1000_diamant.res": {
+      "octets": 169551,
+      "sha256": "b311bcd135c7aeede31b13c24aac655984fcc78eff98d26781edce6bae1dc730"
+    },
+    "hmigo_1000_or.res": {
+      "octets": 178605,
+      "sha256": "2d9b858406c9fd90dab206e68fee6dc021db9e850d4aecb0642a2bc47f254e67"
+    },
+    "hmigo_300_argent.res": {
+      "octets": 323887,
+      "sha256": "a5ca72ff184ae3fc3d260fa30000ce835513331063f034c453647373a8394144"
+    },
+    "hmigo_300_bronze.res": {
+      "octets": 404663,
+      "sha256": "adc9f5a0f9b5c4c6ff4c49d93cb4d748909674fe50efee0ed22a53e2c6ee30ab"
+    },
+    "hmigo_300_diamant.res": {
+      "octets": 272530,
+      "sha256": "330505437b39df4cf2b546b199692d566deadd6b8961b410241e578c9b958e8d"
+    },
+    "hmigo_300_or.res": {
+      "octets": 293223,
+      "sha256": "9219fbfd9106ab73d4939792a322ef1e860ba7115baa3282e21e346c25aac140"
+    },
+    "hmigo_500_argent.res": {
+      "octets": 270836,
+      "sha256": "fdf75d5089d78244e377b7987e3443ba1b3a22d40d8535f4345232c21dfdff92"
+    },
+    "hmigo_500_bronze.res": {
+      "octets": 334535,
+      "sha256": "c1b33e97f4f912dd5eae95838761ab5520c7a4e716f1d929c428f185c3e6b823"
+    },
+    "hmigo_500_diamant.res": {
+      "octets": 245722,
+      "sha256": "a42c09224c67d6b32cb88699236dc77065a610e0356ea81fa887728392eca851"
+    },
+    "hmigo_500_or.res": {
+      "octets": 249244,
+      "sha256": "639ed2c2851fc2a66a1dc4f03f0b969679b5bd5809f58a2cc960d115d8f96195"
+    },
+    "voie_lardon_1000_argent.res": {
+      "octets": 248862,
+      "sha256": "d7048dbec167bc5db8ce156be8739eb70ac18ceb70a92fb1a9916518c0b90db3"
+    },
+    "voie_lardon_1000_bronze.res": {
+      "octets": 342423,
+      "sha256": "2b612cc6aae33d1e62382093b60bc3122d1a7ee39155a1506c5b3763f3314053"
+    },
+    "voie_lardon_1000_diamant.res": {
+      "octets": 209502,
+      "sha256": "e43c94ad4b10e52e699897a249ca823dd42cad2061f3e83e5778920cd6b0be14"
+    },
+    "voie_lardon_1000_or.res": {
+      "octets": 211300,
+      "sha256": "e81dc8d5b02e9e576b32b7e24f7386bde039b0650e2da83281a79eb6533854fb"
+    },
+    "voie_lardon_300_argent.res": {
+      "octets": 448569,
+      "sha256": "94f32cefe7e1d240ce092cb9b8ca5ff9f91c2da41c02647f2845b02dc4327648"
+    },
+    "voie_lardon_300_bronze.res": {
+      "octets": 551185,
+      "sha256": "e2e023f75362724d94bd689c102bcb6a9c85eb1a7d91402468acc9a916ed13ac"
+    },
+    "voie_lardon_300_diamant.res": {
+      "octets": 346674,
+      "sha256": "0d470149b9f9c5989616c8d239c32455b17ba1ffcb328f0b25025d49dd908b3a"
+    },
+    "voie_lardon_300_or.res": {
+      "octets": 400401,
+      "sha256": "c345b9df014cf0f5f2784f4279157fc3ade7bdab4fe2d1007032be02e49c30b2"
+    },
+    "voie_lardon_500_argent.res": {
+      "octets": 369015,
+      "sha256": "44f86f9f0b525d69a7c9d7b1d59f065ee35e066653591646eb6b11216629c6ec"
+    },
+    "voie_lardon_500_bronze.res": {
+      "octets": 455753,
+      "sha256": "4499fcc63d6baaea43dd2bea864b42974915cb653369d5e602558ab7de26aac1"
+    },
+    "voie_lardon_500_diamant.res": {
+      "octets": 282843,
+      "sha256": "826ad16952714992437cb688869ebda03689bc1d55958fc05a42f423e4048ffc"
+    },
+    "voie_lardon_500_or.res": {
+      "octets": 330092,
+      "sha256": "e98c16225f57bd75322bdf6cefaa21566b296155434bc3ae1766aa859c8675c2"
+    },
+    "aleatoire_1000_argent.res": {
+      "octets": 211316,
+      "sha256": "34adbec268ee4e3ebe5fa7ef5ce88acde322974accc736b6b51ed9312b6fd413"
+    },
+    "aleatoire_1000_bronze.res": {
+      "octets": 289830,
+      "sha256": "73b23258fadea0074616b3a500b326ecdecf752d992e2e6d2f0972a30bc59d87"
+    },
+    "aleatoire_1000_diamant.res": {
+      "octets": 189243,
+      "sha256": "15796a064d5b45af6ad66f120da6421235860512e1a51861b3ecb82138aa67d9"
+    },
+    "aleatoire_1000_or.res": {
+      "octets": 197113,
+      "sha256": "7e108938303cb3e7fb332d6d7545f63f75a6e07762524268a1169bedbd9c49f5"
+    },
+    "aleatoire_300_argent.res": {
+      "octets": 356471,
+      "sha256": "17e9c7e236cc13d9bc969138ec576129250a6a7fd94d3d8a9acb105f370a8b18"
+    },
+    "aleatoire_300_bronze.res": {
+      "octets": 469686,
+      "sha256": "821c966d6c6e3e7407132756359e20ff963cf1f5c350267d30d891bff33ad475"
+    },
+    "aleatoire_300_diamant.res": {
+      "octets": 293337,
+      "sha256": "1480375e001b7e0802471016c6e06d4adf0e4fca332a39cafe5eef884ffc5296"
+    },
+    "aleatoire_300_or.res": {
+      "octets": 321703,
+      "sha256": "e49e0961f93815aea75bcd1c0c394ecebf1e517b496c9503a97b2cba85371418"
+    },
+    "aleatoire_500_argent.res": {
+      "octets": 293772,
+      "sha256": "d1caa2e0f3a7263faff1a320e698718201bb714bb3ce679db972410e657182d7"
+    },
+    "aleatoire_500_bronze.res": {
+      "octets": 386171,
+      "sha256": "bb4f485a565ebf244fd19fc4890c03152116825f923e848985a7d3c5ed5b9f6e"
+    },
+    "aleatoire_500_diamant.res": {
+      "octets": 243903,
+      "sha256": "97d45052ffb24e5a71d6970eef614efe43173b7f6f046ecb8c3aafd8ac2a3cd7"
+    },
+    "aleatoire_500_or.res": {
+      "octets": 267712,
+      "sha256": "a59ac41ab52e1ac6c57dc9fc1fb1543c0b9c9f048c81394947beced32c72b7a5"
+    }
+  }
+}

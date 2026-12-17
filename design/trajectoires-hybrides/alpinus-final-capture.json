@@ -1,0 +1,37 @@
+[
+  {
+    "arrivees_pas": {
+      "argent": 3342,
+      "bronze": 3915,
+      "diamant": 2138,
+      "or": 2485
+    },
+    "cc": 1000,
+    "circuit": "alpinus",
+    "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+    "erreur_etat": 3.80836031865783e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/alpinus_1000_argent.res",
+      "bronze": "res://bots/trajectoires/alpinus_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/alpinus_1000_diamant.res",
+      "or": "res://bots/trajectoires/alpinus_1000_or.res"
+    },
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "alpinus-1000.log"
+  }
+]

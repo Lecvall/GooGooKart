@@ -1,0 +1,574 @@
+[
+  {
+    "cas": "catalogue-absent",
+    "piste": "aleatoire",
+    "cc": 1000,
+    "chargements": {
+      "argent": {
+        "chargee": false,
+        "compatible": false
+      },
+      "bronze": {
+        "chargee": false,
+        "compatible": false
+      },
+      "diamant": {
+        "chargee": false,
+        "compatible": false
+      },
+      "or": {
+        "chargee": false,
+        "compatible": false
+      }
+    },
+    "erreurs": [],
+    "moteur": "4.7.2-stable (official)",
+    "physiques": false,
+    "premier": {
+      "arrivees": {},
+      "dernier_pas": 120,
+      "mesures": {
+        "argent": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 70.3650800175965,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "bronze": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 66.35423739627,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "diamant": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.403333333333333,
+          "deplacement_m": 81.9693796075881,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/diamant.gd",
+          "poses": 0
+        },
+        "or": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.86,
+          "deplacement_m": 68.0201338045299,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/or.gd",
+          "poses": 0
+        }
+      },
+      "portes": {
+        "argent": [
+          68,
+          100
+        ],
+        "bronze": [
+          68,
+          100
+        ],
+        "diamant": [
+          72,
+          94,
+          115
+        ],
+        "or": [
+          75,
+          104
+        ]
+      },
+      "sauts": {
+        "argent": {
+          "aura": true,
+          "pas": 85
+        },
+        "bronze": {
+          "aura": true,
+          "pas": 85
+        },
+        "diamant": {
+          "aura": false,
+          "pas": 38
+        },
+        "or": {
+          "aura": false,
+          "pas": 41
+        }
+      },
+      "tours": {
+        "argent": [],
+        "bronze": [],
+        "diamant": [],
+        "or": []
+      }
+    },
+    "repli": "catalogue-absent"
+  },
+  {
+    "cas": "absente",
+    "piste": "aleatoire",
+    "cc": 1000,
+    "chargements": {
+      "argent": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 2743,
+        "sha256": "1fba91e38532bbc724d2ac276fd840c9a8d0276e0e353dde94f3804882d10481"
+      },
+      "bronze": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 4148,
+        "sha256": "ee7b4c8e0251e1f7b39e0c6866f4ae95519ef0787d09b596dc2f2b4dc59a3b76"
+      },
+      "diamant": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 2329,
+        "sha256": "7a508dda6f1445dad79b6e9e2ae770f79b46d6a37ea7dcb3bd2f5ac4d5548111"
+      },
+      "or": {
+        "chargee": false,
+        "compatible": false
+      }
+    },
+    "erreurs": [],
+    "moteur": "4.7.2-stable (official)",
+    "physiques": false,
+    "premier": {
+      "arrivees": {},
+      "dernier_pas": 120,
+      "mesures": {
+        "argent": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 69.1792808957398,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 121
+        },
+        "bronze": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 65.6029057689011,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 121
+        },
+        "diamant": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.403333336114883,
+          "deplacement_m": 80.7827394641936,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/diamant.gd",
+          "poses": 121
+        },
+        "or": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.86,
+          "deplacement_m": 68.0201338045299,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/or.gd",
+          "poses": 0
+        }
+      },
+      "portes": {
+        "argent": [
+          68,
+          100
+        ],
+        "bronze": [
+          68,
+          100
+        ],
+        "diamant": [
+          72,
+          94,
+          115
+        ],
+        "or": [
+          75,
+          104
+        ]
+      },
+      "sauts": {
+        "argent": {
+          "aura": true,
+          "pas": 86
+        },
+        "bronze": {
+          "aura": true,
+          "pas": 86
+        },
+        "diamant": {
+          "aura": false,
+          "pas": 39
+        },
+        "or": {
+          "aura": false,
+          "pas": 41
+        }
+      },
+      "tours": {
+        "argent": [],
+        "bronze": [],
+        "diamant": [],
+        "or": []
+      }
+    },
+    "repli": "or"
+  },
+  {
+    "cas": "identite-incompatible",
+    "piste": "aleatoire",
+    "cc": 1000,
+    "chargements": {
+      "argent": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 2743,
+        "sha256": "1fba91e38532bbc724d2ac276fd840c9a8d0276e0e353dde94f3804882d10481"
+      },
+      "bronze": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 4148,
+        "sha256": "ee7b4c8e0251e1f7b39e0c6866f4ae95519ef0787d09b596dc2f2b4dc59a3b76"
+      },
+      "diamant": {
+        "chargee": true,
+        "compatible": true,
+        "pas": 2329,
+        "sha256": "7a508dda6f1445dad79b6e9e2ae770f79b46d6a37ea7dcb3bd2f5ac4d5548111"
+      },
+      "or": {
+        "chargee": false,
+        "compatible": false
+      }
+    },
+    "erreurs": [],
+    "moteur": "4.7.2-stable (official)",
+    "physiques": false,
+    "premier": {
+      "arrivees": {},
+      "dernier_pas": 120,
+      "mesures": {
+        "argent": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 69.1792808957398,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 121
+        },
+        "bronze": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 65.6029057689011,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 121
+        },
+        "diamant": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.403333336114883,
+          "deplacement_m": 80.7827394641936,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/diamant.gd",
+          "poses": 121
+        },
+        "or": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.86,
+          "deplacement_m": 68.0201338045299,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/or.gd",
+          "poses": 0
+        }
+      },
+      "portes": {
+        "argent": [
+          68,
+          100
+        ],
+        "bronze": [
+          68,
+          100
+        ],
+        "diamant": [
+          72,
+          94,
+          115
+        ],
+        "or": [
+          75,
+          104
+        ]
+      },
+      "sauts": {
+        "argent": {
+          "aura": true,
+          "pas": 86
+        },
+        "bronze": {
+          "aura": true,
+          "pas": 86
+        },
+        "diamant": {
+          "aura": false,
+          "pas": 39
+        },
+        "or": {
+          "aura": false,
+          "pas": 41
+        }
+      },
+      "tours": {
+        "argent": [],
+        "bronze": [],
+        "diamant": [],
+        "or": []
+      }
+    },
+    "repli": "or"
+  },
+  {
+    "cas": "tours-incompatibles",
+    "piste": "aleatoire",
+    "cc": 1000,
+    "chargements": {
+      "argent": {
+        "chargee": true,
+        "compatible": false
+      },
+      "bronze": {
+        "chargee": true,
+        "compatible": false
+      },
+      "diamant": {
+        "chargee": true,
+        "compatible": false
+      },
+      "or": {
+        "chargee": true,
+        "compatible": false
+      }
+    },
+    "erreurs": [],
+    "moteur": "4.7.2-stable (official)",
+    "physiques": false,
+    "premier": {
+      "arrivees": {},
+      "dernier_pas": 120,
+      "mesures": {
+        "argent": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 70.3650800175965,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "bronze": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 66.35423739627,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "diamant": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.403333333333333,
+          "deplacement_m": 81.9693796075881,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/diamant.gd",
+          "poses": 0
+        },
+        "or": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.86,
+          "deplacement_m": 68.0201338045299,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/or.gd",
+          "poses": 0
+        }
+      },
+      "portes": {
+        "argent": [
+          68,
+          100
+        ],
+        "bronze": [
+          68,
+          100
+        ],
+        "diamant": [
+          72,
+          94,
+          115
+        ],
+        "or": [
+          75,
+          104
+        ]
+      },
+      "sauts": {
+        "argent": {
+          "aura": true,
+          "pas": 85
+        },
+        "bronze": {
+          "aura": true,
+          "pas": 85
+        },
+        "diamant": {
+          "aura": false,
+          "pas": 38
+        },
+        "or": {
+          "aura": false,
+          "pas": 41
+        }
+      },
+      "tours": {
+        "argent": [],
+        "bronze": [],
+        "diamant": [],
+        "or": []
+      }
+    },
+    "repli": "tours"
+  },
+  {
+    "cas": "temoin-force",
+    "piste": "aleatoire",
+    "cc": 1000,
+    "chargements": {
+      "argent": {
+        "chargee": true,
+        "compatible": true
+      },
+      "bronze": {
+        "chargee": true,
+        "compatible": true
+      },
+      "diamant": {
+        "chargee": true,
+        "compatible": true
+      },
+      "or": {
+        "chargee": true,
+        "compatible": true
+      }
+    },
+    "erreurs": [],
+    "moteur": "4.7.2-stable (official)",
+    "physiques": true,
+    "premier": {
+      "arrivees": {},
+      "dernier_pas": 120,
+      "mesures": {
+        "argent": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 70.3650800175965,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "bronze": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.0,
+          "deplacement_m": 66.35423739627,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/medaille.gd",
+          "poses": 0
+        },
+        "diamant": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.403333333333333,
+          "deplacement_m": 81.9693796075881,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/diamant.gd",
+          "poses": 0
+        },
+        "or": {
+          "barrieres_fermees": 0,
+          "charge_max": 0.86,
+          "deplacement_m": 68.0201338045299,
+          "ecart_m": 0.0,
+          "pas_etat_different": 0,
+          "pilote": "res://bots/or.gd",
+          "poses": 0
+        }
+      },
+      "portes": {
+        "argent": [
+          68,
+          100
+        ],
+        "bronze": [
+          68,
+          100
+        ],
+        "diamant": [
+          72,
+          94,
+          115
+        ],
+        "or": [
+          75,
+          104
+        ]
+      },
+      "sauts": {
+        "argent": {
+          "aura": true,
+          "pas": 85
+        },
+        "bronze": {
+          "aura": true,
+          "pas": 85
+        },
+        "diamant": {
+          "aura": false,
+          "pas": 38
+        },
+        "or": {
+          "aura": false,
+          "pas": 41
+        }
+      },
+      "tours": {
+        "argent": [],
+        "bronze": [],
+        "diamant": [],
+        "or": []
+      }
+    },
+    "repli": "force"
+  }
+]

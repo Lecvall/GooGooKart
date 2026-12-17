@@ -1,0 +1,220 @@
+{
+  "web-aleatoire": {
+    "accrocs": [],
+    "captures_ms": {},
+    "cylindree": 1000,
+    "ecran_hz": -1,
+    "fenetre": [
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6750 XT (radeonsi navi22 LLVM 18.1.7), OpenGL 4.6)",
+    "images_max": 0,
+    "longueur_m": 1058.35168457031,
+    "moteur": "4.7.2-stable (official)",
+    "noeuds": 449,
+    "piste": "aleatoire",
+    "premier_tour_pic_ms": 20.6,
+    "ressources": 694,
+    "sans_decor": false,
+    "taille": [
+      1152,
+      648
+    ],
+    "textures_octets": 49396491,
+    "total": {
+      "appels_max": 82,
+      "appels_mediane": 46,
+      "images": 1155,
+      "images_33ms": 0,
+      "mediane_ms": 16.7,
+      "p95_ms": 16.8,
+      "pics_ms": [
+        18.5,
+        17.9,
+        17.2,
+        17,
+        16.9
+      ],
+      "primitives_max": 50886,
+      "primitives_mediane": 43416
+    },
+    "tours": 2,
+    "vitesse_m_s": 55,
+    "vsync": 1,
+    "web": true,
+    "zones": [
+      {
+        "appels_max": 61,
+        "appels_mediane": 39,
+        "images": 370,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 16.8,
+        "pics_ms": [
+          17.9,
+          17.2,
+          17,
+          16.9,
+          16.9
+        ],
+        "primitives_max": 46344,
+        "primitives_mediane": 41964.5
+      },
+      {
+        "appels_max": 81,
+        "appels_mediane": 63,
+        "images": 381,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 16.8,
+        "pics_ms": [
+          18.5,
+          16.9,
+          16.9,
+          16.9,
+          16.8
+        ],
+        "primitives_max": 50886,
+        "primitives_mediane": 46548
+      },
+      {
+        "appels_max": 82,
+        "appels_mediane": 48,
+        "images": 404,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 16.8,
+        "pics_ms": [
+          16.9,
+          16.9,
+          16.9,
+          16.9,
+          16.9
+        ],
+        "primitives_max": 50767,
+        "primitives_mediane": 43438
+      }
+    ],
+    "navigateur": "148.0.7778.96",
+    "charge_avant": [
+      2.31,
+      3.12,
+      4.18
+    ],
+    "charge_apres": [
+      1.75,
+      2.86,
+      4.04
+    ]
+  },
+  "web-blocus_2": {
+    "accrocs": [],
+    "captures_ms": {},
+    "cylindree": 1000,
+    "ecran_hz": -1,
+    "fenetre": [
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6750 XT (radeonsi navi22 LLVM 18.1.7), OpenGL 4.6)",
+    "images_max": 0,
+    "longueur_m": 932.233764648438,
+    "moteur": "4.7.2-stable (official)",
+    "noeuds": 2537,
+    "piste": "blocus_2",
+    "premier_tour_pic_ms": 20.6,
+    "ressources": 681,
+    "sans_decor": false,
+    "taille": [
+      1152,
+      648
+    ],
+    "textures_octets": 46687667,
+    "total": {
+      "appels_max": 263,
+      "appels_mediane": 184,
+      "images": 1017,
+      "images_33ms": 0,
+      "mediane_ms": 16.7,
+      "p95_ms": 17,
+      "pics_ms": [
+        17.5,
+        17.4,
+        17.4,
+        17.3,
+        17.2
+      ],
+      "primitives_max": 742379,
+      "primitives_mediane": 609370
+    },
+    "tours": 2,
+    "vitesse_m_s": 55,
+    "vsync": 1,
+    "web": true,
+    "zones": [
+      {
+        "appels_max": 229,
+        "appels_mediane": 172,
+        "images": 326,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 16.9,
+        "pics_ms": [
+          17.2,
+          17.1,
+          17.1,
+          17.1,
+          17.1
+        ],
+        "primitives_max": 678591,
+        "primitives_mediane": 572680
+      },
+      {
+        "appels_max": 263,
+        "appels_mediane": 197.5,
+        "images": 336,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 17,
+        "pics_ms": [
+          17.5,
+          17.4,
+          17.3,
+          17.2,
+          17.2
+        ],
+        "primitives_max": 740955,
+        "primitives_mediane": 622283
+      },
+      {
+        "appels_max": 250,
+        "appels_mediane": 171,
+        "images": 355,
+        "images_33ms": 0,
+        "mediane_ms": 16.7,
+        "p95_ms": 17,
+        "pics_ms": [
+          17.4,
+          17.2,
+          17.1,
+          17.1,
+          17.1
+        ],
+        "primitives_max": 742379,
+        "primitives_mediane": 627647
+      }
+    ],
+    "navigateur": "148.0.7778.96",
+    "charge_avant": [
+      2.81,
+      3.29,
+      4.3
+    ],
+    "charge_apres": [
+      2.31,
+      3.12,
+      4.18
+    ]
+  }
+}

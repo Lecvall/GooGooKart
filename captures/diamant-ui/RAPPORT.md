@@ -1,0 +1,23 @@
+# Intégration visuelle de Diamant
+
+Diamant utilise une carrosserie à facettes cyan cristal `#52efff`, avec des faces bleu profond et un losange sur le nez. Le shader travaille dans les coordonnées de la carrosserie et s’applique aux seules surfaces `Paint` et `Accent` de `KartRig.medaille = "diamant"`. Les quatre noms complets et leurs couleurs sont lisibles sur la grille à 640 × 360. L’alpha mesuré vaut 0,045 à la superposition avec le joueur et revient à 0,78 après éloignement.
+
+Les salons Course proposent une seule option pour les quatre fantômes hors quota. Speedrun les impose et le raccourci privé conserve une place humaine. Le déblocage reste conditionné par les victoires contre Or à 1000 cc sur les cinq circuits. À cette cylindrée, les classements affichent les dix places humaines et les quatre repères sans rang, chacun avec sa revue. Les quinze chronos existants proviennent de `bots/temps_medailles.gd`. La cellule Diamant indique « En attente » tant que le catalogue ne fournit pas son chrono pour le circuit. La revue reste accessible. Les replays humains restent reliés à leur trace HTTP aux cylindrées prises en charge.
+
+## Vérifications
+
+| Banc | Résultat et captures |
+| --- | --- |
+| Classements, salons et création | 48 022 contrôles, 0 échec. Aucun chevauchement mesuré à 640 × 360, 844 × 390 et 1152 × 648. Les requêtes locales vérifient Course avec et sans fantômes, Speedrun et le raccourci privé. Navigation clavier et manette, 199 contrôles réussis. [Classement connecté](menus/classement-quatuor-640x360-connecte.png), [création Speedrun](menus/speedrun-quatuor-640x360.png), [liste des salons](menus/salon-prive-quatuor-640x360.png), [journal](menus/essai.log). |
+| Livrées et étiquettes | 1 229 contrôles réussis, tous pilotes et modèle par défaut. Rendu à 640 × 360 et 1152 × 648, séparation des quatre étiquettes à la grille et après éloignement contrôlée dans les deux tailles. [Gros plan](livrees/1152x648/02-diamant-carbo.png), [Argent et Diamant en poursuite](livrees/1152x648/03-poursuite-carbo.png), [grille à 640 × 360](livrees/640x360/06-depart-commun-joueur-degage.png). |
+| Revue native | 10 parcours réussis sur les cinq circuits, invité à 640 × 360 et connecté à 1152 × 648 sur un annuaire SQLite local. Chaque cas ouvre une ligne du vrai menu, passe sur les quatre caméras, relance depuis la pause, puis revient au classement du circuit. La suite GooGoo jusqu’au bilan vérifie le clavier, la souris, la manette et les changements de vitesse, avec 118 contrôles réussis. Le Blocus 2 a également été rejoué sur un instantané plus récent du pilotage. [Matrice](revues/matrice.log), [bilan à 640 × 360](revues/limites/limites-bilan-640x360.png). |
+| Record humain | 21 contrôles pour l’enregistrement sur l’annuaire et la trace, puis 28 contrôles pour sa revue depuis le menu à 640 × 360. Les étapes rejouées sont identiques et le bilan conserve le temps officiel. Relance et retour au classement vérifiés à 1000 cc, reprise d’une trace à 300 cc, et aucun bouton pour un record sans trace. [Journal](revues/humain-640x360/essai.log), [bilan](revues/humain-640x360/revue-record-bilan.png). |
+| Chromium WebGL 2 | Sept vues de l’atelier réussies sans erreur de console ni de shader. Le vrai menu à 640 × 360 ouvre Diamant sur La Voie Lardon, change de caméra, relance et revient au classement. Le rendu final du classement repasse à 640 × 360 en Chromium muet, invité et avec un cookie du service local. [Cristal](web/atelier/04-diamant.png), [superposition](web/atelier/05-superposition.png), [revue](web/revue-diamant-640x360.png), [classement invité](web/classements-invite-640x360.png), [classement connecté](web/classements-connecte-640x360.png). |
+
+Godot 4.7.2, copies et profils isolés. Les deux instantanés de pilotage sont identifiés dans [les empreintes initiales](pilotes-snapshot.sha256) et [récentes](pilotes-snapshot-recent.sha256). Les cinq fichiers `.import` locaux sont [préservés à l’identique](imports-preserves.log). Aucun déploiement, accès production, commit ou push.
+
+Le premier essai du bilan humain à 1152 × 648 a atteint le délai du banc sur le moteur de rendu logiciel alors que la course avançait encore. Le banc complet repasse à 640 × 360 avec un délai adapté. Le banc d’enregistrement signale à la fermeture des objets et ressources encore alloués après ses 21 contrôles réussis. [Journal à 1152 × 648](revues/humain/essai.log).
+
+## Chronos à fournir
+
+Il reste à mesurer les cinq références Diamant en Speedrun à 1000 cc, départ commun en case 0, après stabilisation des pilotes. Le catalogue accepte ces valeurs en millisecondes sous `TEMPS_MS["diamant"][piste]`. Les chronos du HUD et les jeux de données d’interface servent aux tests locaux.

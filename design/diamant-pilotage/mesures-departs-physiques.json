@@ -1,0 +1,2876 @@
+[
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 300,
+    "chronos": {
+      "argent": {
+        "ms": 3973,
+        "pas": 2648,
+        "simulation_ms": 44133
+      },
+      "bronze": {
+        "ms": 4936,
+        "pas": 3545,
+        "simulation_ms": 59083
+      },
+      "diamant": {
+        "ms": 3254,
+        "pas": 2092,
+        "simulation_ms": 34867
+      },
+      "or": {
+        "ms": 3676,
+        "pas": 2394,
+        "simulation_ms": 39900
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 5033,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 14.4348524392692,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 4233,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 10.609022556391,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 14950,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 33.8748782090499,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-60.28722, 0.000998, -72.73595)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-64.09428, 0.000991, -20.52857)",
+        "tour": 3,
+        "vitesse": 25.571439743042
+      },
+      "diamant": {
+        "gaz": 1.0,
+        "porte": 0,
+        "position": "(-66.87386, 0.000985, -20.69251)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-60.6022, 0.000986, -72.42361)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.445107631017784,
+      "bronze": 0.365456791783023,
+      "diamant": 1.0,
+      "or": 0.562241218127727
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        1663,
+        2935,
+        3973
+      ],
+      "bronze": [
+        1841,
+        3649,
+        4936
+      ],
+      "diamant": [
+        1338,
+        2325,
+        3254
+      ],
+      "or": [
+        1494,
+        2671,
+        3676
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/googoo_1000.res",
+        "guide_humain": "res://bots/diamant_guides_humains/googoo_300.res",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/googoo_300.res",
+        "trace_grille": "res://bots/diamant_tas/googoo_300.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "googoo",
+    "portes": {
+      "argent": 27,
+      "bronze": 27,
+      "diamant": 27,
+      "or": 27
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 27,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "googoo_300_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 500,
+    "chronos": {
+      "argent": {
+        "ms": 3352,
+        "pas": 2200,
+        "simulation_ms": 36667
+      },
+      "bronze": {
+        "ms": 3948,
+        "pas": 2821,
+        "simulation_ms": 47017
+      },
+      "diamant": {
+        "ms": 2894,
+        "pas": 1823,
+        "simulation_ms": 30383
+      },
+      "or": {
+        "ms": 3066,
+        "pas": 1953,
+        "simulation_ms": 32550
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 2167,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 7.13227791857289,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 4117,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 12.6482334869432,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 10350,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 28.2270161180353,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-60.5647, 0.001, -72.4587)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-64.26024, 0.000986, -20.80593)",
+        "tour": 3,
+        "vitesse": 31.9891834259033
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-69.54477, 0.000985, -31.57858)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-63.11596, 0.000985, -59.56424)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.398116368103864,
+      "bronze": 0.32687449170633,
+      "diamant": 1.0,
+      "or": 0.502883833394354
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        1368,
+        2500,
+        3352
+      ],
+      "bronze": [
+        1505,
+        2982,
+        3948
+      ],
+      "diamant": [
+        1126,
+        2087,
+        2894
+      ],
+      "or": [
+        1245,
+        2212,
+        3066
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/googoo_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/googoo_500.res",
+        "trace_grille": "res://bots/diamant_tas/googoo_500.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "googoo",
+    "portes": {
+      "argent": 27,
+      "bronze": 27,
+      "diamant": 27,
+      "or": 27
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 27,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "googoo_500_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "cc": 1000,
+    "chronos": {
+      "argent": {
+        "ms": 2323,
+        "pas": 1559,
+        "simulation_ms": 25983
+      },
+      "bronze": {
+        "ms": 2726,
+        "pas": 1971,
+        "simulation_ms": 32850
+      },
+      "diamant": {
+        "ms": 1881,
+        "pas": 1221,
+        "simulation_ms": 20350
+      },
+      "or": {
+        "ms": 2159,
+        "pas": 1415,
+        "simulation_ms": 23583
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 3233,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 15.8869778869779,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 2400,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 10.1768222872408,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 6867,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 26.4288188430897,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-59.52377, 0.000889, -73.44601)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-64.65079, 0.000985, -20.82999)",
+        "tour": 3,
+        "vitesse": 44.83056640625
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-65.12941, 0.000985, -41.24678)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-67.99116, 0.000985, -26.0436)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [
+      {
+        "apres": "(-36.09341, 3.822378, 47.90145)",
+        "apres_arrivee": false,
+        "au_sol": false,
+        "avant": "(-35.42741, 3.612212, 49.01044)",
+        "direction": -0.890425789480131,
+        "exception_diamant": true,
+        "frein": 0.0,
+        "gaz": 1.0,
+        "medaille": "diamant",
+        "nombre": 1,
+        "pas": 421,
+        "porte": 7,
+        "saut_physique": true,
+        "temps_arrivee_ms": 0,
+        "tour": 1
+      }
+    ],
+    "gaz_premier": {
+      "argent": 0.336469742380045,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        923,
+        1680,
+        2323
+      ],
+      "bronze": [
+        1054,
+        2052,
+        2726
+      ],
+      "diamant": [
+        747,
+        1307,
+        1881
+      ],
+      "or": [
+        848,
+        1583,
+        2159
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/googoo_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/googoo_1000.res",
+        "trace_grille": "res://bots/diamant_tas/googoo_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/googoo_1000.res",
+        "trace_grille": "res://bots/tas/googoo_1000.res",
+        "trace_relance": "res://bots/tas/googoo_1000_relance.res"
+      }
+    },
+    "piste": "googoo",
+    "portes": {
+      "argent": 27,
+      "bronze": 27,
+      "diamant": 27,
+      "or": 27
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 27,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "googoo_1000_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 300,
+    "chronos": {
+      "argent": {
+        "ms": 9992,
+        "pas": 5879,
+        "simulation_ms": 97983
+      },
+      "bronze": {
+        "ms": 11020,
+        "pas": 6709,
+        "simulation_ms": 111817
+      },
+      "diamant": {
+        "ms": 7951,
+        "pas": 4385,
+        "simulation_ms": 73083
+      },
+      "or": {
+        "ms": 9216,
+        "pas": 5242,
+        "simulation_ms": 87367
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 14284,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 19.5449010029692,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 10616,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 12.151041010908,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 13834,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 14.1187757059898,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-22.73651, 0.000977, 0.007206)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.730941, -0.000777, -0.000073)",
+        "tour": 1,
+        "vitesse": 25.5714378356934
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-18.70039, 0.000977, -0.105239)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-10.61324, 1.625628, 0.000707)",
+        "tour": 1,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.35537209525782,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 0.448891067694088
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        9992
+      ],
+      "bronze": [
+        11020
+      ],
+      "diamant": [
+        7951
+      ],
+      "or": [
+        9216
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/alpinus_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/alpinus_300.res",
+        "trace_grille": "res://bots/diamant_tas/alpinus_300.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "alpinus",
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 116,
+    "tours": 1,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "alpinus_300_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 500,
+    "chronos": {
+      "argent": {
+        "ms": 8305,
+        "pas": 4771,
+        "simulation_ms": 79517
+      },
+      "bronze": {
+        "ms": 8931,
+        "pas": 5386,
+        "simulation_ms": 89767
+      },
+      "diamant": {
+        "ms": 6144,
+        "pas": 3339,
+        "simulation_ms": 55650
+      },
+      "or": {
+        "ms": 7526,
+        "pas": 4237,
+        "simulation_ms": 70617
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 14967,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 26.8948787061995,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 8900,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 12.6031975303397,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 10250,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 12.8903253392356,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-13.5102, 2.219333, 0.00024)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.8444, 0.000336, -0.000374)",
+        "tour": 1,
+        "vitesse": 31.9891815185547
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-40.20159, 0.000936, -0.757258)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-1.903633, 0.00003, -0.016248)",
+        "tour": 1,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.317854464921206,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 0.401500376742576
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        8305
+      ],
+      "bronze": [
+        8931
+      ],
+      "diamant": [
+        6144
+      ],
+      "or": [
+        7526
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/alpinus_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/alpinus_500.res",
+        "trace_grille": "res://bots/diamant_tas/alpinus_500.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "alpinus",
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 116,
+    "tours": 1,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "alpinus_500_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 1000,
+    "chronos": {
+      "argent": {
+        "ms": 5647,
+        "pas": 3342,
+        "simulation_ms": 55700
+      },
+      "bronze": {
+        "ms": 6245,
+        "pas": 3915,
+        "simulation_ms": 65250
+      },
+      "diamant": {
+        "ms": 4300,
+        "pas": 2463,
+        "simulation_ms": 41050
+      },
+      "or": {
+        "ms": 4334,
+        "pas": 2485,
+        "simulation_ms": 41417
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 367,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 0.894031668696711,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 14283,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 34.4858391481759,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 9550,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 17.1454219030521,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-76.18597, 0.9152, 0.092657)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.747687, -0.000166, -0.003702)",
+        "tour": 1,
+        "vitesse": 44.8305625915527
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-13.83918, 0.000872, 2.415885)",
+        "tour": 1,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-77.43982, 0.970975, -2.321732)",
+        "tour": 1,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        5647
+      ],
+      "bronze": [
+        6245
+      ],
+      "diamant": [
+        4300
+      ],
+      "or": [
+        4334
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/alpinus_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/alpinus_1000.res",
+        "trace_grille": "res://bots/diamant_tas/alpinus_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/alpinus_1000.res",
+        "trace_grille": "res://bots/tas/alpinus_1000.res",
+        "trace_relance": ""
+      }
+    },
+    "piste": "alpinus",
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 116,
+    "tours": 1,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "alpinus_1000_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 300,
+    "chronos": {
+      "argent": {
+        "ms": 6809,
+        "pas": 4715,
+        "simulation_ms": 78583
+      },
+      "bronze": {
+        "ms": 8424,
+        "pas": 6499,
+        "simulation_ms": 108317
+      },
+      "diamant": {
+        "ms": 5609,
+        "pas": 3793,
+        "simulation_ms": 63217
+      },
+      "or": {
+        "ms": 6271,
+        "pas": 4256,
+        "simulation_ms": 70933
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 7716,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 12.2055776136166,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 7650,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 10.7848251166594,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 29734,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 37.8377002659608,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.023544, 1.09153, -13.05197)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.002582, 0.000878, -0.763346)",
+        "tour": 3,
+        "vitesse": 25.5714378356934
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-1.715348, 0.276096, -9.262184)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.070498, 0.249255, -31.09704)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.426494818854873,
+      "bronze": 0.35017469337558,
+      "diamant": 1.0,
+      "or": 0.538730297500893
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        2592,
+        4830,
+        6809
+      ],
+      "bronze": [
+        3141,
+        6381,
+        8424
+      ],
+      "diamant": [
+        2134,
+        3792,
+        5609
+      ],
+      "or": [
+        2331,
+        4333,
+        6271
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/blocus_2_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/blocus_2_300.res",
+        "trace_grille": "res://bots/diamant_tas/blocus_2_300.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "blocus_2",
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "blocus_2_300_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 500,
+    "chronos": {
+      "argent": {
+        "ms": 5897,
+        "pas": 3785,
+        "simulation_ms": 63083
+      },
+      "bronze": {
+        "ms": 7220,
+        "pas": 5214,
+        "simulation_ms": 86900
+      },
+      "diamant": {
+        "ms": 5112,
+        "pas": 3175,
+        "simulation_ms": 52917
+      },
+      "or": {
+        "ms": 5538,
+        "pas": 3479,
+        "simulation_ms": 57983
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 5066,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 9.57348300168188,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 5100,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 8.79568149285135,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 23817,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 37.7550211625953,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.05028, 2.257884, -21.96544)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.001474, 0.000894, -0.660043)",
+        "tour": 3,
+        "vitesse": 31.9891777038574
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.97568, 0.438115, -10.28687)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.150036, 0.000888, -64.53323)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.381468562804382,
+      "bronze": 0.313205767355177,
+      "diamant": 1.0,
+      "or": 0.481855026700273
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        2275,
+        4190,
+        5897
+      ],
+      "bronze": [
+        2796,
+        5552,
+        7220
+      ],
+      "diamant": [
+        1779,
+        3412,
+        5112
+      ],
+      "or": [
+        2051,
+        3817,
+        5538
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/blocus_2_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/blocus_2_500.res",
+        "trace_grille": "res://bots/diamant_tas/blocus_2_500.res",
+        "trace_relance": "res://bots/diamant_tas/blocus_2_500_relance.res"
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "blocus_2",
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "blocus_2_500_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 1000,
+    "chronos": {
+      "argent": {
+        "ms": 4232,
+        "pas": 2672,
+        "simulation_ms": 44533
+      },
+      "bronze": {
+        "ms": 5291,
+        "pas": 3743,
+        "simulation_ms": 62383
+      },
+      "diamant": {
+        "ms": 3738,
+        "pas": 2288,
+        "simulation_ms": 38133
+      },
+      "or": {
+        "ms": 3757,
+        "pas": 2301,
+        "simulation_ms": 38350
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 217,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 0.569060918364671,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 6183,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 16.122555410691,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 17850,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 40.082635349067,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-0.291592, 0.000875, -83.77348)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(0.002395, 0.000883, -1.132393)",
+        "tour": 3,
+        "vitesse": 44.8305625915527
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(0.071269, 0.000872, -33.07712)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-1.912215, 0.000984, -50.06347)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.322399778899296,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        1634,
+        3009,
+        4232
+      ],
+      "bronze": [
+        2096,
+        4025,
+        5291
+      ],
+      "diamant": [
+        1426,
+        2670,
+        3738
+      ],
+      "or": [
+        1426,
+        2670,
+        3757
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/blocus_2_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/blocus_2_1000.res",
+        "trace_grille": "res://bots/diamant_tas/blocus_2_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/blocus_2_1000.res",
+        "trace_grille": "res://bots/tas/blocus_2_1000.res",
+        "trace_relance": ""
+      }
+    },
+    "piste": "blocus_2",
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "blocus_2_1000_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 300,
+    "chronos": {
+      "argent": {
+        "ms": 6620,
+        "pas": 4963,
+        "simulation_ms": 82717
+      },
+      "bronze": {
+        "ms": 7688,
+        "pas": 6330,
+        "simulation_ms": 105500
+      },
+      "diamant": {
+        "ms": 5065,
+        "pas": 3471,
+        "simulation_ms": 57850
+      },
+      "or": {
+        "ms": 6025,
+        "pas": 4343,
+        "simulation_ms": 72383
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 14533,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 25.1218668971478,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 10334,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 14.276832958015,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 22783,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 27.54331032315,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-4.003594, 0.000988, -2.417245)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-49.35299, 0.000385, -29.61178)",
+        "tour": 3,
+        "vitesse": 25.5715255737305
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-34.35354, 0.000003, -24.02969)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-1.962851, 0.000996, -1.202158)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.380111915777818,
+      "bronze": 0.312091888743893,
+      "diamant": 1.0,
+      "or": 0.480141367298297
+    },
+    "humain_deplacement_m": 7.62939453125e-06,
+    "passages_ms": {
+      "argent": [
+        2865,
+        5135,
+        6620
+      ],
+      "bronze": [
+        3174,
+        5904,
+        7688
+      ],
+      "diamant": [
+        2053,
+        3664,
+        5065
+      ],
+      "or": [
+        2518,
+        4535,
+        6025
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/voie_lardon_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/voie_lardon_300.res",
+        "trace_grille": "res://bots/diamant_tas/voie_lardon_300.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "voie_lardon",
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 78,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "voie_lardon_300_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 500,
+    "chronos": {
+      "argent": {
+        "ms": 5307,
+        "pas": 3950,
+        "simulation_ms": 65833
+      },
+      "bronze": {
+        "ms": 6190,
+        "pas": 5067,
+        "simulation_ms": 84450
+      },
+      "diamant": {
+        "ms": 4039,
+        "pas": 2751,
+        "simulation_ms": 45850
+      },
+      "or": {
+        "ms": 4824,
+        "pas": 3463,
+        "simulation_ms": 57717
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 11867,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 25.8822246455834,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 8116,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 14.0617149193479,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 18617,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 28.2791305272432,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-39.53222, 0.000465, -23.71759)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-49.16357, 0.000107, -29.49797)",
+        "tour": 3,
+        "vitesse": 31.9891834259033
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-37.0869, 0.000019, -19.01849)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(16.81911, 0.000957, 10.01987)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.339982463914014,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 0.42945153336507
+    },
+    "humain_deplacement_m": 3.814697265625e-06,
+    "passages_ms": {
+      "argent": [
+        2349,
+        4115,
+        5307
+      ],
+      "bronze": [
+        2590,
+        4748,
+        6190
+      ],
+      "diamant": [
+        1660,
+        2928,
+        4039
+      ],
+      "or": [
+        2082,
+        3662,
+        4824
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/voie_lardon_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/voie_lardon_500.res",
+        "trace_grille": "res://bots/diamant_tas/voie_lardon_500.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "voie_lardon",
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 78,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "voie_lardon_500_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 1000,
+    "chronos": {
+      "argent": {
+        "ms": 3031,
+        "pas": 2521,
+        "simulation_ms": 42017
+      },
+      "bronze": {
+        "ms": 3912,
+        "pas": 3616,
+        "simulation_ms": 60267
+      },
+      "diamant": {
+        "ms": 2513,
+        "pas": 1976,
+        "simulation_ms": 32933
+      },
+      "or": {
+        "ms": 2514,
+        "pas": 1977,
+        "simulation_ms": 32950
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 17,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 0.0516199556675675,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 9067,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 27.5174506828528,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 18250,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 43.4348001999191,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(30.25131, 0.000741, 17.9719)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-49.06152, 0.000327, -29.43635)",
+        "tour": 3,
+        "vitesse": 44.8307189941406
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(-42.28913, -22.19988, -2.35677)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(38.10408, -0.015576, 35.74516)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 7.62939453125e-06,
+    "passages_ms": {
+      "argent": [
+        1291,
+        2279,
+        3031
+      ],
+      "bronze": [
+        1581,
+        2940,
+        3912
+      ],
+      "diamant": [
+        1024,
+        1785,
+        2513
+      ],
+      "or": [
+        1024,
+        1785,
+        2514
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/voie_lardon_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/voie_lardon_1000.res",
+        "trace_grille": "res://bots/diamant_tas/voie_lardon_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/voie_lardon_1000.res",
+        "trace_grille": "res://bots/tas/voie_lardon_1000.res",
+        "trace_relance": ""
+      }
+    },
+    "piste": "voie_lardon",
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 78,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "voie_lardon_1000_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 300,
+    "chronos": {
+      "argent": {
+        "ms": 5606,
+        "pas": 4853,
+        "simulation_ms": 80883
+      },
+      "bronze": {
+        "ms": 6803,
+        "pas": 6496,
+        "simulation_ms": 108267
+      },
+      "diamant": {
+        "ms": 4535,
+        "pas": 3761,
+        "simulation_ms": 62683
+      },
+      "or": {
+        "ms": 5103,
+        "pas": 4305,
+        "simulation_ms": 71750
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 9067,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 14.4648469281942,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 9133,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 12.7289198606272,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 27384,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 33.8563109676941,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(3.043703, 0.000874, 78.28825)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(0.455867, 0.000941, 78.04038)",
+        "tour": 3,
+        "vitesse": 25.5714378356934
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(22.04528, 0.000873, 81.85126)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(4.810716, 0.000875, 78.46696)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.36798927479835,
+      "bronze": 0.302138562466013,
+      "diamant": 1.0,
+      "or": 0.46482855764002
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        2336,
+        4098,
+        5606
+      ],
+      "bronze": [
+        2622,
+        5139,
+        6803
+      ],
+      "diamant": [
+        1725,
+        3146,
+        4535
+      ],
+      "or": [
+        2060,
+        3650,
+        5103
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/hmigo_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/hmigo_300.res",
+        "trace_grille": "res://bots/diamant_tas/hmigo_300.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "hmigo",
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 117,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "hmigo_300_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 500,
+    "chronos": {
+      "argent": {
+        "ms": 4617,
+        "pas": 3906,
+        "simulation_ms": 65100
+      },
+      "bronze": {
+        "ms": 5505,
+        "pas": 5185,
+        "simulation_ms": 86417
+      },
+      "diamant": {
+        "ms": 4172,
+        "pas": 3411,
+        "simulation_ms": 56850
+      },
+      "or": {
+        "ms": 4292,
+        "pas": 3525,
+        "simulation_ms": 58750
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 1900,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 3.34212840809147,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 6350,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 10.8085106382979,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 21317,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 32.7450076804916,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(60.75831, 0.000986, 73.85154)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(0.773855, 0.00088, 78.12232)",
+        "tour": 3,
+        "vitesse": 31.9891815185547
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(11.77842, 0.000881, 82.37395)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(13.94058, 0.000871, 77.98578)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.329139613375984,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 0.415755301106506
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        1945,
+        3381,
+        4617
+      ],
+      "bronze": [
+        2170,
+        4234,
+        5505
+      ],
+      "diamant": [
+        1591,
+        2963,
+        4172
+      ],
+      "or": [
+        1742,
+        3044,
+        4292
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/hmigo_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/hmigo_500.res",
+        "trace_grille": "res://bots/diamant_tas/hmigo_500.res",
+        "trace_relance": "res://bots/diamant_tas/hmigo_500_relance.res"
+      },
+      "or": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      }
+    },
+    "piste": "hmigo",
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 117,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "hmigo_500_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  },
+  {
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "cc": 1000,
+    "chronos": {
+      "argent": {
+        "ms": 3296,
+        "pas": 2810,
+        "simulation_ms": 46833
+      },
+      "bronze": {
+        "ms": 3974,
+        "pas": 3693,
+        "simulation_ms": 61550
+      },
+      "diamant": {
+        "ms": 2852,
+        "pas": 2339,
+        "simulation_ms": 38983
+      },
+      "or": {
+        "ms": 2879,
+        "pas": 2360,
+        "simulation_ms": 39333
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "ecarts": [
+      {
+        "delta_ms": 350,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 0.897827258035554,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 7500,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 19.0679582030356,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 14717,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 31.4244229496295,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs": [],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(23.38667, 0.000876, 77.74202)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(1.074311, 0.000883, 78.34985)",
+        "tour": 3,
+        "vitesse": 44.8305625915527
+      },
+      "diamant": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(16.20415, 0.000984, 83.03671)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 0.0,
+        "porte": 0,
+        "position": "(32.11916, 0.000984, 87.53809)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.3,
+      "bronze": 0.3,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 0.0,
+    "passages_ms": {
+      "argent": [
+        1300,
+        2365,
+        3296
+      ],
+      "bronze": [
+        1545,
+        2986,
+        3974
+      ],
+      "diamant": [
+        1083,
+        2019,
+        2852
+      ],
+      "or": [
+        1083,
+        2013,
+        2879
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "res://bots/diamant_guides/hmigo_1000.res",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/hmigo_1000.res",
+        "trace_grille": "res://bots/diamant_tas/hmigo_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/hmigo_1000.res",
+        "trace_grille": "res://bots/tas/hmigo_1000.res",
+        "trace_relance": ""
+      }
+    },
+    "piste": "hmigo",
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "reel": false,
+    "relance": false,
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 117,
+    "tours": 3,
+    "valide": true,
+    "valide_course": true,
+    "code_sortie": 0,
+    "journal": "hmigo_1000_quatuor_depart_case1.log",
+    "medaille": "quatuor"
+  }
+]

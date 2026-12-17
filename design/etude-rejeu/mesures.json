@@ -1,0 +1,885 @@
+{
+  "cc": 1000,
+  "commandes": {
+    "arrivees": {},
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 1,
+        "portes_total": 27,
+        "progression": 1,
+        "tour": 1
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 2,
+        "portes_total": 27,
+        "progression": 2,
+        "tour": 1
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 3,
+        "portes_total": 27,
+        "progression": 3,
+        "tour": 1
+      },
+      "or": {
+        "abandon": false,
+        "porte": 3,
+        "portes_total": 27,
+        "progression": 3,
+        "tour": 1
+      }
+    },
+    "lecture_pose_us_par_kart": 0.0,
+    "max_erreur_direction_affichee": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 166.329299926758,
+      "bronze": 173.04296875,
+      "diamant": 169.554550170898,
+      "or": 173.73420715332
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_m": {
+      "argent": 166.333984375,
+      "bronze": 173.046356201172,
+      "diamant": 169.584869384766,
+      "or": 173.738891601562
+    },
+    "passages_ms_acceleres": {},
+    "passages_pas": {
+      "argent": [],
+      "bronze": [],
+      "diamant": [],
+      "or": []
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 111.409401013612,
+      "bronze": 109.286584065431,
+      "diamant": 102.42480150512,
+      "or": 109.512862480472
+    },
+    "segments_barriere_fermee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "ticks_pont_different": 1421,
+    "ticks_sur_pont_fondu": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    }
+  },
+  "commandes_froides": {
+    "arrivees": {
+      "argent": {
+        "pas": 1559,
+        "serveur_ms_accelere": 1902
+      },
+      "bronze": {
+        "pas": 1971,
+        "serveur_ms_accelere": 2252
+      },
+      "diamant": {
+        "pas": 1222,
+        "serveur_ms_accelere": 1540
+      },
+      "or": {
+        "pas": 1415,
+        "serveur_ms_accelere": 1758
+      }
+    },
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "or": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      }
+    },
+    "lecture_pose_us_par_kart": 0.0,
+    "max_erreur_direction_affichee": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "passages_ms_acceleres": {
+      "argent": [
+        759,
+        1378,
+        1902
+      ],
+      "bronze": [
+        871,
+        1668,
+        2252
+      ],
+      "diamant": [
+        607,
+        1072,
+        1540
+      ],
+      "or": [
+        699,
+        1301,
+        1758
+      ]
+    },
+    "passages_pas": {
+      "argent": [
+        603,
+        1090,
+        1559
+      ],
+      "bronze": [
+        693,
+        1332,
+        1971
+      ],
+      "diamant": [
+        487,
+        861,
+        1222
+      ],
+      "or": [
+        550,
+        1032,
+        1415
+      ]
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "segments_barriere_fermee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "ticks_pont_different": 0,
+    "ticks_sur_pont_fondu": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    }
+  },
+  "depart_initial": {
+    "argent": {
+      "au_sol": false,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "bronze": {
+      "au_sol": false,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "diamant": {
+      "au_sol": false,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "or": {
+      "au_sol": false,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    }
+  },
+  "depart_relance": {
+    "argent": {
+      "au_sol": true,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "bronze": {
+      "au_sol": true,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "diamant": {
+      "au_sol": true,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    },
+    "or": {
+      "au_sol": true,
+      "position": "(-66.99, 0.15, -17.49999)",
+      "vitesse": "(0.0, 0.0, 0.0)"
+    }
+  },
+  "hz": 60,
+  "moteur": "4.7.2-stable (official)",
+  "source": {
+    "arrivees": {
+      "argent": {
+        "pas": 1559,
+        "serveur_ms_accelere": 2067
+      },
+      "bronze": {
+        "pas": 1971,
+        "serveur_ms_accelere": 2413
+      },
+      "diamant": {
+        "pas": 1222,
+        "serveur_ms_accelere": 1694
+      },
+      "or": {
+        "pas": 1415,
+        "serveur_ms_accelere": 1926
+      }
+    },
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "or": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      }
+    },
+    "lecture_pose_us_par_kart": 0.0,
+    "max_erreur_direction_affichee": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "passages_ms_acceleres": {
+      "argent": [
+        834,
+        1513,
+        2067
+      ],
+      "bronze": [
+        949,
+        1833,
+        2413
+      ],
+      "diamant": [
+        668,
+        1178,
+        1694
+      ],
+      "or": [
+        765,
+        1425,
+        1926
+      ]
+    },
+    "passages_pas": {
+      "argent": [
+        603,
+        1090,
+        1559
+      ],
+      "bronze": [
+        693,
+        1332,
+        1971
+      ],
+      "diamant": [
+        487,
+        861,
+        1222
+      ],
+      "or": [
+        550,
+        1032,
+        1415
+      ]
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "segments_barriere_fermee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "ticks_pont_different": 0,
+    "ticks_sur_pont_fondu": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    }
+  },
+  "traces": {
+    "argent": {
+      "commandes_60hz": 1576,
+      "cout_pilote_us_par_appel": 32.2005076142132,
+      "echantillons": 521,
+      "octets": 14592
+    },
+    "bronze": {
+      "commandes_60hz": 1972,
+      "cout_pilote_us_par_appel": 28.9442190669371,
+      "echantillons": 658,
+      "octets": 18428
+    },
+    "diamant": {
+      "commandes_60hz": 1288,
+      "cout_pilote_us_par_appel": 31.4215838509317,
+      "echantillons": 409,
+      "octets": 11456
+    },
+    "or": {
+      "commandes_60hz": 1468,
+      "cout_pilote_us_par_appel": 9.37193460490463,
+      "echantillons": 473,
+      "octets": 13248
+    }
+  },
+  "trajectoire": {
+    "arrivees": {
+      "argent": {
+        "pas": 1560,
+        "serveur_ms_accelere": 1210
+      },
+      "bronze": {
+        "pas": 1971,
+        "serveur_ms_accelere": 1485
+      },
+      "diamant": {
+        "pas": 1224,
+        "serveur_ms_accelere": 959
+      },
+      "or": {
+        "pas": 1416,
+        "serveur_ms_accelere": 1105
+      }
+    },
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "or": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      }
+    },
+    "lecture_pose_us_par_kart": 10.8362068965517,
+    "max_erreur_direction_affichee": {
+      "argent": 1.22695377898043,
+      "bronze": 1.0,
+      "diamant": 2.0,
+      "or": 2.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.980392156862745,
+      "bronze": 0.92156862745098,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "max_erreur_m": {
+      "argent": 0.8515505194664,
+      "bronze": 0.221408128738403,
+      "diamant": 0.946794033050537,
+      "or": 0.649614274501801
+    },
+    "passages_ms_acceleres": {
+      "argent": [
+        473,
+        852,
+        1210
+      ],
+      "bronze": [
+        540,
+        1041,
+        1485
+      ],
+      "diamant": [
+        378,
+        669,
+        959
+      ],
+      "or": [
+        428,
+        807,
+        1105
+      ]
+    },
+    "passages_pas": {
+      "argent": [
+        603,
+        1090,
+        1560
+      ],
+      "bronze": [
+        693,
+        1332,
+        1971
+      ],
+      "diamant": [
+        487,
+        861,
+        1224
+      ],
+      "or": [
+        550,
+        1032,
+        1416
+      ]
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 0.0405227577240276,
+      "bronze": 0.0225305476745498,
+      "diamant": 0.0634678381560787,
+      "or": 0.0508642549672884
+    },
+    "segments_barriere_fermee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "ticks_pont_different": 0,
+    "ticks_sur_pont_fondu": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    }
+  },
+  "trajectoire_60hz": {
+    "arrivees": {
+      "argent": {
+        "pas": 1559,
+        "serveur_ms_accelere": 1216
+      },
+      "bronze": {
+        "pas": 1971,
+        "serveur_ms_accelere": 1496
+      },
+      "diamant": {
+        "pas": 1222,
+        "serveur_ms_accelere": 956
+      },
+      "or": {
+        "pas": 1415,
+        "serveur_ms_accelere": 1111
+      }
+    },
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "or": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      }
+    },
+    "lecture_pose_us_par_kart": 12.2446754563895,
+    "max_erreur_direction_affichee": {
+      "argent": 1.22695377898043,
+      "bronze": 1.0,
+      "diamant": 2.0,
+      "or": 2.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.980392156862745,
+      "bronze": 0.92156862745098,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "max_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "passages_ms_acceleres": {
+      "argent": [
+        464,
+        839,
+        1216
+      ],
+      "bronze": [
+        530,
+        1045,
+        1496
+      ],
+      "diamant": [
+        369,
+        657,
+        956
+      ],
+      "or": [
+        420,
+        789,
+        1111
+      ]
+    },
+    "passages_pas": {
+      "argent": [
+        603,
+        1090,
+        1559
+      ],
+      "bronze": [
+        693,
+        1332,
+        1971
+      ],
+      "diamant": [
+        487,
+        861,
+        1222
+      ],
+      "or": [
+        550,
+        1032,
+        1415
+      ]
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "segments_barriere_fermee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 1,
+      "or": 0
+    },
+    "ticks_pont_different": 0,
+    "ticks_sur_pont_fondu": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    }
+  },
+  "trajectoire_pont_ferme": {
+    "arrivees": {
+      "argent": {
+        "pas": 1560,
+        "serveur_ms_accelere": 1193
+      },
+      "bronze": {
+        "pas": 1971,
+        "serveur_ms_accelere": 1475
+      },
+      "diamant": {
+        "pas": 1224,
+        "serveur_ms_accelere": 949
+      },
+      "or": {
+        "pas": 1416,
+        "serveur_ms_accelere": 1091
+      }
+    },
+    "etat_final": {
+      "argent": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "bronze": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "diamant": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      },
+      "or": {
+        "abandon": false,
+        "porte": 0,
+        "portes_total": 27,
+        "progression": 27,
+        "tour": 3
+      }
+    },
+    "lecture_pose_us_par_kart": 10.614224137931,
+    "max_erreur_direction_affichee": {
+      "argent": 1.22695377898043,
+      "bronze": 1.0,
+      "diamant": 2.0,
+      "or": 2.0
+    },
+    "max_erreur_echantillon_m": {
+      "argent": 0.0,
+      "bronze": 0.0,
+      "diamant": 0.0,
+      "or": 0.0
+    },
+    "max_erreur_gaz_affiche": {
+      "argent": 0.980392156862745,
+      "bronze": 0.92156862745098,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "max_erreur_m": {
+      "argent": 0.8515505194664,
+      "bronze": 0.221408128738403,
+      "diamant": 0.946794033050537,
+      "or": 0.649614274501801
+    },
+    "passages_ms_acceleres": {
+      "argent": [
+        479,
+        846,
+        1193
+      ],
+      "bronze": [
+        549,
+        1030,
+        1475
+      ],
+      "diamant": [
+        379,
+        673,
+        949
+      ],
+      "or": [
+        438,
+        801,
+        1091
+      ]
+    },
+    "passages_pas": {
+      "argent": [
+        603,
+        1090,
+        1560
+      ],
+      "bronze": [
+        693,
+        1332,
+        1971
+      ],
+      "diamant": [
+        487,
+        861,
+        1224
+      ],
+      "or": [
+        550,
+        1032,
+        1416
+      ]
+    },
+    "replacements_minimum": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "rms_erreur_m": {
+      "argent": 0.0405227577240276,
+      "bronze": 0.0225305476745498,
+      "diamant": 0.0634678381560787,
+      "or": 0.0508642549672884
+    },
+    "segments_barriere_fermee": {
+      "argent": 4,
+      "bronze": 2,
+      "diamant": 1,
+      "or": 4
+    },
+    "ticks_pont_different": 1214,
+    "ticks_sur_pont_fondu": {
+      "argent": 143,
+      "bronze": 84,
+      "diamant": 12,
+      "or": 162
+    }
+  }
+}

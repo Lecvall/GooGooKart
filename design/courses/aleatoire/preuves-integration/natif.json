@@ -1,0 +1,946 @@
+{
+  "presentation_initiale": {
+    "natif-aleatoire": {
+      "cylindree": 1000,
+      "gpu": "AMD Radeon RX 6750 XT (radeonsi, navi22, LLVM 18.1.7, DRM 3.58, 6.8.0-90-generic)",
+      "images_max": 0,
+      "longueur_m": 1058.35168457031,
+      "moteur": "4.7.2-stable (official)",
+      "noeuds": 446,
+      "piste": "aleatoire",
+      "ressources": 696,
+      "taille": [
+        1152.0,
+        648.0
+      ],
+      "textures_octets": 49396491,
+      "total": {
+        "appels_max": 82,
+        "appels_mediane": 46.0,
+        "images": 3087,
+        "images_33ms": 3,
+        "mediane_ms": 6.058,
+        "p95_ms": 6.667,
+        "pics_ms": [
+          1003.952,
+          1001.214,
+          1000.831,
+          21.051,
+          20.594
+        ],
+        "primitives_max": 50886,
+        "primitives_mediane": 43270.0
+      },
+      "vitesse_m_s": 55.0,
+      "web": false,
+      "zones": [
+        {
+          "appels_max": 61,
+          "appels_mediane": 38.0,
+          "images": 1009,
+          "images_33ms": 0,
+          "mediane_ms": 6.055,
+          "p95_ms": 6.649,
+          "pics_ms": [
+            21.051,
+            8.572,
+            8.453,
+            8.314,
+            8.037
+          ],
+          "primitives_max": 46344,
+          "primitives_mediane": 41944.0
+        },
+        {
+          "appels_max": 81,
+          "appels_mediane": 63.0,
+          "images": 1048,
+          "images_33ms": 0,
+          "mediane_ms": 6.053,
+          "p95_ms": 6.652,
+          "pics_ms": [
+            8.215,
+            7.062,
+            6.972,
+            6.942,
+            6.927
+          ],
+          "primitives_max": 50886,
+          "primitives_mediane": 46548.0
+        },
+        {
+          "appels_max": 82,
+          "appels_mediane": 46.0,
+          "images": 1030,
+          "images_33ms": 3,
+          "mediane_ms": 6.065,
+          "p95_ms": 6.689,
+          "pics_ms": [
+            1003.952,
+            1001.214,
+            1000.831,
+            20.594,
+            18.028
+          ],
+          "primitives_max": 50767,
+          "primitives_mediane": 43438.0
+        }
+      ],
+      "charge_avant": [
+        10.39,
+        9.44,
+        7.34
+      ],
+      "charge_apres": [
+        5.54,
+        8.29,
+        7.05
+      ]
+    },
+    "natif-blocus_2": {
+      "cylindree": 1000,
+      "gpu": "AMD Radeon RX 6750 XT (radeonsi, navi22, LLVM 18.1.7, DRM 3.58, 6.8.0-90-generic)",
+      "images_max": 0,
+      "longueur_m": 932.233764648438,
+      "moteur": "4.7.2-stable (official)",
+      "noeuds": 2534,
+      "piste": "blocus_2",
+      "ressources": 683,
+      "taille": [
+        1152.0,
+        648.0
+      ],
+      "textures_octets": 46687667,
+      "total": {
+        "appels_max": 265,
+        "appels_mediane": 184.0,
+        "images": 2791,
+        "images_33ms": 0,
+        "mediane_ms": 6.058,
+        "p95_ms": 6.667,
+        "pics_ms": [
+          22.216,
+          21.635,
+          11.741,
+          10.651,
+          8.06
+        ],
+        "primitives_max": 751183,
+        "primitives_mediane": 608800.0
+      },
+      "vitesse_m_s": 55.0,
+      "web": false,
+      "zones": [
+        {
+          "appels_max": 226,
+          "appels_mediane": 172.0,
+          "images": 892,
+          "images_33ms": 0,
+          "mediane_ms": 6.059,
+          "p95_ms": 6.67,
+          "pics_ms": [
+            22.216,
+            7.28,
+            7.2,
+            7.029,
+            6.996
+          ],
+          "primitives_max": 678591,
+          "primitives_mediane": 572824.0
+        },
+        {
+          "appels_max": 265,
+          "appels_mediane": 197.0,
+          "images": 924,
+          "images_33ms": 0,
+          "mediane_ms": 6.05,
+          "p95_ms": 6.654,
+          "pics_ms": [
+            7.027,
+            6.926,
+            6.926,
+            6.89,
+            6.83
+          ],
+          "primitives_max": 751183,
+          "primitives_mediane": 622283.0
+        },
+        {
+          "appels_max": 251,
+          "appels_mediane": 171.0,
+          "images": 975,
+          "images_33ms": 0,
+          "mediane_ms": 6.062,
+          "p95_ms": 6.702,
+          "pics_ms": [
+            21.635,
+            11.741,
+            10.651,
+            8.06,
+            7.672
+          ],
+          "primitives_max": 742379,
+          "primitives_mediane": 627647.0
+        }
+      ],
+      "charge_avant": [
+        17.53,
+        10.24,
+        7.47
+      ],
+      "charge_apres": [
+        10.39,
+        9.44,
+        7.34
+      ]
+    }
+  },
+  "diagnostic_sans_vsync": {
+    "natif-aleatoire": {
+      "accrocs": [
+        {
+          "epoch_ms": 1797467065024,
+          "metre": 7.3,
+          "ms": 87.627,
+          "tour": 1
+        },
+        {
+          "epoch_ms": 1797467067828,
+          "metre": 161.3,
+          "ms": 90.459,
+          "tour": 1
+        },
+        {
+          "epoch_ms": 1797467073007,
+          "metre": 446.4,
+          "ms": 101.763,
+          "tour": 1
+        },
+        {
+          "epoch_ms": 1797467079974,
+          "metre": 829.6,
+          "ms": 84.303,
+          "tour": 1
+        },
+        {
+          "epoch_ms": 1797467084187,
+          "metre": 3.1,
+          "ms": 82.22,
+          "tour": 2
+        }
+      ],
+      "captures_ms": {
+        "depart": 84.87,
+        "lagune": 98.502,
+        "mur": 87.731,
+        "portique": 79.365,
+        "regie": 81.572
+      },
+      "cylindree": 1000,
+      "fenetre": [
+        1280,
+        720
+      ],
+      "gpu": "AMD Radeon RX 6750 XT (radeonsi, navi22, LLVM 18.1.7, DRM 3.58, 6.8.0-90-generic)",
+      "images_max": 165,
+      "longueur_m": 1058.35168457031,
+      "moteur": "4.7.2-stable (official)",
+      "noeuds": 446,
+      "piste": "aleatoire",
+      "premier_tour_pic_ms": 101.763,
+      "ressources": 696,
+      "sans_decor": false,
+      "taille": [
+        1152.0,
+        648.0
+      ],
+      "textures_octets": 49440181,
+      "total": {
+        "appels_max": 82,
+        "appels_mediane": 46.0,
+        "images": 6343,
+        "images_33ms": 1,
+        "mediane_ms": 6.06,
+        "p95_ms": 6.589,
+        "pics_ms": [
+          82.22,
+          6.915,
+          6.831,
+          6.791,
+          6.783
+        ],
+        "primitives_max": 50886,
+        "primitives_mediane": 43416.0
+      },
+      "tours": 3,
+      "vitesse_m_s": 55.0,
+      "web": false,
+      "zones": [
+        {
+          "appels_max": 61,
+          "appels_mediane": 38.0,
+          "images": 2025,
+          "images_33ms": 1,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.592,
+          "pics_ms": [
+            82.22,
+            6.915,
+            6.783,
+            6.765,
+            6.739
+          ],
+          "primitives_max": 46344,
+          "primitives_mediane": 41944.0
+        },
+        {
+          "appels_max": 81,
+          "appels_mediane": 63.0,
+          "images": 2096,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.594,
+          "pics_ms": [
+            6.831,
+            6.791,
+            6.781,
+            6.764,
+            6.758
+          ],
+          "primitives_max": 50886,
+          "primitives_mediane": 46548.0
+        },
+        {
+          "appels_max": 82,
+          "appels_mediane": 48.0,
+          "images": 2222,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.58,
+          "pics_ms": [
+            6.781,
+            6.734,
+            6.707,
+            6.703,
+            6.682
+          ],
+          "primitives_max": 50767,
+          "primitives_mediane": 43438.0
+        }
+      ],
+      "charge_avant": [
+        1.32,
+        3.87,
+        5.46
+      ],
+      "charge_apres": [
+        1.2,
+        3.33,
+        5.16
+      ]
+    },
+    "natif-blocus_2": {
+      "accrocs": [
+        {
+          "epoch_ms": 1797467172541,
+          "metre": 77.0,
+          "ms": 61.833,
+          "tour": 1
+        }
+      ],
+      "captures_ms": {},
+      "cylindree": 1000,
+      "fenetre": [
+        1280,
+        720
+      ],
+      "gpu": "AMD Radeon RX 6750 XT (radeonsi, navi22, LLVM 18.1.7, DRM 3.58, 6.8.0-90-generic)",
+      "images_max": 165,
+      "longueur_m": 932.233764648438,
+      "moteur": "4.7.2-stable (official)",
+      "noeuds": 2534,
+      "piste": "blocus_2",
+      "premier_tour_pic_ms": 61.833,
+      "ressources": 683,
+      "sans_decor": false,
+      "taille": [
+        1152.0,
+        648.0
+      ],
+      "textures_octets": 46643977,
+      "total": {
+        "appels_max": 265,
+        "appels_mediane": 184.0,
+        "images": 2797,
+        "images_33ms": 0,
+        "mediane_ms": 6.06,
+        "p95_ms": 6.573,
+        "pics_ms": [
+          6.859,
+          6.777,
+          6.766,
+          6.743,
+          6.727
+        ],
+        "primitives_max": 743693,
+        "primitives_mediane": 608800.0
+      },
+      "tours": 2,
+      "vitesse_m_s": 55.0,
+      "web": false,
+      "zones": [
+        {
+          "appels_max": 227,
+          "appels_mediane": 172.0,
+          "images": 897,
+          "images_33ms": 0,
+          "mediane_ms": 6.059,
+          "p95_ms": 6.597,
+          "pics_ms": [
+            6.859,
+            6.777,
+            6.743,
+            6.727,
+            6.712
+          ],
+          "primitives_max": 678591,
+          "primitives_mediane": 572968.0
+        },
+        {
+          "appels_max": 265,
+          "appels_mediane": 197.0,
+          "images": 924,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.549,
+          "pics_ms": [
+            6.766,
+            6.676,
+            6.657,
+            6.647,
+            6.635
+          ],
+          "primitives_max": 743693,
+          "primitives_mediane": 622090.0
+        },
+        {
+          "appels_max": 251,
+          "appels_mediane": 171.0,
+          "images": 976,
+          "images_33ms": 0,
+          "mediane_ms": 6.061,
+          "p95_ms": 6.553,
+          "pics_ms": [
+            6.722,
+            6.672,
+            6.65,
+            6.647,
+            6.642
+          ],
+          "primitives_max": 742379,
+          "primitives_mediane": 627645.0
+        }
+      ],
+      "charge_avant": [
+        2.24,
+        3.34,
+        5.08
+      ],
+      "charge_apres": [
+        2.65,
+        3.33,
+        5.01
+      ]
+    },
+    "natif-aleatoire-sans-decor": {
+      "accrocs": [],
+      "captures_ms": {},
+      "cylindree": 1000,
+      "fenetre": [
+        1280,
+        720
+      ],
+      "gpu": "AMD Radeon RX 6750 XT (radeonsi, navi22, LLVM 18.1.7, DRM 3.58, 6.8.0-90-generic)",
+      "images_max": 165,
+      "longueur_m": 1058.35168457031,
+      "moteur": "4.7.2-stable (official)",
+      "noeuds": 420,
+      "piste": "aleatoire",
+      "premier_tour_pic_ms": 15.071,
+      "ressources": 696,
+      "sans_decor": true,
+      "taille": [
+        1152.0,
+        648.0
+      ],
+      "textures_octets": 43804087,
+      "total": {
+        "appels_max": 70,
+        "appels_mediane": 40.0,
+        "images": 3177,
+        "images_33ms": 0,
+        "mediane_ms": 6.06,
+        "p95_ms": 6.562,
+        "pics_ms": [
+          9.483,
+          6.921,
+          6.891,
+          6.775,
+          6.737
+        ],
+        "primitives_max": 50333,
+        "primitives_mediane": 43080.0
+      },
+      "tours": 2,
+      "vitesse_m_s": 55.0,
+      "web": false,
+      "zones": [
+        {
+          "appels_max": 50,
+          "appels_mediane": 32.0,
+          "images": 1018,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.592,
+          "pics_ms": [
+            6.891,
+            6.775,
+            6.737,
+            6.732,
+            6.728
+          ],
+          "primitives_max": 46008,
+          "primitives_mediane": 41707.0
+        },
+        {
+          "appels_max": 69,
+          "appels_mediane": 50.0,
+          "images": 1047,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.555,
+          "pics_ms": [
+            9.483,
+            6.921,
+            6.676,
+            6.666,
+            6.647
+          ],
+          "primitives_max": 50321,
+          "primitives_mediane": 46008.0
+        },
+        {
+          "appels_max": 70,
+          "appels_mediane": 41.0,
+          "images": 1112,
+          "images_33ms": 0,
+          "mediane_ms": 6.06,
+          "p95_ms": 6.537,
+          "pics_ms": [
+            6.682,
+            6.661,
+            6.654,
+            6.624,
+            6.621
+          ],
+          "primitives_max": 50333,
+          "primitives_mediane": 43080.0
+        }
+      ],
+      "charge_avant": [
+        1.2,
+        3.33,
+        5.16
+      ],
+      "charge_apres": [
+        2.24,
+        3.34,
+        5.08
+      ]
+    }
+  },
+  "reproduction_avec_vsync": {
+    "accrocs_premier_tour": [
+      {
+        "epoch_ms": 1797467000095,
+        "metre": 14.7,
+        "ms": 1000.621,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467001097,
+        "metre": 22.0,
+        "ms": 1002.209,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467002098,
+        "metre": 29.3,
+        "ms": 1000.812,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467003099,
+        "metre": 36.7,
+        "ms": 1001.145,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467004100,
+        "metre": 44.0,
+        "ms": 1000.797,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467005101,
+        "metre": 51.3,
+        "ms": 1001.301,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467006103,
+        "metre": 58.7,
+        "ms": 1001.774,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467007105,
+        "metre": 66.0,
+        "ms": 1002.243,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467008103,
+        "metre": 73.3,
+        "ms": 998.207,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467009105,
+        "metre": 80.7,
+        "ms": 1001.484,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467010106,
+        "metre": 88.0,
+        "ms": 1000.695,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467011107,
+        "metre": 95.3,
+        "ms": 1001.118,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467012108,
+        "metre": 102.7,
+        "ms": 1001.047,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467013107,
+        "metre": 110.0,
+        "ms": 999.41,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467014108,
+        "metre": 117.3,
+        "ms": 1001.067,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467015109,
+        "metre": 124.7,
+        "ms": 1000.782,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467016110,
+        "metre": 132.0,
+        "ms": 1001.245,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467017112,
+        "metre": 139.3,
+        "ms": 1001.214,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467018112,
+        "metre": 146.7,
+        "ms": 999.966,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467019112,
+        "metre": 154.0,
+        "ms": 1000.791,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467020114,
+        "metre": 161.3,
+        "ms": 1002.042,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467021115,
+        "metre": 168.7,
+        "ms": 1000.564,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467022116,
+        "metre": 176.0,
+        "ms": 1001.188,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467023117,
+        "metre": 183.3,
+        "ms": 1000.744,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467024118,
+        "metre": 190.7,
+        "ms": 1000.496,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467025119,
+        "metre": 198.0,
+        "ms": 1001.472,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467026121,
+        "metre": 205.3,
+        "ms": 1002.319,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467027121,
+        "metre": 212.7,
+        "ms": 999.27,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467028121,
+        "metre": 220.0,
+        "ms": 999.903,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467029122,
+        "metre": 227.3,
+        "ms": 1001.733,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467030124,
+        "metre": 234.7,
+        "ms": 1001.723,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467031123,
+        "metre": 242.0,
+        "ms": 999.397,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467032125,
+        "metre": 249.3,
+        "ms": 1001.471,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467033125,
+        "metre": 256.7,
+        "ms": 999.622,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467034125,
+        "metre": 264.0,
+        "ms": 1000.93,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467035127,
+        "metre": 271.3,
+        "ms": 1001.389,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467036129,
+        "metre": 278.7,
+        "ms": 1001.788,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467037129,
+        "metre": 286.0,
+        "ms": 1000.496,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467038130,
+        "metre": 293.3,
+        "ms": 1000.761,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467039130,
+        "metre": 300.7,
+        "ms": 1000.42,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467040131,
+        "metre": 308.0,
+        "ms": 1000.846,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467041133,
+        "metre": 315.3,
+        "ms": 1001.474,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467042134,
+        "metre": 322.7,
+        "ms": 1001.641,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467043136,
+        "metre": 330.0,
+        "ms": 1001.687,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467044136,
+        "metre": 337.3,
+        "ms": 1000.044,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467045136,
+        "metre": 344.7,
+        "ms": 1000.309,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467046137,
+        "metre": 352.0,
+        "ms": 1000.919,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467047139,
+        "metre": 359.3,
+        "ms": 1001.192,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467048140,
+        "metre": 366.7,
+        "ms": 1001.327,
+        "tour": 1
+      },
+      {
+        "epoch_ms": 1797467049142,
+        "metre": 374.0,
+        "ms": 1001.71,
+        "tour": 1
+      }
+    ],
+    "extrait_sonde_colonnes": [
+      "epoch_ms",
+      "cpu_ns",
+      "attente_cpu_ns",
+      "tranches"
+    ],
+    "extrait_sonde": [
+      [
+        1797467001048,
+        3357616232,
+        7610417,
+        2893
+      ],
+      [
+        1797467001148,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001248,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001348,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001448,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001548,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001649,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001749,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001849,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467001949,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467002049,
+        3361529715,
+        7618617,
+        2940
+      ],
+      [
+        1797467002149,
+        3365400928,
+        7618617,
+        2981
+      ]
+    ]
+  }
+}

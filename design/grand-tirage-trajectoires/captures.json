@@ -1,0 +1,107 @@
+[
+  {
+    "arrivees_pas": {
+      "argent": 5189,
+      "bronze": 7272,
+      "diamant": 4036,
+      "or": 4589
+    },
+    "cc": 300,
+    "circuit": "aleatoire",
+    "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+    "erreur_etat": 1.9073486328125e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/aleatoire_300_argent.res",
+      "bronze": "res://bots/trajectoires/aleatoire_300_bronze.res",
+      "diamant": "res://bots/trajectoires/aleatoire_300_diamant.res",
+      "or": "res://bots/trajectoires/aleatoire_300_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "aleatoire-300.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 4142,
+      "bronze": 5813,
+      "diamant": 3242,
+      "or": 3693
+    },
+    "cc": 500,
+    "circuit": "aleatoire",
+    "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/aleatoire_500_argent.res",
+      "bronze": "res://bots/trajectoires/aleatoire_500_bronze.res",
+      "diamant": "res://bots/trajectoires/aleatoire_500_diamant.res",
+      "or": "res://bots/trajectoires/aleatoire_500_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "aleatoire-500.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 2742,
+      "bronze": 4147,
+      "diamant": 2328,
+      "or": 2557
+    },
+    "cc": 1000,
+    "circuit": "aleatoire",
+    "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/aleatoire_1000_argent.res",
+      "bronze": "res://bots/trajectoires/aleatoire_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/aleatoire_1000_diamant.res",
+      "or": "res://bots/trajectoires/aleatoire_1000_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "aleatoire-1000.log"
+  }
+]

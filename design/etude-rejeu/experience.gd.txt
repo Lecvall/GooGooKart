@@ -1,0 +1,293 @@
+extends SceneTree
+const Trace := preload("res://modes/course/trace_course.gd")
+const Pont := preload("res://tests/controle_pont.gd")
+const MEDAILLES := ["diamant", "or", "argent", "bronze"]
+class EntreesTracees extends KartInput:
+	var pilote: KartInput
+	var course: Node
+	var partie: Node
+	var trames := {}
+	var enregistrer := true
+	var appels := 0
+	var cout_us := 0
+	func lire(delta: float) -> void:
+		remettre_a_zero()
+		if partie.phase != "en_cours":
+			return
+		var i: int = course.pas - 1
+		if enregistrer:
+			var debut := Time.get_ticks_usec()
+			pilote.lire(delta)
+			cout_us += Time.get_ticks_usec() - debut
+			appels += 1
+			trames[i] = [pilote.direction, pilote.gaz, pilote.frein, pilote.derapage, pilote.derapage_appui, pilote.objet_appui, pilote.retour_appui]
+		if trames.has(i):
+			var t: Array = trames[i]
+			direction = t[0]
+			gaz = t[1]
+			frein = t[2]
+			derapage = t[3]
+			derapage_appui = t[4]
+			objet_appui = t[5]
+			retour_appui = t[6]
+class Sonde extends Node:
+	var banc: SceneTree
+	func _physics_process(_delta: float) -> void:
+		banc.observer()
+
+var partie: Node
+var course: Node
+var karts := {}
+var entrees := {}
+var traces := {}
+var poses := {}
+var transformations := {}
+var commandes_affichees := {}
+var pont_origine := []
+var fins_origine := {}
+var mode := ""
+var bilan := {}
+var maxima := {}
+var erreurs_carrees := {}
+var observations := {}
+var erreurs_echantillons := {}
+var erreurs_volant := {}
+var erreurs_gaz := {}
+var traverses := {}
+var sur_pont_fondu := {}
+var precedent := {}
+var changements_pont := 0
+var lecture_us := 0
+var lecture_appels := 0
+
+func _initialize() -> void:
+	create_timer(300).timeout.connect(func(): quit(2))
+	lancer.call_deferred()
+
+func observer() -> void:
+	if not course or not partie or partie.phase not in ["depart", "en_cours"]:
+		return
+	if partie.phase == "depart" and Time.get_ticks_msec() < partie.fin_ms:
+		return
+	var i: int = 0 if partie.phase == "depart" else course.pas
+	if mode == "source":
+		pont_origine.append(course.variante.instantane())
+		for m: String in karts:
+			poses[m].append(karts[m].global_position)
+			transformations[m].append(karts[m].global_transform)
+			commandes_affichees[m].append([karts[m].commandes.direction, karts[m].commandes.gaz])
+		return
+	if mode.begins_with("trajectoire"):
+		var debut := Time.get_ticks_usec()
+		for m: String in karts:
+			traces[m].appliquer(karts[m], i, 60)
+			if mode == "trajectoire_60hz" and i < transformations[m].size():
+				karts[m].global_transform = transformations[m][i]
+		lecture_us += Time.get_ticks_usec() - debut
+		lecture_appels += 4
+	if i < pont_origine.size():
+		var a: Array = pont_origine[i]
+		var b: Array = course.variante.instantane()
+		if a[0] != b[0] or a[3] != b[3] or a[4] != b[4]:
+			changements_pont += 1
+	for m: String in karts:
+		var kart: Kart = karts[m]
+		if i < poses[m].size() and i <= fins_origine[m]:
+			var erreur: float = poses[m][i].distance_to(kart.global_position)
+			maxima[m] = maxf(maxima[m], erreur)
+			erreurs_carrees[m] += erreur * erreur
+			observations[m] += 1
+			if i % Trace.PAS == 0:
+				erreurs_echantillons[m] = maxf(erreurs_echantillons[m], erreur)
+			if mode.begins_with("trajectoire"):
+				var c: Array = commandes_affichees[m][i]
+				erreurs_volant[m] = maxf(erreurs_volant[m], absf(c[0] - kart.commandes.direction))
+				erreurs_gaz[m] = maxf(erreurs_gaz[m], absf(c[1] - kart.commandes.gaz))
+		traverses[m] += Pont.franchissements(course.variante, precedent[m], kart.global_position)
+		precedent[m] = kart.global_position
+		var local: Vector3 = course.variante.to_local(kart.global_position)
+		var d: float = course.variante.PONT.get_closest_offset(local)
+		if course.variante.pont_fondu and course.variante.sur_pont(local, d):
+			sur_pont_fondu[m] += 1
+
+func preparer_mesures() -> void:
+	maxima = {}; erreurs_carrees = {}; observations = {}; erreurs_echantillons = {}
+	erreurs_volant = {}; erreurs_gaz = {}; traverses = {}; sur_pont_fondu = {}; precedent = {}
+	changements_pont = 0; lecture_us = 0; lecture_appels = 0
+	for m: String in karts:
+		maxima[m] = 0.0; erreurs_carrees[m] = 0.0; observations[m] = 0
+		erreurs_echantillons[m] = 0.0; erreurs_volant[m] = 0.0; erreurs_gaz[m] = 0.0
+		traverses[m] = 0; sur_pont_fondu[m] = 0; precedent[m] = karts[m].global_position
+
+func mesurer() -> Dictionary:
+	var arrivees := {}
+	var passages_pas := {}
+	for m: String in karts:
+		passages_pas[m] = []
+	var passages := {}
+	var remises := {}
+	var fonctions := {}
+	var etats := {}
+	for m: String in karts:
+		remises[m] = 0
+		var callback := func(): remises[m] += 1
+		fonctions[m] = callback
+		karts[m].replace.connect(callback)
+	var borne := 6000 if mode.begins_with("commandes") else 4000
+	while (partie.phase == "depart" or course.pas < borne) and arrivees.size() < 4:
+		await physics_frame
+		if partie.phase == "depart":
+			continue
+		for m: String in karts:
+			var e: Dictionary = course.pilotes[int(str(karts[m].name))]
+			while passages_pas[m].size() < e.passages.size():
+				passages_pas[m].append(course.pas - 1)
+			if not arrivees.has(m) and e.temps:
+				arrivees[m] = {"pas": course.pas - 1, "serveur_ms_accelere": e.temps}
+				passages[m] = e.passages.duplicate()
+		if partie.phase == "scores":
+			break
+	for m: String in karts:
+		var e: Dictionary = course.pilotes[int(str(karts[m].name))]
+		var t: Trace = e.get("trace")
+		etats[m] = {"tour": e.tour, "porte": e.porte, "abandon": e.abandon,
+			"portes_total": course.tours * course.piste.portes.size(),
+			"progression": (e.tour - 1) * course.piste.portes.size() + e.porte if not e.temps else course.tours * course.piste.portes.size()}
+		if mode == "source":
+			traces[m] = t
+			fins_origine[m] = arrivees[m].pas if arrivees.has(m) else borne
+	for m: String in karts:
+		karts[m].replace.disconnect(fonctions[m])
+	var rms := {}
+	for m: String in karts:
+		rms[m] = sqrt(erreurs_carrees[m] / maxf(observations[m], 1))
+	return {"arrivees": arrivees, "passages_pas": passages_pas, "passages_ms_acceleres": passages, "etat_final": etats,
+		"replacements_minimum": remises, "max_erreur_m": maxima.duplicate(), "rms_erreur_m": rms,
+		"max_erreur_echantillon_m": erreurs_echantillons.duplicate(), "max_erreur_direction_affichee": erreurs_volant.duplicate(),
+		"max_erreur_gaz_affiche": erreurs_gaz.duplicate(), "ticks_pont_different": changements_pont,
+		"segments_barriere_fermee": traverses.duplicate(), "ticks_sur_pont_fondu": sur_pont_fondu.duplicate(),
+		"lecture_pose_us_par_kart": float(lecture_us) / maxf(lecture_appels, 1)}
+
+func relancer(nouveau_mode: String) -> void:
+	mode = ""
+	course.demander_recommencer()
+	for m: String in karts:
+		entrees[m].enregistrer = false
+		karts[m].rejoue = nouveau_mode.begins_with("trajectoire")
+		karts[m].set_physics_process(not karts[m].rejoue)
+		if nouveau_mode.begins_with("trajectoire"):
+			traces[m] = Trace.depuis(traces[m].octets)
+	preparer_mesures()
+	mode = nouveau_mode
+	if nouveau_mode == "trajectoire_pont_ferme":
+		course.variante.appliquer([3, 14.0, 0.0, true, true, 1.0])
+	partie.fin_ms = 0
+
+func lancer() -> void:
+	seed(441)
+	RenderingServer.render_loop_enabled = false
+	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
+	partie = load("res://partie/partie.tscn").instantiate()
+	partie.serveur = true; partie.solo = true
+	root.add_child(partie)
+	while partie.phase != "depart":
+		await physics_frame
+	course = partie.course
+	var depart_initial := {}
+	for kart: Kart in partie.get_node("Karts").get_children():
+		if not kart.fantome:
+			kart.commandes.suspendu = true
+			continue
+		var m: String = kart.get_meta("bot_medaille")
+		karts[m] = kart
+		var c := EntreesTracees.new()
+		c.pilote = kart.commandes; c.course = course; c.partie = partie
+		kart.commandes = c
+		kart.add_child(c)
+		entrees[m] = c
+		poses[m] = []; transformations[m] = []; commandes_affichees[m] = []
+		course.pilotes[int(str(kart.name))].trace = Trace.new()
+		course.pilotes[int(str(kart.name))].trace_close = false
+		depart_initial[m] = {"au_sol": kart.is_on_floor(), "position": str(kart.global_position), "vitesse": str(kart.velocity)}
+	var sonde := Sonde.new()
+	sonde.banc = self
+	sonde.process_physics_priority = -100
+	root.add_child(sonde)
+	preparer_mesures()
+	mode = "source"
+	partie.fin_ms = 0
+	bilan.source = await mesurer()
+	bilan.depart_initial = depart_initial
+	bilan.traces = {}
+	for m: String in karts:
+		var t: Trace = traces[m]
+		bilan.traces[m] = {"echantillons": t.nombre(), "octets": t.octets.size(), "commandes_60hz": entrees[m].trames.size(),
+			"cout_pilote_us_par_appel": float(entrees[m].cout_us) / maxf(entrees[m].appels, 1)}
+		var f := FileAccess.open(OS.get_environment("GGK_EXPERIENCE_SORTIE").path_join(m + ".trace"), FileAccess.WRITE)
+		f.store_buffer(t.octets)
+	# Une vraie relance garde les contacts CharacterBody3D du kart initial.
+	relancer("commandes")
+	var depart_relance := {}
+	for m: String in karts:
+		depart_relance[m] = {"au_sol": karts[m].is_on_floor(), "position": str(karts[m].global_position), "vitesse": str(karts[m].velocity)}
+	bilan.depart_relance = depart_relance
+	bilan.commandes = await mesurer()
+	relancer("trajectoire")
+	bilan.trajectoire = await mesurer()
+	relancer("trajectoire_60hz")
+	bilan.trajectoire_60hz = await mesurer()
+	relancer("trajectoire_pont_ferme")
+	bilan.trajectoire_pont_ferme = await mesurer()
+	# Contrôle de l'enregistreur : mêmes commandes dans une scène neuve au départ froid.
+	mode = ""
+	var commandes_source := {}
+	for m: String in entrees:
+		commandes_source[m] = entrees[m].trames.duplicate(true)
+	var ancienne: Node = partie
+	partie = null; course = null
+	karts = {}; entrees = {}
+	ancienne.free()
+	await process_frame
+	seed(441)
+	partie = load("res://partie/partie.tscn").instantiate()
+	partie.serveur = true; partie.solo = true
+	root.add_child(partie)
+	while partie.phase != "depart":
+		await physics_frame
+	course = partie.course
+	for kart: Kart in partie.get_node("Karts").get_children():
+		if not kart.fantome:
+			kart.commandes.suspendu = true
+			continue
+		var m: String = kart.get_meta("bot_medaille")
+		karts[m] = kart
+		var c := EntreesTracees.new()
+		c.pilote = kart.commandes; c.course = course; c.partie = partie
+		c.enregistrer = false; c.trames = commandes_source[m]
+		kart.commandes = c
+		kart.add_child(c)
+		entrees[m] = c
+	preparer_mesures()
+	mode = "commandes_froides"
+	partie.fin_ms = 0
+	bilan.commandes_froides = await mesurer()
+	bilan.moteur = Engine.get_version_info().string
+	bilan.cc = course.cylindree
+	bilan.hz = Engine.physics_ticks_per_second
+	var sortie := FileAccess.open(OS.get_environment("GGK_EXPERIENCE_SORTIE").path_join("mesures.json"), FileAccess.WRITE)
+	sortie.store_string(JSON.stringify(bilan, "  "))
+	sortie.close()
+	print("EXPERIENCE_REJEU ", JSON.stringify(bilan))
+	mode = ""
+	sonde.queue_free()
+	traces.clear()
+	entrees.clear()
+	karts.clear()
+	bilan.clear()
+	partie.queue_free()
+	await process_frame
+	await process_frame
+	for lecteur in root.get_node("Sons").get_children():
+		lecteur.queue_free()
+	await create_timer(2.5).timeout
+	quit()

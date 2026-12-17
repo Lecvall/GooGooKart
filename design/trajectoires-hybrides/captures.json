@@ -1,0 +1,422 @@
+[
+  {
+    "arrivees_pas": {
+      "argent": 4853,
+      "bronze": 6496,
+      "diamant": 3761,
+      "or": 4305
+    },
+    "cc": 300,
+    "circuit": "hmigo",
+    "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+    "erreur_etat": 1.9073486328125e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/hmigo_300_argent.res",
+      "bronze": "res://bots/trajectoires/hmigo_300_bronze.res",
+      "diamant": "res://bots/trajectoires/hmigo_300_diamant.res",
+      "or": "res://bots/trajectoires/hmigo_300_or.res"
+    },
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "hmigo-300.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 3906,
+      "bronze": 5185,
+      "diamant": 3411,
+      "or": 3525
+    },
+    "cc": 500,
+    "circuit": "hmigo",
+    "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/hmigo_500_argent.res",
+      "bronze": "res://bots/trajectoires/hmigo_500_bronze.res",
+      "diamant": "res://bots/trajectoires/hmigo_500_diamant.res",
+      "or": "res://bots/trajectoires/hmigo_500_or.res"
+    },
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "hmigo-500.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 2810,
+      "bronze": 3693,
+      "diamant": 2135,
+      "or": 2360
+    },
+    "cc": 1000,
+    "circuit": "hmigo",
+    "empreinte_piste": "fbb498b899f527c2d10083027d708a5723cd8fb74d5ecddbff53f7b275b5fcbf",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/hmigo_1000_argent.res",
+      "bronze": "res://bots/trajectoires/hmigo_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/hmigo_1000_diamant.res",
+      "or": "res://bots/trajectoires/hmigo_1000_or.res"
+    },
+    "portes": {
+      "argent": 117,
+      "bronze": 117,
+      "diamant": 117,
+      "or": 117
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "hmigo-1000.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 4715,
+      "bronze": 6499,
+      "diamant": 3793,
+      "or": 4256
+    },
+    "cc": 300,
+    "circuit": "blocus_2",
+    "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+    "erreur_etat": 1.9073486328125e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/blocus_2_300_argent.res",
+      "bronze": "res://bots/trajectoires/blocus_2_300_bronze.res",
+      "diamant": "res://bots/trajectoires/blocus_2_300_diamant.res",
+      "or": "res://bots/trajectoires/blocus_2_300_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "blocus_2-300.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 3785,
+      "bronze": 5214,
+      "diamant": 3175,
+      "or": 3479
+    },
+    "cc": 500,
+    "circuit": "blocus_2",
+    "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/blocus_2_500_argent.res",
+      "bronze": "res://bots/trajectoires/blocus_2_500_bronze.res",
+      "diamant": "res://bots/trajectoires/blocus_2_500_diamant.res",
+      "or": "res://bots/trajectoires/blocus_2_500_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "blocus_2-500.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 2672,
+      "bronze": 3743,
+      "diamant": 2279,
+      "or": 2301
+    },
+    "cc": 1000,
+    "circuit": "blocus_2",
+    "empreinte_piste": "4996b83db18f50f1c17e41e651143507c60e1d3776d00d171f1b981c8ce7eea4",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/blocus_2_1000_argent.res",
+      "bronze": "res://bots/trajectoires/blocus_2_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/blocus_2_1000_diamant.res",
+      "or": "res://bots/trajectoires/blocus_2_1000_or.res"
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "blocus_2-1000.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 5879,
+      "bronze": 6709,
+      "diamant": 4394,
+      "or": 5242
+    },
+    "cc": 300,
+    "circuit": "alpinus",
+    "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+    "erreur_etat": 1.9073486328125e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/alpinus_300_argent.res",
+      "bronze": "res://bots/trajectoires/alpinus_300_bronze.res",
+      "diamant": "res://bots/trajectoires/alpinus_300_diamant.res",
+      "or": "res://bots/trajectoires/alpinus_300_or.res"
+    },
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "alpinus-300.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 4771,
+      "bronze": 5386,
+      "diamant": 3339,
+      "or": 4237
+    },
+    "cc": 500,
+    "circuit": "alpinus",
+    "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/alpinus_500_argent.res",
+      "bronze": "res://bots/trajectoires/alpinus_500_bronze.res",
+      "diamant": "res://bots/trajectoires/alpinus_500_diamant.res",
+      "or": "res://bots/trajectoires/alpinus_500_or.res"
+    },
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "alpinus-500.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 3342,
+      "bronze": 3915,
+      "diamant": 2204,
+      "or": 2485
+    },
+    "cc": 1000,
+    "circuit": "alpinus",
+    "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+    "erreur_etat": 3.81334150745261e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/alpinus_1000_argent.res",
+      "bronze": "res://bots/trajectoires/alpinus_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/alpinus_1000_diamant.res",
+      "or": "res://bots/trajectoires/alpinus_1000_or.res"
+    },
+    "portes": {
+      "argent": 116,
+      "bronze": 116,
+      "diamant": 116,
+      "or": 116
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "alpinus-1000.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 4963,
+      "bronze": 6330,
+      "diamant": 3471,
+      "or": 4343
+    },
+    "cc": 300,
+    "circuit": "voie_lardon",
+    "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+    "erreur_etat": 2.72750854435344e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/voie_lardon_300_argent.res",
+      "bronze": "res://bots/trajectoires/voie_lardon_300_bronze.res",
+      "diamant": "res://bots/trajectoires/voie_lardon_300_diamant.res",
+      "or": "res://bots/trajectoires/voie_lardon_300_or.res"
+    },
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "voie_lardon-300.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 3950,
+      "bronze": 5067,
+      "diamant": 2751,
+      "or": 3463
+    },
+    "cc": 500,
+    "circuit": "voie_lardon",
+    "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+    "erreur_etat": 3.814697265625e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/voie_lardon_500_argent.res",
+      "bronze": "res://bots/trajectoires/voie_lardon_500_bronze.res",
+      "diamant": "res://bots/trajectoires/voie_lardon_500_diamant.res",
+      "or": "res://bots/trajectoires/voie_lardon_500_or.res"
+    },
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "voie_lardon-500.log"
+  },
+  {
+    "arrivees_pas": {
+      "argent": 2521,
+      "bronze": 3616,
+      "diamant": 1950,
+      "or": 1977
+    },
+    "cc": 1000,
+    "circuit": "voie_lardon",
+    "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
+    "erreur_etat": 3.8101673141e-06,
+    "erreur_pose_m": 0.0,
+    "erreurs": [],
+    "fichiers": {
+      "argent": "res://bots/trajectoires/voie_lardon_1000_argent.res",
+      "bronze": "res://bots/trajectoires/voie_lardon_1000_bronze.res",
+      "diamant": "res://bots/trajectoires/voie_lardon_1000_diamant.res",
+      "or": "res://bots/trajectoires/voie_lardon_1000_or.res"
+    },
+    "portes": {
+      "argent": 78,
+      "bronze": 78,
+      "diamant": 78,
+      "or": 78
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "valide": true,
+    "code": 0,
+    "journal": "voie_lardon-1000.log"
+  }
+]

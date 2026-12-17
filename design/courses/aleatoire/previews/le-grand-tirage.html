@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le Grand Tirage · GooGooKart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background, #161616);
+      color: var(--foreground, #f8f8f8);
+      font: 1rem/1.5 var(--font-sans, system-ui, sans-serif);
+    }
+
+    header {
+      padding-block: 1.25rem 1.5rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.15rem, 7vw, 4.5rem);
+      font-weight: 850;
+      letter-spacing: -.06em;
+      line-height: 1.05;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted-foreground, #bdbdbd);
+    }
+
+    header p {
+      margin-top: .55rem;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    figure {
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid var(--border, #424242);
+      border-radius: var(--radius, .5rem);
+      background: var(--card, #222);
+      color: var(--card-foreground, #f8f8f8);
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #101010;
+      filter: grayscale(1);
+    }
+
+    figcaption {
+      padding: 1rem;
+    }
+
+    figcaption strong {
+      display: block;
+      margin-bottom: .15rem;
+      font-size: 1.06rem;
+    }
+
+    figcaption p {
+      font-size: .9rem;
+    }
+
+    @media (max-width: 39rem) {
+      .gallery {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Le Grand Tirage</h1>
+      <p>Un circuit pour Aléatoire, le pilote aux huit visages.</p>
+    </header>
+
+    <section class="gallery" aria-label="Quatre vues du circuit">
+      <figure>
+        <img src="01-camera-de-jeu.png" alt="Derrière le kart, la route surélevée s’engage entre des façades et des portraits géants.">
+        <figcaption>
+          <strong>Caméra de jeu</strong>
+          <p>Des portraits interchangeables dominent la ville.</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="02-coulisses.png" alt="Dans le virage, un panneau de décor se soulève et dévoile ses tréteaux et deux portraits.">
+        <figcaption>
+          <strong>Le virage des coulisses</strong>
+          <p>Les façades révèlent leurs tréteaux.</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="03-vue-aerienne.png" alt="Le ruban d’asphalte forme une boucle fermée autour des décors plats.">
+        <figcaption>
+          <strong>Vue aérienne</strong>
+          <p>Une boucle continue relie les décors.</p>
+        </figcaption>
+      </figure>
+
+      <figure>
+        <img src="04-lagune-encre.png" alt="La chaussée traverse une lagune noire entre des vagues blanches en pixels.">
+        <figcaption>
+          <strong>La lagune d’encre</strong>
+          <p>Des vagues en sprites bordent la chaussée.</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+</body>
+<!--
+Prompts des nouvelles vues, générées avec ImageGen de Codex.
+
+Vue aérienne, composition de départ
+Use case: stylized-concept. A NEW widescreen environment concept image, a near-vertical aerial view
+of one entire believable CLOSED LOOP kart circuit, Le Grand Tirage, same world as the supplied
+street-level and backstage previews. Supplied images one and two are visual continuity references
+only, next is the official eight-face character reference. This new image shows the COMPLETE TRACK
+from high above, fit the full loop in frame, leave clear framing on every side. Camera 80–87 degrees
+down, zero skyline or perspective horizon, landscape 16:9. One smooth uninterrupted broad asphalt
+racing ribbon, 3D only for the asphalt track and its alternating black/white curbs, with two clearly
+delineated edge lines. Topology: one easy-to-trace continuous asymmetric rounded rectangle closed
+loop with a single shallow S in the top segment, wide hairpins at left and right, smooth bottom
+straight with a single checker start stripe across the existing asphalt. Same ribbon width all round
+and striping carried through every curve. No forks, no intersections, no interior service roads, no
+roads leading offscreen; do not allow artwork over or through the course. Uncluttered neutral grey
+matte 2D stage floor inside and outside the loop. Spatial landmarks in this single scene: on the
+left beside bottom straight a marquee with two authentic Aléatoire portraits printed on flat
+pixel-art city facade panels, top left visible thin backside of flat city scenic flats with
+triangular support silhouettes painted as sprites, top right outer corner a charcoal ink lagoon
+drawn flat on the floor with little crisp pixel waves, lower right flat city silhouettes. Stage set
+built from visibly thin flat pixel-art cutouts placed outside the racing lanes, with stepped
+silhouettes, dither and bold greyscale poster values; enough negative space for the road to read
+first at a glance. No actual 3D buildings, trees, water or environments, no plastic toy diorama.
+Strict neutral black/white/gray (R=G=B), no color casts. Polished arcade racing game art, legible at
+thumbnail size, no HUD, no title, no legible letters or numbers, no annotations, no arrows outside
+of optional painted road chevrons, no panels framing the composition. Deliver the one actual scene,
+not a grid.
+
+Vue aérienne, version retenue
+Edit target: the first image, aerial of Le Grand Tirage. Matching setting references: the second and
+third images, its street and backstage shots. Deliver a single full-size concept-art shot. Preserve
+exactly the first image's entire continuous closed asphalt loop, its visible uninterrupted outline,
+camera, scale, checkered start stripe and landscape composition. Change the flat decorative staging
+outside of the course only to make the view feel like a finished concept art piece of the same
+theatrical city. Give the gray off-track stage floor a faint pixel halftone texture, carefully
+control negative space, and put one dark lagoon under the upper-right bend: one irregular dark flat
+ink silhouette continues from beyond the top/right edge of the road to part of the central infield
+just inside that same curve, with the road occluding the lagoon, both edges of the asphalt fully
+visible. White stepped sprite crests, drawn as foam on the flat stage floor, show the lagoon on both
+sides of that bend. Make the three theatre scenery flats above the upper left differ subtly: one
+shows flat rear panel and flat triangular support silhouettes, one a dithered city face, one
+emerging behind as an alternate portrait card. Keep the two grayscale faces on the slot-machine
+cutout front by the lower left. Keep all props off the racing surface and preserve their
+unmistakably flat pixel-art construction, thick pixel edges, dither texture and bright paper
+outline. Add only a sparse scattering of graphic details, concentrating visual interest in the
+corners so the circuit stays easy to trace at thumbnail size, and leave the middle left infield
+largely open. Asphalt and curbs remain the only 3D geometry. Neutral black, white and grays, no
+chroma. No HUD, lettering, labels, frame, watermark, extra roads or track geometry changes.
+
+Lagune d’encre
+Use case: stylized-concept. Make a NEW widescreen environmental art shot for an ORIGINAL GooGooKart
+arcade kart racing course Le Grand Tirage, distinct from the original shot supplied. First image:
+match monochrome, chunky retro pixel cutouts with hard white outlines, black-white racing curbs and
+the smooth 3D roadway. Second and third: authentic Aléatoire eight alternate faces and back/side
+poses. Fourth: kart silhouette reference only, exclude all colors and interface. Location is the INK
+LAGOON, a stage illusion in the same city. 16:9 landscape framing, camera near asphalt at a diagonal
+from the inside of a causeway sweeping left across an ink-black lagoon, so road is fully readable,
+gray against the black. Tiny kart at most, seen three-quarter rear, with Aléatoire's authentic flat
+2D punk racer sprite, mohawk, spiked black vest and skull mark matching reference, or leave empty if
+the route reads stronger. Hero feature: oversized FLAT white stepped pixel-art wave sprites with
+dark halftone and dotted foam, in three distinct rows either side of the road, pasted onto thin flat
+scenic cards visibly staged in depth. Foam must be big crisp square pixel clusters, no glossy water,
+no moving simulations, no ocean textures, no soft mist or real liquids. Extremely graphic and clean
+overall; high contrast flat black ink surface with just a few bright raster contours, little square
+ink droplets in the air as sprites. Far horizon is layered FLAT gray city set silhouettes, a few
+shallow die-cut panels of the sleepy basketball headband face on the far shore and the startled
+backwards-cap face on another distant panel, grayscale by official reference. Main silhouettes are
+simple and sparse. 90 percent of the scene is entirely flat pixel art on layers with sharp stepped
+outlines; only the drivable asphalt road with its curb and any physical obstacles are rendered 3D,
+kart as a minor gameplay reference if present. No 3D building, no reflections, no casino machinery
+here. Strictly neutral black, white and grays, RGB channels visually identical with no color cast.
+No HUD, lettering, numerals, text, logo, or watermark. One composed frame, no collage.
+-->
+</html>
