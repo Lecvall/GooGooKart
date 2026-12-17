@@ -6,11 +6,6 @@ extends StaticBody3D
 const TURBO := preload("res://modes/course/plaque_turbo.tscn")
 const ASPHALTE := preload("res://modes/course/aleatoire/asphalte.gdshader")
 
-## Signe = côté de la piste, valeur absolue = fraction du tour.
-@export var ilots := PackedFloat32Array([0.369, -0.56, 0.705, 0.875]):
-	set(valeur):
-		ilots = valeur
-		_planifier()
 ## Fraction du tour et décalage latéral en mètres. Laisser la file centrale
 ## aux rampes d'aura sur les deux premières plaques.
 @export var plaques := PackedVector2Array([Vector2(0.23, -4.1), Vector2(0.457, 4.1), Vector2(0.96, 0)]):
@@ -45,8 +40,6 @@ func _construire() -> void:
 	facettes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_ruban()
 	_signaler()
-	for reglage in ilots:
-		_ilot(longueur * absf(reglage), signf(reglage))
 	for reglage in plaques:
 		var plaque := TURBO.instantiate()
 		plaque.transform = piste.repere(reglage.x * longueur).translated_local(Vector3(reglage.y, 0.014, 0))
@@ -91,24 +84,29 @@ func _asphalte() -> ShaderMaterial:
 	return mat
 
 func _ruban() -> void:
+	const SUBDIVISIONS := 4
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var n := maxi(6, 2 * ceili(longueur / 4.8))
-	var a: Transform3D = piste.repere(0)
+	var n := maxi(6, 2 * ceili(longueur / 4.8)) * SUBDIVISIONS
+	var courbe: Curve3D = piste.curve
+	var x := Vector3.RIGHT * rive
+	var a := Transform3D.IDENTITY
 	for i in n + 1:
 		var d := longueur * i / n
-		var b: Transform3D = piste.repere(d)
-		var x := Vector3.RIGHT * rive
+		var avant := courbe.sample_baked(fposmod(d + 0.6, longueur), true)
+		var arriere := courbe.sample_baked(fposmod(d - 0.6, longueur), true)
+		var b := Transform3D(Basis.looking_at(avant - arriere), courbe.sample_baked(0.0 if i == n else d, true))
 		# La bande et le sol Jolt sont fendus selon la même diagonale.
 		for cote in [1, -1]:
 			surface.set_uv(Vector2(cote * rive, d))
 			surface.add_vertex(b * (x * cote))
-		if i % 8 == 0 and i < n:
-			_pile(b)
+		if i % (8 * SUBDIVISIONS) == 0 and i < n:
+			_pile(piste.repere(d))
 		if i > 0:
 			_collision(a * -x, b * -x, b * x, a * x)
-			_bordure(a, b, -1, i % 2 == 0)
-			_bordure(a, b, 1, i % 2 == 0)
+			var blanc := ((i - 1) / SUBDIVISIONS) % 2 == 1
+			_bordure(a, b, -1, blanc)
+			_bordure(a, b, 1, blanc)
 		a = b
 	_afficher("Chaussée", surface, _asphalte())
 	for i in piste.grille.size():
@@ -132,10 +130,12 @@ func _bordure(a: Transform3D, b: Transform3D, sens: int, blanc: bool) -> void:
 	_face(a*u, b*u, b.origin + Vector3.DOWN, a.origin + Vector3.DOWN, 0.095)
 	if sens > 0:
 		_collision(a*p, b*p, b*q, a*q)
-		_collision(a*q, b*q, b*s, a*s)
+		_collision(a*q, b*q, b*r, a*r)
+		_collision(a*r, b*r, b*s, a*s)
 	else:
 		_collision(b*p, a*p, a*q, b*q)
-		_collision(b*q, a*q, a*s, b*s)
+		_collision(b*q, a*q, a*r, b*r)
+		_collision(b*r, a*r, a*s, b*s)
 
 func _pile(pose: Transform3D) -> void:
 	var base := Transform3D(Basis.looking_at(-pose.basis.z.slide(Vector3.UP).normalized()), pose.origin)
@@ -175,43 +175,6 @@ func _signaler() -> void:
 			var epaisseur := p.basis.x * (0.41 * sens)
 			_face(a, a+epaisseur, b+epaisseur, b, 1.0)
 			_face(b, b+epaisseur, c+epaisseur, c, 1.0)
-
-func _ilot(d: float, sens: float) -> void:
-	# La bordure se prolonge en musoir zébré, avec deux pans coupés
-	# pour dévier les karts qui mordent sur l'intérieur du virage.
-	var a: Transform3D = piste.repere(d - 8)
-	var p := Vector3((rive - 0.2) * sens, -0.03, 0)
-	var toit := Vector3.UP * 1.06
-	var dos := Vector3((rive + 0.16) * sens, 0, 0)
-	for i in 4:
-		var b: Transform3D = piste.repere(d - 4 + 4 * i)
-		var q := Vector3((rive - (0.2 if i == 3 else 2.15)) * sens, -0.03, 0)
-		var bas_a := a*p
-		var bas_b := b*q
-		var haut_a := bas_a + toit
-		var haut_b := bas_b + toit
-		_face(bas_a, bas_b, haut_b, haut_a, 0.045)
-		for bande in 3:
-			var t := bande / 3.0
-			var decalage := a.basis.x * (-0.016 * sens)
-			_face(bas_a.lerp(bas_b, t) + decalage, bas_a.lerp(bas_b, t + 0.155) + decalage,
-				haut_a.lerp(haut_b, t + 0.31) + decalage, haut_a.lerp(haut_b, t + 0.155) + decalage, 0.98)
-		var arriere_a := a*dos + toit
-		var arriere_b := b*dos + toit
-		_face(haut_a, haut_b, arriere_b, arriere_a, 0.48)
-		_face(a*dos, b*dos, arriere_b, arriere_a, 0.17)
-		if i == 0:
-			_face(bas_a, haut_a, arriere_a, a*dos, 0.54)
-		if i == 3:
-			_face(bas_b, haut_b, arriere_b, b*dos, 0.54)
-		if sens > 0:
-			_collision(bas_a, bas_b, haut_b, haut_a)
-			_collision(haut_a, haut_b, arriere_b, arriere_a)
-		else:
-			_collision(bas_b, bas_a, haut_a, haut_b)
-			_collision(haut_b, haut_a, arriere_a, arriere_b)
-		a = b
-		p = q
 
 func _collision(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	sol.append_array([a, b, c, c, d, a])

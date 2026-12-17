@@ -10,6 +10,10 @@
 // - sinon HTML, JS, Wasm et JSON sont compressés en zstd à la volée, comme Cloudflare ;
 //   le .pck (application/octet-stream) part tel quel.
 // --debit limite le débit descendant (Mbit/s) avec la latence donnée, par Chromium (CDP).
+// --menu-seul 1 lance uniquement le menu à froid puis à chaud, sans serveur Godot.
+// --cpu 4 applique le ralentissement simulé de Chromium au fil principal.
+// BANC_ANGLE=swiftshader force le rendu logiciel. Sous Linux sans fenêtre,
+// BANC_ANGLE=vulkan permet de demander ANGLE/Vulkan ; vérifier le champ « rendu ».
 //
 // Le jeu est lancé avec « -- --banc » : il journalise « BANC moteur|menu_affiche|entree|
 // rejoindre|jouable » et expose window.ggkBanc.rejoindre(adresse) et .quitter().
@@ -27,7 +31,7 @@ const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 
-const options = { captures: "", debit: 0, latence: 0, sortie: "", etiquette: "", "pck-serveur": "", port: "19310" };
+const options = { captures: "", debit: 0, latence: 0, cpu: 1, "menu-seul": "0", sortie: "", etiquette: "", "pck-serveur": "", port: "19310" };
 const positionnels = [];
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -40,7 +44,8 @@ if (!fs.existsSync(path.join(dossier, "index.html"))) {
   process.exit(2);
 }
 const projet = path.resolve(__dirname, "../goo-goo-kart");
-const ARENES = ["palais", "docks", "mine"];
+const menuSeul = options["menu-seul"] === "1";
+const ARENES = menuSeul ? [] : ["palais", "docks", "mine"];
 const portBase = Number(options.port);
 const JEU_MS = 3000;
 const MENU_MS = 5000;
@@ -118,7 +123,31 @@ function demarrerServeur(arene, port) {
 
 // ---------- Mesures dans la page ----------
 function scriptPage() {
-  window.banc = { marques: [], images: [], premierDessin: 0, longues: [], gl: [] };
+  window.banc = { marques: [], images: [], premierDessin: 0, longues: [], gl: [], wasm: [], rendu: "" };
+  for (const nom of ["compileStreaming", "instantiateStreaming", "compile", "instantiate"]) {
+    const original = WebAssembly[nom];
+    if (!original) continue;
+    WebAssembly[nom] = function (...args) {
+      const debut = performance.now();
+      const promesse = original.apply(this, args);
+      promesse.then(resultat => {
+        const fin = performance.now();
+        const exports = (resultat.instance || resultat).exports;
+        const memoire = exports && Object.values(exports).find(valeur => valeur instanceof WebAssembly.Memory);
+        window.banc.wasm.push({ nom, debut, fin, memoireInitiale: memoire?.buffer.byteLength });
+      }, () => {});
+      return promesse;
+    };
+  }
+  const obtenirContexte = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+    const gl = obtenirContexte.call(this, type, ...args);
+    if (type === "webgl2" && gl && !window.banc.rendu) {
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      window.banc.rendu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    }
+    return gl;
+  };
   const journal = console.log;
   console.log = function (...args) {
     const texte = args.join(" ");
@@ -191,6 +220,9 @@ async function ouvrirPage(contexte) {
   const page = await contexte.newPage();
   const cdp = await contexte.newCDPSession(page);
   await cdp.send("Network.enable");
+  if (Number(options.cpu) > 1) {
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(options.cpu) });
+  }
   if (Number(options.debit) > 0) {
     const octets = Number(options.debit) * 1e6 / 8;
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: Number(options.latence) || 0,
@@ -253,8 +285,10 @@ async function chargerMenu(page, reseau) {
   await page.waitForTimeout(MENU_MS);
   const m = await marques(page);
   const ressources = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType("resource")
-    .map(r => [r.name.split("/").pop().split("?")[0], Math.round(r.responseEnd)])));
-  const banc = await page.evaluate(() => ({ premierDessin: window.banc.premierDessin, images: window.banc.images, gl: window.banc.gl }));
+    .map(r => [r.name.split("/").pop().split("?")[0], {
+      fin: Math.round(r.responseEnd), transfert: r.transferSize, encode: r.encodedBodySize, decode: r.decodedBodySize,
+    }])));
+  const banc = await page.evaluate(() => window.banc);
   const menu = (m.some(x => x[0] === "menu_revele") ? derniere : (l, n) => derniere(l, "menu_affiche"))(m, "menu_revele");
   let entree = menu;
   for (let i = 1; i < banc.images.length; i++) {
@@ -263,8 +297,9 @@ async function chargerMenu(page, reseau) {
   }
   return {
     octetsMenu, octets: reseau.octets, requetes: reseau.requetes, statuts: { ...reseau.statuts }, parFichier: { ...reseau.parFichier },
-    wasmRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".wasm"))],
-    pckRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".pck"))],
+    wasmRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".wasm"))]?.fin,
+    pckRecu: ressources[Object.keys(ressources).find(k => k.endsWith(".pck"))]?.fin,
+    ressources, wasm: banc.wasm, rendu: banc.rendu,
     moteur: Math.round(derniere(m, "moteur")), premiereImage: Math.round(banc.premierDessin),
     menuDessine: Math.round(derniere(m, "menu_affiche")), menuAffiche: Math.round(menu), menuInteractif: Math.round(entree),
     pausesChargement: pauses(banc.images, 0, menu), pausesMenu: pauses(banc.images, menu, menu + MENU_MS),
@@ -304,7 +339,7 @@ async function quitter(page) {
 
 async function principal() {
   const resultat = { etiquette: options.etiquette, date: new Date().toISOString(), debitMbits: Number(options.debit) || null,
-    latenceMs: Number(options.latence) || 0, fichiers: {}, serveurs: {}, froid: {}, chaud: {} };
+    latenceMs: Number(options.latence) || 0, cpu: Number(options.cpu), fichiers: {}, serveurs: {}, froid: {}, chaud: {} };
   for (const f of fs.readdirSync(dossier)) resultat.fichiers[f] = fs.statSync(path.join(dossier, f)).size;
   for (const [i, arene] of ARENES.entries()) {
     resultat.serveurs[arene] = Math.round(await demarrerServeur(arene, portBase + i));
@@ -313,7 +348,8 @@ async function principal() {
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
   const parametresNavigateur = { executablePath: process.env.BANC_CHROMIUM,
     viewport: { width: 1280, height: 720 }, args: ["--use-gl=angle", "--use-angle=" + (process.env.BANC_ANGLE || "gl"),
-      "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] };
+      "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required",
+      "--mute-audio", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] };
   const contexte = await chromium.launchPersistentContext(profil, parametresNavigateur);
   try {
     // 1. Cache vide, puis tout le trajet dans la même page.
@@ -329,6 +365,11 @@ async function principal() {
     resultat.froid.marques = (await marques(page)).map(m => m[0] + "@" + Math.round(m[1]));
     await page.close();
     // 2. Cache chaud : une page neuve par arène.
+    if (menuSeul) {
+      ({ page, reseau } = await ouvrirPage(contexte));
+      resultat.chaud.menu = await chargerMenu(page, reseau);
+      await page.close();
+    }
     for (const arene of ARENES) {
       ({ page, reseau } = await ouvrirPage(contexte));
       const menu = await chargerMenu(page, reseau);
@@ -341,6 +382,15 @@ async function principal() {
   }
   // 3. Partie solo (?solo=1, Palais et 7 bots) dans un profil neuf : ni cache HTTP
   // ni cache de programmes WebGL de Chromium.
+  if (!menuSeul) await mesurerSolo(resultat, parametresNavigateur);
+  fichiers.close();
+  for (const jeu of Object.values(serveurs)) jeu.kill();
+  const texte = JSON.stringify(resultat, null, 1);
+  if (options.sortie) fs.writeFileSync(options.sortie, texte);
+  console.log(texte);
+}
+
+async function mesurerSolo(resultat, parametresNavigateur) {
   const profilSolo = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
   const contexteSolo = await chromium.launchPersistentContext(profilSolo, parametresNavigateur);
   try {
@@ -357,12 +407,7 @@ async function principal() {
   } finally {
     await contexteSolo.close();
     fs.rmSync(profilSolo, { recursive: true, force: true });
-    fichiers.close();
-    for (const jeu of Object.values(serveurs)) jeu.kill();
   }
-  const texte = JSON.stringify(resultat, null, 1);
-  if (options.sortie) fs.writeFileSync(options.sortie, texte);
-  console.log(texte);
 }
 principal().catch(e => {
   console.error(e);

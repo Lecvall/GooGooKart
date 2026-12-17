@@ -379,7 +379,7 @@ func _physics_process(delta: float) -> void:
 		_sonder_sol()
 		_atterrir(maxf(-vitesse_avant_choc.dot(get_floor_normal()), 0.0), direction)
 	if traction == Vector3.ZERO:
-		_traiter_chocs(vitesse_avant_choc)
+		_traiter_chocs(vitesse_avant_choc, delta)
 	_surveiller_retour(delta)
 	if en_course:
 		aura.apres_deplacement(self)
@@ -644,7 +644,9 @@ func _atterrir(force: float, direction: float) -> void:
 		_essayer_derapage(direction)
 
 
-func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
+func _traiter_chocs(vitesse_avant_choc: Vector3, delta: float) -> void:
+	if _reprendre_glisse(vitesse_avant_choc, delta):
+		return
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		var n := collision.get_normal()
@@ -666,6 +668,51 @@ func _traiter_chocs(vitesse_avant_choc: Vector3) -> void:
 				_annuler_derapage()
 		choc.emit(impact, n)
 		break
+
+
+## Le glissement de CharacterBody peut annuler la vitesse entre deux pans
+## presque alignés. Récupérer seulement la tangente que la capsule peut suivre.
+func _reprendre_glisse(approche: Vector3, delta: float) -> bool:
+	if not au_sol or get_slide_collision_count() == 0:
+		return false
+	var plan := approche.slide(normale_sol)
+	var vitesse := plan.length()
+	if vitesse < 4.0:
+		return false
+	var opposition := 0.0
+	var paroi := Vector3.ZERO
+	for i in get_slide_collision_count():
+		var contact := get_slide_collision(i)
+		var normale := contact.get_normal()
+		if normale.dot(up_direction) > cos(floor_max_angle):
+			continue
+		var corps := contact.get_collider()
+		if absf(normale.dot(up_direction)) > 0.12 or not corps is StaticBody3D or corps is AnimatableBody3D:
+			return false
+		var laterale := normale.slide(normale_sol).normalized()
+		var frein := -plan.dot(laterale)
+		if frein > vitesse * 0.21:
+			return false
+		if frein > opposition:
+			opposition = frein
+			paroi = laterale
+	if paroi == Vector3.ZERO:
+		return false
+	if velocity.slide(normale_sol).length() >= vitesse * 0.35:
+		if opposition >= 1.5:
+			return false
+		# Sous le seuil du rebond, le frottement freine quand même le kart.
+		velocity *= exp(-1.5 * delta)
+		return true
+	# Rentrer de quelques degrés dans la voie pour passer le pan suivant.
+	var glisse := (plan.slide(paroi) + paroi * vitesse * 0.06).limit_length(vitesse) * 0.90
+	# Laisser une marge à la sonde au-dessus du sol triangulé.
+	if test_move(global_transform.translated(normale_sol * 0.008), glisse * delta):
+		return false
+	velocity = glisse
+	if opposition >= 1.5:
+		choc.emit(opposition, paroi)
+	return true
 
 
 ## Sonde le sol par un rayon sous le kart : plus stable que is_on_floor() sur les

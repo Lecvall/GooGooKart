@@ -209,14 +209,19 @@ func auditer() -> void:
 				return
 			erreur = maxf(erreur, absf(touche.position.y - p.y))
 	verifier(erreur < 0.05, "Écart vertical excessif")
-	verifier(viaduc.ilots.size() == 4, "Nombre d'îlots")
-	for ilot in viaduc.ilots:
-		var pose: Transform3D = piste.repere(longueur * absf(ilot))
-		# Balayer la capsule réelle du kart avant d'atteindre la glissière.
-		var contact := KinematicCollision3D.new()
-		var vers := pose.basis.x * (6 * signf(ilot))
-		var choc := joueur.test_move(pose.translated_local(Vector3.UP * 0.18), vers, contact)
-		verifier(choc and contact.get_collider() == viaduc and absf(contact.get_normal().y) < 0.2, "Îlot sans collision")
+	var ecart_mur := 0.0
+	for metre in ceili(longueur):
+		var pose: Transform3D = piste.repere(metre)
+		for cote in [-1, 1]:
+			requete.from = pose * Vector3(0, 0.24, 0)
+			requete.to = pose * Vector3(cote * (viaduc.rive + 0.5), 0.24, 0)
+			var touche := espace.intersect_ray(requete)
+			if touche.is_empty() or touche.collider != viaduc or absf(touche.normal.y) > 0.2:
+				verifier(false, "Glissière interrompue au mètre %d, côté %d" % [metre, cote])
+				return
+			var largeur := absf((pose.affine_inverse() * touche.position).x)
+			ecart_mur = maxf(ecart_mur, absf(largeur - viaduc.rive))
+	verifier(ecart_mur < 0.025, "Écart latéral des glissières : %.3f m" % ecart_mur)
 	for d in piste.distances:
 		var repere: Transform3D = piste.repere(d)
 		requete.from = repere * Vector3(0, 1.0, -1.0)
