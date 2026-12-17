@@ -14,6 +14,7 @@ var pilote_apercu := 0
 var confirmer_pilote: Button
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const CARTES := preload("res://core/cartes_web.gd")
 const COMBAT := preload("res://partie/combat.gd")
 const Cylindree := preload("res://modes/course/cylindree.gd")
 const REFERENCE_OR := preload("res://ui/reference_bot_or.gd")
@@ -839,8 +840,10 @@ func _creer(rapide := false) -> void:
 		donnees["piste"] = piste_id
 		donnees["cylindree"] = cylindree
 		donnees["fantomes"] = rapide or speedrun or fantomes
+		CARTES.demander("res://modes/course/%s/%s.tscn" % [piste_id, piste_id])
 	else:
 		donnees["arene"] = arene_id
+		CARTES.demander(ARENES.scene(arene_id))
 	var erreur := envoi.request(url_annuaire,["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify(donnees))
 	if erreur == OK:
 		var reponse: Array = await envoi.request_completed
@@ -886,6 +889,7 @@ func _retour_arene() -> void:
 
 func _valider_arene(id: String) -> void:
 	if ARENES.disponible(id):
+		CARTES.demander(ARENES.scene(id))
 		arene_id = id
 		if choix_solo:
 			selection = {}
@@ -896,6 +900,7 @@ func _valider_arene(id: String) -> void:
 func _valider_piste_solo(id: String) -> void:
 	if not PISTES.has(id):
 		return
+	CARTES.demander("res://modes/course/%s/%s.tscn" % [id, id])
 	piste_id = id
 	if not choix_solo:
 		creation("arene")
@@ -1091,6 +1096,7 @@ func _choisir(entree: Dictionary) -> void:
 	if occupe:
 		return
 	selection = entree
+	CARTES.demander(ARENES.scene_salon(entree))
 	secret_connexion = ""
 	if entree.get("mot_de_passe",false):
 		demander_secret(entree)

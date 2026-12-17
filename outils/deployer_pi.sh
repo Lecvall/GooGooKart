@@ -12,8 +12,10 @@ rsync -ac -- "$projet"/../outils/studio-sons/{studio.py,index.html,studio.js,mic
     "$projet/ui/polices/Nunito-Italic.ttf" "$pi:googookart/studio/"
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
 # Les fichiers à empreinte arrivent avant la page qui les nomme ; les anciens partent après.
-rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --exclude=GooGooKart-PC.pck --exclude=bot-or/ --exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4 --exclude=index.html -- "$dossier/web/" "$pi:googookart/web/"
-rsync -ac --chmod=D755,F644 --exclude=statut.json --exclude=statut.json.tmp --exclude=GooGooKart-PC.pck --exclude=bot-or/ --exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4 --delete -- "$dossier/web/" "$pi:googookart/web/"
+exclusions=(--exclude=statut.json --exclude=statut.json.tmp --exclude=GooGooKart-PC.pck
+    --exclude=bot-or/ --exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4)
+rsync -ac --chmod=D755,F644 "${exclusions[@]}" --exclude=index.html --exclude=index.html.br -- "$dossier/web/" "$pi:googookart/web/"
+rsync -ac --chmod=D755,F644 "${exclusions[@]}" --delete-after -- "$dossier/web/" "$pi:googookart/web/"
 rsync -ac -- "$projet"/../salons/{lobby.py,comptes.py,comptes_admin.py,COMPTES.md,googookart.service,googookart.nginx,installer_pi.sh} "$pi:googookart/"
 ssh "$pi" 'bash ~/googookart/installer_pi.sh'
 # Le pack PC, peu utilisé, part une fois la version web en ligne.

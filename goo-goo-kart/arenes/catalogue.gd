@@ -31,7 +31,24 @@ static func nom(id: String) -> String:
 static func musique(id: String) -> String:
 	return ARENES.get(id, {}).get("musique", "res://ui/musique/partie.ogg")
 
+static func id_salon(salon: Dictionary) -> String:
+	var id := str(salon.get("arene_id", ""))
+	if id in ARENES:
+		return id
+	var lieu: String = salon.get("arene", "")
+	for cle: String in ARENES:
+		if lieu == cle or lieu == nom(cle):
+			return cle
+	return ""
+
+static func scene_salon(salon: Dictionary) -> String:
+	if salon.get("mode") != "Course":
+		return scene(id_salon(salon))
+	var piste := str(salon.get("piste_id", ""))
+	return "" if piste.is_empty() else "res://modes/course/%s/%s.tscn" % [piste, piste]
+
 
 static func disponible(id: String) -> bool:
 	var chemin := scene(id)
-	return not chemin.is_empty() and ResourceLoader.exists(chemin, "PackedScene")
+	return not chemin.is_empty() and (ResourceLoader.exists(chemin, "PackedScene")
+		or preload("res://core/cartes_web.gd").connue(chemin))

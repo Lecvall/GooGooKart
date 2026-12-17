@@ -10,6 +10,7 @@ godot --headless --audio-driver Dummy --path "$projet" --export-pack "Serveur Li
 mkdir "$dossier/web"
 godot --headless --audio-driver Dummy --path "$projet" --export-pack "Client Linux" "$dossier/web/GooGooKart-PC.pck"
 godot --headless --audio-driver Dummy --path "$projet" --export-release Web "$dossier/web/index.html"
+godot --headless --audio-driver Dummy --path "$projet" --script "$projet/../outils/empaqueter_trajectoires.gd" -- "$dossier/web"
 # Empreintes (cache immutable) et brotli : voir outils/optimiser_web.cjs.
-node "$projet/../outils/optimiser_web.cjs" "$dossier/web"
+node "$projet/../outils/optimiser_web.cjs" "$dossier/web" --cartes
 grep -Eq 'src="index-[0-9a-f]{16}\.js"' "$dossier/web/index.html"

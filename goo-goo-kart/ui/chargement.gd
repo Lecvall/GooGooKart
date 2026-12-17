@@ -9,6 +9,7 @@ extends CanvasLayer
 var web := OS.has_feature("web")
 signal annulation_demandee
 var confirmation: Control
+var solo := false
 
 
 func _ready() -> void:
@@ -84,7 +85,8 @@ func _damier() -> void:
 				barre.draw_style_box(carre, Rect2(gauche, y * cote, cote, cote))
 
 ## Le catalogue et le salon courant déterminent le lieu. Aucun texte de démonstration.
-func configurer(salon: Dictionary, annulable := false) -> void:
+func configurer(salon: Dictionary, annulable := false, hors_ligne := false) -> void:
+	solo = hors_ligne
 	%Annuler.visible = annulable
 	var id := str(salon.get("piste_id", salon.get("arene_id", "")))
 	if id.is_empty():
@@ -115,7 +117,10 @@ func _demander_annulation() -> void:
 	%Annuler.focus_mode = Control.FOCUS_NONE
 	add_child(confirmation)
 	confirmation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	confirmation.configurer("Annuler la connexion ?", "Vous reviendrez à la liste des serveurs.", false, "Continuer", "Retour à la liste")
+	if solo:
+		confirmation.configurer("Annuler le chargement ?", "Vous reviendrez au menu.", false, "Continuer", "Retour au menu")
+	else:
+		confirmation.configurer("Annuler la connexion ?", "Vous reviendrez à la liste des serveurs.", false, "Continuer", "Retour à la liste")
 	confirmation.annule.connect(func(): annulation_demandee.emit())
 	confirmation.accepte.connect(func(_valeur):
 		confirmation.queue_free()

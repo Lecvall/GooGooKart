@@ -57,7 +57,41 @@ def valider_manifeste(manifeste, commit):
         raise Refus("Liste des fichiers ou empreintes invalide dans le manifeste.")
 
 
-def generer(dossier, commit, version):
+def liste_packs(page, attribut):
+    bloc = re.search(rf"window\.{attribut} = (\{{[^\n]*\}});", page)
+    if not bloc:
+        raise Refus(f"Liste {attribut} absente de la page web.")
+    try:
+        return json.loads(bloc[1], object_pairs_hook=objet_unique)
+    except ValueError as exc:
+        raise Refus(f"Liste {attribut} illisible.") from exc
+
+
+def verifier_packs(noms, fichiers):
+    if not noms or not all(isinstance(nom, str) for nom in noms) or len(set(noms)) != len(noms):
+        raise Refus("Liste des packs vide ou répétée.")
+    for nom in noms:
+        motif = re.fullmatch(r"index-([0-9a-f]{16})\.pck", nom)
+        if (not motif or not fichiers.get(f"web/{nom}", "").startswith(motif[1])
+                or f"web/{nom}.br" not in fichiers):
+            raise Refus(f"Pack absent ou mal nommé : {nom}.")
+
+
+def verifier_trajectoires(page, fichiers):
+    verifier_packs(list(liste_packs(page, "GGK_TRAJECTOIRES").values()), fichiers)
+
+
+def verifier_cartes(page, fichiers, web):
+    packs = liste_packs(page, "GGK_CARTES")
+    if not all(isinstance(fiche, dict) and set(fiche) == {"nom", "taille"}
+               and type(fiche["taille"]) is int and fiche["taille"] > 0 for fiche in packs.values()):
+        raise Refus("Liste des packs de cartes invalide.")
+    verifier_packs([fiche["nom"] for fiche in packs.values()], fichiers)
+    if any((web / fiche["nom"]).stat().st_size != fiche["taille"] for fiche in packs.values()):
+        raise Refus("Taille d’une carte incorrecte dans la page web.")
+
+
+def generer(dossier, commit, version, *, trajectoires=False, cartes=False):
     fichiers = {}
     for chemin in sorted(dossier.rglob("*")):
         if chemin.is_symlink() or not (chemin.is_dir() or chemin.is_file()):
@@ -66,6 +100,12 @@ def generer(dossier, commit, version):
             fichiers[chemin.relative_to(dossier).as_posix()] = empreinte(chemin)
     manifeste = {"format": 1, "commit": commit, "build": json.loads(version.read_text())["build"], "fichiers": fichiers}
     valider_manifeste(manifeste, commit)
+    web = dossier / "web"
+    page = (web / "index.html").read_text(encoding="utf-8")
+    if trajectoires:
+        verifier_trajectoires(page, fichiers)
+    if cartes:
+        verifier_cartes(page, fichiers, web)
     (dossier / MANIFESTE).write_text(json.dumps(manifeste, indent=2) + "\n", encoding="utf-8")
     print(f"Manifeste du commit {commit}, version réseau {manifeste['build']}, {len(fichiers)} fichiers.")
 
@@ -119,4 +159,5 @@ def objet_unique(paires):
 
 
 if __name__ == "__main__":
-    generer(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]))
+    generer(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]),
+            trajectoires="--trajectoires" in sys.argv[4:], cartes="--cartes" in sys.argv[4:])

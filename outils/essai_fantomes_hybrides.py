@@ -232,8 +232,9 @@ def exports(args, projet, sortie, profil):
             erreurs.append("Export ou pack absent")
         contenu = pck.read_bytes() if taille else b""
         incluses = [chemin for chemin in chemins if chemin.encode() in contenu]
-        if len(incluses) != len(chemins):
-            erreurs.append("Une ressource de trajectoire manque au pack")
+        nombre_attendu = 0 if preset == "Web" else len(chemins)
+        if len(incluses) != nombre_attendu:
+            erreurs.append(f"Trajectoires dans le pack principal : {len(incluses)} au lieu de {nombre_attendu}")
         if manquants or inattendus:
             erreurs.append(f"Références attendues : {len(attendus)}, présentes : {len(chemins)}")
         bilan = {"cas": preset, "pack_octets": taille, "trajectoires_incluses": len(incluses),

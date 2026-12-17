@@ -31,13 +31,14 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> Array[T
 	_pilotes()
 	await RenderingServer.frame_post_draw
 	progression.emit("Préparation des effets…", 70)
-	formes.prechauffer(self)
+	var drone: Node3D = await formes.prechauffer(self)
 	var flux := preload("res://effets/aspiration.gd").new()
 	add_child(flux)
 	flux.dessiner(Vector3.LEFT * 3, Vector3.RIGHT * 3, Vector3.UP)
 	var traits_vitesse := preload("res://core/traits_vitesse.gd").new()
 	add_child(traits_vitesse)
 	traits_vitesse.actualiser(1.0, 0.0, false)
+	await RenderingServer.frame_post_draw
 	var grille := preload("res://ui/hud/grille.gd").new()
 	add_child(grille)
 	var textures := grille.prechauffer()
@@ -50,12 +51,15 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> Array[T
 	var eclat := preload("res://effets/cube_eclat.tscn").instantiate() as CPUParticles3D
 	add_child(eclat)
 	eclat.restart()
+	await RenderingServer.frame_post_draw
 	var visee := preload("res://effets/visee_caca.gd").new()
 	add_child(visee)
 	visee.actualiser(Vector3.ZERO, [Vector3.RIGHT * 3], 1.2)
 	var balise := preload("res://effets/apparition_venerarbre.gd").new()
 	add_child(balise)
 	balise.afficher(true)
+	# Le flash initial peut s'éteindre pendant les lots suivants.
+	formes.flash_salve(drone)
 	# Les particules CPU et GPU doivent avoir soumis leurs premiers maillages.
 	for image in 3:
 		await RenderingServer.frame_post_draw
@@ -66,6 +70,7 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> Array[T
 		var lampe := OmniLight3D.new()
 		lampe.omni_range = 40
 		add_child(lampe)
+		formes.flash_salve(drone)
 		for image in 2:
 			await RenderingServer.frame_post_draw
 	if not carte.find_children("*", "SpotLight3D", true, false).is_empty():
@@ -73,6 +78,7 @@ func dessiner(carte: Node3D, formes: RefCounted, progression: Signal) -> Array[T
 		spot.position.z = 16
 		spot.spot_range = 40
 		add_child(spot)
+		formes.flash_salve(drone)
 		for image in 2:
 			await RenderingServer.frame_post_draw
 	if "--mesure-effets" in OS.get_cmdline_user_args():

@@ -3,6 +3,7 @@ extends Node
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const BANC := preload("res://core/banc.gd")
+const CARTES := preload("res://core/cartes_web.gd")
 var interface: Control
 var salon: Dictionary
 var secret := ""
@@ -129,6 +130,9 @@ func _menu_dessine() -> void:
 	# après les premières images du menu qui préparent leurs shaders.
 	await get_tree().create_timer(2.0).timeout
 	Musiques.precharger()
+	if not Musiques.en_cours.is_empty():
+		await Musiques.file_videe
+	CARTES.repos(is_instance_valid(interface))
 
 ## Retire la page de démarrage (web/coquille.html) quand le premier écran du jeu est dessiné.
 func _signaler_pret() -> void:
@@ -182,6 +186,8 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	interface.occupe = true
 	adresse_connexion = adresse
 	salon = interface.selection
+	var carte := ARENES.scene_salon(salon)
+	CARTES.demander(carte)
 	secret = interface.secret_connexion
 	pilote = interface.pilote
 	kart_or = interface.kart_or
@@ -199,6 +205,13 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	await _etape("Chargement de la carte…", 25)
 	if not _tentative_courante(charge):
 		return
+	if OS.has_feature("web") and not carte.is_empty() and not ResourceLoader.exists(carte, "PackedScene"):
+		var prete := await _attendre_carte(carte, charge)
+		if not _tentative_courante(charge):
+			return
+		if not prete:
+			_echec("La carte est indisponible.")
+			return
 	# Une tentative annulée peut laisser un signal d'authentification en attente.
 	var scene_reseau := SceneMultiplayer.new()
 	get_tree().set_multiplayer(scene_reseau)
@@ -207,17 +220,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	scene_reseau.connected_to_server.connect(_connecte)
 	Reseau.AUTH.configurer_client(scene_reseau, secret, _echec, str(salon.get("build", "inconnue")))
 	scene_reseau.peer_authentication_failed.connect(func(_id): _echec(Reseau.AUTH.message_version(Reseau.AUTH.identifiant(), str(salon.get("build", "inconnue")))))
-	# Le lobby donne l’identifiant de l’arène ; les anciens salons, seulement son nom.
-	var arene_attendue := str(salon.get("arene_id", ""))
-	if salon.get("mode") == "Course":
-		arene_attendue = ""
-	elif not ARENES.ARENES.has(arene_attendue):
-		var lieu: String = salon.get("arene", "")
-		arene_attendue = ""
-		for id: String in ARENES.ARENES:
-			if lieu == id or lieu == ARENES.nom(id):
-				arene_attendue = id
-				break
+	var arene_attendue := "" if salon.get("mode") == "Course" else ARENES.id_salon(salon)
 	_preparer_partie(false, arene_attendue)
 	# Ne transmettre au HUD que les données publiques utiles à la présentation.
 	partie.set_meta("nom_salon", str(salon.get("nom", "")))
@@ -230,7 +233,7 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 		if not _tentative_courante(charge):
 			return
 	if OS.has_feature("web") and (partie.arene_id or salon.get("mode") == "Course"):
-		await _etape("Préparation de la musique…", 85 if partie.arene_id else 30)
+		await _etape("Préparation de la musique…", 85 if partie.arene_id else 34)
 		if not _tentative_courante(charge):
 			return
 		partie.preparer_musique(arene_attendue, salon.get("mode") == "Course")
@@ -243,7 +246,12 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 func _tentative_courante(charge) -> bool:
 	return is_instance_valid(charge) and chargement == charge and not fermeture_en_cours
 
+func _attendre_carte(carte: String, charge: EcranChargement) -> bool:
+	return await CARTES.attendre(carte, charge, func(volume: float):
+		charge.avancer("Téléchargement de la carte… %d %%" % roundi(100 * volume), lerpf(25, 33, volume)))
+
 func _fermer_accueil() -> void:
+	CARTES.repos(false)
 	# Le Control plein écran intercepterait encore les clics/taps après ses enfants.
 	$Menu.hide()
 	interface.queue_free()
@@ -257,6 +265,24 @@ func _fermer_accueil() -> void:
 ## trace : record humain rejoué avec eux (voir Partie.revue_trace).
 func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or",
 		trace := {}, piste := "") -> void:
+	if partie or is_instance_valid(chargement) or fermeture_en_cours:
+		return
+	var args := OS.get_cmdline_user_args()
+	var arene := args.find("--arene")
+	var id_arene := arene_choisie if not arene_choisie.is_empty() else ARENES.DEFAUT
+	var id_piste := revue if not revue.is_empty() else piste
+	var carte := ""
+	if not id_piste.is_empty():
+		carte = "res://modes/course/%s/%s.tscn" % [id_piste, id_piste]
+	elif "--mode" in args and args.find("--mode") + 1 < args.size() and args[args.find("--mode") + 1] == "course":
+		var option := args.find("--piste")
+		carte = args[option + 1] if option >= 0 and option + 1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST
+		id_piste = carte.get_file().get_basename()
+	if carte.is_empty():
+		if revue.is_empty() and arene >= 0 and arene + 1 < args.size():
+			id_arene = args[arene + 1]
+		carte = ARENES.scene(id_arene)
+	CARTES.demander(carte)
 	var choix_livree: String = preload("res://karts/livrees/selection.gd").autoriser(interface.livree_kart) if interface and revue.is_empty() else "standard"
 	if interface:
 		_fermer_accueil()
@@ -266,12 +292,27 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	if not revue.is_empty():
 		# Même graine que le banc des références du classement.
 		seed(441)
+	var destination := {"mode": "Bataille" if id_piste.is_empty() else "Course", "piste_id": id_piste, "arene_id": id_arene}
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
-	chargement.configurer({"mode": "Course" if not piste.is_empty() or not revue.is_empty() else "Bataille", "piste_id": piste if not piste.is_empty() else revue, "arene_id": arene_choisie})
+	var charge := chargement
+	chargement.configurer(destination, CARTES.connue(carte), true)
+	chargement.annulation_demandee.connect(_echec.bind("Retour au menu."))
 	_signaler_pret()
 	await _etape("Préparation de la grille…", 10)
+	if not _tentative_courante(charge):
+		return
 	await _etape("Chargement de la carte…", 25)
+	if not _tentative_courante(charge):
+		return
+	var retenter := _lancer_solo.bind(arene_choisie, pilote_choisi, pseudo, revue, medaille, trace, piste)
+	if OS.has_feature("web") and not carte.is_empty() and not ResourceLoader.exists(carte, "PackedScene"):
+		var prete := await _attendre_carte(carte, charge)
+		if not _tentative_courante(charge):
+			return
+		if not prete:
+			_echec("La carte est indisponible.", retenter)
+			return
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	partie = load("res://partie/partie.tscn").instantiate()
 	partie.serveur = true
@@ -289,23 +330,35 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 			if PILOTES.id(indice) == StringName(str(trace.get("pilote", ""))):
 				partie.pilote_solo = indice
 	partie.choisir_arene_initiale(arene_choisie)
-	var arene := OS.get_cmdline_user_args().find("--arene")
-	if revue.is_empty() and arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
-		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
+	if id_piste.is_empty() and revue.is_empty() and arene >= 0 and arene + 1 < args.size():
+		partie.choisir_arene_initiale(args[arene + 1])
 	add_child(partie)
-	chargement.configurer({"mode": "Course" if not piste.is_empty() or not revue.is_empty() else "Bataille", "piste_id": piste if not piste.is_empty() else revue, "arene_id": partie.arene_id})
+	# Le décompte et le chrono de manche commencent après les préparations.
+	partie.set_physics_process(false)
+	destination.arene_id = partie.arene_id
+	var packs := preload("res://core/packs_trajectoires.gd")
+	var circuit := packs.circuit_requis(partie)
+	chargement.configurer(destination, not circuit.is_empty() or CARTES.connue(carte), true)
+	if not circuit.is_empty():
+		chargement.avancer("Chargement des trajectoires…", 35)
+		var monte := await packs.monter(circuit, partie)
+		if not _tentative_courante(charge):
+			return
+		if not monte:
+			_echec("Les trajectoires des fantômes sont indisponibles.", retenter)
+			return
 	if "--solo" in OS.get_cmdline_user_args() and not OS.has_feature("web"):
 		partie.quitter.connect(get_tree().quit)
 	else:
 		partie.quitter.connect(_echec.bind("Retour au menu."))
 	partie.revoir.connect(_revoir.bind(revue, trace), CONNECT_DEFERRED)
-	# Le décompte et le chrono de manche commencent après les compilations.
-	partie.set_physics_process(false)
 	partie.preparation_rendu.connect(chargement.avancer)
 	await partie.prechauffer()
-	if not is_instance_valid(partie) or fermeture_en_cours:
+	if not _tentative_courante(charge):
 		return
 	await _etape("Mise en place des pilotes…", 90)
+	if not _tentative_courante(charge):
+		return
 	var karts := partie.get_node("Karts")
 	while not karts.has_node("1"):
 		await karts.child_entered_tree
@@ -335,7 +388,11 @@ func _connecte() -> void:
 	if identification and ticket.is_empty():
 		_echec("Identification impossible. Reconnectez votre compte ou choisissez de jouer en invité.")
 		return
-	if livree_kart in ["standard", "or"]:
+	if OS.has_feature("web"):
+		var carte := ARENES.scene_salon(salon)
+		var montee := carte if not carte.is_empty() and ResourceLoader.exists(carte, "PackedScene") else "-"
+		partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket, livree_kart, montee)
+	elif livree_kart in ["standard", "or"]:
 		# Standard et Or conservent l'appel historique à cinq arguments.
 		partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket)
 	else:
@@ -373,11 +430,11 @@ func _reveler_partie() -> void:
 	await get_tree().process_frame
 	_mesurer_memoire("partie")
 
-func _echec(message: String) -> void:
+func _echec(message: String, retenter := Callable()) -> void:
 	if fermeture_en_cours:
 		return
 	fermeture_en_cours = true
-	_retour_menu.call_deferred(message)
+	_retour_menu.call_deferred(message, retenter)
 
 ## Recharge toute la partie : une relance Speedrun ne reproduit pas le premier départ.
 func _revoir(revue: String, trace := {}) -> void:
@@ -390,7 +447,8 @@ func _revoir(revue: String, trace := {}) -> void:
 	Reseau.fermer()
 	_lancer_solo("", 0, "", revue, medaille, trace)
 
-func _retour_menu(message: String) -> void:
+func _retour_menu(message: String, retenter: Callable) -> void:
+	CARTES.liberer()
 	var depuis_solo: bool = partie != null and partie.solo
 	var revue: String = partie.revue if partie else ""
 	var cylindree_revue: int = int(partie.revue_trace.get("cylindree", 1000)) if partie else 1000
@@ -415,7 +473,10 @@ func _retour_menu(message: String) -> void:
 		interface.classements()
 	elif not depuis_solo and message != "Retour au menu.":
 		interface.liste(message)
-	if message == "Mot de passe incorrect." and salon.has("adresse"):
+	if retenter.is_valid():
+		preload("res://ui/refonte/depart/dialogue_connexion.gd").dans_menu(interface, "Chargement interrompu", message,
+			false, func(_valeur): retenter.call(), "Réessayer")
+	elif message == "Mot de passe incorrect." and salon.has("adresse"):
 		interface.demander_secret(salon, message)
 	elif not depuis_solo and salon.has("adresse") and message not in ["Retour au menu.", "Connexion annulée."]:
 		var titre := "Connexion perdue" if "perdue" in message.to_lower() else "Connexion impossible"

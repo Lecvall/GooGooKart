@@ -191,3 +191,64 @@ BANC_ANGLE=vulkan node outils/banc_chargement_web.cjs /chemin/export-web \
 ```
 
 Utiliser le champ `rendu` pour savoir si l’accélération graphique a réellement été utilisée. Les repères temporaires de partie ont servi aux essais de l’annuaire local, aux deux passages successifs et au prototype par lots. Le site public a uniquement servi aux lectures d’en-têtes, aux deux téléchargements complets du pack, aux deux téléchargements du moteur et aux trois consultations de l’annuaire.
+
+## Fait
+
+Comparaison locale sur la base `81d1242`, Godot 4.7.2, Chromium 160 avec ANGLE/Vulkan sur Radeon RX 6750 XT et Firefox 162 avec son cache disque par défaut. Les essais utilisent un profil neuf puis une seconde page du même profil, le son coupé et des serveurs sur la boucle locale.
+
+1. **Trajectoires.** Cinq packs immuables, un par circuit. Le navigateur monte le pack quand il héberge une course avec les fantômes concernés ou une revue. Une revue humaine utilise sa propre trace et les références du circuit. Dans un salon réseau, le serveur choisit les références. Le montage précède la validation image par image de `81d1242`. Un pack indisponible déclenche un message avec nouvel essai. La fermeture annule la requête.
+2. **Effets.** La préparation dessine quatre formes par image, puis prépare les effets d’écran, les accessoires et les particules. Le flash du drone est réactivé pour préserver sa préparation avec les variantes d’éclairage. Les formes sont toutes conservées en contre-la-montre. Au sein d’une partie, la carte déjà préparée reste réutilisée. Le prototype du plateau déplacé après l’affichage a gagné 0,18 s sur la révélation à froid, puis introduit une pause visible de 233 ms. Le plateau reste préparé avant la révélation.
+3. **Cartes.** L’export détecte les scènes `<id>/<id>.tscn` des arènes et circuits. Il recense leurs dépendances Godot et les chemins littéraux chargés par les scripts. Les dépendances communes, les réglages et les vignettes restent accessibles dès le menu. Le Vénérarbre et le décor animé de l’accueil restent communs. La carte confirmée démarre pendant le choix du pilote et du kart. Pour une adresse directe, le salon attend le montage de la carte annoncée avant d’envoyer sa scène et son décor. Le préchargement commence après la file des musiques, une carte à la fois, quand le navigateur signale une période d’inactivité. Il respecte `saveData` et cède à une demande du joueur. Les salons actuels gardent une carte fixe.
+
+Les fichiers de mesures du pont et des médailles sortent du Web. `piste_test.tscn` reste la piste de repli du mode course en ligne de commande. Les exports PC et serveur contiennent toujours les 60 trajectoires. Les douze du Grand Tirage restent soumises au contrôle de géométrie après le changement de ses murs.
+
+### Transfert jusqu’au menu
+
+| Navigateur | Octets des ressources à froid avant → après | Octets à chaud avant → après | Menu froid avant → après | Menu chaud avant → après |
+|---|---:|---:|---:|---:|
+| Chromium 160 | 67 597 271 → 39 021 659 | 212 → 212 | 2,48 → 2,37 s | 2,70 → 2,57 s |
+| Firefox 162 | 67 610 273 → 39 033 024 | 60 628 842 → 0 | 2,43 → 2,36 s | 2,16 → 2,25 s |
+
+Firefox compte **32 051 593 octets transférés** pour le nouveau PCK, en-têtes compris, et **36 637 052 octets décompressés**, contre 60 628 842 et 69 019 364 avant. Le PCK et le Wasm ont chacun un transfert nul à la seconde visite. La colonne Firefox utilise Resource Timing pour les ressources et omet le document HTML. Les trajectoires seules faisaient déjà passer le pack à 50 365 896 octets décompressés sur la base précédente `5ad7d8a`.
+
+| Débit simulé et latence de 30 ms | Menu froid avant → après | Menu chaud avant → après | Première Voie Lardon en solo direct, profil neuf |
+|---|---:|---:|---:|
+| 20 Mbit/s | 32,16 → 20,89 s | 2,21 → 2,21 s | 35,16 → 22,39 s |
+| 5 Mbit/s | 111,70 → 64,92 s | 4,13 → 2,37 s | 114,17 → 70,02 s |
+
+La colonne solo mesure l’ouverture de la page jusqu’à la première image jouable sans passer par le menu. Ces paires utilisent l’export avant l’anticipation du téléchargement depuis le bouton de création d’un contre-la-montre. Ce bouton est extérieur aux trajets chronométrés.
+
+### Préparation et premier usage
+
+| Trajet Chromium | Chargement avant → après | Plus long intervalle durant le chargement | Plus long intervalle du palier effets |
+|---|---:|---:|---:|
+| Palais, salon local | 3,99 → 3,82 s | 1 167 → 1 167 ms | 1 000 → 243 ms |
+| Circuit GooGoo, solo | 4,88 → 4,71 s | 2 350 → 2 050 ms | 1 133 → 233 ms |
+| La Voie Lardon, solo | 4,50 → 4,42 s | 1 800 → 1 633 ms | 1 050 → 226 ms |
+
+Le relevé du palier commence au changement de la barre vers 70 %. Le chargement inclut aussi le décor et les pilotes, où persistent les plus longs intervalles. Aucun nouveau lien WebGL n’apparaît durant les trois secondes après la révélation de ces parties.
+
+Le banc de jeu a ensuite forcé deux salves de mine et de bouclier par partie. Sur huit secondes jouables, le plus long intervalle est resté à 16,8 ms sur les trois cartes. Liens WebGL relevés au Palais 0 → 0, à GooGoo 0 → 1 et à La Voie Lardon 5 → 6. Aucun de ces appels n’a dépassé 5 ms dans cet échantillon. La préparation garde les effets des autres armes et pouvoirs.
+
+### Poids des cartes
+
+| Carte | Décompressée, octets | Brotli, octets |
+|---|---:|---:|
+| Casino | 1 434 384 | 1 220 789 |
+| Docks | 1 476 208 | 1 234 122 |
+| Lac | 669 440 | 594 029 |
+| Mine | 1 784 992 | 1 692 637 |
+| Palais | 822 912 | 724 152 |
+| Toits | 816 128 | 795 279 |
+| Grand Tirage | 1 775 356 | 1 775 361 |
+| Club Alpinus | 1 614 028 | 1 468 410 |
+| Blocus 2 | 42 104 | 38 301 |
+| Circuit GooGoo | 461 936 | 458 030 |
+| Maison de Hmigo | 1 732 932 | 1 647 964 |
+| La Voie Lardon | 1 107 828 | 1 030 767 |
+
+Les douze noms de packs de carte sont identiques entre deux exports qui modifient seulement du code commun. Une référence à une ressource absente ajoutée au Palais fait échouer la construction. Le contre-la-montre local à 300 cc a chargé seulement La Voie Lardon côté navigateur et atteint le départ 7,60 s après la demande de connexion. Deux revues du record de Camille à Hmigo dans la même page ont utilisé une requête pour la carte et une pour ses trajectoires. Le solo avec fantômes a demandé seulement les références de sa piste. Un HTTP 404 sur les trajectoires a affiché le message puis l’option Réessayer a permis le départ. L’annulation pendant le téléchargement a ramené au menu. Les 24 essais Python du bot et les 20 essais de l’annuaire et des fantômes passent.
+
+La construction locale à cache chaud a pris environ 15 s, contre 14 s avant. Le transfert vers le Pi reste à chronométrer. Le déploiement manuel et le bot publient les fichiers à empreinte avant les pages qui les référencent. Le manifeste contrôle les noms, les tailles des cartes et les empreintes des fichiers. Les règles nginx existantes servent les nouveaux `.pck` avec Brotli et un cache immuable. Le bot installé est compatible avec le même format d’artefact.
+
+Construire l’export complet avec `bash outils/construire_jeu.sh /chemin/de/sortie`. Le banc accepte `--navigateur firefox --menu-seul 1` pour le cache, `--arenes palais --pistes googoo,voie_lardon` pour les intervalles en chargement et `--course-seule 1 --pistes voie_lardon --debit 5 --latence 30` pour la première course à débit limité.

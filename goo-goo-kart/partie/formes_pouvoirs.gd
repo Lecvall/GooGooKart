@@ -152,19 +152,28 @@ func creer_indicateur_brouille() -> CanvasLayer:
 
 ## Même initialisation qu’en jeu, y compris les variantes Course. « danse » et
 ## « leve_pied » reprennent les scènes « brouille » et « ordres_remy » via lancer.
-func prechauffer(vue: SubViewport) -> void:
+func prechauffer(vue: SubViewport) -> Node3D:
 	var place := 0
+	var drone: Node3D
 	for type: String in SCENES:
 		var pos := Vector3((place % 6 - 2.5) * 3, (floori(place / 6.0) - 2.5) * 3, 0)
 		var forme := lancer(vue, type, pos, {"longueur": 2.0, "rayon": 1.2,
 			"destination": pos + Vector3.RIGHT, "marque_course": true, "cible_visible": true})
 		place += 1
 		if type == "drone":
-			flash_salve(forme)
+			drone = forme
+			flash_salve(drone)
 		if forme.has_method("actualiser"):
 			forme.call("actualiser", {"longueur": 2.0, "rayon_onde": 1.2})
+		if place % 4 == 0:
+			await RenderingServer.frame_post_draw
+			if not is_instance_valid(vue):
+				return null
 	for scene in ECRANS:
 		vue.add_child(scene.instantiate())
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(vue):
+		return null
 	for meme: Texture2D in preload("res://effets/ecran_mvp.gd").MEMES:
 		var apercu := TextureRect.new()
 		apercu.texture = meme
@@ -173,3 +182,4 @@ func prechauffer(vue: SubViewport) -> void:
 	brouillage.custom_viewport = vue
 	vue.add_child(brouillage)
 	brouillage.show()
+	return drone

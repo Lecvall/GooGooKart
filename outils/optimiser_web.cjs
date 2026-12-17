@@ -14,6 +14,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
+const projet = path.resolve(__dirname, "../goo-goo-kart");
 
 const dossier = path.resolve(process.argv[2] || "");
 const html = path.join(dossier, "index.html");
@@ -26,6 +27,14 @@ const empreinte = (...fichiers) => {
   for (const f of fichiers) h.update(fs.readFileSync(path.join(dossier, f)));
   return h.digest("hex").slice(0, 16);
 };
+const cartes = {};
+if (process.argv.includes("--cartes")) {
+  for (const [scene, fichier] of require("./separer_cartes_web.cjs")(dossier, projet)) {
+    const nom = "index-" + empreinte(fichier.nom) + ".pck";
+    fs.renameSync(path.join(dossier, fichier.nom), path.join(dossier, nom));
+    cartes[scene] = { nom, taille: fichier.taille };
+  }
+}
 
 // Godot 4.7.2 mono-thread écrit six gains Web Audio et la vitesse à chaque
 // mise à jour des sons 3D, y compris les canaux muets. Chaque écriture envoie
@@ -72,7 +81,6 @@ page = page.replace(script, `src="${moteur}.js"`);
 
 // 3. Musiques exclues du pack web (exclude_filter du préréglage « Web ») : servies à côté,
 //    sous un nom à empreinte, et annoncées au jeu par window.GGK_MUSIQUES (core/musiques.gd).
-const projet = path.resolve(__dirname, "../goo-goo-kart");
 const preset = fs.readFileSync(path.join(projet, "export_presets.cfg"), "utf8").split(/^\[preset\.\d+\]$/m)
   .find(bloc => /^name="Web"$/m.test(bloc));
 const exclusions = (preset.match(/^exclude_filter="([^"]*)"$/m) || [, ""])[1].split(",").map(f => f.trim());
@@ -85,15 +93,33 @@ for (const motif of exclusions.filter(f => /^ui\/musique\/[^*?]+\.ogg$/.test(f))
 if (Object.keys(musiques).length) {
   page = page.replace("</head>", `<script>window.GGK_MUSIQUES = ${JSON.stringify(musiques)};</script>\n\t</head>`);
 }
+
+// Le même nom de cache que le pack principal, avec une empreinte par circuit.
+const trajectoires = {};
+for (const fichier of fs.readdirSync(dossier)) {
+  const circuit = /^trajectoires-([a-z0-9_]+)\.pck$/.exec(fichier)?.[1];
+  if (!circuit) continue;
+  const nom = "index-" + empreinte(fichier) + ".pck";
+  fs.renameSync(path.join(dossier, fichier), path.join(dossier, nom));
+  trajectoires[circuit] = nom;
+}
+if (Object.keys(trajectoires).length) {
+  page = page.replace("</head>", `<script>window.GGK_TRAJECTOIRES = ${JSON.stringify(trajectoires)};</script>\n\t</head>`);
+}
+if (Object.keys(cartes).length) {
+  const code = fs.readFileSync(path.join(projet, "web/cartes.js"), "utf8");
+  page = page.replace("</head>", `<script>window.GGK_CARTES = ${JSON.stringify(cartes)};\n${code}</script>\n\t</head>`);
+}
 fs.writeFileSync(html, page);
 
 const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"), "googookart", "br");
 fs.mkdirSync(cache, { recursive: true });
+const packs = new Set([pack, ...Object.values(trajectoires), ...Object.values(cartes).map(fichier => fichier.nom)]);
 let total = 0, compresse = 0;
 for (const nom of fs.readdirSync(dossier)) {
   if (!/\.(wasm|pck|js|html|json|svg)$/.test(nom) || nom === "statut.json" || nom === "GooGooKart-PC.pck") continue;
   const brut = fs.readFileSync(path.join(dossier, nom));
-  if (nom === pack) {
+  if (packs.has(nom)) {
     const br = zlib.brotliCompressSync(brut, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4,
       [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: brut.length } });
     fs.writeFileSync(path.join(dossier, nom + ".br"), br);

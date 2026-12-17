@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 import zipfile
 
-from artefact import EXCLUS, FICHIERS_REQUIS, MANIFESTE, Refus
+from artefact import EXCLUS, FICHIERS_REQUIS, MANIFESTE, Refus, verifier_cartes, verifier_trajectoires
 from bot import GoogooBot, SERVEUR
 from gestion import DUREE_CONFIRMATION, Demandes, Gestion
 from installation import Installation, ServicePi, URL_OFFICIEL, ecrire_json
@@ -24,11 +24,20 @@ BUILD_1, BUILD_2 = "a" * 20, "b" * 20
 AUTORISE = 489384997581488128
 
 
+def pack_trajectoires(build):
+    return f"index-{hashlib.sha256(build.encode()).hexdigest()[:16]}.pck"
+
+
 def contenu(build):
     fichiers = {nom: build.encode() for nom in FICHIERS_REQUIS}
     fichiers[f"web/index-{build[:16]}.js"] = b"moteur"
     fichiers["web/index.html"] = f'<script src="index-{build[:16]}.js"></script>'.encode()
     fichiers["web/index.html.br"] = build.encode()
+    if build != BUILD_1:
+        pack = pack_trajectoires(build)
+        fichiers["web/index.html"] += f'<script>window.GGK_TRAJECTOIRES = {{"voie_lardon":"{pack}"}};</script>'.encode()
+        fichiers[f"web/{pack}"] = build.encode()
+        fichiers[f"web/{pack}.br"] = b"Brotli"
     return fichiers
 
 
@@ -183,6 +192,8 @@ class FauxPi(unittest.IsolatedAsyncioTestCase):
         retour = {"action": "rollback", "identifiant": demande.identifiant, "auteur": AUTORISE, "cible": ANCIEN}
         self.assertIn(ANCIEN, await self.gestion.executer(retour, message))
         self.verifier_version(ANCIEN, BUILD_1)
+        self.assertFalse((self.jeu / "web" / pack_trajectoires(BUILD_2)).exists())
+        self.assertFalse((self.jeu / "web" / (pack_trajectoires(BUILD_2) + ".br")).exists())
         self.assertEqual(self.db.execute("SELECT temps FROM chronos").fetchall(), [(30,), (29,)])
 
     async def test_main_change_redemande(self):
@@ -228,6 +239,30 @@ class FauxPi(unittest.IsolatedAsyncioTestCase):
             self.installation.installer(self.archive, NOUVEAU, str(AUTORISE), "empreinte")
         self.verifier_version(ANCIEN, BUILD_1)
         self.assertEqual(self.service.actions, [])
+
+    def test_trajectoires_referencees(self):
+        donnees = contenu(BUILD_2)
+        sommes = {nom: hashlib.sha256(octets).hexdigest() for nom, octets in donnees.items()}
+        page = donnees["web/index.html"].decode()
+        verifier_trajectoires(page, sommes)
+        pack = f"web/{pack_trajectoires(BUILD_2)}"
+        for absent in (pack, pack + ".br"):
+            with self.subTest(absent=absent), self.assertRaises(Refus):
+                verifier_trajectoires(page, {nom: somme for nom, somme in sommes.items() if nom != absent})
+        with self.assertRaises(Refus):
+            verifier_trajectoires(page, sommes | {pack: "0" * 64})
+
+    def test_taille_carte_referencee(self):
+        octets = b"Carte du Palais"
+        somme = hashlib.sha256(octets).hexdigest()
+        nom = f"index-{somme[:16]}.pck"
+        (self.jeu / "web" / nom).write_bytes(octets)
+        sommes = {"web/" + nom: somme, "web/" + nom + ".br": "0" * 64}
+        fiches = {"res://arenes/palais/palais.tscn": {"nom": nom, "taille": len(octets)}}
+        verifier_cartes(f"window.GGK_CARTES = {json.dumps(fiches)};", sommes, self.jeu / "web")
+        fiches["res://arenes/palais/palais.tscn"]["taille"] += 1
+        with self.assertRaises(Refus):
+            verifier_cartes(f"window.GGK_CARTES = {json.dumps(fiches)};", sommes, self.jeu / "web")
 
     def test_commit_archive_inattendu(self):
         with self.assertRaisesRegex(Refus, "commit"):
@@ -313,6 +348,8 @@ class FauxPi(unittest.IsolatedAsyncioTestCase):
         with patch("installation.copier", side_effect=observer):
             self.installation.installer(self.archive, NOUVEAU, str(AUTORISE), "web")
         self.assertLess(copies.index(f"index-{BUILD_2[:16]}.js"), copies.index("index.html.br"))
+        for nom in [pack_trajectoires(BUILD_2), pack_trajectoires(BUILD_2) + ".br"]:
+            self.assertLess(copies.index(nom), copies.index("index.html.br"))
         self.assertEqual(copies[-1], "index.html")
 
     def test_fichiers_modifies_hors_bot(self):

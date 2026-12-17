@@ -15,6 +15,7 @@ const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const CARTES := preload("res://core/cartes_web.gd")
 const LIVREES_JOUEUR := preload("res://karts/livrees/selection.gd")
 const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
 const MUSIQUE_KONAMI := "res://ui/musique/konami.ogg"
@@ -115,7 +116,8 @@ func _publier_statut(chemin: String) -> void:
 func charger_arene(id: String) -> void:
 	if course or id == arene_id:
 		return
-	if not ARENES.disponible(id):
+	var chemin := ARENES.scene(id)
+	if chemin.is_empty() or not ResourceLoader.exists(chemin, "PackedScene"):
 		push_error("Arène indisponible : " + id)
 		if serveur:
 			get_tree().quit(1)
@@ -125,7 +127,7 @@ func charger_arene(id: String) -> void:
 	var ancienne := get_node("Arene")
 	var position_noeud := ancienne.get_index()
 	ancienne.free()
-	var nouvelle := (load(ARENES.scene(id)) as PackedScene).instantiate()
+	var nouvelle := (load(chemin) as PackedScene).instantiate()
 	nouvelle.name = "Arene"
 	add_child(nouvelle)
 	move_child(nouvelle, position_noeud)
@@ -135,12 +137,13 @@ func charger_arene(id: String) -> void:
 ## Variante de charger_arene avant l'entrée dans l'arbre, pour un client qui connaît
 ## l'arène du salon : rien n'est dessiné ni préchauffé dans la scène technique remplacée.
 func choisir_arene_initiale(id: String) -> void:
-	if is_inside_tree() or id == arene_id or not ARENES.disponible(id):
+	var chemin := ARENES.scene(id)
+	if is_inside_tree() or id == arene_id or chemin.is_empty() or not ResourceLoader.exists(chemin, "PackedScene"):
 		return
 	var ancienne := get_node("Arene")
 	var position_noeud := ancienne.get_index()
 	ancienne.free()
-	var nouvelle := (load(ARENES.scene(id)) as PackedScene).instantiate()
+	var nouvelle := (load(chemin) as PackedScene).instantiate()
 	nouvelle.name = "Arene"
 	add_child(nouvelle)
 	move_child(nouvelle, position_noeud)
@@ -506,7 +509,7 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, ticket := "", livree := "standard") -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, ticket := "", livree := "standard", carte_client := "") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -543,6 +546,33 @@ func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, tick
 				# Le bot cède son pilote, un autre bot prend la place restée libre.
 				_depart(bot)
 				remplir_bots.call_deferred(nombre_bots)
+	var carte: String = course.chemin if course else ARENES.scene(arene_id)
+	if not carte_client.is_empty() and carte_client != carte:
+		inscription["carte_attendue"] = carte
+		telecharger_carte.rpc_id(id, carte)
+		return
+	_envoyer_carte(id, inscription)
+
+@rpc("authority", "reliable")
+func telecharger_carte(carte: String) -> void:
+	var prete := await CARTES.attendre(carte, self, func(volume: float):
+		preparation_rendu.emit("Téléchargement de la carte… %d %%" % roundi(100 * volume), roundi(lerpf(35, 39, volume))))
+	if prete:
+		carte_telechargee.rpc_id(1, carte)
+	else:
+		refus.emit("La carte est indisponible.")
+
+@rpc("any_peer", "reliable")
+func carte_telechargee(carte: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var inscription: Dictionary = inscriptions_en_attente.get(id, {})
+	if not carte.is_empty() and inscription.get("carte_attendue") == carte:
+		inscription.erase("carte_attendue")
+		_envoyer_carte(id, inscription)
+
+func _envoyer_carte(id: int, inscription: Dictionary) -> void:
 	if course:
 		charger_course.rpc_id(id, course.chemin, course.cylindree, course.speedrun, course.objets)
 	else:

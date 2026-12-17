@@ -61,7 +61,7 @@ jobs:
       - name: Ajouter les fichiers des salons et le manifeste
         run: |
           cp salons/{lobby.py,comptes.py,comptes_admin.py,COMPTES.md} "$SORTIE/"
-          python3 outils/bot_deploiement/artefact.py "$SORTIE" "$COMMIT" goo-goo-kart/reseau/version.json
+          python3 outils/bot_deploiement/artefact.py "$SORTIE" "$COMMIT" goo-goo-kart/reseau/version.json --trajectoires --cartes
       - name: Publier l’artefact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

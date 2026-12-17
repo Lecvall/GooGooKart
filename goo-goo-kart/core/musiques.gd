@@ -5,6 +5,7 @@
 ## les télécharge en arrière-plan : le premier chargement du site ne les attend pas.
 ## Ailleurs, ou si la musique est dans le pack, obtenir() répond tout de suite avec load().
 extends Node
+signal file_videe
 
 ## Chemin res:// → adresse absolue du fichier .ogg servi à côté de la page.
 var adresses := {}
@@ -54,7 +55,10 @@ func precharger() -> void:
 
 
 func _suivant() -> void:
-	if not requete or not en_cours.is_empty() or file.is_empty():
+	if not en_cours.is_empty():
+		return
+	if not requete or file.is_empty():
+		file_videe.emit()
 		return
 	en_cours = file.pop_front()
 	if requete.request(adresses[en_cours]) != OK:

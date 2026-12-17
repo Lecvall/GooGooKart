@@ -11,6 +11,10 @@
 //   le .pck (application/octet-stream) part tel quel.
 // --debit limite le débit descendant (Mbit/s) avec la latence donnée, par Chromium (CDP).
 // --menu-seul 1 lance uniquement le menu à froid puis à chaud, sans serveur Godot.
+// --navigateur firefox utilise Firefox et les compteurs Resource Timing, sans simulation réseau/CPU.
+// --arenes palais limite les connexions aux arènes demandées.
+// --pistes googoo,voie_lardon ajoute des mesures de courses locales en solo.
+// --course-seule 1 mesure seulement le démarrage direct des pistes demandées.
 // --cpu 4 applique le ralentissement simulé de Chromium au fil principal.
 // BANC_ANGLE=swiftshader force le rendu logiciel. Sous Linux sans fenêtre,
 // BANC_ANGLE=vulkan permet de demander ANGLE/Vulkan ; vérifier le champ « rendu ».
@@ -22,7 +26,7 @@
 //   2. même profil (cache chaud), une page neuve par arène : menu puis première connexion.
 // Les serveurs dédiés headless sont démarrés un par un (temps de démarrage mesuré).
 // Un processus lourd à la fois : lancer avec « flock /tmp/googookart-banc.lock nice -n 10 ».
-const { chromium } = require("playwright");
+const { chromium, firefox } = require("playwright");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -45,7 +49,14 @@ if (!fs.existsSync(path.join(dossier, "index.html"))) {
 }
 const projet = path.resolve(__dirname, "../goo-goo-kart");
 const menuSeul = options["menu-seul"] === "1";
-const ARENES = menuSeul ? [] : ["palais", "docks", "mine"];
+const courseSeule = options["course-seule"] === "1";
+const ARENES = menuSeul || courseSeule || options.arenes === "" ? [] : (options.arenes || "palais,docks,mine").split(",");
+const PISTES = menuSeul || !options.pistes ? [] : options.pistes.split(",");
+if (PISTES.some(piste => !/^[a-z0-9_]+$/.test(piste))) throw Error("Indiquer des identifiants de piste.");
+const avecFirefox = options.navigateur === "firefox";
+if (avecFirefox && (Number(options.debit) || Number(options.cpu) !== 1)) {
+  throw Error("La simulation du réseau et du CPU nécessite Chromium.");
+}
 const portBase = Number(options.port);
 const JEU_MS = 3000;
 const MENU_MS = 5000;
@@ -85,6 +96,12 @@ const fichiers = http.createServer((req, res) => {
   res.setHeader("ETag", c.etag);
   res.setHeader("Vary", "Accept-Encoding");
   if (req.headers["if-none-match"] === c.etag) return res.writeHead(304).end();
+  const piste = url.searchParams.get("piste");
+  if (ext === ".html" && piste && PISTES.includes(piste)) {
+    const args = ["--", "--banc", "--solo", "--mode", "course", "--piste",
+      `res://modes/course/${piste}/${piste}.tscn`, "--balade", "0"];
+    return res.end(c.brut.toString("utf8").replace('"args":["--","--banc"]', '"args":' + JSON.stringify(args)));
+  }
   const accepte = req.headers["accept-encoding"] || "";
   let corps = c.brut;
   if (c.br && accepte.includes("br")) { corps = c.br; res.setHeader("Content-Encoding", "br"); }
@@ -124,6 +141,27 @@ function demarrerServeur(arene, port) {
 // ---------- Mesures dans la page ----------
 function scriptPage() {
   window.banc = { marques: [], images: [], premierDessin: 0, longues: [], gl: [], wasm: [], rendu: "" };
+  const barres = new WeakSet();
+  new MutationObserver(() => {
+    const style = document.getElementById("ggk-chargement")?.firstChild?.style;
+    if (!style || barres.has(style)) return;
+    barres.add(style);
+    let effetsEnCours = false;
+    Object.defineProperty(style, "transform", {
+      get() { return style.getPropertyValue("transform"); },
+      set(valeur) {
+        const progression = Number(valeur.match(/^scaleX\(([^)]+)\)$/)?.[1]);
+        if (progression === 0.7 && !effetsEnCours) {
+          effetsEnCours = true;
+          window.banc.marques.push(["effets_debut", performance.now()]);
+        } else if (effetsEnCours && progression > 0.7) {
+          effetsEnCours = false;
+          window.banc.marques.push(["effets_fin", performance.now()]);
+        }
+        style.setProperty("transform", valeur);
+      },
+    });
+  }).observe(document, { subtree: true, childList: true });
   for (const nom of ["compileStreaming", "instantiateStreaming", "compile", "instantiate"]) {
     const original = WebAssembly[nom];
     if (!original) continue;
@@ -208,16 +246,33 @@ const relatives = (liste, debut, fin, gl = []) => {
 function pauses(images, debut, fin) {
   let plus50 = 0, max = 0;
   for (let i = 1; i < images.length; i++) {
-    if (images[i - 1] < debut || images[i] > fin) continue;
-    const d = images[i] - images[i - 1];
+    const d = Math.min(images[i], fin) - Math.max(images[i - 1], debut);
     if (d > 50) plus50++;
     max = Math.max(max, d);
   }
   return { plus50, max: Math.round(max) };
 }
 
+function mesureEffets(marques, images, debut, fin) {
+  const borne = nom => marques.find(([repere, t]) => repere === nom && t >= debut && t <= fin)?.[1];
+  const premier = borne("effets_debut"), dernier = borne("effets_fin");
+  if (premier !== undefined && dernier !== undefined)
+    return { duree: Math.round(dernier - premier), ...pauses(images, premier, dernier) };
+  return null;
+}
+
 async function ouvrirPage(contexte) {
   const page = await contexte.newPage();
+  const reseau = { requetes: 0, octets: 0, parFichier: {}, statuts: {} };
+  if (!avecFirefox) await mesurerCDP(contexte, page, reseau);
+  page.on("pageerror", e => console.error("Erreur page :", e.message));
+  page.on("console", m => { if (["error", "warning"].includes(m.type()) && !m.text().includes("api/salons") && !/Failed to (fetch|load resource)/.test(m.text())) console.error("Console :", m.text().slice(0, 300)); });
+  page.on("requestfailed", r => console.error("Requête échouée :", r.url(), r.failure()?.errorText));
+  await page.addInitScript(scriptPage);
+  return { page, reseau };
+}
+
+async function mesurerCDP(contexte, page, reseau) {
   const cdp = await contexte.newCDPSession(page);
   await cdp.send("Network.enable");
   if (Number(options.cpu) > 1) {
@@ -228,7 +283,6 @@ async function ouvrirPage(contexte) {
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: Number(options.latence) || 0,
       downloadThroughput: octets, uploadThroughput: octets });
   }
-  const reseau = { requetes: 0, octets: 0, parFichier: {}, statuts: {} };
   const urls = new Map();
   cdp.on("Network.responseReceived", e => {
     urls.set(e.requestId, e.response.url);
@@ -243,11 +297,6 @@ async function ouvrirPage(contexte) {
     const nom = path.basename(new URL(url).pathname);
     reseau.parFichier[nom] = (reseau.parFichier[nom] || 0) + e.encodedDataLength;
   });
-  page.on("pageerror", e => console.error("Erreur page :", e.message));
-  page.on("console", m => { if (["error", "warning"].includes(m.type()) && !m.text().includes("api/salons") && !/Failed to (fetch|load resource)/.test(m.text())) console.error("Console :", m.text().slice(0, 300)); });
-  page.on("requestfailed", r => console.error("Requête échouée :", r.url(), r.failure()?.errorText));
-  await page.addInitScript(scriptPage);
-  return { page, reseau };
 }
 
 async function attendreMarque(page, nom, nombre = 1, delai = 180000) {
@@ -273,7 +322,8 @@ async function chargerMenu(page, reseau) {
   }
   await navigation;
   await attendreMarque(page, "menu_affiche");
-  const octetsMenu = reseau.octets;
+  const octetsMenu = avecFirefox ? await page.evaluate(() => performance.getEntriesByType("resource")
+    .reduce((total, entree) => total + entree.transferSize, 0)) : reseau.octets;
   // Avec la page de démarrage du jeu (window.ggkPret), le menu n'est montré qu'une fois fluide.
   if (await page.evaluate(() => typeof window.ggkPret === "function")) await attendreMarque(page, "menu_revele");
   if (options.captures && !capturesFaites.has("menu")) {
@@ -288,6 +338,11 @@ async function chargerMenu(page, reseau) {
     .map(r => [r.name.split("/").pop().split("?")[0], {
       fin: Math.round(r.responseEnd), transfert: r.transferSize, encode: r.encodedBodySize, decode: r.decodedBodySize,
     }])));
+  if (avecFirefox) {
+    reseau.parFichier = Object.fromEntries(Object.entries(ressources).map(([nom, entree]) => [nom, entree.transfert]));
+    reseau.requetes = Object.keys(ressources).length;
+    reseau.octets = Object.values(reseau.parFichier).reduce((total, taille) => total + taille, 0);
+  }
   const banc = await page.evaluate(() => window.banc);
   const menu = (m.some(x => x[0] === "menu_revele") ? derniere : (l, n) => derniere(l, "menu_affiche"))(m, "menu_revele");
   let entree = menu;
@@ -323,9 +378,11 @@ async function rejoindre(page, arene) {
   const jouable = derniere(await marques(page), "jouable");
   await page.waitForTimeout(JEU_MS);
   const { images, gl } = await page.evaluate(() => ({ images: window.banc.images, gl: window.banc.gl }));
+  const m = await marques(page);
   return { arene, connexionJouable: Math.round(jouable - t0), pausesConnexion: pauses(images, t0, jouable),
-    pausesJeu3s: pauses(images, jouable, jouable + JEU_MS), glConnexion: coutGL(gl, t0, jouable),
-    reperes: relatives(await marques(page), t0, jouable, gl) };
+    effets: mesureEffets(m, images, t0, jouable), pausesJeu3s: pauses(images, jouable, jouable + JEU_MS),
+    glConnexion: coutGL(gl, t0, jouable), glJeu3s: coutGL(gl, jouable, jouable + JEU_MS),
+    reperes: relatives(m, t0, jouable, gl) };
 }
 
 async function quitter(page) {
@@ -350,39 +407,53 @@ async function principal() {
     viewport: { width: 1280, height: 720 }, args: ["--use-gl=angle", "--use-angle=" + (process.env.BANC_ANGLE || "gl"),
       "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required",
       "--mute-audio", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"] };
-  const contexte = await chromium.launchPersistentContext(profil, parametresNavigateur);
-  try {
-    // 1. Cache vide, puis tout le trajet dans la même page.
-    let { page, reseau } = await ouvrirPage(contexte);
-    resultat.froid.menu = await chargerMenu(page, reseau);
-    resultat.froid.parcours = [];
-    for (const arene of ARENES) {
-      const etape = await rejoindre(page, arene);
-      Object.assign(etape, await quitter(page));
-      resultat.froid.parcours.push(etape);
-    }
-    resultat.froid.octetsTotal = reseau.octets;
-    resultat.froid.marques = (await marques(page)).map(m => m[0] + "@" + Math.round(m[1]));
-    await page.close();
-    // 2. Cache chaud : une page neuve par arène.
-    if (menuSeul) {
-      ({ page, reseau } = await ouvrirPage(contexte));
-      resultat.chaud.menu = await chargerMenu(page, reseau);
+  const navigateur = avecFirefox ? firefox : chromium;
+  const parametres = avecFirefox ? {
+    viewport: parametresNavigateur.viewport,
+    proxy: { server: "http://127.0.0.1:9", bypass: "127.0.0.1" },
+    firefoxUserPrefs: { "media.volume_scale": "0.0" },
+  } : parametresNavigateur;
+  if (!courseSeule) {
+    const contexte = await navigateur.launchPersistentContext(profil, parametres);
+    resultat.navigateur = contexte.browser()?.version();
+    try {
+      // 1. Cache vide, puis tout le trajet dans la même page.
+      let { page, reseau } = await ouvrirPage(contexte);
+      resultat.froid.menu = await chargerMenu(page, reseau);
+      resultat.froid.parcours = [];
+      for (const arene of ARENES) {
+        const etape = await rejoindre(page, arene);
+        Object.assign(etape, await quitter(page));
+        resultat.froid.parcours.push(etape);
+      }
+      resultat.froid.octetsTotal = reseau.octets;
+      resultat.froid.marques = (await marques(page)).map(m => m[0] + "@" + Math.round(m[1]));
       await page.close();
+      // 2. Cache chaud, une page neuve par arène.
+      if (!ARENES.length) {
+        ({ page, reseau } = await ouvrirPage(contexte));
+        resultat.chaud.menu = await chargerMenu(page, reseau);
+        await page.close();
+      }
+      for (const arene of ARENES) {
+        ({ page, reseau } = await ouvrirPage(contexte));
+        const menu = await chargerMenu(page, reseau);
+        resultat.chaud[arene] = { menu, connexion: await rejoindre(page, arene) };
+        await page.close();
+      }
+    } finally {
+      await contexte.close();
     }
-    for (const arene of ARENES) {
-      ({ page, reseau } = await ouvrirPage(contexte));
-      const menu = await chargerMenu(page, reseau);
-      resultat.chaud[arene] = { menu, connexion: await rejoindre(page, arene) };
-      await page.close();
-    }
-  } finally {
-    await contexte.close();
-    fs.rmSync(profil, { recursive: true, force: true });
   }
+  fs.rmSync(profil, { recursive: true, force: true });
   // 3. Partie solo (?solo=1, Palais et 7 bots) dans un profil neuf : ni cache HTTP
   // ni cache de programmes WebGL de Chromium.
-  if (!menuSeul) await mesurerSolo(resultat, parametresNavigateur);
+  if (!menuSeul) {
+    if (PISTES.length) {
+      resultat.coursesSolo = {};
+      for (const piste of PISTES) resultat.coursesSolo[piste] = await mesurerSolo(navigateur, parametres, piste);
+    } else resultat.solo = await mesurerSolo(navigateur, parametres);
+  }
   fichiers.close();
   for (const jeu of Object.values(serveurs)) jeu.kill();
   const texte = JSON.stringify(resultat, null, 1);
@@ -390,20 +461,22 @@ async function principal() {
   console.log(texte);
 }
 
-async function mesurerSolo(resultat, parametresNavigateur) {
+async function mesurerSolo(navigateur, parametresNavigateur, piste = "") {
   const profilSolo = fs.mkdtempSync(path.join(os.tmpdir(), "banc-chargement-"));
-  const contexteSolo = await chromium.launchPersistentContext(profilSolo, parametresNavigateur);
+  const contexteSolo = await navigateur.launchPersistentContext(profilSolo, parametresNavigateur);
   try {
     const { page } = await ouvrirPage(contexteSolo);
-    await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?solo=1");
+    await page.goto("http://127.0.0.1:" + fichiers.address().port + "/index.html?solo=1&piste=" + piste);
     await attendreMarque(page, "jouable");
-    const jouable = derniere(await marques(page), "jouable");
+    const m = await marques(page);
+    const jouable = derniere(m, "jouable");
+    const debut = derniere(m, "etape_10");
     await page.waitForTimeout(JEU_MS);
     const solo = await page.evaluate(() => ({ images: window.banc.images, gl: window.banc.gl }));
-    resultat.solo = { jouable: Math.round(jouable), pausesChargement: pauses(solo.images, 0, jouable),
+    return { jouable: Math.round(jouable), chargement: Math.round(jouable - debut),
+      pausesChargement: pauses(solo.images, debut, jouable), effets: mesureEffets(m, solo.images, debut, jouable),
       pausesJeu3s: pauses(solo.images, jouable, jouable + JEU_MS), gl: coutGL(solo.gl, 0, jouable),
-      reperes: relatives(await marques(page), 0, jouable, solo.gl) };
-    await page.close();
+      glJeu3s: coutGL(solo.gl, jouable, jouable + JEU_MS), reperes: relatives(m, 0, jouable, solo.gl) };
   } finally {
     await contexteSolo.close();
     fs.rmSync(profilSolo, { recursive: true, force: true });
