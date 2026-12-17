@@ -121,6 +121,41 @@ func suivi(partie: Node) -> String:
 			return medaille
 	return ""
 
+## Course figée, bande rembobinée puis rattrapée : la simulation reprend à
+## l'état exact où elle s'était figée, et les temps finaux n'en changent pas.
+func marche_arriere(partie: Node, b: Control) -> void:
+	var bronze: Kart = partie.get_node("Karts/" + str(partie.ids_bots_medailles.bronze))
+	await appui(KEY_R)
+	var pas_fige: int = b.pas
+	var pose_figee: Transform3D = b.tete.bronze[0]
+	verifier(paused and partie.revue_figee and b.arriere, "R : marche arrière, course figée")
+	verifier(b.bouton_sens.text == "▶▶" and b.etiquette_vitesse.text == "◀ ×4", "Bouton et vitesse montrent la marche arrière (%s)" % b.etiquette_vitesse.text)
+	var chrono_fige: String = b.chrono.text
+	await create_timer(2.0).timeout
+	verifier(b.pas == pas_fige, "Simulation figée pendant la marche arrière")
+	verifier(b.curseur < pas_fige - 60, "Bande rembobinée (%d → %d)" % [pas_fige, b.curseur])
+	verifier(bronze.global_position.distance_to(pose_figee.origin) > 1.0, "Bot suivi ramené en arrière")
+	verifier(b.chrono.text < chrono_fige, "Chrono rembobiné (%s → %s)" % [chrono_fige, b.chrono.text])
+	await photo("limites-marche-arriere")
+	# Le menu par-dessus arrête la bande ; le fermer ne relance pas la course.
+	await appui(KEY_ESCAPE)
+	var curseur_menu: int = b.curseur
+	await create_timer(0.5).timeout
+	verifier(b.curseur == curseur_menu, "Bande arrêtée sous le menu")
+	await appui(KEY_ESCAPE)
+	verifier(paused and partie.revue_figee and b.pas == pas_fige, "Menu fermé : revue toujours figée")
+	await bouton_manette(JOY_BUTTON_X)
+	verifier(not b.arriere and b.bouton_sens.text == "◀◀" and b.etiquette_vitesse.text == "×4", "Ⓧ : marche avant")
+	var curseur_avant: int = b.curseur
+	await create_timer(0.2).timeout
+	verifier(b.curseur > curseur_avant and partie.revue_figee, "La bande avance avant de rattraper la course")
+	while partie.revue_figee:
+		await physics_frame
+	verifier(not paused and b.curseur == b.pas, "Simulation reprise au bout de la bande")
+	verifier(b.pas <= pas_fige + 1, "Reprise à l'instant figé (%d / %d)" % [b.pas, pas_fige])
+	await create_timer(0.5).timeout
+	verifier(b.pas > pas_fige, "Course repartie")
+
 func essayer() -> void:
 	load("res://ui/hud/revue.gd").indice_vitesse = 2
 	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
@@ -281,9 +316,20 @@ func essayer() -> void:
 	for i in 4:
 		await appui(KEY_UP)
 	verifier(Engine.time_scale == 4.0, "Retour à ×4 pour finir")
+	await create_timer(4.0).timeout
+	await marche_arriere(partie, b)
 	while not b.termine:
 		await create_timer(0.5).timeout
-	var attendus := {"or": 20933, "argent": 25700, "bronze": 32867}
+	# Rembobiner après l'arrivée retire le bilan, qui revient sans doublon.
+	await cliquer(bouton_texte(b, "◀◀"))
+	await create_timer(1.5).timeout
+	verifier(not b.termine and not b.bilan.visible, "Bilan retiré avant l'arrivée de bronze")
+	await cliquer(bouton_texte(b, "▶▶"))
+	while partie.revue_figee:
+		await physics_frame
+	await process_frame
+	verifier(b.termine and b.bilan.visible and b.lignes_bilan.get_child_count() == b.ordre.size(), "Bilan revenu, une ligne par concurrent (%d)" % b.lignes_bilan.get_child_count())
+	var attendus := {"or": 23600, "argent": 26000, "bronze": 32867}
 	for medaille: String in attendus:
 		verifier(b._total(medaille) == attendus[medaille], "Temps %s identique malgré les changements de vitesse (%d)" % [medaille, b._total(medaille)])
 	await appui(KEY_DOWN)

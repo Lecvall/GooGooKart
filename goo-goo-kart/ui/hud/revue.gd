@@ -2,6 +2,11 @@
 ## bots (et du record humain rejoué), choix du kart suivi par la caméra, puis
 ## bilan à l'arrivée. Ne pilote rien : la course est simulée par la partie solo,
 ## comme en Speedrun, et le record suit sa trace (voir trace_course.gd).
+##
+## Marche arrière : la simulation ne se déroule pas à l'envers. La course se
+## fige (comme en pause) et la revue rembobine sa bande, où chaque pas physique
+## a laissé la pose de chaque concurrent. Repartie en avant, la bande rattrape
+## l'instant figé, puis la simulation reprend telle qu'elle s'était arrêtée.
 extends Control
 
 const Fantomes := preload("res://partie/fantomes.gd")
@@ -18,6 +23,18 @@ const TEXTE := preload("res://ui/polices/texte.tres")
 const VITESSES := [0.25, 0.5, 1.0, 2.0, 4.0]
 ## Vitesse choisie, gardée d'une revue à l'autre pendant la session.
 static var indice_vitesse := 2
+## Valeurs par concurrent et par pas sur la bande (voir _enregistrer).
+const CHAMPS := 26
+## Indices : 0 à 14 base, origine et vitesse ; puis les nombres seuls.
+const NOMBRES := 15
+const VOL := 23
+const TOUR := 24
+const RANG := 25
+## Dix minutes à 60 pas par seconde, quelques dizaines de Mo au plus.
+const MAXIMUM_BANDE := 36000
+## Ce que la bande modifie sur un kart figé, rendu tel quel à la reprise.
+const ETAT := {"": ["global_transform", "velocity", "vitesse_avant", "sens_derapage", "turbo_restant"],
+	"commandes": ["direction", "gaz", "frein", "derapage", "derapage_appui"], "aura": ["en_vol", "figure"]}
 
 var hud: CanvasLayer
 var suivi := "or"
@@ -38,12 +55,23 @@ var passages := {}
 var stick := Vector2i.ZERO
 var commandes := preload("res://ui/hud/revue_commandes.gd").new()
 var etiquette_vitesse := Label.new()
+var bouton_sens: Button
+## Marche arrière demandée, et pas affiché : égal à « pas » hors de la bande.
+var arriere := false
+var curseur := 0
+## Pas après pas, CHAMPS valeurs pour chaque concurrent de « ordre ».
+var bande := PackedFloat32Array()
+## État exact de chaque kart au moment de figer la course.
+var tete := {}
 ## Pas physiques par seconde du projet, base du chrono et des vitesses.
 var hz_base: int = ProjectSettings.get_setting("physics/common/physics_ticks_per_second", 60)
 
 func _ready() -> void:
-	# Le HUD continue pendant la pause ; la revue, elle, se fige avec la course.
-	process_mode = Node.PROCESS_MODE_PAUSABLE
+	# La marche arrière fige la course : la revue, elle, continue pour rembobiner.
+	# Elle s'arrête seulement quand le menu est ouvert (voir _menu_ouvert).
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Après le pas des karts : la bande garde la pose qu'ils viennent de prendre.
+	process_physics_priority = 1000
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var partie: Node = hud.partie
 	if not partie.revue_trace.is_empty():
@@ -102,13 +130,16 @@ func _ready() -> void:
 	rangee.add_child(nom_suivi)
 	rangee.add_child(_bouton("▶", changer.bind(1)))
 	rangee.add_child(VSeparator.new())
+	bouton_sens = _bouton("◀◀", inverser)
+	bouton_sens.tooltip_text = "Marche arrière (R, Ⓧ)"
+	rangee.add_child(bouton_sens)
 	rangee.add_child(_bouton("−", accelerer.bind(-1)))
 	etiquette_vitesse.add_theme_font_override("font", TITRE)
 	etiquette_vitesse.add_theme_font_size_override("font_size", 22)
 	etiquette_vitesse.add_theme_color_override("font_color", CREME)
 	etiquette_vitesse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiquette_vitesse.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	etiquette_vitesse.custom_minimum_size.x = 64
+	etiquette_vitesse.custom_minimum_size.x = 84
 	rangee.add_child(etiquette_vitesse)
 	rangee.add_child(_bouton("+", accelerer.bind(1)))
 	rangee.add_child(VSeparator.new())
@@ -193,8 +224,11 @@ func _bouton(texte: String, rappel: Callable) -> Button:
 	bouton.pressed.connect(rappel)
 	return bouton
 
+func _menu_ouvert() -> bool:
+	return hud.pause_menu.visible
+
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_echo():
+	if ev.is_echo() or _menu_ouvert():
 		return
 	if ev is InputEventJoypadMotion:
 		# Le stick envoie un flot d'événements : un seul changement par poussée.
@@ -222,6 +256,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		accelerer(1)
 	elif ev.is_action_pressed("ui_down"):
 		accelerer(-1)
+	elif (ev is InputEventKey and ev.is_action_pressed("p1_retour")) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X):
+		inverser()
 	elif termine and ev.is_action_pressed("ui_accept"):
 		hud.partie.revoir.emit()
 	else:
@@ -238,11 +275,29 @@ func _appliquer_vitesse() -> void:
 	var vitesse: float = VITESSES[indice_vitesse]
 	Engine.physics_ticks_per_second = roundi(hz_base * vitesse)
 	Engine.time_scale = vitesse
-	etiquette_vitesse.text = {0.25: "×¼", 0.5: "×½"}.get(vitesse, "×%d" % roundi(vitesse))
+	etiquette_vitesse.text = ("◀ " if arriere else "") + {0.25: "×¼", 0.5: "×½"}.get(vitesse, "×%d" % roundi(vitesse))
+	etiquette_vitesse.add_theme_color_override("font_color", CITRON if arriere else CREME)
+	if bouton_sens:
+		bouton_sens.text = "▶▶" if arriere else "◀◀"
+		bouton_sens.tooltip_text = ("Marche avant" if arriere else "Marche arrière") + " (R, Ⓧ)"
 
 func _exit_tree() -> void:
 	Engine.physics_ticks_per_second = hz_base
 	Engine.time_scale = 1.0
+	# Quitter ou revoir pendant la marche arrière : ne pas laisser l'arbre en pause.
+	if hud and is_instance_valid(hud.partie) and hud.partie.revue_figee:
+		hud.partie.figer_revue(false)
+
+## Marche arrière ou avant, à la vitesse choisie. Seulement pendant la course :
+## la bande commence à « Partez ! ».
+func inverser() -> void:
+	var partie: Node = hud.partie
+	if partie.course == null or partie.phase != "en_cours" or _nombre() == 0:
+		return
+	arriere = not arriere
+	if arriere and not partie.revue_figee:
+		_figer()
+	_appliquer_vitesse()
 
 func changer(sens: int) -> void:
 	_suivre(ordre[wrapi(ordre.find(suivi) + sens, 0, ordre.size())])
@@ -281,14 +336,22 @@ func _suivre(cle: String) -> void:
 	var camera := get_viewport().get_camera_3d() as KartCamera
 	if kart and camera:
 		camera.cible = kart
+		# Portée par le kart local, elle doit suivre la bande malgré la course figée.
+		camera.process_mode = Node.PROCESS_MODE_ALWAYS
 
 ## Chrono en pas de simulation, comme les références du classement : un à-coup
 ## d'affichage ralentit la course rejouée sans fausser ses temps.
 func _physics_process(_delta: float) -> void:
 	var partie: Node = hud.partie
-	if partie.course == null or partie.phase != "en_cours":
+	if _menu_ouvert() or partie.course == null or partie.phase != "en_cours":
+		return
+	if partie.revue_figee:
+		_derouler()
+		return
+	if get_tree().paused:
 		return
 	pas += 1
+	curseur = pas
 	for cle: String in ordre:
 		var e: Dictionary = partie.course.pilotes.get(_id(cle), {})
 		if e.is_empty():
@@ -296,14 +359,124 @@ func _physics_process(_delta: float) -> void:
 		var tours: Array = passages.get_or_add(cle, [])
 		if e.passages.size() > tours.size():
 			tours.append(_ms(pas))
+	_enregistrer()
+
+## Pas enregistrés sur la bande.
+func _nombre() -> int:
+	return bande.size() / (CHAMPS * ordre.size())
+
+## Une ligne de bande par pas : pose, vitesse et ce que lisent la caméra
+## (turbo, dérapage) et le panneau des commandes, puis tour et rang affichés.
+func _enregistrer() -> void:
+	if pas > MAXIMUM_BANDE:
+		return
+	var classement := {}
+	var lignes_course: Array = hud.partie.course.lignes
+	for i in lignes_course.size():
+		classement[int(lignes_course[i].id)] = [lignes_course[i].tour, i]
+	var debut := bande.size()
+	bande.resize(debut + CHAMPS * ordre.size())
+	for j in ordre.size():
+		var kart := _kart(ordre[j])
+		if not kart:
+			continue
+		var i := debut + j * CHAMPS
+		var t := kart.global_transform
+		var valeurs := [t.basis.x, t.basis.y, t.basis.z, t.origin, kart.velocity]
+		for k in valeurs.size():
+			for axe in 3:
+				bande[i + k * 3 + axe] = valeurs[k][axe]
+		var c := kart.commandes
+		var reste := [kart.vitesse_avant, kart.sens_derapage, kart.turbo_restant,
+			c.direction if c else 0.0, c.gaz if c else 0.0, c.frein if c else 0.0,
+			float(c and c.derapage), float(c and c.derapage_appui),
+			float(kart.aura.en_vol) + 2.0 * float(kart.aura.figure)]
+		reste.append_array(classement.get(_id(ordre[j]), [1, j]))
+		for k in reste.size():
+			bande[i + NOMBRES + k] = reste[k]
+
+func _lire(n: int, j: int, champ: int) -> float:
+	return bande[((n - 1) * ordre.size() + j) * CHAMPS + champ]
+
+## Course figée : la bande recule ou avance d'un pas par pas physique, donc à
+## la vitesse choisie. Revenue au bout, la simulation reprend.
+func _derouler() -> void:
+	var n := _nombre()
+	curseur = clampi(curseur + (-1 if arriere else 1), 1, n)
+	if not arriere and curseur >= n:
+		_reprendre()
+		return
+	for j in ordre.size():
+		var kart := _kart(ordre[j])
+		if not kart:
+			continue
+		var v := func(champ: int) -> float: return _lire(curseur, j, champ)
+		var vecteurs := []
+		for k in 5:
+			vecteurs.append(Vector3(v.call(k * 3), v.call(k * 3 + 1), v.call(k * 3 + 2)))
+		kart.global_transform = Transform3D(Basis(vecteurs[0], vecteurs[1], vecteurs[2]), vecteurs[3])
+		kart.velocity = vecteurs[4]
+		kart.vitesse_avant = v.call(NOMBRES)
+		kart.sens_derapage = roundi(v.call(NOMBRES + 1))
+		kart.turbo_restant = v.call(NOMBRES + 2)
+		var c := kart.commandes
+		if c:
+			c.direction = v.call(NOMBRES + 3)
+			c.gaz = v.call(NOMBRES + 4)
+			c.frein = v.call(NOMBRES + 5)
+			c.derapage = v.call(NOMBRES + 6) > 0.5
+			c.derapage_appui = v.call(NOMBRES + 7) > 0.5
+		var vol := roundi(v.call(VOL))
+		kart.aura.en_vol = vol & 1 != 0
+		kart.aura.figure = vol & 2 != 0
+
+func _figer() -> void:
+	tete.clear()
+	for cle: String in ordre:
+		var kart := _kart(cle)
+		if kart:
+			var valeurs := []
+			for chemin: String in ETAT:
+				var objet: Object = kart if chemin.is_empty() else kart.get(chemin)
+				for propriete: String in ETAT[chemin]:
+					valeurs.append(objet.get(propriete) if objet else null)
+			tete[cle] = valeurs
+	curseur = _nombre()
+	hud.partie.figer_revue(true)
+
+## Les karts reprennent exactement l'état figé : les bots rouleront comme si
+## la course ne s'était jamais arrêtée.
+func _reprendre() -> void:
+	for cle: String in tete:
+		var kart := _kart(cle)
+		if not kart:
+			continue
+		var i := 0
+		for chemin: String in ETAT:
+			var objet: Object = kart if chemin.is_empty() else kart.get(chemin)
+			for propriete: String in ETAT[chemin]:
+				if objet:
+					objet.set(propriete, tete[cle][i])
+				i += 1
+	tete.clear()
+	curseur = pas
+	hud.partie.figer_revue(false)
 
 func _ms(n: int) -> int:
 	return roundi(n * 1000.0 / hz_base)
 
+## Passages déjà franchis au pas affiché : tous, hors de la bande.
+func _passages(cle: String) -> Array:
+	var tours: Array = passages.get(cle, [])
+	if curseur >= pas:
+		return tours
+	var maintenant := _ms(curseur)
+	return tours.filter(func(t: int): return t <= maintenant)
+
 ## Temps total, 0 tant que le kart roule. Le record garde son temps officiel :
 ## la revue le rejoue à 20 images par seconde, à une étape près.
 func _total(cle: String) -> int:
-	var tours: Array = passages.get(cle, [])
+	var tours := _passages(cle)
 	if tours.size() < hud.partie.course.tours:
 		return 0
 	return int(hud.partie.revue_trace.get("temps", tours[-1])) if cle == "humain" else tours[-1]
@@ -313,7 +486,7 @@ func _meilleur_tour(cle: String) -> int:
 		return int(hud.partie.revue_trace.meilleur)
 	var meilleur := 0
 	var precedent := 0
-	for passage: int in passages.get(cle, []):
+	for passage: int in _passages(cle):
 		meilleur = passage - precedent if not meilleur else mini(meilleur, passage - precedent)
 		precedent = passage
 	return meilleur
@@ -328,7 +501,7 @@ func _process(_delta: float) -> void:
 	var kart := _kart(suivi)
 	if kart and camera and camera.cible != kart:
 		_suivre(suivi)
-	var maintenant := _ms(pas)
+	var maintenant := _ms(curseur)
 	annonce.text = ""
 	if partie.phase == "depart":
 		annonce.text = str(maxi(1, ceili(partie._temps_restant_ms() / 1000.0)))
@@ -345,6 +518,14 @@ func _process(_delta: float) -> void:
 		var rang := {}
 		for i in bots.size():
 			rang[_cle(bots[i])] = i
+		if partie.revue_figee:
+			# Sur la bande, tours et rangs sont ceux du pas affiché.
+			bots = bots.map(func(e: Dictionary):
+				var j := ordre.find(_cle(e))
+				var copie := e.duplicate()
+				copie.tour = roundi(_lire(curseur, j, TOUR))
+				rang[_cle(e)] = roundi(_lire(curseur, j, RANG))
+				return copie)
 		bots.sort_custom(func(a: Dictionary, b: Dictionary):
 			var ta := _total(_cle(a))
 			var tb := _total(_cle(b))
@@ -368,9 +549,14 @@ func _process(_delta: float) -> void:
 	else:
 		sous_titre.text = "%s · tour %d / %d" % [_nom(suivi), ligne_suivie.tour, course.tours]
 	_afficher_lignes(bots, course.tours)
-	if not termine and bots.size() == ordre.size() and ordre.all(func(c: String): return _total(c) > 0):
-		termine = true
-		_afficher_bilan(bots)
+	# Rembobiner avant une arrivée retire le bilan, qui revient à la fin.
+	var arrives := bots.size() == ordre.size() and ordre.all(func(c: String): return _total(c) > 0)
+	if arrives != termine:
+		termine = arrives
+		if termine:
+			_afficher_bilan(bots)
+		else:
+			bilan.hide()
 
 func _afficher_lignes(bots: Array, tours: int) -> void:
 	while lignes.get_child_count() < bots.size():
@@ -397,6 +583,8 @@ func _afficher_lignes(bots: Array, tours: int) -> void:
 			cellule.add_theme_color_override("font_color", couleur)
 
 func _afficher_bilan(bots: Array) -> void:
+	for ligne in lignes_bilan.get_children():
+		ligne.free()
 	# Déjà classés par temps d'arrivée, comme au classement.
 	for e: Dictionary in bots:
 		var ligne := HBoxContainer.new()
