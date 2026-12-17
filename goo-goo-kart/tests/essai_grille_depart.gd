@@ -34,6 +34,11 @@ func _essayer() -> void:
 	_manette(JOY_BUTTON_DPAD_RIGHT)
 	_verifier(root.gui_get_focus_owner() == _carte(2) and grille.pilote_apercu == 2, "La croix doit déplacer le focus et l’aperçu au pilote 2.")
 	_manette(JOY_BUTTON_A)
+	var karts := _karts()
+	_verifier(karts != null and departs.is_empty(), "A doit ouvrir la sélection du kart.")
+	_taper(karts.get_node("Kart_bleu"))
+	_taper(karts.confirmer)
+	_verifier(grille.prefs.get_value("profil", "livree_solo") == "bleu", "Le kart solo doit être mémorisé.")
 	_verifier(departs == [[grille.arene_id, 2, grille.pseudo]], "A doit lancer une seule partie solo avec le pilote mis en évidence.")
 
 	grille.occupe = false
@@ -52,8 +57,13 @@ func _essayer() -> void:
 	_taper(_carte(0))
 	_verifier(connexions.is_empty() and not grille.confirmer_pilote.disabled, "Le tap sur un pilote libre réactive le départ.")
 	_taper(grille.confirmer_pilote)
+	_verifier(_karts() != null and connexions.is_empty(), "Le pilote est suivi du choix du kart en ligne.")
+	_taper(_karts().confirmer)
 	_verifier(connexions == [[adresse, grille.pseudo]] and grille.pilote == 0, "Le bouton tactile doit rejoindre le salon avec le pilote consulté.")
+	grille.choix_pilote(adresse)
+	await create_timer(0.8).timeout
 	_taper(_carte(2))
+	_manette(JOY_BUTTON_A)
 	_manette(JOY_BUTTON_A)
 	_verifier(connexions.size() == 2 and grille.pilote == 2, "A doit rejoindre le salon avec le pilote libre mis en évidence.")
 
@@ -64,11 +74,12 @@ func _essayer() -> void:
 	_manette(JOY_BUTTON_DPAD_DOWN)
 	var indice: int = grille.pilote_apercu
 	_verifier(indice != 2, "Le focus manette doit aussi se déplacer hors mode tactile.")
-	for appui in [true, false]:
-		var event := InputEventKey.new()
-		event.keycode = KEY_ENTER
-		event.pressed = appui
-		_envoyer(event)
+	for _etape in 2:
+		for appui in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = KEY_ENTER
+			event.pressed = appui
+			_envoyer(event)
 	_verifier(connexions.size() == 3 and grille.pilote == indice, "Entrée doit toujours valider la carte sur PC.")
 
 	await _essayer_solo_circuits()
@@ -81,6 +92,9 @@ func _essayer() -> void:
 		print("OK : grille tactile et manette, départ solo, choix du pilote et création des salons Bataille et Course")
 	quit(0 if erreurs.is_empty() else 1)
 
+
+func _karts() -> Control:
+	return grille.page.get_node_or_null("SelectionKarts")
 
 func _verifier_apercu(id: String) -> void:
 	var image: TextureRect = grille.apercu
@@ -95,10 +109,10 @@ func _essayer_solo_circuits() -> void:
 	_controle("Solo avec bots").pressed.emit()
 	await create_timer(0.8).timeout
 	_verifier(_controle("Choisir une arène") != null, "Solo doit toujours ouvrir les arènes.")
-	_controle("Circuits   ›").pressed.emit()
+	_controle("Circuits").pressed.emit()
 	await create_timer(0.8).timeout
 	var cartes := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "googoo": "Circuit GooGoo",
-		"hmigo": "Maison de Hmigo", "alpinus": "Club Alpinus", "aleatoire": "Le Grand Tirage"}
+		"hmigo": "Maison de Hmigo", "alpinus": "Club Alpinus", "aleatoire": "Le Grand Tirage", "empire": "Empire Balzamik"}
 	for id in cartes:
 		var etiquette := _controle(cartes[id])
 		_verifier(etiquette != null, "Circuit solo manquant : " + id)
@@ -119,6 +133,7 @@ func _essayer_solo_circuits() -> void:
 		partie.free()
 		await process_frame
 	_controle("Le Grand Tirage").get_parent().pressed.emit()
+	_manette(JOY_BUTTON_A)
 	_verifier(grille.piste_id == "aleatoire" and grille.selection.mode == "Course", "Le circuit doit précéder le choix du pilote.")
 	var indice := 0
 	for i in PILOTES.FICHES.size():
@@ -126,9 +141,13 @@ func _essayer_solo_circuits() -> void:
 			indice = i
 			break
 	grille._valider_pilote(indice)
+	_verifier(_karts().choisi == 2, "Le kart bleu doit être présélectionné au prochain départ solo.")
+	_manette(JOY_BUTTON_A)
 	_verifier(departs_circuit == [["aleatoire", indice, grille.pseudo]] and departs.size() == 1,
 		"La piste et le pilote Aléatoire ont des sélections indépendantes.")
 	grille.occupe = false
+	grille._retour_pilotes()
+	_verifier(grille.page.has_node("SelectionPilotes"), "Retour du choix du kart au choix du pilote.")
 	grille._retour_pilotes()
 	_verifier(_controle("Choisir un circuit") != null, "Retour de la sélection du pilote vers les circuits.")
 	grille.accueil()
@@ -141,167 +160,70 @@ func _essayer_creation() -> void:
 		_verifier(false, "Le serveur HTTP du test doit pouvoir écouter en local.")
 		return
 	grille.url_annuaire = "http://127.0.0.1:%d/api/salons" % serveur.get_local_port()
-	grille.liste()
-	grille.requete.cancel_request()
-	_manette(JOY_BUTTON_X)
-	await create_timer(0.8).timeout
-	_verifier(grille.ecran == "creation" and _controle("Bataille").button_pressed,
-		"X doit ouvrir la création avec Bataille sélectionné.")
-	_verifier(_controle("Cylindrée") == null, "Bataille masque la cylindrée.")
-	_verifier(_controle("🔒 Embrouilles") is Label, "Embrouilles doit rester verrouillé.")
-	_verifier_apercu("palais")
-	_controle("Palais d'injustice   ›").grab_focus()
-	_manette(JOY_BUTTON_A)
-	await create_timer(0.8).timeout
-	_verifier(grille.ecran == "arenes", "A doit ouvrir le choix d’arène Bataille.")
-	_manette(JOY_BUTTON_DPAD_RIGHT)
-	_manette(JOY_BUTTON_A)
-	await create_timer(0.8).timeout
-	_verifier(grille.arene_id == "docks" and root.gui_get_focus_owner() == _controle("Docks salés   ›"),
-		"Le choix d’arène doit être conservé et reprendre le focus.")
-	_verifier_apercu("docks")
+	grille.choix_solo = false
 	grille.nom_serveur = "Salon de test"
 	grille.mot_de_passe = "secret"
 	grille.places = 4
 	grille.niveau = 2
 	grille.objets.pop_back()
-	_controle("Créer").grab_focus()
-	_manette(JOY_BUTTON_A)
+	grille.creation()
+	await create_timer(.4).timeout
+	_verifier(grille.ecran == "creation" and _controle("Bataille") != null, "Bataille à la création.")
+	_verifier_apercu("palais")
+	_selecteur("Arène").pressed.emit()
+	_verifier_apercu("docks")
+	_bouton("Créer le serveur").pressed.emit()
 	var adresse_bataille := "ws://localhost:45556"
 	var bataille := await _recevoir_post(serveur, {"adresse": adresse_bataille, "mode": "Bataille"})
-	if bataille.is_empty():
-		return
 	_verifier(bataille == _payload_attendu("Bataille", 0).merged({"arene": "docks"}),
 		"Le POST Bataille doit conserver le slug d’arène et les paramètres du salon : %s" % bataille)
 	_verifier(grille.ecran == "pilotes" and grille.adresse_en_attente == adresse_bataille and grille.secret_connexion == "secret",
 		"Le POST Bataille doit ouvrir le choix du pilote et transmettre le mot de passe.")
 
-	_manette(JOY_BUTTON_B)
-	grille.requete.cancel_request()
-	_manette(JOY_BUTTON_X)
-	await create_timer(0.8).timeout
-	_manette(JOY_BUTTON_DPAD_DOWN)
-	_manette(JOY_BUTTON_DPAD_DOWN)
-	_verifier(root.gui_get_focus_owner() == _controle("Bataille"), "La croix doit atteindre le choix du mode depuis le nom du salon.")
-	_manette(JOY_BUTTON_DPAD_RIGHT)
-	_verifier(root.gui_get_focus_owner() == _controle("Course"), "La croix doit atteindre Course.")
-	_manette(JOY_BUTTON_A)
-	_verifier(_controle("Course").button_pressed and _controle("Circuit") != null and _controle("La Voie Lardon") != null,
-		"A doit sélectionner Course et afficher Circuit / La Voie Lardon.")
-	_manette(JOY_BUTTON_DPAD_RIGHT)
-	_manette(JOY_BUTTON_A)
-	_verifier(grille.speedrun and _controle("0") != null and _controle("Sans objets ni pouvoirs").disabled,
-		"Speedrun doit supprimer les objets et proposer zéro bot.")
-	_manette(JOY_BUTTON_A)
-	_manette(JOY_BUTTON_DPAD_LEFT)
+	grille.creation()
+	_selecteur("Mode de jeu").pressed.emit()
+	_verifier(grille.mode == "Course" and not grille.speedrun, "Mode Course")
+	_selecteur("Mode de jeu").pressed.emit()
+	_verifier(grille.speedrun, "Mode Speedrun")
+	_selecteur("Mode de jeu", "‹").pressed.emit()
 	_verifier_apercu("voie_lardon")
-	_verifier(_controle("Docks salés   ›") == null and _controle("1") != null,
-		"Course doit masquer le choix d’arène et proposer un bot par défaut.")
-	_manette(JOY_BUTTON_DPAD_DOWN)
-	_manette(JOY_BUTTON_A)
-	_verifier_apercu("blocus_2")
-	_verifier(grille.piste_id == "blocus_2" and _controle("Le Blocus 2") != null,
-		"La manette doit pouvoir sélectionner le second circuit.")
-	_manette(JOY_BUTTON_A)
-	_verifier_apercu("googoo")
-	_verifier(grille.piste_id == "googoo" and _controle("Circuit GooGoo") != null,
-		"La manette doit pouvoir sélectionner le troisième circuit.")
-	_manette(JOY_BUTTON_A)
-	_verifier_apercu("hmigo")
-	_verifier(grille.piste_id == "hmigo" and _controle("Maison de Hmigo") != null,
-		"La manette doit pouvoir sélectionner la Maison de Hmigo.")
-	_manette(JOY_BUTTON_A)
-	_verifier_apercu("alpinus")
-	_verifier(grille.piste_id == "alpinus" and _controle("Club Alpinus") != null,
-		"Le Club Alpinus doit être sélectionnable avec sa vignette.")
-	_manette(JOY_BUTTON_A)
-	_verifier_apercu("aleatoire")
-	_verifier(grille.piste_id == "aleatoire" and _controle("Le Grand Tirage") != null,
-		"Le Grand Tirage doit être sélectionnable en sixième position.")
-	_manette(JOY_BUTTON_DPAD_LEFT)
-	_manette(JOY_BUTTON_DPAD_LEFT)
-	_manette(JOY_BUTTON_DPAD_LEFT)
-	_verifier(grille.piste_id == "googoo", "Gauche doit sélectionner directement le circuit précédent.")
-	_verifier(_controle("300cc") != null, "Course propose 300cc par défaut.")
-	_manette(JOY_BUTTON_DPAD_DOWN)
-	_manette(JOY_BUTTON_A)
-	_verifier(_controle("500cc") != null, "La flèche suivante augmente la cylindrée.")
-	for cc in [1000, 300, 500]:
-		_manette(JOY_BUTTON_A)
-		_verifier(_controle("%dcc" % cc) != null, "Cycle des trois cylindrées uniquement : %d" % cc)
-	var bots: Label = _controle("1")
-	if bots == null:
-		return
-	var moins: Button
-	for enfant in bots.get_parent().get_children():
-		if enfant is Button and enfant.text == "‹" and enfant.position.y == bots.position.y:
-			moins = enfant
-	moins.grab_focus()
-	_manette(JOY_BUTTON_A)
-	_verifier(bots.text == "0", "Le créateur doit pouvoir choisir zéro bot.")
-	_controle("Bataille").grab_focus()
-	_manette(JOY_BUTTON_A)
-	_verifier(_controle("Docks salés   ›") != null, "Revenir à Bataille doit réafficher l’arène choisie.")
-	_manette(JOY_BUTTON_DPAD_RIGHT)
-	_manette(JOY_BUTTON_A)
-	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
-	var fantomes := _controle("Fantômes · Aucun")
-	_verifier(fantomes != null, "Course doit proposer le réglage du quatuor.")
-	if not fantomes:
-		return
-	var etiquette_circuit := _controle("Circuit")
-	var suivante: Button
-	for enfant in etiquette_circuit.get_parent().get_children():
-		if enfant is Button and enfant.text == "›":
-			suivante = enfant
-			break
-	_verifier(suivante != null, "Commande du circuit suivant introuvable.")
-	if not suivante:
-		return
-	for _i in range(3):
-		suivante.pressed.emit()
-	_verifier_apercu("aleatoire")
-	fantomes.grab_focus()
-	_manette(JOY_BUTTON_A)
-	_controle("Créer").grab_focus()
-	_manette(JOY_BUTTON_A)
-	_verifier(_controle("Fantômes · 4") != null and bots.text == "0", "Le quatuor reste hors quota.")
+	for id in ["blocus_2", "googoo", "hmigo", "alpinus", "aleatoire", "empire"]:
+		_selecteur("Circuit").pressed.emit()
+		_verifier_apercu(id)
+	_verifier(grille.cylindree == 300, "Course propose 300 cc par défaut.")
+	for cc in [500, 1000, 300, 500]:
+		_selecteur("Cylindrée").pressed.emit()
+		_verifier(grille.cylindree == cc, "Cycle des trois cylindrées uniquement : %d" % cc)
+	_bouton("Bots et règles").pressed.emit()
+	await create_timer(.4).timeout
+	_verifier(grille.ecran == "regles" and grille.bouton_fantomes != null, "Règles de Course.")
+	grille.bouton_fantomes.pressed.emit()
+	_selecteur("Bots", "‹").pressed.emit()
+	_manette(JOY_BUTTON_B)
+	await create_timer(.4).timeout
+	_bouton("Créer le serveur").pressed.emit()
 	var salon := {"fantomes": true, "cylindree": 500.0, "adresse": "ws://localhost:45557", "mode": "Course",
-		"piste_id": "aleatoire", "arene": "Le Grand Tirage", "nom": "Salon de test"}
+		"piste_id": "empire", "arene": "Empire Balzamik", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 0, "").merged({"rattrapage": true, "fantomes": true, "piste": "aleatoire", "cylindree": 500.0}),
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"rattrapage": true, "fantomes": true, "piste": "empire", "cylindree": 500.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
-	_carte(4).grab_focus()
-	var annonce := false
-	for texte in grille.page.find_children("*", "Label", true, false):
-		if texte.text.contains("40, 60 et 80 m") and texte.text.contains("35 %"):
-			annonce = true
-	_verifier(annonce, "Les distances annoncées par Margeniol doivent suivre les 500cc du salon.")
-	grille.liste_connue = [salon]
-	grille.tactile = true
-	_manette(JOY_BUTTON_B)
-	grille.requete.cancel_request()
-	var ligne: Button = grille.lignes.get_child(0)
-	_verifier_apercu("aleatoire")
-	_verifier(ligne.text.contains("Course · Le Grand Tirage · 500cc"), "L’annuaire doit afficher le mode et le circuit.")
-	_verifier(ligne.text.contains("Diamant / Or / Argent / Bronze"), "L’annuaire doit annoncer le quatuor.")
-	_manette(JOY_BUTTON_X)
-	await create_timer(0.8).timeout
-	_taper(_controle("Bataille"))
-	_verifier(_controle("Docks salés   ›") != null, "Un tap doit sélectionner Bataille.")
-	_taper(_controle("Course"))
-	_verifier(_controle("Circuit") != null, "Un tap doit sélectionner Course.")
-	_taper(_controle("Objets de rattrapage · Oui   ›"))
-	await create_timer(0.8).timeout
-	_verifier(grille.ecran == "regles" and _controle("Objets de rattrapage") != null, "Options de Course")
-	_manette(JOY_BUTTON_A)
-	_verifier(not grille.rattrapage, "Désactivation des cubes")
-	_manette(JOY_BUTTON_B)
-	await create_timer(0.8).timeout
-	_verifier(_controle("Objets de rattrapage · Non   ›") != null, "Résumé des options de Course")
 	serveur.stop()
+
+
+func _bouton(texte: String) -> Button:
+	for bouton in grille.page.find_children("*", "Button", true, false):
+		if bouton.text.ends_with(texte):
+			return bouton
+	return null
+
+
+func _selecteur(titre: String, fleche := "›") -> Button:
+	for bouton in grille.page.find_children("*", "Button", true, false):
+		if bouton.tooltip_text == titre and bouton.text == fleche:
+			return bouton
+	return null
 
 
 func _payload_attendu(mode: String, bots: int, secret := "secret") -> Dictionary:

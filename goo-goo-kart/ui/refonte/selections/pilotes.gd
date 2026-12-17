@@ -59,19 +59,6 @@ func _ready() -> void:
 	detail = commande("X", "GooGoo Time", _detail)
 	confirmer = commande("A", "Valider", func(): menu._valider_pilote(choisi))
 	menu.confirmer_pilote = confirmer
-	# Le service existant reste la seule autorité pour le déblocage Or.
-	var autorisation := Button.new()
-	autorisation.visible = false
-	autorisation.visibility_changed.connect(func():
-		if autorisation.visible:
-			menu.page.set_meta("or_debloque", true)
-			autorisation.hide())
-	add_child(autorisation)
-	var progression := Label.new()
-	progression.hide()
-	add_child(progression)
-	if not menu.adresse_en_attente.is_empty():
-		menu._progression(progression, autorisation)
 	super._ready()
 	boutons[menu.pilote].grab_focus()
 	menu._marquer_pilotes()

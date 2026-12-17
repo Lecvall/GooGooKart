@@ -3,6 +3,7 @@ extends SceneTree
 ## Sans argument, vérifier Le Blocus 2. --details liste toutes les anomalies.
 ## Tester chaque couche de sol isolément, puis les obstacles en place.
 ## La normale locale suit les boucles de la Voie Lardon.
+## Pour Empire, lancer design/courses/empire/audit.gd afin de compter séparément ses quatre sauts.
 
 var espace: PhysicsDirectSpaceState3D
 var sonde := PhysicsPointQueryParameters3D.new()

@@ -57,8 +57,12 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 			donnees.record = temps(e.meilleur) if e.meilleur else "—"
 			if not partie.commandes_locales_suspendues and Input.is_action_pressed("p1_tableau_scores") and not e.temps and partie.phase == "en_cours":
 				donnees.tour_ecoule = temps(maxi(0,maintenant-e.debut_tour))
-			if course.speedrun and not e.temps and e.tour >= 2 and course.reference.size() >= e.tour - 1:
-				var delta := int(e.debut_tour) - int(course.reference[e.tour - 2])
+			var reference: Array = course.reference
+			if course.record_personnel:
+				reference = course.record_personnel.tentative.get("passages", reference)
+			var passage: int = e.tour - (1 if e.temps else 2)
+			if course.speedrun and passage >= 0 and passage < reference.size():
+				var delta := int(e.debut_tour) - int(reference[passage])
 				donnees.ecart_record = "RECORD PERSO   %+.3f s" % (delta / 1000.0)
 			if e.temps:
 				termine = true
@@ -77,7 +81,10 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 		if not course.recompense.is_empty():
 			var r: Dictionary = course.recompense
 			if r.get("enregistree", false):
-				hud.get_node("%Titre").text += "\nVictoire contre le Bot or enregistrée !"
+				var noms: Array[String] = []
+				for medaille: String in r.get("victoires", []):
+					noms.append(preload("res://karts/livrees/joueur.gd").MEDAILLES.get(medaille, medaille))
+				hud.get_node("%Titre").text += "\nVictoires enregistrées : " + ", ".join(noms)
 			elif r.get("session_invalide", false):
 				hud.get_node("%Titre").text += "\nSession expirée ou déconnectée : victoire non sauvegardée"
 			elif r.get("erreur", false):

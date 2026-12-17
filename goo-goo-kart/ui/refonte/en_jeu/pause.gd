@@ -84,6 +84,8 @@ func _damier() -> void:
 				cadre.draw_rect(Rect2(contexte.position+Vector2(-47+i*10-j*3,15+j*10), Vector2(10,10)), S.CITRON)
 
 func decorer(b: Button, nom: String) -> void:
+	if nom == "Recommencer la course":
+		b.tooltip_text = "Maintenir la croix gauche 0,4 s pour relancer"
 	b.draw.connect(func():
 		var actif := b.has_focus() or b.is_hovered()
 		var c := S.SOMBRE if actif else S.CREME

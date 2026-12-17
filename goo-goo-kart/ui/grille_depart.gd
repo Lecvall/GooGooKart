@@ -29,6 +29,7 @@ const PISTES := {
 	"hmigo": "Maison de Hmigo",
 	"alpinus": "Club Alpinus",
 	"aleatoire": "Le Grand Tirage",
+	"empire": "Empire Balzamik",
 }
 var arene_id: String = ARENES.DEFAUT
 var piste_id := "voie_lardon"
@@ -719,8 +720,8 @@ func _revoir_record(record: Dictionary) -> void:
 		aide_places.text = "Chargement de la course…"
 	var piste := piste_id
 	var cc := cylindree
-	var chemin := "/trace?piste=%s&cylindree=%d&pseudo=%s&historique=%d" % [
-		piste.uri_encode(), cc, record.pseudo.uri_encode(), int(record.get("historique", false))]
+	var chemin := preload("res://modes/course/trace_course.gd").route(
+		piste, cc, record.pseudo, record.get("historique", false))
 	var reponse: Dictionary = await compte.demander(chemin, HTTPClient.METHOD_GET, {}, true)
 	chargement_revue = false
 	if ecran != "classements" or piste != piste_id or cc != cylindree:
@@ -735,21 +736,8 @@ func _revoir_record(record: Dictionary) -> void:
 
 ## Réponse de /api/trace utilisable par la revue, ou vide.
 func _course_valide(donnees, piste: String, cc: int, pseudo_record: String) -> Dictionary:
-	if not donnees is Dictionary or donnees.get("pseudo") != pseudo_record or donnees.get("piste") != piste:
-		return {}
-	if not donnees.get("trace") is String or not donnees.get("pilote") is String or not donnees.get("passages") is Array:
-		return {}
-	for cle in ["cylindree", "temps", "meilleur"]:
-		if not (donnees.get(cle) is float or donnees.get(cle) is int):
-			return {}
-	if int(donnees.cylindree) != cc or donnees.passages.is_empty() or not donnees.passages.all(func(t): return t is float or t is int):
-		return {}
-	var octets := Marshalls.base64_to_raw(donnees.trace)
-	if preload("res://modes/course/trace_course.gd").depuis(octets) == null:
-		return {}
-	return {"piste": piste, "cylindree": cc, "pseudo": pseudo_record, "pilote": donnees.pilote,
-		"temps": int(donnees.temps), "meilleur": int(donnees.meilleur),
-		"passages": donnees.passages.map(func(t): return int(t)), "trace": octets}
+	return preload("res://modes/course/trace_course.gd").decoder_course(donnees, piste, cc, pseudo_record)
+
 
 ## Le nom du circuit et le défi partagent un cartouche, mais jamais la même ligne.
 ## Les conteneurs réservent aussi la place du message de déblocage reçu après le HTTP.
@@ -931,7 +919,8 @@ func _progression(texte: Label, bouton: Button = null) -> void:
 
 func choix_pilote(adresse := "") -> void:
 	kart_or = false
-	livree_kart = "standard"
+	livree_kart = preload("res://karts/livrees/selection.gd").normaliser(
+		prefs.get_value("profil", preload("res://karts/livrees/joueur.gd").CLE_SOLO, "standard")) if choix_solo else "standard"
 	adresse_en_attente = adresse
 	_ouvrir("pilotes")
 	badges_pris.clear()
@@ -969,9 +958,7 @@ func _valider_pilote(indice: int) -> void:
 	if not _autoriser_depart(_valider_pilote.bind(indice)):
 		return
 	if not page.get_meta("kart_confirmation", false):
-		var or_debloque: bool = page.get_meta("or_debloque", false)
 		_ouvrir("pilotes")
-		page.set_meta("or_debloque", or_debloque)
 		var vue := preload("res://ui/refonte/selections/karts.gd").new()
 		vue.menu = self
 		vue.indice_pilote = indice
@@ -981,6 +968,8 @@ func _valider_pilote(indice: int) -> void:
 		return
 	pilote = indice
 	prefs.set_value("profil", "pilote", pilote)
+	if choix_solo:
+		prefs.set_value("profil", preload("res://karts/livrees/joueur.gd").CLE_SOLO, livree_kart)
 	prefs.save("user://pilote.cfg")
 	var adresse := adresse_en_attente
 	if choix_solo:

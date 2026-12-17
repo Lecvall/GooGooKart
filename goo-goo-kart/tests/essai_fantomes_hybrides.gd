@@ -36,13 +36,13 @@ func essayer() -> void:
 	var cc: int = course.cylindree
 	var args := OS.get_cmdline_user_args()
 	var repli := OS.get_environment("GGK_HYBRIDE_REPLI")
-	var physiques := piste == "googoo" or "--fantomes-physiques" in args
+	var physiques := piste in ["googoo", "empire"] or "--fantomes-physiques" in args
 	var api: Script = load(LECTEUR) if ResourceLoader.exists(LECTEUR) else null
 	resultat = {"piste": piste, "cc": cc, "repli": repli, "physiques": physiques, "moteur": Engine.get_version_info().string}
 	verifier(Engine.physics_ticks_per_second == 60 and Engine.time_scale == 1.0, "Cadence physique")
 	verifier(partie.ids_bots_medailles.size() == 4 and course.nombre_humains() == 1 and course.speedrun, "Effectif Speedrun")
-	var defi_attendu: int = partie.id_bot_or if cc == 1000 and piste in ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon"] else 0
-	verifier(course.defi_or == defi_attendu, "Défi Or limité aux cinq circuits historiques à 1000 cc")
+	var defi_attendu: int = partie.id_bot_or if cc == 1000 else 0
+	verifier(course.defi_or == defi_attendu, "Défi Or disponible à 1000 cc")
 	var humain: Kart = partie.get_node("Karts/1")
 	humain.commandes.suspendu = true
 	verifier(humain.commandes is PlayerKartInput and humain.simule() and humain.is_physics_processing(), "Physique du joueur")
@@ -140,8 +140,7 @@ func relancer(ids: Dictionary) -> void:
 	verifier(course.peut_recommencer(), "Relance permise")
 	partie.recommencer_speedrun()
 	verifier(partie.phase == "depart" and partie.ids_bots_medailles == ids, "Relance réelle et mêmes identités")
-	if resultat.piste == "aleatoire":
-		verifier(course.defi_or == 0 and course.recompense.is_empty(), "Aucun défi Or après relance du Grand Tirage")
+	verifier(course.recompense.is_empty(), "La relance efface la récompense de la tentative précédente")
 	for medaille: String in karts:
 		var id: int = ids[medaille]
 		var e: Dictionary = course.pilotes[id]

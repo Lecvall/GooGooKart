@@ -36,9 +36,10 @@ PISTES = {
     "hmigo": ("Maison de Hmigo", "res://modes/course/hmigo/hmigo.tscn"),
     "alpinus": ("Club Alpinus", "res://modes/course/alpinus/alpinus.tscn"),
     "aleatoire": ("Le Grand Tirage", "res://modes/course/aleatoire/aleatoire.tscn"),
+    "empire": ("Empire Balzamik", "res://modes/course/empire/empire.tscn"),
 }
-# Le kart Or conserve les cinq défis historiques même si le catalogue s'agrandit.
-DEFIS_OR = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
+DEFIS_OR = comptes.DEFIS_OR_HISTORIQUES
+CIRCUITS_DEFI = tuple(PISTES)
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone")
 BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
@@ -72,27 +73,46 @@ def initialiser():
         db.commit()
 
 
-def progression(pseudo, victoire=None, *, compte_id=None, db=None):
-    if not isinstance(pseudo, str) or not pseudo.strip() or len(pseudo) > 24 or not pseudo.isprintable():
+def etat_medailles(db, compte_id):
+    battus = {m: set() for m in comptes.MEDAILLES}
+    for piste, medaille in db.execute("SELECT piste,medaille FROM victoires_or WHERE compte_id=?", (compte_id,)):
+        battus[medaille].add(piste)
+    debloques = comptes.karts_debloques(db, compte_id)
+    return {m: {"circuits": [p for p in CIRCUITS_DEFI if p in battus[m]],
+                "total": len(CIRCUITS_DEFI), "debloque": m in debloques}
+            for m in comptes.MEDAILLES}
+
+
+def enregistrer_victoires(db, compte, piste, cc, medailles):
+    if (piste not in PISTES or type(cc) is not int or cc != 1000
+            or not isinstance(medailles, list) or not 1 <= len(medailles) <= len(comptes.MEDAILLES)
+            or any(m not in comptes.MEDAILLES for m in medailles)):
         raise ValueError()
-    with (nullcontext(db) if db is not None else comptes.connexion(BASE, ecriture=victoire is not None)) as db:
-        if victoire is not None:
-            piste, cc = victoire["piste"], victoire["cylindree"]
-            if piste not in DEFIS_OR or type(cc) is not int or cc != 1000:
-                raise ValueError()
-            ajout = db.execute("""INSERT INTO victoires_or(pseudo,piste,date,compte_id) VALUES (?,?,datetime('now'),?)
-                ON CONFLICT DO NOTHING""", (pseudo, piste, compte_id)).rowcount == 1
-        if compte_id is None and victoire is None:
-            # Lecture locale de diagnostic. Les routes de jeu fournissent toujours l'identifiant.
+    compte_id = compte["id"]
+    db.executemany("""INSERT INTO victoires_or(pseudo,piste,date,compte_id,medaille)
+        VALUES (?,?,datetime('now'),?,?) ON CONFLICT DO NOTHING""",
+        [(compte["pseudo"], piste, compte_id, m) for m in dict.fromkeys(medailles)])
+    etat = etat_medailles(db, compte_id)
+    nouveaux = []
+    for m in dict.fromkeys(medailles):
+        if not etat[m]["debloque"] and len(etat[m]["circuits"]) == len(CIRCUITS_DEFI):
+            db.execute("INSERT INTO karts_medailles(compte_id,medaille) VALUES (?,?)", (compte_id, m))
+            nouveaux.append(m)
+    return {"nouveaux_deblocages": nouveaux, "total": len(CIRCUITS_DEFI)}
+
+
+def progression(pseudo, *, compte_id=None, db=None):
+    with (nullcontext(db) if db is not None else comptes.connexion(BASE)) as db:
+        if compte_id is None:
             ligne = db.execute("SELECT id FROM comptes WHERE pseudo=?", (pseudo,)).fetchone()
             compte_id = ligne[0] if ligne else None
-        battus = {r[0] for r in db.execute("SELECT piste FROM victoires_or WHERE compte_id=?", (compte_id,))}
-        etat = {"circuits": [p for p in DEFIS_OR if p in battus], "total": len(DEFIS_OR),
-                "debloque": battus.issuperset(DEFIS_OR)}
-        if victoire is not None:
-            # La contrainte unique par compte et circuit distingue une première victoire d'un doublon.
-            etat["nouveau_deblocage"] = ajout and etat["debloque"]
-        return etat
+        return etat_medailles(db, compte_id)["or"]
+
+
+def livree_autorisee(db, compte_id, livree):
+    if livree in ("rouge", "bleu", "violet") or livree in comptes.karts_debloques(db, compte_id):
+        return livree
+    return "standard"
 
 
 def decoder_trace(valeur):
@@ -119,7 +139,7 @@ def trace(piste, cc, pseudo, *, historique=None, db=None):
     with (nullcontext(db) if db is not None else comptes.connexion(BASE)) as db:
         if historique not in (None, "0", "1"):
             raise ValueError()
-        lignes = db.execute("""SELECT r.pseudo,r.pilote,r.temps,r.meilleur,r.passages,t.trace
+        lignes = db.execute("""SELECT r.pseudo,r.pilote,r.temps,r.meilleur,r.passages,t.trace,t.livree,t.couleur,r.compte_id
             FROM records r LEFT JOIN traces t ON t.record_id=r.id
             WHERE r.piste=? AND r.cc=? AND r.pseudo=?
             AND (? IS NULL OR (r.compte_id IS NULL)=?)""",
@@ -129,9 +149,11 @@ def trace(piste, cc, pseudo, *, historique=None, db=None):
         if not lignes or lignes[0][5] is None:
             return None
         ligne = lignes[0]
+        livree = livree_autorisee(db, ligne[8], ligne[6])
+        couleur = ligne[7] if livree == ligne[6] else ""
         return {"pseudo": ligne[0], "pilote": ligne[1], "temps": ligne[2], "meilleur": ligne[3],
                 "passages": json.loads(ligne[4]), "piste": piste, "cylindree": cc,
-                "trace": base64.b64encode(ligne[5]).decode()}
+                "trace": base64.b64encode(ligne[5]).decode(), "livree": livree, "couleur": couleur}
 
 
 def classement(piste, cc, pseudo, course=None, *, compte_id=None, db=None):
@@ -174,8 +196,14 @@ def classement(piste, cc, pseudo, course=None, *, compte_id=None, db=None):
                 if octets is None:
                     db.execute("DELETE FROM traces WHERE record_id=?", (perso["id"],))
                 else:
-                    db.execute("""INSERT INTO traces(record_id,trace) VALUES (?,?)
-                        ON CONFLICT(record_id) DO UPDATE SET trace=excluded.trace""", (perso["id"], octets))
+                    demandee = course.get("livree", "standard")
+                    livree = livree_autorisee(db, compte_id, demandee)
+                    couleur = course.get("couleur")
+                    if livree != demandee or not isinstance(couleur, str) or not re.fullmatch("[0-9a-f]{6}", couleur):
+                        couleur = ""
+                    db.execute("""INSERT INTO traces(record_id,trace,livree,couleur) VALUES (?,?,?,?)
+                        ON CONFLICT(record_id) DO UPDATE SET trace=excluded.trace,
+                        livree=excluded.livree,couleur=excluded.couleur""", (perso["id"], octets, livree, couleur))
             reponse["rang"] = db.execute("""SELECT count(*)+1 FROM records
                 WHERE piste=? AND cc=? AND temps<? AND id<>?""", (piste, cc, temps, perso["id"])).fetchone()[0]
         reponse["top"] = [dict(r) for r in db.execute("""SELECT pseudo,pilote,temps,meilleur,date,
@@ -388,7 +416,10 @@ class API(BaseHTTPRequestHandler):
                     if chemin == "/api/compte/moi":
                         resultat = {"pseudo": compte["pseudo"], "expiration": compte["expiration"]}
                     elif chemin == "/api/or":
-                        resultat = progression(compte["pseudo"], compte_id=compte["id"], db=db)
+                        medailles = etat_medailles(db, compte["id"])
+                        resultat = medailles["or"]
+                        if q.get("medailles") == ["1"]:
+                            resultat = dict(resultat, medailles=medailles)
                     else:
                         resultat = classement(q["piste"][0], int(q["cylindree"][0]),
                             compte["pseudo"] if compte else "", compte_id=compte["id"] if compte else None, db=db)
@@ -460,12 +491,18 @@ class API(BaseHTTPRequestHandler):
             with comptes.connexion(BASE, ecriture=True) as db:
                 if chemin == "/interne/identite":
                     compte, preuve = comptes.echanger_ticket(db, d["ticket"])
-                    resultat = {"pseudo": compte["pseudo"], "preuve": preuve,
-                        "debloque": progression(compte["pseudo"], compte_id=compte["id"], db=db)["debloque"]}
+                    debloques = comptes.karts_debloques(db, compte["id"])
+                    resultat = {"pseudo": compte["pseudo"], "preuve": preuve, "medailles": debloques,
+                        "debloque": "or" in debloques}
                 else:
                     compte = comptes.compte_session(db, d.get("preuve"), preuve=True)
-                    if chemin == "/interne/speedrun" and d.get("victoire_or") is True:
-                        resultat = progression(compte["pseudo"], d, compte_id=compte["id"], db=db)
+                    if chemin == "/interne/speedrun" and (d.get("victoire_or") is True or "victoires" in d):
+                        medailles = ["or"] if d.get("victoire_or") is True else d["victoires"]
+                        resultat = enregistrer_victoires(db, compte, d["piste"], d["cylindree"], medailles)
+                        if d.get("victoire_or") is True:
+                            nouveaux = resultat["nouveaux_deblocages"]
+                            resultat = etat_medailles(db, compte["id"])["or"]
+                            resultat["nouveau_deblocage"] = "or" in nouveaux
                     else:
                         resultat = classement(d["piste"], d["cylindree"], compte["pseudo"],
                             d if chemin == "/interne/speedrun" else None, compte_id=compte["id"], db=db)

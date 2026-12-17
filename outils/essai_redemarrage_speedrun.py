@@ -58,11 +58,13 @@ def essai():
                 assert resultat.returncode == 0 and "ERROR:" not in sortie and attendu in sortie
                 if mode == "speedrun":
                     assert len(arrivees) == 2, "Seules les deux courses terminées doivent être envoyées"
-                    record = classement("googoo", 500, "Relance")["personnel"]
+                    with lobby.comptes.connexion(lobby.BASE) as db:
+                        compte_id = db.execute("SELECT id FROM comptes WHERE pseudo=?", ("Relance",)).fetchone()[0]
+                    record = classement("googoo", 500, "Relance", compte_id=compte_id)["personnel"]
                     assert record["pilote"] == "hmigo"
                     assert record["temps"] == arrivees[0]["passages"][-1]
                     assert len(classement("googoo", 500, "Relance")["top"]) == 1
-                    assert classement("googoo", 300, "Relance")["personnel"] is None
+                    assert classement("googoo", 300, "Relance", compte_id=compte_id)["personnel"] is None
                     # Chaque mode repart avec les commandes par défaut.
                     for preferences in Path(dossier).rglob("reglages.cfg"):
                         preferences.unlink()

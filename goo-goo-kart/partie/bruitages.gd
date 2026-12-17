@@ -5,6 +5,7 @@ extends Node
 
 const MOTEUR_DB := -17.0
 const CRISSEMENT_DB := -15.0
+const ADVERSAIRE_DB := -9.0
 ## Sons joués à la création d'un effet de pouvoirs.gd.
 const EFFETS := {"boost": "prouteur", "popups": "popups", "bouclier": "bouclier", "mine": "mine",
 	"ecran_pixelise": "glitch", "flaque": "flaque", "commandes_folles": "fou", "bras": "bras",
@@ -61,12 +62,21 @@ func _process(delta: float) -> void:
 func _local(kart: Kart) -> bool:
 	return str(kart.name) == str(moi)
 
+func _ecoute_palier(kart: Kart) -> bool:
+	if partie.revue.is_empty():
+		return _local(kart) and not kart.fantome
+	if partie.revue_medaille == "humain":
+		return _local(kart)
+	return str(kart.name) == str(partie.ids_bots_medailles.get(partie.revue_medaille, 0))
+
 ## Au casque pour notre kart, dans l'arène (et un peu moins fort) pour les autres.
 func _sur(kart: Kart, nom: String, volume := 0.0, hauteur := 1.0) -> void:
+	if kart.fantome:
+		return
 	if _local(kart):
 		Sons.jouer(nom, volume, hauteur)
 	else:
-		Sons.jouer_en(nom, kart.global_position, volume - 3.0, hauteur)
+		Sons.jouer_en(nom, kart.global_position, volume + ADVERSAIRE_DB, hauteur)
 
 # --------------------------------------------------------------------- karts
 
@@ -85,7 +95,7 @@ func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
 	lecteur.bus = "Sons"
 	lecteur.stream = Sons.flux(nom)
 	lecteur.stream.loop = true
-	lecteur.volume_db = volume if _local(kart) else volume - 4.0
+	lecteur.volume_db = volume if _local(kart) else volume + ADVERSAIRE_DB
 	lecteur.unit_size = 6.0
 	lecteur.max_distance = 40.0
 	# Aucune Area3D ne détourne le son : inutile de les chercher à chaque tick physique.
@@ -94,6 +104,12 @@ func _boucle(kart: Kart, nom: String, volume: float) -> AudioStreamPlayer3D:
 	return lecteur
 
 func _kart(kart: Kart, delta: float, intervalle: float) -> void:
+	var ancien_palier: int = karts.get(kart, {}).get("palier", 0)
+	if kart.visible and kart.palier > ancien_palier and _ecoute_palier(kart):
+		Sons.jouer("palier", -2.0, 0.85 + 0.2 * kart.palier)
+	if kart.fantome:
+		karts[kart] = {"palier": kart.palier}
+		return
 	var e: Dictionary = karts[kart] if karts.has(kart) else _suivre(kart)
 	var vivant := kart.visible
 	var turbo := kart.turbo_actif()
@@ -109,8 +125,6 @@ func _kart(kart: Kart, delta: float, intervalle: float) -> void:
 		e.crissement.pitch_scale = 0.9 + 0.12 * kart.palier
 	if turbo and not e.turbo and vivant:
 		_sur(kart, "turbo")
-	if kart.palier > e.palier:
-		_sur(kart, "palier", -2.0, 0.85 + 0.2 * kart.palier)
 	if kart.au_sol and not e.sol and e.air > 0.3 and vivant:
 		_sur(kart, "atterrissage", -4.0)
 	e.air = 0.0 if kart.au_sol else e.air + delta

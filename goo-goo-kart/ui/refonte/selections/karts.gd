@@ -1,11 +1,14 @@
-## Les livrées sont cosmétiques ; Or garde son contrôle de déblocage historique.
+## Toutes les livrées sont consultables, y compris les médailles à débloquer.
 extends "res://ui/refonte/selections/ecran.gd"
 
 const IDS := preload("res://karts/livrees/selection.gd").IDS
 const NOMS := ["Standard", "Rouge", "Bleu", "Violet", "Bronze", "Argent", "Or", "Diamant"]
+const Joueur := preload("res://karts/livrees/joueur.gd")
+
 var indice_pilote := 0
 var choisi := 0
-var debloque := false
+var progression := {}
+var cadenas := {}
 var plateau: SubViewportContainer
 var verre: Panel
 var nom: Label
@@ -18,7 +21,6 @@ var barre: ColorRect
 func _ready() -> void:
 	name = "SelectionKarts"
 	menu.page.set_meta("selection_kart", true)
-	debloque = menu.page.get_meta("or_debloque", false) and menu.compte.connecte() and not menu.adresse_en_attente.is_empty()
 	verre = Panel.new()
 	verre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	verre.add_theme_stylebox_override("panel", style(Color("#baffef55"), Color("#9cd9c7"), 10))
@@ -34,7 +36,7 @@ func _ready() -> void:
 	for i in IDS.size():
 		var b := carte(_consulter.bind(i))
 		b.name = "Kart_" + IDS[i]
-		b.tooltip_text = NOMS[i] + (" · Défi or" if i == 6 else " · Apparence cosmétique")
+		b.tooltip_text = NOMS[i]
 		var vignette := image(load("res://ui/refonte/selections/apparences/%s.png" % IDS[i]), b)
 		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		vignette.anchor_left = .085
@@ -42,6 +44,14 @@ func _ready() -> void:
 		vignette.anchor_right = .915
 		vignette.anchor_bottom = .915
 		crochets(b)
+		if IDS[i] in Joueur.MEDAILLES:
+			var verrou := UI.icone(b, "prive", Rect2(0, 0, 25, 25))
+			verrou.set_anchors_preset(Control.PRESET_TOP_RIGHT, true)
+			verrou.offset_left = -33
+			verrou.offset_top = 8
+			verrou.offset_right = -8
+			verrou.offset_bottom = 33
+			cadenas[IDS[i]] = verrou
 		b.focus_entered.connect(_consulter.bind(i))
 		b.mouse_entered.connect(func():
 			if not menu.tactile and menu.page.mouse_behavior_recursive != Control.MOUSE_BEHAVIOR_DISABLED:
@@ -50,41 +60,61 @@ func _ready() -> void:
 	aide = aide_navigation()
 	retour = commande("B", "Retour", menu._retour_pilotes)
 	confirmer = commande("A", "Valider", _valider)
-	if not menu.adresse_en_attente.is_empty():
-		var autorisation := Button.new()
-		autorisation.hide()
-		add_child(autorisation)
-		autorisation.visibility_changed.connect(func():
-			if autorisation.visible:
-				debloque = menu.compte.connecte()
-				autorisation.hide()
-				_consulter(choisi))
-		var progression := Label.new()
-		progression.hide()
-		add_child(progression)
-		menu._progression(progression, autorisation)
 	super._ready()
 	var indice := IDS.find(menu.livree_kart)
-	if indice < 0 or (indice == 6 and not debloque):
-		indice = 0
-	boutons[6 if menu.kart_or and debloque else indice].grab_focus()
+	boutons[indice if indice >= 0 and not _verrouille(IDS[indice]) else 0].grab_focus()
+	_charger_progression()
+
+func _verrouille(livree: String) -> bool:
+	return livree in Joueur.MEDAILLES and (not menu.compte.connecte()
+		or progression.get(livree, {}).get("debloque") != true)
+
+func _charger_progression() -> void:
+	if not menu.compte.connecte():
+		return
+	var reponse: Dictionary = await menu.compte.demander("/or?medailles=1")
+	if not is_inside_tree() or menu.page != get_parent() or not reponse.ok:
+		return
+	var donnees: Dictionary = reponse.donnees
+	if donnees.get("medailles") is Dictionary:
+		for id: String in Joueur.MEDAILLES:
+			var etat = donnees.medailles.get(id)
+			if etat is Dictionary and etat.get("circuits") is Array and etat.get("debloque") is bool:
+				progression[id] = etat
+	elif donnees.get("circuits") is Array and donnees.get("debloque") is bool:
+		progression["or"] = donnees
+	for id: String in cadenas:
+		cadenas[id].visible = _verrouille(id)
+	var dernier := IDS.find(menu.livree_kart)
+	if choisi == 0 and dernier > 0 and not _verrouille(IDS[dernier]):
+		boutons[dernier].grab_focus()
+	else:
+		_consulter(choisi)
 
 func _consulter(indice: int) -> void:
 	choisi = indice
 	selectionner(indice)
-	plateau.afficher(indice_pilote, IDS[indice])
+	var livree: String = IDS[indice]
+	plateau.afficher(indice_pilote, livree)
 	nom.text = NOMS[indice]
-	confirmer.disabled = indice == 6 and not debloque
-	if indice == 6:
-		statut.text = "Kart or débloqué" if debloque else "Aperçu Or · Défi or requis sur un salon connecté"
+	confirmer.disabled = _verrouille(livree)
+	if livree in Joueur.MEDAILLES:
+		var etat: Dictionary = progression.get(livree, {})
+		if not confirmer.disabled:
+			statut.text = "Kart %s débloqué" % NOMS[indice]
+		elif not etat.is_empty():
+			statut.text = "%s · %d/%d circuits" % [NOMS[indice], etat.circuits.size(), int(etat.get("total", menu.PISTES.size()))]
+		else:
+			statut.text = "%s · %s" % [NOMS[indice], "Défi à 1 000 cc" if menu.compte.connecte() else "Compte requis"]
 	else:
 		statut.text = "Apparence cosmétique · " + NOMS[indice]
 
 func _valider() -> void:
-	if confirmer.disabled or menu._pilote_pris(indice_pilote):
+	var livree: String = IDS[choisi]
+	if _verrouille(livree) or menu._pilote_pris(indice_pilote):
 		return
-	menu.kart_or = choisi == 6 and debloque and menu.compte.connecte()
-	menu.livree_kart = IDS[choisi]
+	menu.kart_or = livree == "or"
+	menu.livree_kart = livree
 	menu.page.set_meta("kart_confirmation", true)
 	menu._valider_pilote(indice_pilote)
 

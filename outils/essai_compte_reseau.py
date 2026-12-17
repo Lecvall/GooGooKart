@@ -43,6 +43,15 @@ def essai():
                 demander(serveur.server_port, "/interne/speedrun",
                          {"victoire_or": True, "piste": piste, "cylindree": 1000,
                           "preuve": identite["preuve"]}, lobby.JETON)
+            for piste in lobby.CIRCUITS_DEFI[:3]:
+                demander(serveur.server_port, "/interne/speedrun",
+                         {"victoires": ["argent"], "piste": piste, "cylindree": 1000,
+                          "preuve": identite["preuve"]}, lobby.JETON)
+            for piste in lobby.CIRCUITS_DEFI:
+                if piste != "googoo":
+                    demander(serveur.server_port, "/interne/speedrun",
+                             {"victoires": ["bronze", "diamant"], "piste": piste, "cylindree": 1000,
+                              "preuve": identite["preuve"]}, lobby.JETON)
             for mode in ("speedrun", "or"):
                 if mode == "speedrun":
                     perime = compte(serveur.server_port, "Périmé")

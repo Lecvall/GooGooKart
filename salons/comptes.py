@@ -13,6 +13,8 @@ import time
 import unicodedata
 
 TICKET_DUREE = 60
+DEFIS_OR_HISTORIQUES = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
+MEDAILLES = ("bronze", "argent", "or", "diamant")
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 32768, 8, 1
 # Un seul calcul à la fois : environ 32 Mio, même sous plusieurs requêtes HTTP.
 calcul = threading.BoundedSemaphore(1)
@@ -121,10 +123,28 @@ def migrer_resultats(db):
         compte_id INTEGER REFERENCES comptes(id))""")
     db.execute("""CREATE TABLE IF NOT EXISTS traces (
         record_id INTEGER PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
-        trace BLOB NOT NULL)""")
+        trace BLOB NOT NULL, livree TEXT NOT NULL DEFAULT 'standard',
+        couleur TEXT NOT NULL DEFAULT '')""")
+    colonnes_trace = {r[1] for r in db.execute("PRAGMA table_info(traces)")}
+    if "livree" not in colonnes_trace:
+        db.execute("ALTER TABLE traces ADD COLUMN livree TEXT NOT NULL DEFAULT 'standard'")
+    if "couleur" not in colonnes_trace:
+        db.execute("ALTER TABLE traces ADD COLUMN couleur TEXT NOT NULL DEFAULT ''")
     db.execute("""CREATE TABLE IF NOT EXISTS victoires_or (
         id INTEGER PRIMARY KEY, pseudo TEXT NOT NULL, piste TEXT NOT NULL, date TEXT NOT NULL,
-        compte_id INTEGER REFERENCES comptes(id))""")
+        compte_id INTEGER REFERENCES comptes(id), medaille TEXT NOT NULL DEFAULT 'or'
+            CHECK(medaille IN ('bronze','argent','or','diamant')))""")
+    colonnes_victoires = {r[1] for r in db.execute("PRAGMA table_info(victoires_or)")}
+    migrer_or = "medaille" not in colonnes_victoires or "victoires_or" in anciennes
+    if "medaille" not in colonnes_victoires:
+        db.execute("""ALTER TABLE victoires_or ADD COLUMN medaille TEXT NOT NULL DEFAULT 'or'
+            CHECK(medaille IN ('bronze','argent','or','diamant'))""")
+        db.execute("DROP INDEX IF EXISTS victoires_or_compte")
+        db.execute("DROP INDEX IF EXISTS victoires_or_historique")
+    db.execute("""CREATE TABLE IF NOT EXISTS karts_medailles (
+        compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE,
+        medaille TEXT NOT NULL CHECK(medaille IN ('bronze','argent','or','diamant')),
+        PRIMARY KEY(compte_id,medaille))""")
 
     for table, champs in (("records", "piste,cc,pseudo,pilote,temps,meilleur,passages,date"),
                           ("victoires_or", "pseudo,piste,date")):
@@ -143,12 +163,30 @@ def migrer_resultats(db):
         db.execute("DROP TABLE traces_avant")
 
     # SQLite autorise plusieurs NULL dans UNIQUE. Deux index séparent les identités.
-    for table, dimensions in (("records", "piste,cc"), ("victoires_or", "piste")):
+    for table, dimensions in (("records", "piste,cc"), ("victoires_or", "piste,medaille")):
         db.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS {table}_compte
             ON {table}(compte_id,{dimensions}) WHERE compte_id IS NOT NULL""")
         db.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS {table}_historique
             ON {table}(pseudo,{dimensions}) WHERE compte_id IS NULL""")
     db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste,cc,temps,pseudo)")
+    if migrer_or:
+        reconnaitre_or_historique(db)
+
+
+def reconnaitre_or_historique(db, compte_id=None):
+    places = ",".join("?" for _ in DEFIS_OR_HISTORIQUES)
+    db.execute(f"""INSERT INTO karts_medailles(compte_id,medaille)
+        SELECT compte_id,'or' FROM victoires_or
+        WHERE medaille='or' AND compte_id IS NOT NULL AND (? IS NULL OR compte_id=?)
+          AND piste IN ({places})
+        GROUP BY compte_id HAVING count(DISTINCT piste)=?
+        ON CONFLICT DO NOTHING""",
+        (compte_id, compte_id, *DEFIS_OR_HISTORIQUES, len(DEFIS_OR_HISTORIQUES)))
+
+
+def karts_debloques(db, compte_id):
+    return [r[0] for r in db.execute(
+        "SELECT medaille FROM karts_medailles WHERE compte_id=? ORDER BY medaille", (compte_id,))]
 
 
 def initialiser(db):

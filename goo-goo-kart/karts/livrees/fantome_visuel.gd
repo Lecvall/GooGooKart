@@ -6,6 +6,7 @@ extends RefCounted
 const OPACITE_LOIN := 0.78
 const OPACITE_PROCHE := 0.045
 var opacite := OPACITE_LOIN
+var opacite_loin := OPACITE_LOIN
 var _surfaces: Array[Dictionary] = []
 var _materiaux: Array[Dictionary] = []
 var _sprites: Array[Dictionary] = []
@@ -64,7 +65,7 @@ func restaurer() -> void:
 
 
 func actualiser(kart: Kart, delta: float) -> void:
-	var cible := OPACITE_LOIN
+	var cible := opacite_loin
 	var camera := kart.get_viewport().get_camera_3d() as KartCamera
 	if camera != null and is_instance_valid(camera.cible) and not camera.cible.fantome:
 		var joueur := camera.cible
@@ -73,7 +74,7 @@ func actualiser(kart: Kart, delta: float) -> void:
 		# Même départ : faible alpha pour garder le joueur lisible sous les fantômes.
 		var distance := centre.distance_to(regard)
 		var proximite := smoothstep(0.8, 3.2, distance)
-		cible = lerpf(OPACITE_PROCHE, OPACITE_LOIN, proximite)
+		cible = lerpf(OPACITE_PROCHE, opacite_loin, proximite)
 		# Un fantôme derrière le joueur peut aussi couper l'axe de sa caméra.
 		var axe := regard - camera.global_position
 		var longueur := axe.length_squared()
@@ -81,9 +82,9 @@ func actualiser(kart: Kart, delta: float) -> void:
 			var t := (centre - camera.global_position).dot(axe) / longueur
 			if t > 0.0 and t < 1.0:
 				var ecart := centre.distance_to(camera.global_position + axe * t)
-				cible = minf(cible, lerpf(OPACITE_PROCHE, OPACITE_LOIN, smoothstep(0.65, 1.45, ecart)))
+				cible = minf(cible, lerpf(OPACITE_PROCHE, opacite_loin, smoothstep(0.65, 1.45, ecart)))
 		var distance_camera := centre.distance_to(camera.global_position)
-		cible = minf(cible, lerpf(OPACITE_PROCHE, OPACITE_LOIN, smoothstep(0.7, 1.8, distance_camera)))
+		cible = minf(cible, lerpf(OPACITE_PROCHE, opacite_loin, smoothstep(0.7, 1.8, distance_camera)))
 	# L'entrée dans l'axe est immédiate ; le retour reste doux et toujours réversible.
 	var suivante := cible if cible < opacite else lerpf(opacite, cible, 1.0 - exp(-10.0 * delta))
 	if absf(suivante - cible) < 0.001:

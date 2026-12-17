@@ -94,6 +94,13 @@ func essayer() -> void:
 	while not client.has_node("Karts/" + str(autre.multiplayer.get_unique_id())):
 		await process_frame
 	assert(not client.course.peut_recommencer())
+	var croix := InputEventJoypadButton.new()
+	croix.button_index = JOY_BUTTON_DPAD_LEFT
+	croix.pressed = true
+	client.get_viewport().push_input(croix, true)
+	await create_timer(.5).timeout
+	croix.pressed = false
+	client.get_viewport().push_input(croix, true)
 	client.course.demander_recommencer.rpc_id(1)
 	for i in 10:
 		await process_frame

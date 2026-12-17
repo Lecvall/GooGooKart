@@ -154,7 +154,8 @@ func essayer() -> void:
 
 	await physics_frame
 	verifier(partie.phase == "depart" and humain.course_bloquee, "Décompte et verrouillage de grille attendus.")
-	verifier(course.defi_or == 0, "Le Grand Tirage ne fait pas partie du défi Or.")
+	verifier(course.defis_medailles.size() == (4 if course.cylindree == 1000 else 0),
+		"Le Grand Tirage compte dans les défis à 1000 cc.")
 	var depart := verifier_fantomes(partie)
 	var arrivees := await rouler(partie, bots)
 	verifier_fantomes(partie)
@@ -168,7 +169,7 @@ func essayer() -> void:
 		relance.ressources = verifier_fantomes(partie)
 		relance.arrivees = await rouler(partie, bots)
 		verifier_fantomes(partie)
-	verifier(not course.pilotes[1].has("victoire_or") and course.recompense.is_empty(), "Récompense Or inattendue.")
+	verifier(not course.recompense.get("enregistree", false), "Un invité ne gagne aucune médaille.")
 	print("GRAND TIRAGE KARTS ", JSON.stringify({"speedrun": course.speedrun, "relance": relance,
 		"cylindree": course.cylindree, "tours": course.tours, "arrivees": arrivees,
 		"ressources": depart, "erreurs": erreurs}))

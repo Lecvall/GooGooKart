@@ -19,7 +19,7 @@ func essayer() -> void:
 		erreurs += 1
 	if not comparatif:
 		await collisions()
-	for piste in ["hmigo", "voie_lardon", "blocus_2", "googoo", "alpinus"]:
+	for piste in ["hmigo", "voie_lardon", "blocus_2", "googoo", "alpinus", "empire"]:
 		for cc: int in ([300, 1000] if comparatif else Cylindree.FACTEURS.keys()):
 			var reference := await tour(piste, cc)
 			if comparatif:

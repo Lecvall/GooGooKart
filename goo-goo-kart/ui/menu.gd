@@ -283,7 +283,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 			id_arene = args[arene + 1]
 		carte = ARENES.scene(id_arene)
 	CARTES.demander(carte)
-	var choix_livree: String = preload("res://karts/livrees/selection.gd").autoriser(interface.livree_kart) if interface and revue.is_empty() else "standard"
+	var choix_livree: String = interface.livree_kart if interface and revue.is_empty() else "standard"
 	if interface:
 		_fermer_accueil()
 		# La revue ne touche pas au pseudo du joueur.

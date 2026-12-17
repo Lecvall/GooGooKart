@@ -32,7 +32,7 @@ def rattacher(base, pseudo, mot=None, *, compte_existant=None):
             if compte["cle"] != comptes.cle(pseudo):
                 raise comptes.Refus(409, "Le pseudo historique ne correspond pas au compte vérifié.")
             identifiant = compte["id"]
-        for table, dimensions in (("records", "piste,cc"), ("victoires_or", "piste")):
+        for table, dimensions in (("records", "piste,cc"), ("victoires_or", "piste,medaille")):
             conflit = db.execute(f"""SELECT {dimensions} FROM {table} h JOIN {table} c USING({dimensions})
                 WHERE h.pseudo=? AND h.compte_id IS NULL AND c.compte_id=? LIMIT 1""",
                 (pseudo, identifiant)).fetchone()
@@ -40,6 +40,7 @@ def rattacher(base, pseudo, mot=None, *, compte_existant=None):
                 raise comptes.Refus(409, f"Conflit dans {table} {tuple(conflit)}. Aucun rattachement effectué.")
             db.execute(f"UPDATE {table} SET compte_id=?,pseudo=? WHERE pseudo=? AND compte_id IS NULL",
                        (identifiant, cible, pseudo))
+        comptes.reconnaitre_or_historique(db, identifiant)
         return identifiant
 
 

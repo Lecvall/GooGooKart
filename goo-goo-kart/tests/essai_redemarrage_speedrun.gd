@@ -20,6 +20,13 @@ func appui(code: Key) -> void:
 	touche(code)
 	touche(code, false)
 
+func croix_gauche(presse: bool) -> void:
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = JOY_BUTTON_DPAD_LEFT
+	ev.pressed = presse
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+
 func lancer() -> void:
 	partie.fin_ms = 0
 	course.avancer()
@@ -98,6 +105,18 @@ func speedrun() -> void:
 	# Le premier départ est déjà sur la grille malgré la balade configurée.
 	assert(partie.phase == "depart" and course.balade_s > 0)
 	appui(KEY_R)
+	verifier_grille()
+	var manche_depart: int = partie.get_node("Combat").manche
+	croix_gauche(true)
+	await create_timer(.15).timeout
+	croix_gauche(false)
+	assert(partie.get_node("Combat").manche == manche_depart)
+	croix_gauche(true)
+	await create_timer(.55).timeout
+	assert(partie.get_node("Combat").manche == manche_depart + 1)
+	await create_timer(.45).timeout
+	assert(partie.get_node("Combat").manche == manche_depart + 1)
+	croix_gauche(false)
 	verifier_grille()
 	for i in 5:
 		lancer()

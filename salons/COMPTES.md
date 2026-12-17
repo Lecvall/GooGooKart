@@ -20,6 +20,7 @@ Tout refus applicatif renvoie `{"erreur":"message français"}` et un statut adap
 | POST `/api/compte/deconnexion` | Session, `{}` | `{}` |
 | POST `/api/compte/ticket` | Session, `{}` | `{ticket}` |
 | GET `/api/or` | Session | `{circuits,total,debloque}` |
+| GET `/api/or?medailles=1` | Session | Progression des quatre médailles |
 | GET `/api/classement?piste=...&cylindree=...` | Session facultative | `{top,personnel}` |
 | GET `/api/trace?piste=...&cylindree=...&pseudo=...&historique=1` | Public | Record et trace base64 |
 

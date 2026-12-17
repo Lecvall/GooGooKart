@@ -242,32 +242,46 @@ func basculer_menu_tactile(ouvert: bool) -> void:
 	touches._adapter()
 	pause_menu.basculer(ouvert)
 
+const DUREE_RELANCE := 0.4
+var maintien_relance := -1.0
+var jauge_relance: ProgressBar
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		maintien_relance = -1.0
+
 func _input(evenement: InputEvent) -> void:
 	preload("res://ui/refonte/depart/rappel.gd").observer(evenement)
 	if resultats_refonte and resultats_refonte.notifications.traiter(evenement):
 		get_viewport().set_input_as_handled()
 		return
 	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():
+		maintien_relance = -1.0
 		get_viewport().set_input_as_handled()
 		if partie.phase == "scores" and not pause_menu.visible and partie.revue.is_empty():
 			resultats_refonte.confirmer_sortie()
 		else:
 			pause_menu.basculer(not pause_menu.visible)
-	elif not partie.revue.is_empty():
-		return
+	elif evenement is InputEventJoypadButton and evenement.button_index == JOY_BUTTON_DPAD_LEFT:
+		if not evenement.pressed:
+			maintien_relance = -1.0
+		elif _relance_disponible() and not pause_menu.visible:
+			maintien_relance = 0.0
+			get_viewport().set_input_as_handled()
 	elif _raccourci_recommencer(evenement):
 		get_viewport().set_input_as_handled()
 		# L'action de replacement est aussi lue par la physique : cet appui
 		# clavier appartient entièrement à la nouvelle tentative.
+		maintien_relance = -1.0
 		Input.action_release("p1_retour")
 		partie.recommencer_speedrun()
 
+func _relance_disponible() -> bool:
+	return partie.course != null and partie.course.peut_recommencer() and pause_menu.capture.is_empty() \
+		and (not pause_menu.visible or pause_menu.retour.is_empty())
+
 func _raccourci_recommencer(ev: InputEvent) -> bool:
-	if not ev is InputEventKey or ev.is_echo() or not ev.is_action_pressed("p1_retour"):
-		return false
-	if not partie.course or not partie.course.peut_recommencer() or not pause_menu.capture.is_empty():
-		return false
-	if pause_menu.visible and not pause_menu.retour.is_empty():
+	if not ev is InputEventKey or ev.is_echo() or not ev.is_action_pressed("p1_retour") or not _relance_disponible():
 		return false
 	# Les anciennes préférences peuvent contenir un doublon : la commande
 	# remappée ailleurs reste prioritaire sur le raccourci de redémarrage.
@@ -276,7 +290,36 @@ func _raccourci_recommencer(ev: InputEvent) -> bool:
 			return false
 	return true
 
+func _actualiser_relance(delta: float) -> void:
+	if maintien_relance >= 0.0:
+		if not _relance_disponible() or pause_menu.visible:
+			maintien_relance = -1.0
+		else:
+			maintien_relance += delta
+			if maintien_relance >= DUREE_RELANCE:
+				maintien_relance = -1.0
+				partie.recommencer_speedrun()
+			elif not jauge_relance:
+				var s := preload("res://ui/refonte/en_jeu/style.gd")
+				jauge_relance = ProgressBar.new()
+				jauge_relance.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				jauge_relance.show_percentage = false
+				jauge_relance.max_value = DUREE_RELANCE
+				jauge_relance.step = 0.0
+				jauge_relance.add_theme_stylebox_override("background", s.boite(s.SOMBRE, 5))
+				jauge_relance.add_theme_stylebox_override("fill", s.boite(s.CITRON, 5))
+				$Interface.add_child(jauge_relance)
+				jauge_relance.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+				jauge_relance.offset_left = -108
+				jauge_relance.offset_right = 108
+				jauge_relance.offset_top = -65
+				jauge_relance.offset_bottom = -57
+	if jauge_relance:
+		jauge_relance.visible = maintien_relance >= 0.0
+		jauge_relance.value = maxf(0.0, maintien_relance)
+
 func _process(delta: float) -> void:
+	_actualiser_relance(delta)
 	if not partie.revue.is_empty():
 		return
 	_actualiser_arbre()

@@ -17,6 +17,7 @@ const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
 const CARTES := preload("res://core/cartes_web.gd")
 const LIVREES_JOUEUR := preload("res://karts/livrees/selection.gd")
+const LIVREE_COMPTE := preload("res://karts/livrees/joueur.gd")
 const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
 const MUSIQUE_KONAMI := "res://ui/musique/konami.ogg"
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
@@ -259,7 +260,7 @@ func _ready() -> void:
 		# Même case de départ que sur le serveur et lors de la recherche.
 		if course:
 			joueurs_min = 1
-		_inscrire_kart(1, Reseau.pseudo, pilote_solo, false, "", LIVREES_JOUEUR.autoriser(livree_solo))
+		_inscrire_kart(1, Reseau.pseudo, pilote_solo, livree_solo == "or", "", livree_solo)
 	if serveur:
 		var total := 0 if not revue.is_empty() else _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
 		remplir_bots.call_deferred(total)
@@ -416,6 +417,8 @@ func _temps_restant_ms() -> int:
 func recevoir_phase(nouvelle_phase: String, restant_ms: int, bilan := {}) -> void:
 	var changement := phase != nouvelle_phase
 	phase = nouvelle_phase
+	if course and course.record_personnel and (changement or phase == "depart"):
+		course.record_personnel.changer_phase(phase)
 	if course and phase in ["balade", "depart"]:
 		course.recompense = {}
 	if course and course.speedrun and phase in ["balade", "depart"]:
@@ -629,8 +632,10 @@ func arene_prete() -> void:
 	if inscription.verification:
 		return
 	inscription.verification = true
-	var dore: bool = inscription.kart_or and identites.get(id, {}).get("debloque", false) == true
-	var livree := LIVREES_JOUEUR.autoriser(inscription.get("livree", "standard"), inscription.kart_or, dore)
+	var identite: Dictionary = identites.get(id, {})
+	var medailles: Array = identite.get("medailles", ["or"] if identite.get("debloque", false) == true else [])
+	var livree := LIVREE_COMPTE.autoriser("or" if inscription.kart_or else inscription.livree, medailles)
+	var dore := livree == "or"
 	inscriptions_en_attente.erase(id)
 	statut_compte.rpc_id(id, identites.has(id))
 	if effectif() >= maximum and not _bots().is_empty():
@@ -834,6 +839,8 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_meta("livree", livree)
 	if id > 0 and kart.get_node("KartRig") is KartRig:
 		kart.get_node("KartRig").livree = livree
+	if id == 1 and not revue_trace.is_empty():
+		preload("res://karts/livrees/joueur.gd").appliquer_record(kart, revue_trace)
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 		kart.set_meta("pilote", PILOTES.id(donnees[4]))
@@ -1004,6 +1011,8 @@ func _apparition(kart: Node) -> void:
 		hud.partie = self
 		hud.quitter.connect(func(): quitter.emit())
 		add_child(hud)
+		if course and course.speedrun:
+			course.ajouter_record_personnel.call_deferred(kart)
 		_demarrer_musique()
 		add_child(preload("res://partie/voix.gd").new())
 		var bruitages := preload("res://partie/bruitages.gd").new()

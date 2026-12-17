@@ -149,17 +149,84 @@ class API(ServeurLocal):
         self.assertEqual(envoyer("googoo", 500), 400)
         self.assertEqual(envoyer("inconnue"), 400)
         self.assertFalse(lire()["circuits"])
-        historiques = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
-        self.assertEqual(envoyer("aleatoire"), 400)
-        for n, piste in enumerate(historiques, 1):
-            self.assertEqual(envoyer(piste, nouveau=n == len(historiques)), 200)
+        circuits = list(lobby.CIRCUITS_DEFI)
+        for n, piste in enumerate(circuits, 1):
+            self.assertEqual(envoyer(piste, nouveau=n == len(circuits)), 200)
             self.assertEqual(envoyer(piste), 200)
             lobby.initialiser()
-            self.assertEqual(lire(), dict(circuits=list(historiques)[:n], total=5, debloque=n == 5))
-        self.assertEqual(envoyer(historiques[0]), 200)
+            self.assertEqual(lire(), dict(circuits=circuits[:n], total=len(circuits), debloque=n == len(circuits)))
+        self.assertEqual(envoyer(circuits[0]), 200)
         self.assertFalse(lobby.progression("zoé")["debloque"])
         resultat = self.api("GET", "/api/classement?piste=googoo&cylindree=300", jeton=session)[1]
         self.assertEqual(resultat["personnel"]["temps"], 12345)
+
+    def test_medailles_et_livrees(self):
+        session = self.inscrire()
+        preuve = self.preuve(session)
+        progres = "/api/or?medailles=1"
+        self.assertEqual(self.api("GET", progres)[0], 401)
+        adresse = "/interne/speedrun"
+        victoire = dict(preuve=preuve, piste="empire", cylindree=1000, victoires=["diamant", "argent"])
+        self.assertEqual(self.api("POST", adresse, victoire, session)[0], 403)
+        self.assertEqual(self.api("POST", adresse, victoire | {"preuve": ""}, lobby.JETON)[0], 401)
+        self.assertEqual(self.api("POST", adresse, victoire | {"cylindree": 500}, lobby.JETON)[0], 400)
+        self.assertEqual(self.api("POST", adresse, victoire | {"victoires": ["standard"]}, lobby.JETON)[0], 400)
+        self.assertEqual(self.api("POST", adresse, victoire, lobby.JETON)[1]["nouveaux_deblocages"], [])
+        self.assertEqual(self.api("POST", adresse, victoire, lobby.JETON)[1]["nouveaux_deblocages"], [])
+        initial = self.api("GET", progres, jeton=session)[1]["medailles"]
+        self.assertEqual(initial["argent"]["circuits"], ["empire"])
+        self.assertEqual(initial["diamant"]["circuits"], ["empire"])
+        self.assertEqual(initial["bronze"]["circuits"], [])
+
+        octets = lobby.TRACE_ENTETE + b"\x00" * lobby.TRACE_ECHANTILLON
+        record = dict(preuve=preuve, piste="empire", cylindree=1000, pilote="hmigo", passages=[10000],
+                      trace=base64.b64encode(octets).decode(), livree="diamant", couleur="ffe264")
+        trace = "/api/trace?piste=empire&cylindree=1000&pseudo=Camille&historique=0"
+        self.assertEqual(self.api("POST", adresse, record, lobby.JETON)[0], 200)
+        resultat = self.api("GET", trace)[1]
+        self.assertEqual((resultat["livree"], resultat["couleur"]), ("standard", ""))
+
+        deblocages = []
+        for piste in lobby.CIRCUITS_DEFI:
+            _, resultat = self.api("POST", adresse, victoire | {"piste": piste, "victoires": ["diamant"]}, lobby.JETON)
+            deblocages.extend(resultat["nouveaux_deblocages"])
+        self.assertEqual(deblocages, ["diamant"])
+        self.assertEqual(self.api("GET", trace)[1]["livree"], "standard")
+        self.assertEqual(self.api("POST", adresse, record | {"passages": [9000]}, lobby.JETON)[0], 200)
+        self.assertEqual(self.api("GET", trace)[1]["livree"], "diamant")
+        progres = self.api("GET", progres, jeton=session)[1]["medailles"]
+        self.assertTrue(progres["diamant"]["debloque"])
+        self.assertFalse(progres["argent"]["debloque"])
+        self.assertFalse(progres["or"]["debloque"])
+        self.assertEqual(progres["bronze"]["circuits"], [])
+
+    def test_migration_victoires_et_traces(self):
+        session = self.inscrire()
+        with comptes.connexion(lobby.BASE, ecriture=True) as db:
+            compte_id = db.execute("SELECT id FROM comptes WHERE pseudo='Camille'").fetchone()[0]
+            db.execute("DROP TABLE victoires_or")
+            db.execute("""CREATE TABLE victoires_or (
+                id INTEGER PRIMARY KEY, pseudo TEXT, piste TEXT, date TEXT, compte_id INTEGER REFERENCES comptes(id))""")
+            db.execute("CREATE UNIQUE INDEX victoires_or_compte ON victoires_or(compte_id,piste) WHERE compte_id IS NOT NULL")
+            db.executemany("INSERT INTO victoires_or(pseudo,piste,date,compte_id) VALUES ('Camille',?,'2026-01-01',?)",
+                           [(piste, compte_id) for piste in lobby.DEFIS_OR])
+            db.execute("DROP TABLE traces")
+            db.execute("CREATE TABLE traces (record_id INTEGER PRIMARY KEY REFERENCES records(id), trace BLOB NOT NULL)")
+            record_id = db.execute("""INSERT INTO records(piste,cc,pseudo,pilote,temps,meilleur,passages,date,compte_id)
+                VALUES ('empire',1000,'Camille','hmigo',100,100,'[100]','2026-01-01',?)""", (compte_id,)).lastrowid
+            octets = lobby.TRACE_ENTETE + b"z" * lobby.TRACE_ECHANTILLON
+            db.execute("INSERT INTO traces VALUES (?,?)", (record_id, octets))
+        lobby.initialiser()
+        lobby.initialiser()
+        _, resultat = self.api("GET", "/api/or?medailles=1", jeton=session)
+        self.assertEqual(resultat["medailles"]["or"],
+                         dict(circuits=list(lobby.DEFIS_OR), total=len(lobby.CIRCUITS_DEFI), debloque=True))
+        self.assertFalse(resultat["medailles"]["bronze"]["debloque"])
+        self.assertEqual(lobby.trace("empire", 1000, "Camille")["trace"], base64.b64encode(octets).decode())
+        with comptes.connexion(lobby.BASE) as db:
+            self.assertEqual([tuple(r) for r in db.execute("SELECT medaille,count(*) FROM victoires_or")],
+                             [("or", len(lobby.DEFIS_OR))])
+            self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
 
     def test_speedrun(self):
         for invalide in ({"speedrun": 1}, {"speedrun": True, "max": 1},
@@ -353,7 +420,7 @@ class API(ServeurLocal):
                          (200, "aleatoire", "aleatoire", trace))
         self.assertEqual(self.api("GET", chemin.replace("aleatoire", "googoo"))[1]["top"], [])
         self.assertEqual(self.api("GET", "/api/or", jeton=session)[1],
-                         {"circuits": [], "total": 5, "debloque": False})
+                         {"circuits": [], "total": len(lobby.CIRCUITS_DEFI), "debloque": False})
 
     def test_annuaire_bataille(self):
         lobby.lancer_officiel()

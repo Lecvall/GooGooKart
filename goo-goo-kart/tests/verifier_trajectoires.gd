@@ -73,6 +73,9 @@ func essayer() -> void:
 				break
 		kart.free()
 	verifier(Trace.charger("googoo", 1000, "or") == null, "GooGoo enregistré")
+	for cc in [300, 500, 1000]:
+		for medaille: String in Trace.MEDAILLES:
+			verifier(Trace.charger("empire", cc, medaille) == null, "Empire doit rester en physique")
 	verifier(Trace.charger("../hmigo", 1000, "or") == null, "identité non canonique acceptée")
 	verifier(Trace.charger("hmigo", 999, "or") == null, "cylindrée invalide acceptée")
 	verifier(Trace.charger("hmigo", 1000, "inconnu") == null, "médaille inconnue acceptée")

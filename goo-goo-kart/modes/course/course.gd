@@ -5,8 +5,10 @@ const Cylindree := preload("res://modes/course/cylindree.gd")
 const Annuaire := preload("res://modes/course/annuaire.gd")
 const TraceCourse := preload("res://modes/course/trace_course.gd")
 const Trajectoire := preload("res://bots/trajectoire.gd")
-const CIRCUITS_DEFI_OR := ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon"]
-var defi_or := 0
+const CIRCUITS_DEFI := ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon", "aleatoire", "empire"]
+var defis_medailles := {}
+var defi_or: int:
+	get: return defis_medailles.get("or", 0)
 var speedrun := false
 var objets := true
 var rattrapage: RefCounted
@@ -47,6 +49,17 @@ var aura_circuits: Node3D
 var pas := 0
 ## Revue d'un record humain : trace rejouée par le kart local.
 var lecture: RefCounted
+var record_personnel: Node
+
+func ajouter_record_personnel(kart: Kart) -> void:
+	if not is_instance_valid(kart) or not speedrun or not partie.revue.is_empty():
+		return
+	if is_instance_valid(record_personnel):
+		record_personnel.queue_free()
+	record_personnel = preload("res://modes/course/record_personnel.gd").new()
+	record_personnel.course = self
+	record_personnel.pilote = kart
+	add_child(record_personnel)
 
 func configurer(parent: Node, scene: String) -> bool:
 	partie = parent
@@ -141,10 +154,12 @@ func demander_recommencer() -> void:
 		partie._commencer(true)
 
 func mettre_en_grille() -> void:
-	defi_or = 0
-	if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) and partie.revue.is_empty():
-		if chemin.get_file().get_basename() in CIRCUITS_DEFI_OR:
-			defi_or = partie.id_bot_or
+	defis_medailles.clear()
+	if cylindree == 1000 and partie.revue.is_empty() and chemin.get_file().get_basename() in CIRCUITS_DEFI:
+		for medaille: String in partie.ids_bots_medailles:
+			var id: int = partie.ids_bots_medailles[medaille]
+			if partie.places.has(id):
+				defis_medailles[medaille] = id
 	prets.clear()
 	lancement = 0
 	for id: int in partie.places:
@@ -239,8 +254,9 @@ func depart(id: int) -> void:
 	prets.erase(id)
 	if partie.est_fantome(id):
 		pilotes.erase(id)
-		if defi_or == id:
-			defi_or = 0
+		for medaille: String in defis_medailles.keys():
+			if defis_medailles[medaille] == id:
+				defis_medailles.erase(medaille)
 		return
 	if pilotes.has(id) and not pilotes[id].temps:
 		pilotes[id].abandon = true
@@ -314,7 +330,7 @@ func avancer() -> void:
 			tour_en_tete = maxi(tour_en_tete, e.tour)
 		if not e.temps and (not partie.est_fantome(id) or nombre_humains() == 0) and (not speedrun or id > 0 or nombre_humains() == 0):
 			restants += 1
-	if defi_or and partie.serveur and multiplayer.is_server():
+	if not defis_medailles.is_empty() and partie.serveur and multiplayer.is_server():
 		valider_victoires()
 	if variante and variante.avancer(tour_en_tete, self):
 		publier_a = 0
@@ -347,25 +363,27 @@ func _lire_trajectoire(kart: Kart, etape: int) -> void:
 ## Après toutes les mesures du tick, pour refuser aussi les ex æquo.
 ## Une relève du bot en cours de manche ne constitue pas un défi complet.
 func valider_victoires() -> void:
-	var rival: Dictionary = pilotes[defi_or]
-	if rival.abandon or partie.id_bot_or != defi_or:
-		defi_or = 0
-		return
 	for e: Dictionary in pilotes.values():
-		if e.id <= 0 or e.abandon or not e.temps or e.has("victoire_or"):
+		if e.id <= 0 or e.abandon or not e.temps or e.has("victoires_medailles"):
 			continue
-		if rival.temps and rival.temps <= e.temps:
-			continue
-		e.victoire_or = true
-		_enregistrer_victoire(e)
+		var victoires: Array[String] = []
+		for medaille: String in defis_medailles:
+			var id: int = defis_medailles[medaille]
+			var rival: Dictionary = pilotes.get(id, {})
+			if not rival.is_empty() and not rival.abandon and partie.ids_bots_medailles.get(medaille) == id:
+				if not rival.temps or e.temps < rival.temps:
+					victoires.append(medaille)
+		e.victoires_medailles = victoires
+		if not victoires.is_empty():
+			_enregistrer_victoires(e, victoires)
 
-func _enregistrer_victoire(e: Dictionary) -> void:
+func _enregistrer_victoires(e: Dictionary, victoires: Array[String]) -> void:
 	var identite: Dictionary = partie.identites.get(e.id, {})
 	var resultat := {"invite":true}
 	if partie.sessions_invalides.has(e.id):
 		resultat = {"session_invalide":true, "erreur":true}
-	if not identite.is_empty():
-		resultat = await Annuaire.demander(self, "/interne/speedrun", {"victoire_or":true,
+	elif not identite.is_empty():
+		resultat = await Annuaire.demander(self, "/interne/speedrun", {"victoires":victoires,
 			"piste":chemin.get_file().get_basename(), "cylindree":cylindree, "preuve":identite.preuve})
 	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
 		return
@@ -373,9 +391,12 @@ func _enregistrer_victoire(e: Dictionary) -> void:
 		partie.identites.erase(e.id)
 		partie.sessions_invalides[e.id] = true
 	var message := {"invite":resultat.get("invite", false), "enregistree":not resultat.has("erreur") and not resultat.get("invite", false),
-		"session_invalide":resultat.get("session_invalide", false), "erreur":resultat.has("erreur")}
-	message["nouveau_deblocage"] = message.enregistree and not message.session_invalide \
-		and is_same(resultat.get("nouveau_deblocage"), true)
+		"session_invalide":resultat.get("session_invalide", false), "erreur":resultat.has("erreur"),
+		"victoires":victoires}
+	var deblocages = resultat.get("nouveaux_deblocages")
+	if message.enregistree and deblocages is Array:
+		message.nouveaux_deblocages = victoires.filter(func(m): return m in deblocages)
+		message.total = int(resultat.get("total", CIRCUITS_DEFI.size()))
 	if e.id == multiplayer.get_unique_id():
 		recevoir_recompense(message)
 	else:
@@ -665,11 +686,21 @@ func _classement(e: Dictionary, arrivee: bool) -> void:
 		var trace := _trace_finale(e)
 		if not trace.is_empty():
 			course.trace = trace
+			var kart: Kart = partie.get_node("Karts/" + str(e.id))
+			course.livree = str(kart.get_meta("livree", "standard"))
+			course.couleur = kart.couleur.to_html(false)
 		resultat = await Annuaire.demander(self, "/interne/speedrun", course)
 	else:
 		resultat = await Annuaire.demander(self, "/interne/reference", {
 			"piste":piste_id, "cylindree":cylindree, "preuve":identite.preuve})
-	if not partie.places.has(e.id) or not is_same(pilotes.get(e.id), e):
+	if not partie.places.has(e.id):
+		return
+	if arrivee and resultat.get("record") == true and is_same(partie.identites.get(e.id), identite):
+		if e.id == multiplayer.get_unique_id():
+			actualiser_record_personnel()
+		else:
+			actualiser_record_personnel.rpc_id(e.id)
+	if not is_same(pilotes.get(e.id), e):
 		return
 	if resultat.get("session_invalide", false):
 		partie.identites.erase(e.id)
@@ -730,6 +761,11 @@ func _rejouer(etape: int) -> void:
 		# Même suivi qu'au replacement d'origine, puis la pose enregistrée.
 		replacer(pilotes[id])
 		lecture.appliquer(kart, etape, hz)
+
+@rpc("authority", "reliable")
+func actualiser_record_personnel() -> void:
+	if record_personnel:
+		record_personnel.actualiser_compte()
 
 @rpc("authority", "reliable")
 func recevoir_classement(resultat: Dictionary, arrivee: bool) -> void:

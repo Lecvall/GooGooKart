@@ -1,7 +1,7 @@
 extends SceneTree
 ## Contrôle local des deux bords. Voir design/audit-conduite.md pour les commandes.
 
-const CIRCUITS := ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon", "aleatoire"]
+const CIRCUITS := ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon", "aleatoire", "empire"]
 const CYLINDREE := preload("res://modes/course/cylindree.gd")
 const TRAJECTOIRE := preload("res://bots/trajectoire.gd")
 const TRACE_COURSE := preload("res://modes/course/trace_course.gd")

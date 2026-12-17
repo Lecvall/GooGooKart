@@ -4,7 +4,7 @@ const CompteEssai := preload("res://tests/compte_essai.gd")
 const Rouler := preload("res://tests/essai_speedrun.gd")
 var port: int
 
-func connecter(pseudo: String, ticket := "", accepte := true, par_menu := "") -> Node:
+func connecter(pseudo: String, ticket := "", accepte := true, par_menu := "", livree := "or") -> Node:
 	var peer := WebSocketMultiplayerPeer.new()
 	assert(peer.create_client("ws://127.0.0.1:%d" % port) == OK)
 	var client := creer(peer, false)
@@ -36,7 +36,7 @@ func connecter(pseudo: String, ticket := "", accepte := true, par_menu := "") ->
 		assert(menu.erreur_test.is_empty() and compte.connecte() == (par_menu == "auth"))
 		menu.free()
 	else:
-		client.inscrire.rpc_id(1, pseudo, 2, "", true, ticket)
+		client.inscrire.rpc_id(1, pseudo, 2, "", livree == "or", ticket, livree)
 	var id := client.multiplayer.get_unique_id()
 	while not client.has_node("Karts/" + str(id)) and refus.is_empty():
 		await process_frame
@@ -88,6 +88,46 @@ func verifier_annulation(serveur: Node) -> void:
 	await create_timer(.3).timeout
 	assert(not serveur.inscriptions_en_attente.has(id) and not serveur.identites.has(id) and not serveur.places.has(id))
 
+func verifier_ecran_karts(connecte: bool) -> void:
+	var grille: Control = load("res://ui/grille_depart.gd").new()
+	root.add_child(grille)
+	grille.size = root.get_visible_rect().size
+	grille.vitrine.chaude = true
+	grille.vitrine.prete.emit()
+	grille.choix_solo = true
+	grille.prefs.set_value("profil", "livree_solo", "argent")
+	grille.choix_pilote()
+	grille._valider_pilote(0)
+	var vue: Control = grille.page.get_node("SelectionKarts")
+	if connecte:
+		var limite := Time.get_ticks_msec() + 3000
+		while vue.progression.is_empty() and Time.get_ticks_msec() < limite:
+			await process_frame
+		assert(vue.progression.size() == 4)
+	assert(vue.choisi == 0, "Une médaille verrouillée ne doit pas reprendre le focus.")
+	vue.boutons[5].grab_focus()
+	assert(vue.confirmer.disabled and vue.cadenas.argent.visible)
+	if connecte:
+		assert(vue.statut.text == "Argent · 3/7 circuits")
+	vue.boutons[6].grab_focus()
+	assert(vue.confirmer.disabled != connecte and vue.cadenas.or.visible != connecte)
+	var departs := []
+	grille.jouer_solo.connect(func(_arene, _pilote, _pseudo): departs.append(grille.livree_kart))
+	vue._valider()
+	assert(departs == (["or"] if connecte else []))
+	if connecte:
+		grille.occupe = false
+		grille.choix_pilote()
+		grille._valider_pilote(0)
+		vue = grille.page.get_node("SelectionKarts")
+		var limite := Time.get_ticks_msec() + 3000
+		while vue.progression.is_empty() and Time.get_ticks_msec() < limite:
+			await process_frame
+		assert(vue.choisi == 6 and not vue.confirmer.disabled)
+	grille.queue_free()
+	await process_frame
+
+
 func essayer() -> void:
 	create_timer(35).timeout.connect(func(): quit(2))
 	var Menu = load("res://ui/menu.gd")
@@ -103,8 +143,10 @@ func essayer() -> void:
 	assert(peer.create_server(port, "127.0.0.1") == OK)
 	var serveur := creer(peer, true)
 	var connecte := await connecter("Usurpateur", "", true, "auth")
+	await verifier_ecran_karts(true)
 	var invite := await connecter("Camille", "", true, "invite")
-	var perime := await connecter("Faux nom", OS.get_environment("GGK_TICKET_EXPIRE"))
+	await verifier_ecran_karts(false)
+	var perime := await connecter("Faux nom", OS.get_environment("GGK_TICKET_EXPIRE"), true, "", "diamant")
 	var id: int = connecte.multiplayer.get_unique_id()
 	var id_invite: int = invite.multiplayer.get_unique_id()
 	var id_perime: int = perime.multiplayer.get_unique_id()
@@ -121,19 +163,22 @@ func essayer() -> void:
 			await process_frame
 		assert(client.identites.is_empty())
 		assert(client.get_node("Karts/%d" % id).get_node("KartRig").dore)
-		assert(not client.get_node("Karts/%d" % id_invite).get_node("KartRig").dore)
+		assert(client.get_node("Karts/%d" % id_invite).get_meta("livree") == "standard")
+		assert(client.get_node("Karts/%d" % id_perime).get_meta("livree") == "standard")
 	for partie in parties:
 		for kart in partie.get_node("Karts").get_children():
 			kart.set_physics_process(false)
 	if serveur.course.speedrun:
 		await CompteEssai.demander(perime, "/essai/expirer")
-	serveur._commencer()
+	serveur._commencer(true)
 	serveur.fin_ms = 0
 	serveur.course.avancer()
 	if not serveur.course.speedrun:
 		await CompteEssai.demander(perime, "/api/compte/deconnexion", {}, OS.get_environment("GGK_SESSION_EXPIRE"))
 	else:
-		await create_timer(.2).timeout
+		var limite := Time.get_ticks_msec() + 3000
+		while not serveur.sessions_invalides.has(id_perime) and Time.get_ticks_msec() < limite:
+			await process_frame
 		assert(serveur.sessions_invalides.has(id_perime))
 	await verifier_echecs_menu(perime)
 	for concurrent in [id, id_invite, id_perime, -1]:
@@ -152,7 +197,16 @@ func essayer() -> void:
 		elif serveur.course.speedrun:
 			assert(client.course.bilan.record and client.course.bilan.personnel.pseudo == "Camille")
 		else:
-			assert(titre.contains("Victoire contre le Bot or enregistrée"))
+			assert(titre.contains("Victoires enregistrées") and titre.contains("Or"))
+	if serveur.course.speedrun:
+		var notifications: Control = connecte.hud.resultats_refonte.notifications
+		var limite := Time.get_ticks_msec() + 3000
+		while not notifications.visible and Time.get_ticks_msec() < limite:
+			await process_frame
+		assert(connecte.course.recompense.nouveaux_deblocages.has("bronze"))
+		assert(connecte.course.recompense.nouveaux_deblocages.has("diamant"))
+		assert(notifications.visible and notifications.type in ["bronze", "diamant"])
+		assert(notifications.file.any(func(n): return n.type in ["bronze", "diamant"] and n.type != notifications.type))
 	assert(not serveur.identites.has(id_perime))
 	assert(serveur.sessions_invalides.has(id_perime))
 	var preuve: String = serveur.identites[id].preuve
@@ -160,7 +214,7 @@ func essayer() -> void:
 		for public in [client.course.pilotes, client.course.lignes, client.resultat, client.course.bilan, client.course.recompense]:
 			assert(not JSON.stringify(public).contains(preuve))
 	# Une nouvelle manche conserve l'identité ; la référence reste personnelle.
-	serveur._commencer()
+	serveur._commencer(true)
 	await create_timer(.3).timeout
 	assert(serveur.identites.has(id) and invite.course.reference.is_empty())
 	for client in [connecte, invite, perime]:

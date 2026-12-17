@@ -101,6 +101,9 @@ func appliquer_couleur() -> void:
 	if kart.fantome:
 		if _fantome_visuel == null:
 			_fantome_visuel = preload("res://karts/livrees/fantome_visuel.gd").new()
+			if kart.has_meta("record_personnel"):
+				_fantome_visuel.opacite_loin = 0.58
+				_fantome_visuel.opacite = _fantome_visuel.opacite_loin
 		_fantome_visuel.configurer(modele)
 
 

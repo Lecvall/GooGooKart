@@ -41,6 +41,10 @@ var replace := false
 var _lu := -1
 var _replace_vu := -1
 
+static func route(piste: String, cc: int, pseudo: String, historique := false) -> String:
+	var identite := pseudo.uri_encode().replace(".", "%2E")
+	return "/trace?piste=%s&cylindree=%d&pseudo=%s&historique=%d" % [piste.uri_encode(), cc, identite, int(historique)]
+
 func nombre() -> int:
 	return (octets.size() - ENTETE) / TAILLE
 
@@ -52,7 +56,45 @@ static func depuis(donnees: PackedByteArray) -> RefCounted:
 		return null
 	var trace = new()
 	trace.octets = donnees
+	for i in trace.nombre():
+		if not trace._position(i).is_finite():
+			return null
 	return trace
+
+## Validation commune à la revue et au fantôme personnel.
+static func decoder_course(donnees, piste: String, cc: int, pseudo: String) -> Dictionary:
+	if not donnees is Dictionary or donnees.get("piste") != piste or donnees.get("pseudo") != pseudo:
+		return {}
+	if donnees.get("cylindree") != cc or not donnees.get("pilote") is String or not donnees.get("passages") is Array:
+		return {}
+	if not donnees.get("temps") is float and not donnees.get("temps") is int:
+		return {}
+	if not donnees.get("meilleur") is float and not donnees.get("meilleur") is int:
+		return {}
+	var precedent := 0
+	var passages: Array[int] = []
+	for temps in donnees.passages:
+		if not (temps is float or temps is int) or temps <= precedent or temps > 2147483647:
+			return {}
+		precedent = int(temps)
+		passages.append(precedent)
+	if precedent == 0 or precedent != donnees.temps:
+		return {}
+	var trace = donnees.get("trace")
+	if trace is String:
+		if trace.length() > ceili((ENTETE + TAILLE * MAXIMUM) / 3.0) * 4:
+			return {}
+		trace = Marshalls.base64_to_raw(trace)
+	if not trace is PackedByteArray or depuis(trace) == null:
+		return {}
+	var resultat: Dictionary = donnees.duplicate()
+	resultat.trace = trace
+	resultat.passages = passages
+	resultat.temps = precedent
+	resultat.meilleur = int(donnees.meilleur)
+	resultat.livree = str(donnees.get("livree", "standard"))
+	resultat.couleur = str(donnees.get("couleur", ""))
+	return resultat
 
 ## Serveur, à chaque étape physique de la course : un appui ou un replacement
 ## entre deux échantillons reste visible dans le suivant.

@@ -2,6 +2,7 @@ extends Control
 ## Aucun appel réseau ni sauvegarde : notifications de résultats confirmés.
 const S := preload("res://ui/refonte/en_jeu/style.gd")
 const A := preload("res://modes/course/affichage.gd")
+const MEDAILLES := preload("res://karts/livrees/joueur.gd").MEDAILLES
 var hud: CanvasLayer
 var cadre := Control.new()
 var carte: Panel
@@ -11,7 +12,7 @@ var valeur: Label
 var details: Label
 var illustration: TextureRect
 var continuer: Button
-var vus := {"or": false, "record": false}
+var vus := {}
 var file: Array[Dictionary] = []
 var precedente := ""
 var type := ""
@@ -26,6 +27,7 @@ var ombre := ColorRect.new()
 var flou := ShaderMaterial.new()
 const OR := Color("ffe264")
 var progression := PanelContainer.new()
+var libelles_progression: Array[Label] = []
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
@@ -66,9 +68,9 @@ func _ready() -> void:
 	ligne.alignment = BoxContainer.ALIGNMENT_CENTER
 	ligne.add_theme_constant_override("separation", 9)
 	progression.add_child(ligne)
-	for texte in ["Bot or battu sur", "5 / 5 circuits", "à 1 000 cc"]:
-		var mot := S.texte(ligne, 31, OR if texte == "5 / 5 circuits" else S.CREME)
-		mot.text = texte
+	for i in 3:
+		var mot := S.texte(ligne, 31, OR if i == 1 else S.CREME)
+		libelles_progression.append(mot)
 		mot.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		mot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		S.ombrer(mot, 0, 3)
@@ -81,7 +83,7 @@ func _ready() -> void:
 
 func _pluie() -> void:
 	var couleurs := [S.CITRON, S.CREME, Color("7dfbe3"), Color("ffd451")]
-	for i in (52 if type == "or" else 76):
+	for i in (76 if type == "record" else 52):
 		var x := fposmod(i*719.0 + 34*sin(animation*1.6+i), cadre.size.x)
 		var y := fposmod(i*379.0 + animation*(80+i%5*21), cadre.size.y)
 		confettis.draw_set_transform(Vector2(x,y), animation*1.9+i)
@@ -110,7 +112,7 @@ func _process(_delta: float) -> void:
 	var phase: String = hud.partie.phase
 	if phase != "scores":
 		if precedente == "scores":
-			vus = {"or": false, "record": false}
+			vus.clear()
 			file.clear()
 			hide()
 		precedente = phase
@@ -119,29 +121,33 @@ func _process(_delta: float) -> void:
 	var course = hud.partie.course
 	if course == null: return
 	var r: Dictionary = course.recompense
-	if not vus.or and or_confirme(r):
-		vus.or = true
-		file.append({"type":"or"})
+	if r.get("enregistree") == true and not r.get("session_invalide", false):
+		for medaille: String in r.get("nouveaux_deblocages", []):
+			if medaille in MEDAILLES and not vus.has(medaille):
+				vus[medaille] = true
+				file.append({"type":medaille, "total":r.total})
 	var bilan: Dictionary = course.bilan
-	if course.speedrun and not vus.record and record_confirme(bilan):
+	if course.speedrun and not vus.has("record") and record_confirme(bilan):
 		vus.record = true
 		file.append({"type":"record", "bilan":bilan.duplicate(true)})
 	if not visible and not file.is_empty() and not hud.pause_menu.visible:
 		_afficher(file.pop_front())
-
-static func or_confirme(resultat: Dictionary) -> bool:
-	return is_same(resultat.get("nouveau_deblocage"), true) and is_same(resultat.get("enregistree"), true) and not resultat.get("invite", false) and not resultat.get("erreur", false) and not resultat.get("session_invalide", false)
 
 static func record_confirme(bilan: Dictionary) -> bool:
 	return is_same(bilan.get("record"), true) and int(bilan.get("temps", 0)) > 0 and not bilan.get("invite", false) and not bilan.has("erreur") and not bilan.get("session_invalide", false)
 
 func _afficher(donnees: Dictionary) -> void:
 	type = donnees.type
-	if type == "or":
-		titre.text = "Kart or débloqué !"
+	if type in MEDAILLES:
+		var nom: String = MEDAILLES[type]
+		titre.text = "Kart %s débloqué !" % nom
 		contexte.text = ""
 		valeur.text = ""
-		details.text = "Le kart or est disponible dans les sélections."
+		libelles_progression[0].text = "Bot %s battu sur" % nom
+		libelles_progression[1].text = "%d / %d circuits" % [donnees.total, donnees.total]
+		libelles_progression[2].text = "à 1 000 cc"
+		illustration.texture = load("res://ui/refonte/en_jeu/kart-or.png" if type == "or"
+			else "res://ui/refonte/selections/apparences/%s.png" % type)
 	else:
 		var b: Dictionary = donnees.bilan
 		titre.text = "Nouveau record personnel !"
@@ -152,9 +158,9 @@ func _afficher(donnees: Dictionary) -> void:
 		classement.text = "Classement"
 		var place := int(b.get("rang", 0))
 		rang.text = str(place) + ("ᵉʳ" if place == 1 else "ᵉ") if place else "—"
-	illustration.visible = type == "or"
-	ombre.material = flou if type == "or" else null
-	rayons.modulate = Color(1, 1, 1, .78) if type == "or" else Color(.72, .82, 1, .58)
+	illustration.visible = type in MEDAILLES
+	ombre.material = flou if type in MEDAILLES else null
+	rayons.modulate = Color(1, 1, 1, .78) if type in MEDAILLES else Color(.72, .82, 1, .58)
 	focus_precedent = get_viewport().gui_get_focus_owner()
 	show()
 	_adapter()

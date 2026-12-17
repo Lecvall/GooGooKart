@@ -114,16 +114,19 @@ func essayer() -> void:
 			menu.vitrine.chaude = true
 			menu.vitrine.prete.emit()
 		menu.selection = {"mode":"Course"}
-		menu.choix_pilote("ws://localhost")
-		await create_timer(.4).timeout
-		for bouton in menu.page.find_children("*", "Button", true, false):
-			if bouton.text.begins_with("Kart standard"):
-				assert(bouton.visible == (n == bilan.total))
-				if bouton.visible:
-					bouton.pressed.emit()
-		assert(menu.kart_or == (n == bilan.total))
+		menu.choix_solo = true
+		menu.choix_pilote()
+		menu._valider_pilote(0)
+		var karts: Control = menu.page.get_node("SelectionKarts")
+		var limite := Time.get_ticks_msec() + 3000
+		while karts.progression.is_empty() and Time.get_ticks_msec() < limite:
+			await process_frame
+		karts.boutons[6].grab_focus()
+		assert(karts.confirmer.disabled == (n != bilan.total))
+		assert(karts.cadenas.or.visible == (n != bilan.total))
 		if captures:
 			await photo("progression" if n == 2 else "choix")
+
 		menu.queue_free()
 		await process_frame
 	await create_timer(2.5).timeout

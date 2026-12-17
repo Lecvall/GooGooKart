@@ -25,7 +25,7 @@ convertis en records 300 cc, dont l'équilibrage est différent. Les records 500
 
 ## Vérifications locales
 
-Avec les ressources Godot déjà importées, lancer depuis la racine du dépôt les commandes suivantes. Le second test fait parcourir les cinq tracés à des karts simulés avec une horloge déterministe et un vrai annuaire HTTP temporaire. Ne pas lancer d'import global dans le dépôt partagé.
+Avec les ressources Godot déjà importées, lancer depuis la racine du dépôt les commandes suivantes. Le second test fait parcourir les circuits du catalogue à des karts simulés avec une horloge déterministe et un vrai annuaire HTTP temporaire. Ne pas lancer d'import global dans le dépôt partagé.
 
 ```sh
 export TMPDIR=/var/tmp
@@ -37,11 +37,11 @@ Pour les quatre captures, définir `GGK_CAPTURES` sur un répertoire temporaire 
 
 `nice -n 10 python3 outils/essai_revue_record.py` (fenêtré ou sous Xvfb) fait courir un kart humain, conduit par le bot Or, sur googoo. Le serveur Godot envoie le record et sa trace à un annuaire temporaire. L'essai vérifie ensuite que la revue retrouve les mêmes passages, à une étape près. Il ouvre enfin la revue depuis le vrai menu Classements. Pour une autre piste, `tests/essai_trace_record.gd` se lance seul en headless (voir son en-tête).
 
-## Défi du Bot or
+## Défis des bots médailles
 
-Dans un salon Course, activez **Bot or** et choisissez **1000cc**. En course classique comme en Speedrun, terminez devant lui sur chacun des cinq circuits. Une égalité, un abandon humain ou un remplacement du Bot or pendant la manche ne comptent pas. Le serveur compare les arrivées après avoir traité tous les pilotes du même pas. Vous pouvez donc gagner le défi même si un autre joueur finit premier. Le fantôme suit les règles de la piste, sans collisions avec les concurrents ni interaction avec les objets et pouvoirs.
+En Course, activez les quatre fantômes et choisissez **1 000 cc**. En Speedrun, les fantômes sont déjà présents. Pour chaque kart médaille, terminez devant le bot correspondant sur chaque circuit. Le serveur compare les arrivées après avoir traité tous les pilotes du même pas. Une égalité, un abandon humain ou un remplacement du bot pendant la manche ne compte pas.
 
-**Classements** et **Choisir un pilote** affichent la progression du compte connecté. Après la dernière victoire, utilisez le choix du kart en réseau pour passer au **Kart or**. Le serveur vérifie l'identité par un ticket à usage unique et valide le déblocage. Le kart joueur garde ses collisions et reste opaque. Les invités conservent le kart standard.
+Le choix du kart affiche la progression du compte connecté et propose les livrées débloquées en solo et en réseau. Le serveur vérifie l’identité par ticket à usage unique et autorise les livrées. Le kart joueur garde ses collisions et reste opaque.
 
 Les résultats du salon indiquent le temps total et le meilleur tour de chacun, y compris les bots. Les concurrents encore en piste à la clôture sont non classés. En Speedrun à plusieurs, le titre indique aussi le rang personnel en ligne. Le top 10 reste accessible depuis Classements et après le contre-la-montre solo.
 
@@ -49,14 +49,14 @@ Les résultats du salon indiquent le temps total et le meilleur tour de chacun, 
 
 Sauvegarder la base SQLite puis déployer ensemble les packs (avec les ressources TAS), les modules Python de l'annuaire et nginx. Au redémarrage, la migration remplace les anciennes clés et supprime `pseudos_reserves`, y compris sur les bases qui ont déjà des comptes. Ne pas supprimer ni remplacer la base des records.
 
-Un pseudo historique reste disponible à l’inscription si aucun compte ne possède sa clé normalisée. Les anciens records sans propriétaire restent publics sous le libellé « Ancien · ». L’inscription ne transfère aucun record, replay ou victoire. Le premier chrono du compte est enregistré même s’il est plus lent que l’archive. Les index uniques séparent les résultats des homonymes et limitent les victoires à une par compte et par piste.
+Un pseudo historique reste disponible à l’inscription si aucun compte ne possède sa clé normalisée. Les anciens records sans propriétaire restent publics sous le libellé « Ancien · ». L’inscription ne transfère aucun record, replay ou victoire. Le premier chrono du compte est enregistré même s’il est plus lent que l’archive. Les index uniques séparent les résultats des homonymes et limitent les victoires à une par compte, piste et médaille.
 
 Après vérification humaine, l’administrateur peut rattacher localement les résultats à un compte existant avec `python3 comptes_admin.py rattacher-existant`. Tout conflit de record ou de victoire annule le rattachement entier. Voir la [procédure dans COMPTES.md](COMPTES.md#rattacher-à-un-compte-déjà-créé).
 
-`DEFIS_OR` conserve les cinq courses historiques pour le déblocage, tandis que `PISTES` définit le catalogue des salons et classements. Les rsync préservent les vidéos publiées `bot-or/` et `club-alpinus-bot-or-1000cc-afadbe9.mp4`.
+Les quatre karts médailles se gagnent à 1 000 cc contre les bots correspondants sur tous les circuits de `PISTES`. Une arrivée compte pour les bots du départ effectivement devancés. Un bot remplacé en cours de manche et un ex æquo ne comptent pas. Lors de la migration, les comptes Or complets sur les cinq circuits historiques reçoivent le déblocage permanent dans `karts_medailles`.
 
-- `GET /api/or` nécessite la session et fournit `circuits` (identifiants battus), `total` et `debloque`. Le pseudo fourni est ignoré.
-- `POST /interne/speedrun` reçoit aussi les victoires avec `{"victoire_or":true,"preuve":"…","piste":"googoo","cylindree":1000}`. L'annuaire revérifie la session liée à la preuve à chaque sauvegarde et refuse toute autre cylindrée pour le défi. Une victoire n'insère aucun record.
+- `GET /api/or` nécessite une session. Avec `?medailles=1`, la réponse inclut la progression `{circuits,total,debloque}` pour les quatre médailles.
+- `POST /interne/speedrun` reçoit les victoires avec `{"victoires":["argent","or"],"preuve":"…","piste":"googoo","cylindree":1000}`. L’annuaire revérifie la session à chaque sauvegarde et signale les nouveaux déblocages.
 - Sans annuaire, le défi ne peut pas être enregistré et l'inscription conserve le kart standard.
 
-Le test `TMPDIR=/var/tmp nice -n 10 python3 outils/essai_speedrun.py --or` simule les cinq courses sur une base temporaire, puis compare les temps et les peintures reçus par deux clients WebSocket indépendants. Ajouter `GGK_CAPTURES` et lancer sous Xvfb pour les captures de démonstration.
+Le test `TMPDIR=/var/tmp nice -n 10 python3 outils/essai_speedrun.py --or` simule les sept courses sur une base temporaire, puis compare les temps et les peintures reçus par deux clients WebSocket indépendants. Ajouter `GGK_CAPTURES` et lancer sous Xvfb pour les captures de démonstration.
