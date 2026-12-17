@@ -5,18 +5,31 @@ extends RefCounted
 const TURBO := "Turbo"
 const TRIPLE := "Triple turbo"
 const AIMANT := "Aspiration"
-const OBJETS := [TURBO, TRIPLE, AIMANT]
+const POPUPS := "Salve de pop-ups"
+const BOUCLIER := "Bouclier"
+const MINE := "Mine glitch"
+const CRANE := "Crâne FAAAH"
+const DRONE := "Drone de combat"
+## Objets de Bataille repris tels quels : Pouvoirs les déclenche.
+const BATAILLE := [POPUPS, BOUCLIER, MINE, CRANE, DRONE]
+const OBJETS := [TURBO, TRIPLE, AIMANT, POPUPS, BOUCLIER, MINE, CRANE, DRONE]
 # Lignes par retard croissant, colonnes dans l'ordre d'OBJETS, en %.
-const POIDS := [[85, 0, 15], [45, 20, 35], [15, 50, 35], [0, 75, 25]]
+const POIDS := [
+	[40, 0, 10, 10, 15, 15, 5, 5],
+	[25, 10, 20, 10, 10, 10, 5, 10],
+	[10, 30, 20, 15, 5, 0, 5, 15],
+	[0, 50, 15, 15, 0, 0, 5, 15]]
 const DUREE := 3.2
 const ATTENTE := 5.0
 var course: Node
 var combat: Node
+var pouvoirs: Node
 var flux := {}
 
 func _init(gestion: Node) -> void:
 	course = gestion
 	combat = course.partie.get_node("Combat")
+	pouvoirs = course.partie.get_node("Pouvoirs")
 
 static func palier(rang: int, total: int, retard: float) -> int:
 	if rang <= 1:
@@ -54,11 +67,18 @@ func donner(id: int, e: Dictionary) -> bool:
 	e.arme = OBJETS[combat.hasard.rand_weighted(PackedFloat32Array(POIDS[p]))]
 	e.fort = p >= 2
 	e.attente = ATTENTE
-	if e.arme == AIMANT and cible(k) == 0:
-		# Pas de sillage accessible, en particulier après l'arrivée du leader.
+	if sans_cible(id, k, e.arme):
+		# Pas de sillage ni de pilote devant, en particulier après l'arrivée du leader.
 		e.arme = TRIPLE if e.fort else TURBO
 	e.charges = 3 if e.arme == TRIPLE else 1
 	return true
+
+## L'aspiration, la salve et le drone visent un pilote devant.
+func sans_cible(id: int, k: Kart, arme: String) -> bool:
+	match arme:
+		AIMANT: return cible(k) == 0
+		POPUPS, DRONE: return pouvoirs.cibles_devant(id).is_empty()
+	return false
 
 func visible_depuis(k: Kart, autre: Kart) -> bool:
 	var vers := autre.global_position - k.global_position
@@ -90,6 +110,12 @@ func cible(k: Kart) -> int:
 func utiliser(id: int, k: Kart, e: Dictionary) -> void:
 	if k.paralyse or k.evanoui or k.vitesse_avant < 0 or not course.dans_le_sens(k):
 		return
+	if e.arme in BATAILLE:
+		# Un objet refusé (pose en vol, salve en recharge…) reste en main.
+		if pouvoirs.objet(id, e.arme):
+			e.arme = ""
+			combat.publier(id)
+		return
 	match e.arme:
 		TURBO, TRIPLE:
 			if k.turbo_actif():
@@ -115,9 +141,9 @@ func avancer(delta: float) -> void:
 		if not k:
 			continue
 		k.aspiration = Vector3.ZERO
-		if course.partie.serveur and e.arme == AIMANT and course.actif(id):
+		if course.partie.serveur and e.arme in [AIMANT, POPUPS, DRONE] and course.actif(id):
 			e.attente -= delta
-			if e.attente <= 0 and not cible(k):
+			if e.attente <= 0 and sans_cible(id, k, e.arme):
 				e.arme = TURBO
 				combat.publier(id)
 		var verrou: int = e.get("cible", 0)

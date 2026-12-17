@@ -74,17 +74,21 @@ func essayer() -> void:
 	verifier(cubes.retours.is_empty(), "Réapparition")
 	combat.hasard.seed = 151
 	var trouves := {}
-	for i in 100:
+	for i in 400:
 		e.arme = ""
 		verifier(combat.donner_arme(1) and not combat.donner_arme(1), "Un seul objet")
 		trouves[e.arme] = true
-		if trouves.size() == 3:
+		if trouves.size() == R.OBJETS.size():
 			break
-	verifier(trouves.size() == 3 and trouves.keys().all(func(n): return n in R.OBJETS), "Objets exclusifs %s" % trouves)
+	verifier(trouves.size() == R.OBJETS.size() and trouves.keys().all(func(n): return n in R.OBJETS), "Objets exclusifs %s" % trouves)
 	e.arme = R.TURBO
 	e.charges = 1
 	k.tir_demande.emit()
 	verifier(k.turbo_actif() and e.arme.is_empty(), "Simple turbo")
+	e.arme = R.BOUCLIER
+	e.charges = 1
+	k.tir_demande.emit()
+	verifier(e.arme.is_empty() and partie.get_node("Pouvoirs").actif(1, "bouclier"), "Bouclier de Bataille en Course")
 	e.arme = R.TRIPLE
 	e.charges = 3
 	for kart: Kart in [k,autre,dernier]:

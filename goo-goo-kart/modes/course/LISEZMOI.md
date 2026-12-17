@@ -83,15 +83,17 @@ Pour une nouvelle piste, réglez `rangees` sur le Path3D de `piste.gd` avec deux
 
 Le serveur convertit la distance au premier en secondes à la vitesse maximale du kart. Il tient compte des tours complets. La place relative vaut (rang − 1) / (nombre de concurrents − 1). Le premier seuil satisfait dans ce tableau s'applique. Les poids sont dans `rattrapage.gd`, tableau `POIDS` du palier 0 au palier 3.
 
-| Seuil | Turbo | Triple turbo | Aspiration |
-|---|---:|---:|---:|
-| Premier ou seul | 0 % | 0 % | 0 % |
-| 3 · retard ≥ 3 s | 0 % | 75 % | 25 % forte |
-| 2 · place ≥ 75 % ou retard ≥ 1,5 s | 15 % | 50 % | 35 % forte |
-| 1 · place ≥ 40 % ou retard ≥ 0,75 s | 45 % | 20 % | 35 % |
-| 0 · autres poursuivants | 85 % | 0 % | 15 % |
+| Seuil | Turbo | Triple turbo | Aspiration | Pop-ups | Bouclier | Mine glitch | Crâne FAAAH | Drone |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Premier ou seul | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % | 0 % |
+| 3 · retard ≥ 3 s | 0 % | 50 % | 15 % forte | 15 % | 0 % | 0 % | 5 % | 15 % |
+| 2 · place ≥ 75 % ou retard ≥ 1,5 s | 10 % | 30 % | 20 % forte | 15 % | 5 % | 0 % | 5 % | 15 % |
+| 1 · place ≥ 40 % ou retard ≥ 0,75 s | 25 % | 10 % | 20 % | 10 % | 10 % | 10 % | 5 % | 10 % |
+| 0 · autres poursuivants | 40 % | 0 % | 10 % | 10 % | 15 % | 15 % | 5 % | 5 % |
 
-Sans cible accessible au tirage, l'aspiration donne un turbo aux paliers 0 et 1, un triple turbo aux paliers 2 et 3. Si la cible disparaît avant activation, le joueur conserve l'aimant pendant au moins 5 s après le tirage. Au-delà, sans sillage, il reçoit un turbo. Une charge de turbo dure 1,45 s divisée par la racine du facteur de cylindrée. Appuyez sur Objet après chaque poussée pour utiliser la charge suivante.
+La salve de pop-ups, le bouclier, la mine glitch, le Crâne FAAAH et le drone de combat sont ceux de la Bataille, déclenchés tels quels par `pouvoirs.gd`. La salve et le drone visent les pilotes devant. Leurs dégâts paralysent comme tout coup de Course. Un objet refusé à l'activation, par exemple une mine en plein saut, reste en main.
+
+Sans cible accessible au tirage (sillage pour l'aspiration, pilote devant pour la salve et le drone), l'objet devient un turbo aux paliers 0 et 1, un triple turbo aux paliers 2 et 3. Si la cible disparaît avant activation, le joueur conserve l'objet pendant au moins 5 s après le tirage. Au-delà, sans sillage, il reçoit un turbo. Une charge de turbo dure 1,45 s divisée par la racine du facteur de cylindrée. Appuyez sur Objet après chaque poussée pour utiliser la charge suivante.
 
 L'aspiration dure au plus 3,2 s et porte à 24 m multipliés par la racine du facteur de cylindrée. Elle relève le plafond de vitesse de 30 % ou 42 % et rapproche latéralement le kart du sillage. Le frein reste prioritaire. Le serveur vérifie la visibilité, les orientations et la branche de piste à chaque pas.
 
