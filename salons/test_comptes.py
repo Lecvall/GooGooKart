@@ -443,9 +443,13 @@ class BornesUnitaires(unittest.TestCase):
         script = Path("outils/deployer_pi.sh").read_text()
         lignes = [l for l in script.splitlines() if l.startswith("rsync ") and '"$dossier/web/"' in l]
         self.assertEqual(len(lignes), 2)
+        # Les exclusions communes sont regroupées dans un tableau partagé par les deux copies.
+        bloc = script[script.index("exclusions=("):]
+        bloc = bloc[:bloc.index(")") + 1]
         for ligne in lignes:
-            self.assertIn("--exclude=bot-or/", ligne)
-            self.assertIn("--exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4", ligne)
+            self.assertIn('"${exclusions[@]}"', ligne)
+        self.assertIn("--exclude=bot-or/", bloc)
+        self.assertIn("--exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4", bloc)
         with tempfile.TemporaryDirectory() as temporaire:
             racine = Path(temporaire)
             source, destination = racine / "source", racine / "destination"
