@@ -95,8 +95,8 @@ func speedrun() -> void:
 	var regles := [course.chemin, course.cylindree, course.facteur, course.tours, course.delai, course.balade_s, course.objets]
 	var places: Dictionary = partie.places.duplicate()
 	var pilotes: Dictionary = partie.get_node("Pouvoirs").pilotes.duplicate()
-	# La balade reste configurée, mais R doit aller directement sur la grille.
-	assert(partie.phase == "balade")
+	# Le premier départ est déjà sur la grille malgré la balade configurée.
+	assert(partie.phase == "depart" and course.balade_s > 0)
 	appui(KEY_R)
 	verifier_grille()
 	for i in 5:

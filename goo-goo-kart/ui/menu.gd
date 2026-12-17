@@ -351,6 +351,13 @@ func _reveler_partie() -> void:
 			await RenderingServer.frame_post_draw
 	if not is_instance_valid(partie) or fermeture_en_cours:
 		return
+	if not partie.serveur and partie.course and partie.course.speedrun:
+		partie.vue_speedrun_prete.rpc_id(1)
+		# Garder l'écran de chargement jusqu'à la première phase jouable.
+		while is_instance_valid(partie) and not fermeture_en_cours and partie.phase == "attente":
+			await get_tree().process_frame
+		if not is_instance_valid(partie) or fermeture_en_cours:
+			return
 	if is_instance_valid(chargement):
 		chargement.queue_free()
 		chargement = null

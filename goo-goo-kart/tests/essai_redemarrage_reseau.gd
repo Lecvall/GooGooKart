@@ -60,9 +60,8 @@ func essayer() -> void:
 		for kart in partie.get_node("Karts").get_children():
 			kart.set_physics_process(false)
 	serveur._commencer()
-	while client.phase != "balade":
-		await process_frame
 	var manche: int = serveur.get_node("Combat").manche
+	await attendre_grille(serveur, client, manche)
 	for i in 4:
 		appui(client, KEY_R)
 		manche += 1

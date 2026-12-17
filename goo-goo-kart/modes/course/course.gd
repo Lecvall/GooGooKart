@@ -109,15 +109,18 @@ func commencer(redemarrage := false) -> void:
 	prets.clear()
 	humains_publies = -1
 	lancement = 0
-	if balade_s > 0 and not redemarrage:
+	var balade_active := balade_s > 0 or (speedrun and nombre_humains() > 1)
+	if balade_active and not redemarrage and not depart_solo():
 		# Les pilotes roulent librement, puis tous rejoignent la grille.
 		partie._changer_phase("balade", 0)
 		publier()
 		return
 	mettre_en_grille()
 
-## Les Speedruns créés depuis le menu ont un seul humain ; ne jamais relancer
-## la course d'autres joueurs, même si un client invoque directement le RPC.
+func depart_solo() -> bool:
+	return speedrun and partie.revue.is_empty() and nombre_humains() == 1
+
+## Une relance Speedrun est réservée au seul pilote humain de la partie.
 func peut_recommencer(id := 0) -> bool:
 	if id == 0:
 		id = multiplayer.get_unique_id()
@@ -133,7 +136,7 @@ func demander_recommencer() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if id == 0:
 		id = multiplayer.get_unique_id()
-	if peut_recommencer(id) and partie.places.has(id):
+	if peut_recommencer(id) and partie.places.has(id) and not partie.chargements_speedrun.has(id):
 		partie._commencer(true)
 
 func mettre_en_grille() -> void:
@@ -246,7 +249,11 @@ func avancer() -> void:
 			# Des bots seuls n'ont personne à attendre.
 			mettre_en_grille()
 			return
-		var prets_ok := tous_prets()
+		var chargement_fini: bool = partie.chargements_speedrun.is_empty()
+		if chargement_fini and depart_solo():
+			mettre_en_grille()
+			return
+		var prets_ok := chargement_fini and tous_prets()
 		if prets_ok != (lancement > 0):
 			# Tous prêts : le décompte part. Un joueur annule ou arrive : il s'arrête.
 			lancement = maintenant + balade_s * 1000 if prets_ok else 0

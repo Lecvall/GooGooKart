@@ -46,6 +46,8 @@ var commandes_locales_suspendues := false
 var scenario := ""
 var places := {}
 var inscriptions_en_attente := {}
+## Karts Speedrun créés, dont le client prépare encore sa première vue.
+var chargements_speedrun := {}
 ## Serveur uniquement : jamais inclus dans les données de kart, pilotes ou RPC.
 var identites := {}
 var sessions_invalides := {}
@@ -333,7 +335,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if phase == "attente" or (phase == "scores" and maintenant >= fin_ms):
 		var createur_present: bool = course == null or (not attendre_humain and not fantomes) or course.nombre_humains() > 0
-		if effectif() >= joueurs_min and createur_present:
+		var depart_solo: bool = course != null and course.depart_solo()
+		if (effectif() >= joueurs_min or depart_solo) and createur_present and chargements_speedrun.is_empty():
 			_commencer()
 		elif phase != "attente" or not phase_publiee:
 			_changer_phase("attente", 0)
@@ -599,6 +602,13 @@ func arene_prete() -> void:
 	if not _inscrire_kart(id, inscription.pseudo, inscription.pilote, dore, "", livree):
 		identites.erase(id)
 		refuser.rpc_id(id)
+	elif course and course.speedrun:
+		chargements_speedrun[id] = true
+
+@rpc("any_peer", "reliable")
+func vue_speedrun_prete() -> void:
+	if serveur and multiplayer.is_server():
+		chargements_speedrun.erase(multiplayer.get_remote_sender_id())
 
 @rpc("authority", "reliable")
 func statut_compte(connecte: bool) -> void:
@@ -706,10 +716,14 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false, medaill
 			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore, medaille, apparence])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
-			if course and phase in ["depart", "en_cours"]:
+			var manche_en_cours := phase in ["depart", "en_cours"]
+			if course and manche_en_cours and (not course.speedrun or id < 0):
 				course.inscrire(id)
-			elif course and phase == "balade":
-				# Après la phase envoyée au nouveau venu : rend les collisions entre karts.
+			elif course and (phase == "balade" or manche_en_cours):
+				# En Speedrun, un nouvel humain regarde la manche jusqu'à la grille suivante.
+				if manche_en_cours:
+					$Karts.get_node(str(id)).collision_layer = 0
+				# Appliquer l'état de la course après la phase envoyée au nouveau venu.
 				course.publier.call_deferred()
 			if id > 0:
 				$Admin.modes.rpc_id(id, $Admin.invincibles, $Admin.invisibles)
@@ -839,6 +853,7 @@ func _depart(id: int) -> void:
 		$Venerarbre.charges.erase(id)
 		$Venerarbre.historiques.erase(id)
 	inscriptions_en_attente.erase(id)
+	chargements_speedrun.erase(id)
 	identites.erase(id)
 	sessions_invalides.erase(id)
 	if course:
@@ -962,6 +977,9 @@ func _apparition(kart: Node) -> void:
 			essai.partie = self
 			essai.kart = kart
 			add_child(essai)
+		if course and course.speedrun and not serveur and not get_tree().get_first_node_in_group("ecran_chargement"):
+			# Sans écran de chargement, l'apparition locale suffit.
+			vue_speedrun_prete.rpc_id(1)
 	print("Arrivée %s, karts=%d, pilote=%s" % [kart.get_node("Pseudo").text,
 		$Karts.get_child_count(), kart.skin.nom if kart.skin else "par défaut"])
 

@@ -24,6 +24,8 @@ var mobile := false
 var cle_piste := ""
 
 func _ready() -> void:
+	if hud.partie.course and hud.partie.course.speedrun:
+		hide()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(cadre)
 	cadre.mouse_filter = MOUSE_FILTER_IGNORE
@@ -166,7 +168,8 @@ func actualiser() -> void:
 	if phase != phase_precedente:
 		if phase == "balade": ouvert = true
 		phase_precedente = phase
-	visible = course != null and phase in ["balade", "attente"] and ouvert and not hud.pause_menu.visible
+	var en_attente: bool = phase == "attente" and course != null and not course.speedrun
+	visible = course != null and (phase == "balade" or en_attente) and ouvert and not hud.pause_menu.visible
 	if hud.touches: hud.touches.visible = not visible and not hud.pause_menu.visible and phase != "scores"
 	if not visible: return
 	if mobile != (hud.touches != null or get_parent().tactile):
