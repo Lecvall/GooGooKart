@@ -14,15 +14,25 @@ var mobile := false
 var marge: MarginContainer
 
 func _process(_delta: float) -> void:
-	if not mobile or not is_instance_valid(marge):
+	if not is_instance_valid(marge):
 		return
-	var facteur := get_global_transform_with_canvas().get_scale().x
-	var disponible := preload("res://ui/hud/commandes_tactiles.gd").zone_sure(get_viewport_rect().size)
-	var supplement := maxf(0, disponible.size.x / maxf(facteur, 0.1) - size.x) / 2
+	var facteur := maxf(get_global_transform_with_canvas().get_scale().x, 0.1)
+	var ecran := get_viewport_rect().size
+	var disponible := Rect2(Vector2.ZERO, ecran)
+	if mobile:
+		disponible = preload("res://ui/hud/commandes_tactiles.gd").zone_sure(ecran)
+	var supplement := maxf(0, disponible.size.x / facteur - size.x) / 2
 	marge.offset_left = -supplement
 	marge.offset_right = supplement
-	socle.offset_left = -supplement
-	socle.offset_right = supplement
+	# Le fond de la barre touche les bords de l'écran ; ses boutons restent dans la zone sûre.
+	var gauche := disponible.position.x / facteur
+	var droite := (ecran.x - disponible.end.x) / facteur
+	socle.offset_left = -supplement - gauche
+	socle.offset_right = supplement + droite
+	var fond := socle.get_theme_stylebox("panel") as StyleBoxFlat
+	if not is_equal_approx(fond.content_margin_left, 48 + gauche) or not is_equal_approx(fond.content_margin_right, 48 + droite):
+		fond.content_margin_left = 48 + gauche
+		fond.content_margin_right = 48 + droite
 
 static func style(couleur: Color, rayon := 20, marge := 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()

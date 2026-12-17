@@ -5,6 +5,7 @@ const UI := preload("res://ui/refonte/depart/ecrans.gd")
 static func ouvrir(m) -> void:
 	UI.entete(m, "Bots et règles")
 	var onglets := UI.panneau(m.page, Rect2(775, 39, 330, 53), Color("092e29"))
+	UI.ancrer(onglets, "droite")
 	onglets.add_theme_stylebox_override("panel", UI.style(Color("092e29"), 27, false, false))
 	var cle: String = "Speedrun" if m.mode == "Course" and m.speedrun else m.mode
 	var x := 4
@@ -21,7 +22,9 @@ static func ouvrir(m) -> void:
 			b.get_theme_stylebox("normal").shadow_color = Color.TRANSPARENT
 		x += largeur
 	var gauche := UI.panneau(m.page, Rect2(46, 130, 538, 410))
+	UI.ancrer(gauche, "etirer")
 	var droite := UI.panneau(m.page, Rect2(609, 130, 496, 410))
+	UI.ancrer(droite, "etirer")
 	var decalage := 15 if cle == "Course" else 93
 	var bots := ligne(gauche, "Bots", decalage)
 	UI.selecteur(m, bots, func(): return str(m.bots_par_mode[cle]), func(delta):

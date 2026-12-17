@@ -156,16 +156,26 @@ func _precharger() -> void:
 		await get_tree().process_frame
 	preload("res://core/banc.gd").marquer("precharge_fin")
 
+func zone_menu() -> Rect2:
+	return TACTILE.zone_sure(size) if tactile else Rect2(Vector2.ZERO, size)
+
 func _adapter() -> void:
-	var rect := TACTILE.zone_sure(size) if tactile else Rect2(Vector2.ZERO, size)
+	var rect := zone_menu()
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return
 	var facteur := minf(rect.size.x/1152.0, rect.size.y/648.0)
 	cadre.size = Vector2(1152, 648)
 	if tactile and ecran in ["accueil", "liste", "creation", "regles"] and rect.size.x / maxf(rect.size.y, 1) > 1152.0 / 648.0:
 		facteur = rect.size.x / 1152.0
 		cadre.size.y = rect.size.y / facteur
+	elif ecran in ["accueil", "liste", "creation", "regles", "classements", "options"]:
+		# Une fenêtre plus haute que la maquette garde la barre collée en bas.
+		cadre.size.y = maxf(648, rect.size.y / facteur)
 	cadre.scale = Vector2.ONE * facteur
 	cadre.position = rect.position + (rect.size - cadre.size * facteur) / 2
 	page.size = cadre.size
+	if ecran in ["classements", "options"] and page.get_child_count():
+		page.get_child(0).size.y = cadre.size.y
 	preload("res://ui/refonte/depart/ecrans.gd").adapter(self)
 
 func _placer(n: Control, parent: Control, x: int, y: int, l: int, h: int) -> void:
@@ -414,6 +424,7 @@ func options(onglet := "general") -> void:
 	page.add_child(vue_options)
 	contenu_options = vue_options
 	vue_options.installer(self, onglet)
+	_adapter()
 
 func _onglet(nom: String) -> void:
 	if is_instance_valid(contenu_options) and contenu_options.has_method("afficher"):
@@ -591,6 +602,7 @@ func classements(focus_cc := false) -> void:
 	var vue_classement := preload("res://ui/refonte/personnel/classements.gd").new()
 	page.add_child(vue_classement)
 	vue_classement.installer(self, focus_cc)
+	_adapter()
 
 func _classement_valide(resultat) -> bool:
 	if not resultat is Dictionary or not resultat.get("top") is Array:

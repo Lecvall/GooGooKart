@@ -10,23 +10,72 @@ const LOGO := preload("res://ui/refonte/depart/logo-01.png")
 
 static func placer(n: Control, parent: Control, rect: Rect2) -> void:
 	parent.add_child(n)
-	var facteur: float = parent.get_meta("depart_vertical", 1.0)
-	n.set_meta("depart_vertical", facteur)
 	n.set_meta("depart_rect", rect)
-	n.position = rect.position * Vector2(1, facteur)
-	n.size = rect.size * Vector2(1, facteur)
+	_etendre(n, parent)
+
+## La maquette fait 1152 de large. Une fenêtre plus large ajoute « depart_large » de chaque côté :
+## « barre » va d'un bord à l'autre, « etirer » élargit aussi son contenu, sinon la taille est gardée.
+static func ancrer(n: Control, mode: String) -> void:
+	n.set_meta("depart_mode", mode)
+	_etendre(n, n.get_parent())
+
+static func _etendre(n: Control, parent: Control) -> void:
+	var rect: Rect2 = n.get_meta("depart_rect")
+	var vertical: float = parent.get_meta("depart_vertical", 1.0)
+	var k: float = parent.get_meta("depart_horizontal", 1.0)
+	n.set_meta("depart_vertical", vertical)
+	var x := rect.position.x * k
+	var l := rect.size.x * k
+	if parent.has_meta("depart_large"):
+		var s: float = parent.get_meta("depart_large")
+		var etire := (1056.0 + 2 * s) / 1056.0
+		k = 1.0
+		l = rect.size.x
+		match n.get_meta("depart_mode", "etirer" if rect.size.x > 1000 or n is ScrollContainer else "gauche"):
+			"barre":
+				var bords: Vector2 = parent.get_meta("depart_bords")
+				x = bords.x
+				l = bords.y
+			"etirer":
+				k = etire
+				x = 48 - s + (rect.position.x - 48) * k
+				l = rect.size.x * k
+			"droite":
+				x = rect.position.x + s
+			"reparti":
+				x = 48 - s + (rect.position.x - 48) * (1056 + 2 * s - l) / maxf(1, 1056 - l)
+			_:
+				x = rect.position.x - s
+	elif n is TextureRect and n.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED or n is ICONE:
+		# Un pictogramme reste carré : seul son centre suit la largeur.
+		x += (l - rect.size.x) / 2
+		l = rect.size.x
+	n.set_meta("depart_horizontal", k)
+	n.position = Vector2(x, rect.position.y * vertical)
+	n.size = Vector2(l, rect.size.y * vertical)
+	if n.has_meta("depart_fixe"):
+		# Pastille de touche : toujours ronde, centrée dans son bouton.
+		n.set_meta("depart_vertical", 1.0)
+		n.size.y = rect.size.y
+		n.position.y = (parent.size.y - rect.size.y) / 2
+
+static func _preparer(m) -> void:
+	var facteur: float = m.cadre.scale.x
+	m.page.set_meta("depart_vertical", m.cadre.size.y / 648.0)
+	var zone: Rect2 = m.zone_menu()
+	m.page.set_meta("depart_large", maxf(0, zone.size.x / facteur - 1152) / 2)
+	m.page.set_meta("depart_bords", Vector2(-m.cadre.position.x, m.size.x) / facteur)
 
 static func adapter(m) -> void:
 	if not m.page.has_meta("depart_vertical"):
 		return
-	var facteur: float = m.cadre.size.y / 648.0
-	m.page.set_meta("depart_vertical", facteur)
+	_preparer(m)
+	var facteur: float = m.page.get_meta("depart_vertical")
+	if is_instance_valid(m.lignes) and m.page.is_ancestor_of(m.lignes):
+		m.lignes.set_meta("depart_horizontal", (1056.0 + 2 * m.page.get_meta("depart_large")) / 1056.0)
 	for n in m.page.find_children("*", "Control", true, false):
 		if n.has_meta("depart_rect"):
-			var rect: Rect2 = n.get_meta("depart_rect")
-			n.set_meta("depart_vertical", facteur)
-			n.position = rect.position * Vector2(1, facteur)
-			n.size = rect.size * Vector2(1, facteur)
+			_etendre(n, n.get_parent())
 		if n.has_meta("depart_min_y"):
 			n.custom_minimum_size.y = n.get_meta("depart_min_y") * facteur
 
@@ -138,7 +187,7 @@ static func teinter(b: Button, fond: Color, couleur: Color, rayon := 20) -> void
 		b.add_theme_color_override(etat, couleur)
 
 static func entete(m, titre: String) -> void:
-	m.page.set_meta("depart_vertical", m.cadre.size.y / 648.0)
+	_preparer(m)
 	logo_ombre(m.page, Rect2(46, 22, 172, 80))
 	var nom := texte(m.page, titre, Rect2(238, 24, 570, 82), 47)
 	nom.add_theme_constant_override("outline_size", 10)
@@ -163,6 +212,7 @@ static func pied(m, actions: Array) -> void:
 		fond.color = Color("092e29f5") if i == 0 else Color("a6e5ca")
 		fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		placer(fond, m.page, Rect2(0, haut, 1152, hauteur if i == 0 else 2))
+		ancrer(fond, "barre")
 	var largeurs := []
 	var libre := 1056.0
 	for action in actions:
@@ -181,6 +231,7 @@ static func pied(m, actions: Array) -> void:
 		var dernier := i == actions.size() - 1
 		var couleur := CITRON if dernier else CREME
 		var b := bouton(m, m.page, titre, Rect2(x, haut + 7, largeur, hauteur - 12), action[1], 23, true)
+		ancrer(b, "reparti")
 		if m.tactile:
 			teinter(b, CITRON if dernier else Color("20554c"), SOMBRE if dernier else CREME, 32)
 		else:
@@ -193,6 +244,8 @@ static func pastille(b: Button, touche: String, couleur: Color) -> void:
 	var w := 69 if touche == "Start" else 33
 	var pastille := panneau(b, Rect2(1, (b.size.y - 33) * .5, w, 33))
 	pastille.name = "Pastille"
+	pastille.set_meta("depart_fixe", true)
+	_etendre(pastille, b)
 	pastille.add_theme_stylebox_override("panel", style(couleur, 17))
 	var lettre := texte(pastille, touche, Rect2(0, 0, w, 33), 16 if w > 33 else 22, SOMBRE)
 	lettre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -223,6 +276,7 @@ static func champ(m, parent: Control, valeur: String, indice: String, rect: Rect
 
 static func apercu(m, rect: Rect2, details := "") -> void:
 	var carte := panneau(m.page, rect)
+	ancrer(carte, "etirer")
 	var compact := rect.size.y < 400
 	var bas := 88 if compact else 125
 	m.apercu = image(carte, Rect2(8, 8, rect.size.x - 16, rect.size.y - bas - 8))
@@ -230,7 +284,7 @@ static func apercu(m, rect: Rect2, details := "") -> void:
 	texte(carte, details, Rect2(18, rect.size.y - bas + 39, rect.size.x - 36, 28), 18 if compact else 19, CITRON).name = "Details"
 
 static func accueil(m, retour: String) -> void:
-	m.page.set_meta("depart_vertical", m.cadre.size.y / 648.0)
+	_preparer(m)
 	logo_ombre(m.page, Rect2(48, 16, 462, 174))
 	var multijoueur := bouton(m, m.page, "Multijoueur", Rect2(65, 202, 456, 75), m.liste, 33)
 	var solo := bouton(m, m.page, "Solo avec bots", Rect2(65, 295, 456, 75), func():
@@ -255,6 +309,7 @@ static func accueil(m, retour: String) -> void:
 	if m.compte.restauration != "terminee":
 		statut = "Session à vérifier"
 	var compte := bouton(m, m.page, "", Rect2(797, 28, 307, 56), m.ouvrir_compte)
+	ancrer(compte, "droite")
 	var portrait := TextureRect.new()
 	portrait.texture = load("res://ui/refonte/selections/portraits/%s.png" % m.PILOTES.id(m.pilote))
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -266,7 +321,7 @@ static func accueil(m, retour: String) -> void:
 	texte(compte, "Compte", Rect2(202, 0, 100, 56), 21, CITRON)
 	compte.tooltip_text = "Compte facultatif. En invité, les chronos et la progression ne sont pas sauvegardés." if not m.compte.connecte() else "Compte connecté. Sauvegarde des résultats officiels."
 	if not m.avis_compte.is_empty():
-		texte(m.page, "Session expirée : reconnectez-vous pour sauvegarder.", Rect2(580, 92, 520, 36), 19, CITRON)
+		ancrer(texte(m.page, "Session expirée : reconnectez-vous pour sauvegarder.", Rect2(580, 92, 520, 36), 19, CITRON), "droite")
 	var actions := [["Y   Compte", m.ouvrir_compte, "depart_y"]]
 	if not OS.has_feature("web"):
 		actions.append(["Quitter", m.get_tree().quit])
@@ -281,6 +336,7 @@ static func liste(m, avis: String, retour: String, precedente: Dictionary) -> vo
 	entete(m, "Liste des serveurs")
 	m.page.set_meta("depart_rejoindre", func(): m._choisir(m.selection))
 	var profil := panneau(m.page, Rect2(842, 35, 263, 58))
+	ancrer(profil, "droite")
 	texte(profil, "Pseudo", Rect2(17, 0, 73, 58), 19)
 	m.champ_pseudo = champ(m, profil, m.pseudo, "Votre pseudo", Rect2(93, 8, 159, 42))
 	m.champ_pseudo.add_theme_font_size_override("font_size", 19)
@@ -313,6 +369,7 @@ static func liste(m, avis: String, retour: String, precedente: Dictionary) -> vo
 	m.lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.lignes.add_theme_constant_override("separation", 7 if m.tactile else 9)
 	marge.add_child(m.lignes)
+	m.lignes.set_meta("depart_horizontal", vue.get_meta("depart_horizontal"))
 	apercu(m, Rect2(671, 130, 434, 410))
 	m._remplir_liste()
 	m.message = texte(m.page, avis, Rect2(46, 541, 1058, 31), 19)
@@ -353,10 +410,8 @@ static func remplir_liste(m) -> void:
 		if entree.get("mot_de_passe", false):
 			icone(b, "prive", Rect2(15, 10, 23, 23))
 			nom.set_meta("depart_rect", Rect2(42, 4, 300, 32))
-			nom.position.x = 42
-			nom.size.x = 300
-		var sous := texte(b, details, Rect2(19, 35, 330, 27), 17)
-		sous.add_theme_font_override("font", preload("res://ui/polices/gras_italique.tres"))
+			_etendre(nom, b)
+		texte(b, details, Rect2(19, 35, 330, 27), 17)
 		texte(b, "%s / %d" % [str(int(entree.joueurs)) if entree.has("joueurs") else "?", int(entree.get("max", 8))], Rect2(345, 15, 79, 45), 22)
 		var phase: String = {"attente": "En attente", "en_cours": "En partie", "scores": "Scores", "balade": "Balade", "départ": "Départ", "course": "En course", "résultats": "Résultats"}.get(entree.get("etat", ""), "Connexion…")
 		var etat := texte(b, phase, Rect2(428, 15, 114, 45), 18)
@@ -405,6 +460,7 @@ static func surligner_liste(m) -> void:
 
 static func ligne(m, titre: String, y: float, largeur := 600.0) -> Panel:
 	var p := panneau(m.page, Rect2(46, y, largeur, 74))
+	ancrer(p, "etirer")
 	texte(p, titre, Rect2(18, 0, largeur * .43 - 18, 74), 24)
 	return p
 
@@ -454,6 +510,7 @@ static func creation(m, retour: String) -> void:
 			m.creation())
 	var public := str(m.mot_de_passe).is_empty()
 	var acces_bouton := bouton(m, m.page, "Public" if public else "Privé", Rect2(935, 40, 170, 49), acces, 22)
+	ancrer(acces_bouton, "droite")
 	icone(acces_bouton, "public" if public else "prive", Rect2(14, 11, 27, 27))
 	icone(acces_bouton, "droite", Rect2(128, 12, 24, 25))
 	var nom_ligne := ligne(m, "Nom du serveur", 130)
@@ -496,6 +553,7 @@ static func creation(m, retour: String) -> void:
 	apercu(m, Rect2(671, 130, 434, 326))
 	m._afficher_carte(m.piste_id if course else m.arene_id)
 	var regles := bouton(m, m.page, "Bots et règles", Rect2(671, 466, 434, 74), m.choix_regles, 24)
+	ancrer(regles, "etirer")
 	regles.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for etat in ["normal", "hover", "pressed"]:
 		regles.get_theme_stylebox(etat).content_margin_left = 18

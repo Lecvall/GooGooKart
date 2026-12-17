@@ -36,11 +36,17 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if decor == null or images.is_empty():
 		return
-	draw_set_transform(Vector2.ZERO, 0, size / Vector2(1280, 720))
+	# Échelle unique : le kart ne se déforme jamais. On montre plus de décor, dans la limite
+	# de ce que l'image couvre pendant tout son défilement (-268 à 1406, -30 à 848).
+	var echelle := maxf(minf(size.x / 1280, size.y / 720), maxf(size.x / 1674, size.y / 878))
+	var vue := size / echelle
+	var coin := Vector2(1280 - vue.x, (720 - vue.y) / 2)
+	coin = coin.clamp(Vector2(-268, -30), Vector2(1406, 848) - vue)
+	draw_set_transform(-coin * echelle, 0, Vector2.ONE * echelle)
 	var phase := fmod(temps / 3.0, 1.0) - 0.5
 	var derive := 12.0 * sin(temps * TAU / 3.0)
 	draw_texture(decor, Vector2(-866 + 1195.855 * phase, -286 - 511.503 * phase))
-	draw_texture_rect(voile, Rect2(0, 0, 760, 720), false)
+	draw_texture_rect(voile, Rect2(coin, Vector2(760, vue.y)), false)
 	for cote in 2:
 		for i in 9:
 			var age := fmod(temps + i / 9.0 + cote * .053, 1.0)

@@ -206,6 +206,7 @@ func _adapter_options() -> void:
 	var zone := preload("res://ui/hud/commandes_tactiles.gd").zone_sure(size)
 	var e := minf(zone.size.x / 1152, zone.size.y / 648)
 	page.scale = Vector2.ONE * e
+	page.size.y = maxf(648, zone.size.y / e)
 	page.position = zone.get_center() - page.size * e / 2
 
 func _capturer(action: String) -> void:
