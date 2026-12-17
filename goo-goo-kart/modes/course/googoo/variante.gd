@@ -65,7 +65,8 @@ func avancer(tour: int, course: Node) -> bool:
 		var engages: Array[Dictionary] = []
 		var acces_occupe := false
 		for e: Dictionary in course.pilotes.values():
-			if e.temps or e.abandon:
+			# Diamant ne retarde ni la barrière ni la fonte pour les autres pilotes.
+			if e.temps or e.abandon or e.get("bot_medaille", "") == "diamant":
 				continue
 			var kart: Kart = course.partie.get_node_or_null("Karts/" + str(e.id))
 			if not kart:

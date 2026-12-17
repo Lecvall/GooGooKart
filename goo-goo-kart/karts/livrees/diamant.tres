@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://karts/livrees/diamant.gdshader" id="1"]
+
+[resource]
+resource_name = "Diamant · Cristal"
+shader = ExtResource("1")
+shader_parameter/opacite_fantome = 1.0
+shader_parameter/cristal = Color(0.321569, 0.937255, 1, 1)

@@ -232,7 +232,7 @@ func _creation() -> void:
 	_aller("right", root.gui_get_focus_owner())
 	_verifier(grille.bots_par_mode.Speedrun == 1, "Bots")
 	_aller("down", grille.bouton_niveau)
-	_verifier(grille.bouton_fantomes.disabled and grille.bouton_fantomes.button_pressed, "Trio obligatoire en Speedrun")
+	_verifier(grille.bouton_fantomes.disabled and grille.bouton_fantomes.button_pressed, "Quatre fantômes obligatoires en Speedrun")
 	_aller("down", "Retour")
 	_aller("right", "Créer")
 	_aller("up", grille.bouton_niveau)

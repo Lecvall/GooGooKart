@@ -69,24 +69,44 @@ class ComptesHTTP(ServeurLocal):
         self.assertEqual(os.stat(lobby.BASE).st_mode & 0o777, 0o600)
         self.assertEqual(os.stat(lobby.BASE.parent).st_mode & 0o777, 0o700)
 
-    def test_heritage_visible_reserve_et_rattachement_local(self):
-        # Le schéma réel avant les comptes, sans aucune colonne de propriété.
-        with sqlite3.connect(lobby.BASE) as db:
-            for table in ("records", "victoires_or"):
+    def historique(self, *, deja_migre=False):
+        # Reconstituer les clés réellement déployées, avant puis après les comptes.
+        with closing(sqlite3.connect(lobby.BASE)) as db, db:
+            for table in ("traces", "records", "victoires_or"):
                 db.execute(f"DROP TABLE {table}")
             db.execute("""CREATE TABLE records(piste TEXT,cc INTEGER,pseudo TEXT,pilote TEXT,
                 temps INTEGER,meilleur INTEGER,passages TEXT,date TEXT,PRIMARY KEY(piste,cc,pseudo))""")
+            db.execute("CREATE TABLE traces(piste TEXT,cc INTEGER,pseudo TEXT,trace BLOB NOT NULL,PRIMARY KEY(piste,cc,pseudo))")
             db.execute("CREATE TABLE victoires_or(pseudo TEXT,piste TEXT,date TEXT,PRIMARY KEY(pseudo,piste))")
             db.execute("INSERT INTO records VALUES (?,?,?,?,?,?,?,?)", ("googoo", 1000, "Camille", "hmigo", 100, 100, "[100]", "2025-01-01"))
-            for piste in lobby.PISTES:
+            db.execute("INSERT INTO traces VALUES ('googoo',1000,'Camille',?)", (lobby.TRACE_ENTETE + b"a"*28,))
+            for piste in lobby.DEFIS_OR:
                 db.execute("INSERT INTO victoires_or VALUES (?,?,?)", ("Camille", piste, "2025-01-01"))
+            if deja_migre:
+                db.execute("CREATE TABLE pseudos_reserves(cle TEXT PRIMARY KEY)")
+                db.executemany("INSERT INTO pseudos_reserves VALUES (?)", [("camille",), ("libre",), ("zoé",)])
+                for table in ("records", "victoires_or"):
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN compte_id INTEGER REFERENCES comptes(id)")
+                    db.execute(f"CREATE INDEX {table}_compte ON {table}(compte_id)")
+                db.execute("CREATE INDEX ordre ON records(piste,cc,temps,pseudo)")
+                db.execute("""INSERT INTO records SELECT 'googoo',1000,pseudo,'hmigo',110,110,'[110]','2026-01-01',id
+                    FROM comptes WHERE cle='zoé'""")
+                db.execute("INSERT INTO traces VALUES ('googoo',1000,'Zoé',?)", (lobby.TRACE_ENTETE + b"z"*28,))
+                db.execute("INSERT INTO traces VALUES ('googoo',1000,'Libre',?)", (b"orpheline",))
+                db.execute("INSERT INTO victoires_or SELECT pseudo,'googoo','2026-01-01',id FROM comptes WHERE cle='zoé'")
         lobby.initialiser()
         lobby.initialiser()
+
+    def test_heritage_visible_libre_et_rattachement_local(self):
+        self.historique()
         chemin = "/api/classement?piste=googoo&cylindree=1000&pseudo=Camille"
         code, public = self.api("GET", chemin)
         self.assertEqual((code, public["top"][0]["pseudo"], public["personnel"]), (200, "Camille", None))
+        proprietaire = self.inscrire(" cAMILLE ")
         for pseudo in ("Camille", "cAMILLE", " Camille "):
             self.assertEqual(self.api("POST", "/api/compte/inscription", {"pseudo": pseudo, "mot_de_passe": MOT})[0], 409)
+        self.assertIsNone(self.api("GET", chemin, jeton=proprietaire)[1]["personnel"])
+        self.assertEqual(self.api("GET", "/api/or", jeton=proprietaire)[1]["circuits"], [])
         attaquant = self.inscrire("Attaquant")
         self.assertIsNone(self.api("GET", chemin, jeton=attaquant)[1]["personnel"])
         self.assertFalse(self.api("GET", "/api/or?pseudo=Camille", jeton=attaquant)[1]["debloque"])
@@ -100,14 +120,144 @@ class ComptesHTTP(ServeurLocal):
         with comptes.connexion(lobby.BASE) as db:
             ancien = db.execute("SELECT temps,compte_id FROM records WHERE pseudo='Camille'").fetchone()
             self.assertEqual(tuple(ancien), (100, None))
-        comptes_admin.rattacher(lobby.BASE, "Camille", MOT)
-        code, resultat = self.api("POST", "/api/compte/connexion", {"pseudo": "Camille", "mot_de_passe": MOT})
-        self.assertEqual(code, 200)
-        proprietaire = resultat["jeton"]
-        self.assertEqual(self.api("GET", chemin, jeton=proprietaire)[1]["personnel"]["temps"], 100)
+        for cible in ("Inconnu", "Attaquant", "Camille"):
+            with self.assertRaises(comptes.Refus):
+                comptes_admin.rattacher(lobby.BASE, "Camille", compte_existant=cible)
+        self.assertEqual(self.api("POST", "/api/compte/rattacher", {}, proprietaire)[0], 404)
+        comptes_admin.rattacher(lobby.BASE, "Camille", compte_existant="cAMILLE")
+        lobby.initialiser()
+        resultat = self.api("GET", chemin, jeton=proprietaire)[1]
+        self.assertEqual((resultat["personnel"]["pseudo"], resultat["personnel"]["temps"]), ("cAMILLE", 100))
+        self.assertFalse(resultat["top"][1]["historique"])
+        self.assertEqual(lobby.trace("googoo", 1000, "cAMILLE")["temps"], 100)
         self.assertTrue(self.api("GET", "/api/or", jeton=proprietaire)[1]["debloque"])
         with self.assertRaises(comptes.Refus):
-            comptes_admin.rattacher(lobby.BASE, "Camille", MOT)
+            comptes_admin.rattacher(lobby.BASE, "Camille", compte_existant="cAMILLE")
+
+    def test_base_deja_migree_homonymes_records_traces_et_victoires(self):
+        zoe = self.inscrire("Zoé")
+        self.historique(deja_migre=True)
+        self.inscrire("Libre")
+        self.assertIsNone(lobby.trace("googoo", 1000, "Libre"))
+        with comptes.connexion(lobby.BASE) as db:
+            self.assertFalse(db.execute("PRAGMA table_info(pseudos_reserves)").fetchall())
+            self.assertEqual(db.execute("SELECT trace FROM traces_orphelines").fetchone()[0], b"orpheline")
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.api("GET", "/api/or", jeton=zoe)[1]["circuits"], ["googoo"])
+        self.assertEqual(lobby.trace("googoo", 1000, "Zoé")["temps"], 110)
+        chemin = "/api/classement?piste=googoo&cylindree=1000"
+        self.assertEqual(self.api("GET", chemin, jeton=zoe)[1]["personnel"]["temps"], 110)
+        session = self.inscrire()
+        preuve = self.preuve(session)
+        base = {"preuve": preuve, "piste": "googoo", "cylindree": 1000, "pseudo": "Zoé"}
+        self.assertIsNone(self.api("POST", "/interne/reference", base, lobby.JETON)[1]["personnel"])
+        self.assertEqual(self.api("GET", "/api/or", jeton=session)[1]["circuits"], [])
+        trace = "/api/trace?piste=googoo&cylindree=1000&pseudo=Camille"
+        ancien = self.api("GET", trace + "&historique=1")
+        self.assertEqual((ancien[0], ancien[1]["temps"]), (200, 100))
+        self.assertEqual(self.api("GET", trace + "&historique=0")[0], 404)
+
+        def envoyer(temps, octet=None):
+            course = dict(base, pilote="hmigo", passages=[40, temps])
+            if octet:
+                course["trace"] = lobby.base64.b64encode(lobby.TRACE_ENTETE + octet*28).decode()
+            code, resultat = self.api("POST", "/interne/speedrun", course, lobby.JETON)
+            self.assertEqual(code, 200, resultat)
+            return resultat
+
+        premier = envoyer(120, b"b")
+        self.assertEqual((premier["record"], premier["rang"], premier["personnel"]["temps"]), (True, 3, 120))
+        self.assertEqual([(e["pseudo"], e["historique"], e["rang"]) for e in premier["top"]],
+                         [("Camille", True, 1), ("Zoé", False, 2), ("Camille", False, 3)])
+        self.assertEqual(self.api("GET", trace)[0], 409)
+        self.assertEqual(self.api("GET", trace + "&historique=2")[0], 400)
+        actuelle = self.api("GET", trace + "&historique=0")
+        self.assertEqual((actuelle[0], actuelle[1]["temps"]), (200, 120))
+        self.assertNotEqual(actuelle[1]["trace"], ancien[1]["trace"])
+        for temps in (120, 130):
+            lent = envoyer(temps, b"c")
+            self.assertEqual((lent["record"], lent["rang"], lent["personnel"]["passages"]), (False, 3, [40, 120]))
+            self.assertEqual(self.api("GET", trace + "&historique=0"), actuelle)
+        egalite = envoyer(100, b"d")
+        self.assertEqual([e["rang"] for e in egalite["top"]], [1, 1, 3])
+        self.assertEqual(self.api("GET", trace + "&historique=0")[1]["temps"], 100)
+        rapide = envoyer(70)
+        self.assertEqual((rapide["rang"], rapide["personnel"]["meilleur"]), (1, 30))
+        self.assertEqual([e["revue"] for e in rapide["top"]], [False, True, True])
+        self.assertEqual(self.api("GET", trace + "&historique=0")[0], 404)
+        for _ in range(2):
+            code, or_ = self.api("POST", "/interne/speedrun", dict(base, victoire_or=True), lobby.JETON)
+            self.assertEqual((code, or_["circuits"], or_["debloque"]), (200, ["googoo"], False))
+        with self.assertRaisesRegex(comptes.Refus, "Conflit dans records"):
+            comptes_admin.rattacher(lobby.BASE, "Camille", compte_existant="Camille")
+        lobby.initialiser()
+        self.assertEqual(self.api("GET", trace + "&historique=1"), ancien)
+        self.assertEqual(self.api("GET", chemin, jeton=session)[1]["personnel"]["temps"], 70)
+        self.assertEqual(self.api("GET", chemin)[1], {"top": rapide["top"], "personnel": None})
+        with comptes.connexion(lobby.BASE) as db:
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(db.execute("SELECT count(*) FROM victoires_or WHERE compte_id IS NULL").fetchone()[0], len(lobby.DEFIS_OR))
+
+    def test_conflit_victoire_annule_aussi_le_rattachement_du_record(self):
+        self.historique()
+        session = self.inscrire()
+        donnees = {"preuve": self.preuve(session), "piste": "googoo", "cylindree": 1000, "victoire_or": True}
+        self.assertEqual(self.api("POST", "/interne/speedrun", donnees, lobby.JETON)[0], 200)
+        with self.assertRaisesRegex(comptes.Refus, "Conflit dans victoires_or"):
+            comptes_admin.rattacher(lobby.BASE, "Camille", compte_existant="Camille")
+        classement = self.api("GET", "/api/classement?piste=googoo&cylindree=1000", jeton=session)[1]
+        self.assertIsNone(classement["personnel"])
+        self.assertTrue(classement["top"][0]["historique"])
+        self.assertFalse(self.api("GET", "/api/or", jeton=session)[1]["debloque"])
+
+    def test_inscriptions_simultanees_sur_pseudo_historique(self):
+        lobby.classement("googoo", 300, "Élodie", {"pilote": "hmigo", "passages": [50]})
+        lobby.initialiser()
+        pseudos = ("Élodie", "  ÉLODIE", "e\u0301lodie  ", "éLoDie")
+        depart = threading.Barrier(len(pseudos))
+        def inscrire(pseudo):
+            with closing(HTTPConnection("127.0.0.1", self.connexion.port, timeout=6)) as conn:
+                depart.wait(timeout=5)
+                conn.request("POST", "/api/compte/inscription", json.dumps({"pseudo": pseudo, "mot_de_passe": MOT}),
+                             {"Content-Type": "application/json"})
+                reponse = conn.getresponse()
+                reponse.read()
+                return reponse.status
+        with ThreadPoolExecutor(max_workers=len(pseudos)) as pool:
+            self.assertEqual(sorted(pool.map(inscrire, pseudos)), [200, 409, 409, 409])
+        with comptes.connexion(lobby.BASE) as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT cle FROM comptes")], ["élodie"])
+            self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 1)
+            self.assertIsNone(db.execute("SELECT compte_id FROM records").fetchone()[0])
+
+    def test_sauvegardes_simultanees_gardent_la_trace_du_meilleur_temps(self):
+        self.historique()
+        session = self.inscrire()
+        preuve = self.preuve(session)
+        depart = threading.Barrier(4)
+        def envoyer(temps):
+            trace = lobby.base64.b64encode(lobby.TRACE_ENTETE + bytes([temps])*28).decode()
+            course = {"preuve": preuve, "piste": "googoo", "cylindree": 1000, "pilote": "hmigo",
+                      "passages": [temps], "trace": trace}
+            with closing(HTTPConnection("127.0.0.1", self.connexion.port, timeout=6)) as conn:
+                depart.wait(timeout=5)
+                conn.request("POST", "/interne/speedrun", json.dumps(course),
+                             {"Content-Type": "application/json", "Authorization": "Bearer " + lobby.JETON})
+                reponse = conn.getresponse()
+                reponse.read()
+                return reponse.status
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self.assertEqual(list(pool.map(envoyer, [110, 75, 120, 80])), [200]*4)
+        for historique, temps, octet in (("1", 100, b"a"), ("0", 75, bytes([75]))):
+            course = lobby.trace("googoo", 1000, "Camille", historique=historique)
+            self.assertEqual((course["temps"], lobby.base64.b64decode(course["trace"])),
+                             (temps, lobby.TRACE_ENTETE + octet*28))
+        with comptes.connexion(lobby.BASE, ecriture=True) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM records").fetchone()[0], 2)
+            for filtre in ("IS NULL", "IS NOT NULL"):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(f"""INSERT INTO records(piste,cc,pseudo,compte_id)
+                        SELECT piste,cc,pseudo,compte_id FROM records WHERE compte_id {filtre}""")
 
     def test_ticket_unique_expiration_et_references(self):
         session = self.inscrire()

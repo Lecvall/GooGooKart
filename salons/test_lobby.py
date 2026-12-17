@@ -1,4 +1,5 @@
 """Vérifie les contrats HTTP du lobby sans lancer de processus Godot."""
+import base64
 from contextlib import ExitStack
 import hashlib
 import json
@@ -146,13 +147,16 @@ class API(ServeurLocal):
         self.assertEqual(envoyer("googoo", 500), 400)
         self.assertEqual(envoyer("inconnue"), 400)
         self.assertFalse(lire()["circuits"])
-        for n, piste in enumerate(lobby.PISTES, 1):
+        historiques = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
+        self.assertEqual(envoyer("aleatoire"), 400)
+        for n, piste in enumerate(historiques, 1):
             self.assertEqual(envoyer(piste), 200)
             self.assertEqual(envoyer(piste), 200)
             lobby.initialiser()
-            self.assertEqual(lire(), dict(circuits=list(lobby.PISTES)[:n], total=len(lobby.PISTES), debloque=n == len(lobby.PISTES)))
+            self.assertEqual(lire(), dict(circuits=list(historiques)[:n], total=5, debloque=n == 5))
         self.assertFalse(lobby.progression("zoé")["debloque"])
-        self.assertEqual(lobby.classement("googoo", 300, "Zoé")["personnel"]["temps"], 12345)
+        resultat = self.api("GET", "/api/classement?piste=googoo&cylindree=300", jeton=session)[1]
+        self.assertEqual(resultat["personnel"]["temps"], 12345)
 
     def test_speedrun(self):
         for invalide in ({"speedrun": 1}, {"speedrun": True, "max": 1},
@@ -290,7 +294,9 @@ class API(ServeurLocal):
         lobby.initialiser()
         self.assertEqual(lobby.classement("googoo", 300, "Zoé")["top"], [])
         for cc in (500, 1000):
-            self.assertEqual(lobby.classement("googoo", cc, "Zoé")["personnel"]["temps"], 12000)
+            resultat = lobby.classement("googoo", cc, "Zoé")
+            self.assertEqual(resultat["top"][0]["temps"], 12000)
+            self.assertIsNone(resultat["personnel"])
         for cc in (50, 100, 150, 200, 250):
             with self.assertRaises(ValueError):
                 lobby.classement("googoo", cc, "Zoé")
@@ -309,12 +315,42 @@ class API(ServeurLocal):
         self.popen.assert_not_called()
 
     def test_circuits_supplementaires(self):
-        for piste, nom in (("blocus_2", "Le Blocus 2"), ("googoo", "Circuit GooGoo"), ("hmigo", "Maison de Hmigo"), ("alpinus", "Club Alpinus")):
+        for piste, nom in (("blocus_2", "Le Blocus 2"), ("googoo", "Circuit GooGoo"), ("hmigo", "Maison de Hmigo"),
+                           ("alpinus", "Club Alpinus"), ("aleatoire", "Le Grand Tirage")):
             with self.subTest(piste=piste):
                 code, entree = self.course(piste=piste)
                 self.assertEqual((code, entree["piste_id"], entree["arene"]), (201, piste, nom))
                 commande, = self.popen.call_args.args
                 self.assertEqual(commande[commande.index("--piste") + 1], f"res://modes/course/{piste}/{piste}.tscn")
+
+    def test_grand_tirage_speedrun_et_classement(self):
+        code, salon = self.course(piste="aleatoire", speedrun=True, max=1, mot_de_passe="privé")
+        self.assertEqual((code, salon["piste_id"], salon["arene"], salon["fantomes"], salon["bots"]),
+                         (201, "aleatoire", "Le Grand Tirage", True, 0))
+        commande = self.popen.call_args.args[0]
+        self.assertEqual(commande[commande.index("--piste") + 1], "res://modes/course/aleatoire/aleatoire.tscn")
+        self.assertIn("--speedrun", commande)
+        self.assertIn("--fantomes", commande)
+
+        chemin = "/api/classement?piste=aleatoire&cylindree=1000"
+        self.assertEqual(self.api("GET", chemin), (200, {"top": [], "personnel": None}))
+        session = self.inscrire("Camille")
+        preuve = self.preuve(session)
+        trace = base64.b64encode(lobby.TRACE_ENTETE + bytes(lobby.TRACE_ECHANTILLON)).decode()
+        donnees = dict(piste="aleatoire", pilote="aleatoire", cylindree=1000,
+                       preuve=preuve, passages=[10000, 19500, 29500], trace=trace)
+        self.assertEqual(self.api("POST", "/interne/speedrun", donnees, lobby.JETON)[0], 200)
+        code, classement = self.api("GET", chemin, jeton=session)
+        self.assertEqual(code, 200)
+        self.assertEqual([(e["pseudo"], e["pilote"], e["rang"], e["temps"], e["revue"]) for e in classement["top"]],
+                         [("Camille", "aleatoire", 1, 29500, True)])
+        self.assertEqual(classement["personnel"]["temps"], 29500)
+        code, course = self.api("GET", chemin.replace("classement", "trace") + "&pseudo=Camille")
+        self.assertEqual((code, course["piste"], course["pilote"], course["trace"]),
+                         (200, "aleatoire", "aleatoire", trace))
+        self.assertEqual(self.api("GET", chemin.replace("aleatoire", "googoo"))[1]["top"], [])
+        self.assertEqual(self.api("GET", "/api/or", jeton=session)[1],
+                         {"circuits": [], "total": 5, "debloque": False})
 
     def test_annuaire_bataille(self):
         lobby.lancer_officiel()

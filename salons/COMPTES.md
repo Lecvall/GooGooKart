@@ -9,7 +9,7 @@ un mot de passe perdu ne peut pas être récupéré automatiquement.
 
 Origine officielle : `https://googookart.davidtom.ovh`. Corps POST et réponses JSON.
 Tout refus applicatif renvoie `{"erreur":"message français"}` et un statut adapté :
-400 (entrée), 401 (identité), 403 (accès interne/origine), 404, 405, 409 (pseudo réservé),
+400 (entrée), 401 (identité), 403 (accès interne/origine), 404, 405, 409 (compte déjà pris ou trace ambiguë),
 413, 415, 429 (quota temporaire) ou 503 (SQLite indisponible).
 
 | Route | Entrée | Succès HTTP 200 |
@@ -21,12 +21,23 @@ Tout refus applicatif renvoie `{"erreur":"message français"}` et un statut adap
 | POST `/api/compte/ticket` | Session, `{}` | `{ticket}` |
 | GET `/api/or` | Session | `{circuits,total,debloque}` |
 | GET `/api/classement?piste=...&cylindree=...` | Session facultative | `{top,personnel}` |
+| GET `/api/trace?piste=...&cylindree=...&pseudo=...&historique=1` | Public | Record et trace base64 |
 
 Le pseudo, après retrait des espaces de bord, compte 3 à 24 caractères imprimables.
-L'unicité et la réservation utilisent NFC et `casefold()` ; l'affichage garde la casse.
+Seuls les comptes imposent l’unicité du pseudo. Après retrait des espaces de bord,
+le serveur applique NFC puis `casefold()` pour la clé unique `comptes.cle`. Le pseudo
+affiché garde sa casse. La vérification et la création ont lieu sous `BEGIN IMMEDIATE`.
+Un pseudo présent uniquement dans les anciens résultats est libre.
 Le mot de passe compte 12 à 128 caractères, sans retrait d'espaces. Les champs
 additionnels sont refusés à l'inscription et la connexion. Les paramètres `pseudo`
 du classement et de la progression sont ignorés. Sans session, `personnel` vaut null.
+
+Chaque entrée de `top` indique si elle est `historique` (sans compte). Le jeu affiche
+« Ancien · » devant le pseudo de ces lignes et les exclut du surlignage personnel.
+Le pseudo brut reste inchangé dans le JSON. Pour revoir une course, envoyer son
+pseudo exact encodé en URL et `historique=1` pour une archive ou `historique=0`
+pour un compte. Une trace absente donne 404. Sans ce paramètre, la requête des
+anciens clients reste valide si le record est unique et donne 409 en cas d’homonymie.
 
 Une session expire **trois mois calendaires depuis sa création en UTC**. Le jour est
 ajusté au dernier jour du mois cible : 31 janvier → 30 avril ; 30 novembre → 28 ou
@@ -116,32 +127,56 @@ journaliser Authorization, Cookie ou les corps.
 
 ## Historique et rattachement après vérification humaine
 
-La migration ajoute `compte_id` aux records et victoires sans modifier temps, dates,
-passages, pseudos ni cylindrées. Les anciennes lignes gardent `compte_id = NULL` :
-elles restent publiques et ne donnent aucun record personnel ou kart or à un nouveau
-compte. Les pseudos historiques et leurs variantes de casse/NFC/espaces sont réservés
-durablement. Aucun pseudo déclaré sur Internet ne permet de les rattacher.
+Au premier démarrage, une transaction remplace les anciennes clés SQLite et retire
+`pseudos_reserves`, y compris sur les bases ayant déjà des comptes. Une base neuve
+utilise directement le nouveau schéma. Les redémarrages préservent les identifiants
+de compte, les sessions, les temps, les passages, les dates, les cylindrées et les
+propriétaires existants. Prévoir une sauvegarde et de la place pour la copie des
+tables et du WAL. En cas d’échec, la transaction est annulée. Pour revenir à un
+ancien serveur, restaurer aussi la sauvegarde correspondante.
 
-L'administrateur doit vérifier l'identité par des éléments humains indépendants du
-simple pseudo (échanges préexistants, preuves contextualisées). En cas de doute,
-laisser les lignes réservées. Après sauvegarde, sur le Pi sous l'utilisateur du service :
+Les records sans propriétaire (`compte_id IS NULL`) restent publics. Deux index
+uniques partiels distinguent, pour chaque piste et cylindrée, le pseudo historique
+exact et l’identifiant du compte. Les victoires suivent le même principe par piste.
+La trace suit le record par clé étrangère `traces.record_id`. La migration utilise
+l’ancienne clé exacte (piste, cylindrée, pseudo) et isole les éventuelles traces sans
+record dans `traces_orphelines`, hors des replays publics. Le compte homonyme commence
+sans record, replay ou victoire. Son premier chrono compte même s’il est plus lent
+que l’archive. Ensuite seul un temps strictement meilleur remplace son propre record.
+
+### Rattacher à un compte déjà créé
+
+Vérifier indépendamment l’auteur des anciennes performances et le titulaire du
+compte actuel, par exemple grâce à des échanges antérieurs et à des preuves
+contextualisées. Posséder le pseudo ou le mot de passe actuel ne prouve pas
+l’identité historique. Si plusieurs personnes partageaient le pseudo ou en cas de
+doute, laisser les archives sans propriétaire. Après sauvegarde SQLite et migration,
+exécuter localement sous l’utilisateur du service :
 
 ```sh
 cd ~/googookart
-python3 comptes_admin.py rattacher
+python3 comptes_admin.py rattacher-existant
 ```
 
-L'outil demande le pseudo historique **exact**, puis deux saisies masquées du nouveau
-mot de passe. Il crée localement un compte de même pseudo et rattache uniquement les
-lignes de ce pseudo exact, dans une transaction. Il n'ouvre aucune session de jeu et
-refuse un compte existant, un pseudo absent ou un rattachement répété. Transmettre
-le nouveau mot de passe au propriétaire par un canal privé approprié. Aucun secret
-ne doit être placé en argv, dans l'historique du shell ou dans un ticket.
+Saisir le **pseudo historique exact**, espaces compris, puis le **pseudo affiché
+exact du compte vérifié**. Les deux doivent avoir la même clé normalisée. L’outil
+ne demande ni ne modifie le mot de passe et ne crée aucune session. Il ne traite
+que les lignes libres de cette graphie précise et leur donne le pseudo affiché du
+compte. Les traces restent liées aux mêmes records. Vérifier ensuite le classement
+et la progression avec la session du titulaire. Aucune route HTTP ne permet ce geste.
 
-Un historique de moins de trois caractères, de plus de 24 caractères, avec espaces
-de bord, ou plusieurs personnes partageant anciennement un pseudo exige une décision
-et une migration locale explicites de l'administrateur. L'outil refuse les cas hors
-contrat ; il ne fusionne ni variantes de casse ni identités automatiquement.
+Si un record du compte existe déjà pour la même piste et cylindrée, ou une victoire
+pour la même piste, l’outil indique le premier conflit et annule **toute** l’opération.
+Les deux résultats restent intacts. Conserver cette séparation en attendant une
+décision humaine documentée sur les données à garder et une intervention locale
+spécifique. Aucun écrasement ou choix automatique du meilleur des deux n’est prévu.
+Une cible absente, une autre clé ou un rattachement répété sont également refusés.
+
+Si le compte n’existe pas encore, la commande locale `python3 comptes_admin.py rattacher`
+reste disponible après les mêmes vérifications. Elle demande le pseudo historique
+exact, valide sans espaces de bord, et deux saisies masquées du nouveau mot de passe.
+Elle crée le compte et rattache ses résultats en une transaction. Transmettre le
+secret par canal privé, sans le placer en argument de commande ni dans un ticket.
 
 ## Vérification et déploiement
 
@@ -172,7 +207,8 @@ Ce dernier essai nécessite Playwright et Chromium déjà disponibles. Toutes le
 de l'origine officielle sont interceptées vers le backend HTTP local, sans requête
 au site publié. Il vérifie le cookie Secure/HttpOnly, un véritable rechargement, le
 GET même origine sans `Origin`, la reprise de la jarre de cookies et la déconnexion.
-Il teste le transport du compte ; il ne charge pas un export Web du jeu.
+Il inscrit un pseudo déjà classé sur la base temporaire et teste le transport du
+compte, sans charger d’export Web du jeu.
 
 Le déploiement transporte les modules Python, l'outil local et cette documentation,
 puis les packs et nginx ensemble. Les deux rsync web excluent `bot-or/` et

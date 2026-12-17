@@ -26,8 +26,10 @@ var arene_id := ""  # La scène technique initiale ne fait pas partie du catalog
 var serveur := false
 var solo := false
 var pilote_solo := 0
+## Chemin choisi dans le menu, à charger avant l'inscription du joueur.
+var piste_solo := ""
 ## Revue d'une course de référence (identifiant de piste) : partie solo Speedrun
-## 1000 cc où le kart local reste caché et immobile, comme dans le banc du trio.
+## 1000 cc où le kart local reste caché et immobile.
 var revue := ""
 ## Bot suivi par la caméra de la revue, gardé quand on la revoit.
 var revue_medaille := "or"
@@ -190,6 +192,8 @@ func _ready() -> void:
 		charger_course("res://modes/course/%s/%s.tscn" % [revue, revue], int(revue_trace.get("cylindree", 1000)), true, false)
 		if course:
 			course.balade_s = 0
+	elif serveur and solo and not piste_solo.is_empty():
+		charger_course(piste_solo)
 	elif serveur and mode >= 0 and mode + 1 < args.size() and args[mode + 1] == "course":
 		var piste := args.find("--piste")
 		charger_course(args[piste+1] if piste >= 0 and piste+1 < args.size() else preload("res://modes/course/course.gd").PISTE_TEST,
@@ -752,7 +756,7 @@ func _creer_kart(donnees: Array) -> Node:
 	kart.set_meta("bot_medaille", medaille)
 	if kart.fantome:
 		ids_bots_medailles[medaille] = id
-		if ids_bots_medailles.size() == 3:
+		if ids_bots_medailles.size() == Fantomes.MEDAILLES.size():
 			fantomes = true
 		if medaille == "or":
 			bot_or = true
@@ -761,7 +765,7 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.collision_layer = Kart.CALQUE_FANTOME
 		kart.collision_mask = 1
 	kart.couleur = Fantomes.COULEURS[medaille] if kart.fantome else (Color.GOLD if dore else COULEURS[donnees[2]])
-	if medaille in ["argent", "bronze"] and kart.get_node("KartRig") is KartRig:
+	if medaille in ["argent", "bronze", "diamant"] and kart.get_node("KartRig") is KartRig:
 		kart.get_node("KartRig").medaille = medaille
 	if kart.fantome:
 		kart.get_node("Pseudo/Nom").modulate = kart.couleur
@@ -778,7 +782,9 @@ func _creer_kart(donnees: Array) -> Node:
 	if id < 0 and serveur:
 		# Les traces Or n'existent qu'en 1000 cc : ailleurs, Or pilote comme
 		# Argent et Bronze, avec un réglage plus offensif.
-		if medaille in ["argent", "bronze"] or (medaille == "or" and course and course.cylindree != 1000):
+		if medaille == "diamant":
+			kart.commandes = preload("res://bots/diamant.gd").new()
+		elif medaille in ["argent", "bronze"] or (medaille == "or" and course and course.cylindree != 1000):
 			kart.commandes = preload("res://bots/medaille.gd").new()
 			kart.commandes.medaille = medaille
 		else:

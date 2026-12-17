@@ -84,6 +84,11 @@ func lignes_bots() -> Array:
 	return accueil().interface.page.find_children("*", "Button", true, false).filter(
 		func(b: Button): return b.tooltip_text == "Revoir la course des bots")
 
+func ligne_bot(medaille: String) -> Button:
+	var noms: Array = accueil().interface.page.find_children("*", "Label", true, false).filter(func(l: Label): return l.text == "Bot " + medaille)
+	assert(noms.size() == 1)
+	return lignes_bots().filter(func(b: Button): return is_equal_approx(b.position.y, noms[0].position.y))[0]
+
 func ouvrir_classements() -> void:
 	while not accueil() or not accueil().interface:
 		await process_frame
@@ -124,17 +129,17 @@ func essayer() -> void:
 
 	# 1. Clavier dans Classements : descendre jusqu'à la ligne Bot argent, valider.
 	var lignes := lignes_bots()
-	verifier(lignes.size() == 3, "Trois lignes de bots")
+	verifier(lignes.size() == 4, "Quatre lignes de bots")
 	var focus := root.gui_get_focus_owner()
 	var pas_vers := 0
-	while focus != lignes[1] and pas_vers < 6:
+	while focus != ligne_bot("argent") and pas_vers < 8:
 		await appui(KEY_DOWN)
 		focus = root.gui_get_focus_owner()
 		pas_vers += 1
-	verifier(focus == lignes[1], "Flèche bas atteint la ligne Bot argent (%d appuis)" % pas_vers)
+	verifier(focus == ligne_bot("argent"), "Flèche bas atteint la ligne Bot argent (%d appuis)" % pas_vers)
 	# Double validation : une seule partie doit naître.
 	await touche(KEY_ENTER)
-	(lignes[1] as Button).pressed.emit()
+	ligne_bot("argent").pressed.emit()
 	await touche(KEY_ENTER, false)
 	var partie := await partie_en("depart")
 	verifier(accueil().get_children().filter(func(n): return n.has_method("charger_course")).size() == 1, "Une seule partie après deux validations")
@@ -162,7 +167,11 @@ func essayer() -> void:
 	await appui(KEY_RIGHT)
 	verifier(suivi(partie) == "bronze", "Flèche droite : bronze")
 	await appui(KEY_D)
+	verifier(suivi(partie) == "diamant", "D : diamant")
+	await appui(KEY_D)
 	verifier(suivi(partie) == "or", "D : or (boucle)")
+	await appui(KEY_LEFT)
+	verifier(suivi(partie) == "diamant", "Flèche gauche : diamant")
 	await appui(KEY_LEFT)
 	verifier(suivi(partie) == "bronze", "Flèche gauche : bronze")
 	await bouton_manette(JOY_BUTTON_DPAD_LEFT)
@@ -172,10 +181,17 @@ func essayer() -> void:
 	verifier(suivi(partie) == "bronze", "Stick poussé une fois : un seul changement")
 	await stick(0.0)
 	await stick(1.0)
-	verifier(suivi(partie) == "or", "Stick relâché puis repoussé : changement suivant")
+	verifier(suivi(partie) == "diamant", "Stick relâché puis repoussé : diamant")
+	await stick(0.0)
+	await stick(1.0)
+	verifier(suivi(partie) == "or", "Stick suivant : or")
 	await stick(0.0)
 	await cliquer(bouton_texte(b, "◀"))
+	verifier(suivi(partie) == "diamant", "Clic ◀ : diamant")
+	await cliquer(bouton_texte(b, "◀"))
 	verifier(suivi(partie) == "bronze", "Clic ◀ : bronze")
+	await cliquer(bouton_texte(b, "▶"))
+	verifier(suivi(partie) == "diamant", "Clic ▶ : diamant")
 	await cliquer(bouton_texte(b, "▶"))
 	verifier(suivi(partie) == "or", "Clic ▶ : or")
 	verifier(local.global_position.distance_to(partie.course.piste.grille[0].global_position) < 1.0, "Kart caché toujours immobile")
@@ -221,10 +237,10 @@ func essayer() -> void:
 	verifier(not paused, "Pas de pause laissée au menu")
 	verifier(Engine.time_scale == 1.0 and Engine.physics_ticks_per_second == 60, "Vitesse normale rétablie au menu")
 	verifier(accueil().interface.ecran == "classements" and accueil().interface.piste_id == PISTE and accueil().interface.cylindree == 1000, "Retour aux classements GooGoo 1000 cc")
-	verifier(lignes_bots().size() == 3, "Lignes de bots de nouveau disponibles")
+	verifier(lignes_bots().size() == 4, "Lignes de bots de nouveau disponibles")
 
 	# 8. Fin de course : Entrée relance, puis le bouton Classements ramène au menu.
-	(lignes_bots()[2] as Button).pressed.emit()
+	ligne_bot("bronze").pressed.emit()
 	partie = await partie_en("en_cours")
 	b = bandeau(partie)
 	verifier(suivi(partie) == "bronze", "Clic sur la ligne bronze : caméra bronze")

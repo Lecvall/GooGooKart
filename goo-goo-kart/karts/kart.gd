@@ -107,6 +107,14 @@ var bloque := false
 var frappe_immobile := false
 ## Revue d'un record : la course pose le kart d'après sa trace à chaque étape.
 var rejoue := false
+## Fantôme natif sur l'autorité. Son pilote reste disponible pour la conduite
+## physique et reçoit les commandes à afficher pendant la lecture.
+var trajectoire: RefCounted:
+	set(valeur):
+		if trajectoire == valeur:
+			return
+		trajectoire = valeur
+		set_physics_process(simule())
 
 # Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
 var _delai_derapage := -1.0
@@ -149,10 +157,13 @@ func reapparaitre(point: Transform3D) -> void:
 	_point_retour = point
 	replacer()
 
-## Physique de référence et prédiction du joueur local en Course.
-## Un kart rejoué par la revue est posé de l'extérieur : il ne simule rien.
+func trajectoire_active() -> bool:
+	return trajectoire != null
+
+## Les deux lectures sont posées par Course. Ni le moteur du kart ni les
+## tremplins et les plaques ne doivent modifier une pose enregistrée.
 func simule() -> bool:
-	return not rejoue and (is_multiplayer_authority() or (en_course and commandes is PlayerKartInput))
+	return not rejoue and not trajectoire_active() and (is_multiplayer_authority() or (en_course and commandes is PlayerKartInput))
 
 func ratio_vitesse() -> float:
 	return vitesse_avant / stats.vitesse_max
@@ -215,6 +226,9 @@ func decoller_aura(impulsion: float) -> void:
 
 ## Replace le kart au dernier point sûr.
 func replacer() -> void:
+	# Les références sont sans replacement. En cas de chute imprévue,
+	# laisser le pilote repartir du dernier point validé par le serveur.
+	trajectoire = null
 	aura.annuler(self)
 	global_transform = _point_retour
 	velocity = Vector3.ZERO

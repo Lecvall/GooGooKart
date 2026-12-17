@@ -1,4 +1,4 @@
-"""Contrat HTTP du trio de fantômes, hors quota et compatible anciens clients."""
+"""Contrat HTTP du quatuor de fantômes, hors quota et compatible anciens clients."""
 from salons import lobby
 from salons.test_lobby import ServeurLocal
 
@@ -28,8 +28,10 @@ class Fantomes(ServeurLocal):
     def test_anciens_clients_et_priorite_option_globale(self):
         for options, attendu in (({}, False), ({"bot_or": True}, True),
                                  ({"bot_medaille": "argent"}, True), ({"bot_medaille": "bronze"}, True),
+                                 ({"bot_medaille": "diamant"}, True),
                                  ({"bot_medaille": "or"}, True), ({"bot_medaille": ""}, False),
                                  ({"fantomes": False, "bot_or": True}, False),
+                                 ({"fantomes": False, "bot_medaille": "diamant"}, False),
                                  ({"fantomes": False, "bot_medaille": "argent"}, False)):
             with self.subTest(options=options):
                 lobby.salons.clear()
@@ -37,8 +39,8 @@ class Fantomes(ServeurLocal):
                 code, salon = self.course(**options)
                 self.assertEqual((code, salon["fantomes"], salon["bot_or"]), (201, attendu, attendu))
 
-    def test_speedrun_force_trio_meme_prive_une_place(self):
-        for options in ({}, {"fantomes": False}, {"bot_or": False}, {"bot_medaille": ""}):
+    def test_speedrun_force_quatuor_meme_prive_une_place(self):
+        for options in ({}, {"fantomes": False}, {"bot_or": False}, {"bot_medaille": ""}, {"bot_medaille": "diamant"}):
             lobby.salons.clear()
             lobby.creations.clear()
             code, salon = self.course(max=1, speedrun=True, mot_de_passe="secret", **options)

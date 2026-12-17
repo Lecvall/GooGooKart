@@ -142,7 +142,7 @@ func _essayer() -> void:
 	for n in revue.hud.find_children("*", "Control", true, false):
 		if n.get_script() and n.get_script().resource_path == "res://ui/hud/revue.gd":
 			bandeau = n
-	verifier(bandeau != null and bandeau.ordre == ["humain", "or", "argent", "bronze"], "Le bandeau liste le record et les bots")
+	verifier(bandeau != null and bandeau.ordre == ["humain", "or", "argent", "bronze", "diamant"], "Le bandeau liste le record et les quatre bots")
 	if bandeau:
 		verifier(bandeau.suivi == "humain" and bandeau.commandes.kart == local, "Record suivi par défaut")
 		verifier(bandeau._total("humain") == record.temps, "Temps officiel du record (%d / %d)" % [bandeau._total("humain"), record.temps])

@@ -40,7 +40,8 @@ def essai():
         with lobby.ThreadingHTTPServer(("127.0.0.1", 0), lobby.API) as serveur:
             threading.Thread(target=serveur.serve_forever, daemon=True).start()
             port = serveur.server_port
-            env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(port), GOOGOO_SPEEDRUN=lobby.JETON, XDG_DATA_HOME=dossier)
+            env = dict(os.environ, GOOGOO_PORT_ANNUAIRE=str(port), GOOGOO_SPEEDRUN=lobby.JETON,
+                       XDG_DATA_HOME=dossier, XDG_CONFIG_HOME=dossier, XDG_CACHE_HOME=dossier)
             session = compte(port, "Camille")
             sortie = Path(dossier) / "record.json"
             lancer(["godot", "--headless", "--audio-driver", "Dummy", "--path", racine / "goo-goo-kart",
@@ -60,9 +61,9 @@ def essai():
             lobby.classement("googoo", 300, "Camille", dict(pilote=record["pilote"], passages=record["passages"],
                                                             trace=record["trace"]))
             lobby.classement("hmigo", 1000, "Lou", dict(pilote="remy", passages=[40000, 80000, 120000]))
-            lancer(["godot", "--audio-driver", "Dummy", "--resolution", "1152x648", "--path", racine / "goo-goo-kart",
+            lancer(["godot", "--audio-driver", "Dummy", "--resolution", os.environ.get("GGK_UI_RESOLUTION", "1152x648"), "--path", racine / "goo-goo-kart",
                     "-s", "tests/essai_revue_record.gd"],
-                   dict(env, GGK_API=f"http://127.0.0.1:{port}/api", GGK_TEMPS=str(record["temps"])), 300)
+                   dict(env, GGK_API=f"http://127.0.0.1:{port}/api", GGK_TEMPS=str(record["temps"])), 420)
             serveur.shutdown()
             print("REVUE DU RECORD OK")
 

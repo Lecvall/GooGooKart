@@ -9,7 +9,7 @@ const executer = promisify(execFile);
 // --pistes blocus_2,voie_lardon,googoo (course seule)  --captures dossier (Web, hors mesures)
 // --balade 0 (sans balade avant la grille de Course)
 // --max-fps 0 (natif débridé)  --cpu-lent 4 (Chromium, CPU bridé via le protocole DevTools)
-// --projet /copie/du/projet (natif)  --moteur "--audio-driver Dummy" (arguments moteur)  --profil /chemin/base (profil CPU Chromium)
+// --projet /copie/du/projet (natif)  --moteur "arguments moteur"  --profil /chemin/base (profil CPU Chromium)
 const positionnels = [], options = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -45,11 +45,11 @@ async function mesure() {
       await new Promise(resolve => serveur.listen(0, "127.0.0.1", resolve));
       navigateur = await require("playwright").chromium.launch({
         headless:true, executablePath:process.env.DOCKS_CHROMIUM,
-        args:["--use-gl=angle","--use-angle=gl","--disable-background-timer-throttling"],
+        args:["--mute-audio","--use-gl=angle","--use-angle=gl","--disable-background-timer-throttling"],
       });
     }
     for (const arene of arènes) {
-      const moteur = options.moteur ? options.moteur.split(" ") : [];
+      const moteur = options.moteur ? options.moteur.trim().split(/\s+/) : [];
       const carte = options.pistes ? ["--mode", "course", "--piste", `res://modes/course/${arene}/${arene}.tscn`] : ["--arene", arene];
       const args = ["--solo", ...carte, "--bots", "7", "--banc-jeu", secondes];
       if (options.pistes && options.balade != null) args.push("--balade", options.balade);
@@ -137,7 +137,11 @@ async function mesure() {
         }
         const resultat = page.waitForEvent("console", {predicate:m=>m.text().startsWith("BANC_JEU "),
           timeout:(Number(secondes)+90)*1000});
-        await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify([...moteur, "--", ...args])));
+        // Le pilote Dummy natif fait échouer le démarrage du moteur WebAssembly.
+        const moteurWeb = moteur.filter((argument, index) =>
+          !(argument === "--audio-driver" && moteur[index + 1] === "Dummy") &&
+          !(argument === "Dummy" && moteur[index - 1] === "--audio-driver"));
+        await page.goto("http://127.0.0.1:"+serveur.address().port+"/index.html?args="+encodeURIComponent(JSON.stringify([...moteurWeb, "--", ...args])));
         const [message] = await Promise.all([resultat, capture]);
         ligne = message.text();
         raf = await page.evaluate(duree => {

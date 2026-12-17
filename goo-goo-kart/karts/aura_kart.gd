@@ -145,11 +145,11 @@ func klaxonner() -> bool:
 ## Autorité. Un dérapage annulé (choc, vitesse) ne passe pas par ici : seul
 ## le relâchement qui donne le turbo violet rapporte. Les bots de référence
 ## (or, argent, bronze) n'y ont pas droit : leurs temps fixent les médailles et
-## le Bot or rejoue une trace enregistrée sans ce bonus.
+## le Bot or rejoue une trace enregistrée sans ce bonus. Diamant suit la règle humaine.
 func derapage_max(kart) -> void:
 	if not kart.en_course or kart.course_bloquee or not kart.is_multiplayer_authority():
 		return
-	if not String(kart.get_meta("bot_medaille", "")).is_empty():
+	if String(kart.get_meta("bot_medaille", "")) in ["or", "argent", "bronze"]:
 		return
 	points = minf(100.0, points + DERAPAGE_MAX)
 	annoncer("DÉRAPAGE MAX · +%d" % roundi(DERAPAGE_MAX))

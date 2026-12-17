@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
-from salons.test_lobby import ServeurLocal
+from salons.test_lobby import ServeurLocal, lobby
 
 POPEN_REEL = subprocess.Popen
 ORIGINE = "https://googookart.davidtom.ovh"
@@ -17,6 +17,8 @@ ORIGINE = "https://googookart.davidtom.ovh"
 class CookieNavigateur(ServeurLocal):
     def test_cookie_sur_rechargement_et_reouverture(self):
         from playwright.sync_api import sync_playwright
+        lobby.classement("googoo", 300, "Camille", {"pilote": "hmigo", "passages": [100]})
+        lobby.initialiser()
         requetes = []
         def rediriger(route):
             requete = route.request
@@ -47,7 +49,7 @@ class CookieNavigateur(ServeurLocal):
 
         # Le support HTTP simule seulement les démarrages Godot ; le navigateur est réel.
         with patch.object(subprocess, "Popen", POPEN_REEL), sync_playwright() as p:
-            navigateur = p.chromium.launch(headless=True)
+            navigateur = p.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 contexte = navigateur.new_context(service_workers="block")
                 contexte.route("**/*", rediriger)

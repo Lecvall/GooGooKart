@@ -1,0 +1,246 @@
+{
+  "date_utc": "2026-12-17T01:09:14.224737+00:00",
+  "moteur": "4.7.2.stable.official.ed1daf0bf",
+  "horloge": "monotone serveur réel non accéléré",
+  "cc": 1000,
+  "depart": "initial",
+  "references_ms": {
+    "diamant": {
+      "aleatoire": 38798
+    },
+    "or": {
+      "aleatoire": 42615
+    },
+    "argent": {
+      "aleatoire": 45698
+    },
+    "bronze": {
+      "aleatoire": 69114
+    }
+  },
+  "mesure": {
+    "piste": "aleatoire",
+    "cc": 1000,
+    "relance": false,
+    "reel": true,
+    "valide": true,
+    "erreurs": [],
+    "barrieres_fermees": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "chronos": {
+      "argent": {
+        "ms": 45698,
+        "pas": 2742,
+        "simulation_ms": 45700
+      },
+      "bronze": {
+        "ms": 69114,
+        "pas": 4147,
+        "simulation_ms": 69117
+      },
+      "diamant": {
+        "ms": 38798,
+        "pas": 2328,
+        "simulation_ms": 38800
+      },
+      "or": {
+        "ms": 42615,
+        "pas": 2557,
+        "simulation_ms": 42617
+      }
+    },
+    "commandes_valides": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "derive_horloge_max_ms": 16.6666666666667,
+    "ecarts": [
+      {
+        "delta_ms": 3817,
+        "lent": "or",
+        "ordre": true,
+        "pourcent": 9.83813598639105,
+        "rapide": "diamant"
+      },
+      {
+        "delta_ms": 3083,
+        "lent": "argent",
+        "ordre": true,
+        "pourcent": 7.23454182799484,
+        "rapide": "or"
+      },
+      {
+        "delta_ms": 23416,
+        "lent": "bronze",
+        "ordre": true,
+        "pourcent": 51.2407545187973,
+        "rapide": "argent"
+      }
+    ],
+    "erreurs_course": [],
+    "etats_finaux": {
+      "argent": {
+        "gaz": 0.980000019073486,
+        "porte": 0,
+        "position": "(-0.032245, 0.014566, -1.340344)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "bronze": {
+        "gaz": 0.920000016689301,
+        "porte": 0,
+        "position": "(0.000526, 0.005185, -0.17554)",
+        "tour": 3,
+        "vitesse": 56.5133323669434
+      },
+      "diamant": {
+        "gaz": 1.0,
+        "porte": 0,
+        "position": "(0.842235, 0.004844, -0.143002)",
+        "tour": 3,
+        "vitesse": 0.0
+      },
+      "or": {
+        "gaz": 1.0,
+        "porte": 0,
+        "position": "(-3.310634, 0.009731, -0.710496)",
+        "tour": 3,
+        "vitesse": 0.0
+      }
+    },
+    "evenements_replacement": [],
+    "franchissements": [],
+    "gaz_premier": {
+      "argent": 0.322334110736847,
+      "bronze": 0.300000011920929,
+      "diamant": 1.0,
+      "or": 1.0
+    },
+    "humain_deplacement_m": 0.0,
+    "lecture_pas": {
+      "argent": 4148,
+      "bronze": 4148,
+      "diamant": 4148,
+      "or": 4148
+    },
+    "lectures": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "passages_ms": {
+      "argent": [
+        17382,
+        31865,
+        45698
+      ],
+      "bronze": [
+        23482,
+        46298,
+        69114
+      ],
+      "diamant": [
+        14783,
+        26965,
+        38798
+      ],
+      "or": [
+        15266,
+        29299,
+        42615
+      ]
+    },
+    "pilotes": {
+      "argent": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "bronze": {
+        "script": "res://bots/medaille.gd",
+        "trace": "",
+        "trace_grille": "",
+        "trace_relance": ""
+      },
+      "diamant": {
+        "guide": "",
+        "guide_humain": "",
+        "script": "res://bots/diamant.gd",
+        "trace": "res://bots/diamant_tas/aleatoire_1000.res",
+        "trace_grille": "res://bots/diamant_tas/aleatoire_1000.res",
+        "trace_relance": ""
+      },
+      "or": {
+        "script": "res://bots/or.gd",
+        "trace": "res://bots/tas/aleatoire_1000.res",
+        "trace_grille": "res://bots/tas/aleatoire_1000.res",
+        "trace_relance": ""
+      }
+    },
+    "portes": {
+      "argent": 135,
+      "bronze": 135,
+      "diamant": 135,
+      "or": 135
+    },
+    "preparation_relance": {},
+    "progression": {
+      "argent": true,
+      "bronze": true,
+      "diamant": true,
+      "or": true
+    },
+    "replacements": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_apres_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "replacements_avant_arrivee": {
+      "argent": 0,
+      "bronze": 0,
+      "diamant": 0,
+      "or": 0
+    },
+    "total_portes": 135,
+    "tours": 3,
+    "valide_course": true,
+    "code": 0,
+    "log": "aleatoire-quatuor-1000-initial.log",
+    "moteur": "4.7.2.stable.official.ed1daf0bf"
+  },
+  "manifeste": "/tmp/ggk-grand-tirage-reel/manifeste.json",
+  "sha256": {
+    "bots/trajectoire.gd": "0849508fd0be94fe1e93ae1a83c9e4481f6928d6c2b15cf9c4893e3d8552b7c8",
+    "bots/trajectoires/aleatoire_1000_argent.res": "34adbec268ee4e3ebe5fa7ef5ce88acde322974accc736b6b51ed9312b6fd413",
+    "bots/trajectoires/aleatoire_1000_bronze.res": "73b23258fadea0074616b3a500b326ecdecf752d992e2e6d2f0972a30bc59d87",
+    "bots/trajectoires/aleatoire_1000_diamant.res": "15796a064d5b45af6ad66f120da6421235860512e1a51861b3ecb82138aa67d9",
+    "bots/trajectoires/aleatoire_1000_or.res": "7e108938303cb3e7fb332d6d7545f63f75a6e07762524268a1169bedbd9c49f5",
+    "bots/trajectoires/aleatoire_300_argent.res": "17e9c7e236cc13d9bc969138ec576129250a6a7fd94d3d8a9acb105f370a8b18",
+    "bots/trajectoires/aleatoire_300_bronze.res": "821c966d6c6e3e7407132756359e20ff963cf1f5c350267d30d891bff33ad475",
+    "bots/trajectoires/aleatoire_300_diamant.res": "1480375e001b7e0802471016c6e06d4adf0e4fca332a39cafe5eef884ffc5296",
+    "bots/trajectoires/aleatoire_300_or.res": "e49e0961f93815aea75bcd1c0c394ecebf1e517b496c9503a97b2cba85371418",
+    "bots/trajectoires/aleatoire_500_argent.res": "d1caa2e0f3a7263faff1a320e698718201bb714bb3ce679db972410e657182d7",
+    "bots/trajectoires/aleatoire_500_bronze.res": "bb4f485a565ebf244fd19fc4890c03152116825f923e848985a7d3c5ed5b9f6e",
+    "bots/trajectoires/aleatoire_500_diamant.res": "97d45052ffb24e5a71d6970eef614efe43173b7f6f046ecb8c3aafd8ac2a3cd7",
+    "bots/trajectoires/aleatoire_500_or.res": "a59ac41ab52e1ac6c57dc9fc1fb1543c0b9c9f048c81394947beced32c72b7a5",
+    "karts/kart.gd": "03d79564663e0346a2add1379058aaad283538f363d4d5d1f9acff3dab6b5767",
+    "modes/course/aleatoire/aleatoire.tscn": "e94120d2c1e6c95b9af3df05149dd8fc212f9cd4147571fb963110a184bfe304",
+    "modes/course/course.gd": "4f9e312942747c2bb61dd93b2be609ce6cdf5199ce882d65f215edecdc4546a1",
+    "partie/partie.gd": "b20bfd828ddf9b4ff2b54f8932d13f636ba451202b87faed01754585ec1d32ed"
+  }
+}

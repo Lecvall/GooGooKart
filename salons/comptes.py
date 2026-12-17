@@ -106,17 +106,57 @@ def expiration_session(maintenant=None):
     return int(depart.replace(year=annee, month=mois, day=jour).timestamp())
 
 
+def migrer_resultats(db):
+    """Sous BEGIN IMMEDIATE. L'ancien pseudo identifiait aussi la trace."""
+    anciennes = {}
+    for table, marqueur in (("records", "id"), ("traces", "record_id"), ("victoires_or", "id")):
+        colonnes = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+        if colonnes and marqueur not in colonnes:
+            db.execute(f"ALTER TABLE {table} RENAME TO {table}_avant")
+            anciennes[table] = colonnes
+
+    db.execute("""CREATE TABLE IF NOT EXISTS records (
+        id INTEGER PRIMARY KEY, piste TEXT NOT NULL, cc INTEGER NOT NULL, pseudo TEXT NOT NULL,
+        pilote TEXT, temps INTEGER, meilleur INTEGER, passages TEXT, date TEXT,
+        compte_id INTEGER REFERENCES comptes(id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS traces (
+        record_id INTEGER PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE,
+        trace BLOB NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS victoires_or (
+        id INTEGER PRIMARY KEY, pseudo TEXT NOT NULL, piste TEXT NOT NULL, date TEXT NOT NULL,
+        compte_id INTEGER REFERENCES comptes(id))""")
+
+    for table, champs in (("records", "piste,cc,pseudo,pilote,temps,meilleur,passages,date"),
+                          ("victoires_or", "pseudo,piste,date")):
+        if table in anciennes:
+            if "compte_id" in anciennes[table]:
+                champs += ",compte_id"
+            db.execute(f"INSERT INTO {table}({champs}) SELECT {champs} FROM {table}_avant")
+            db.execute(f"DROP TABLE {table}_avant")
+    if "traces" in anciennes:
+        copie = db.execute("""INSERT INTO traces(record_id,trace)
+            SELECT r.id,t.trace FROM traces_avant t JOIN records r USING(piste,cc,pseudo)""")
+        # Conserver à part toute trace orpheline, sans la donner au prochain homonyme.
+        if copie.rowcount != db.execute("SELECT count(*) FROM traces_avant").fetchone()[0]:
+            db.execute("""CREATE TABLE traces_orphelines AS SELECT t.* FROM traces_avant t
+                LEFT JOIN records r USING(piste,cc,pseudo) WHERE r.id IS NULL""")
+        db.execute("DROP TABLE traces_avant")
+
+    # SQLite autorise plusieurs NULL dans UNIQUE. Deux index séparent les identités.
+    for table, dimensions in (("records", "piste,cc"), ("victoires_or", "piste")):
+        db.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS {table}_compte
+            ON {table}(compte_id,{dimensions}) WHERE compte_id IS NOT NULL""")
+        db.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS {table}_historique
+            ON {table}(pseudo,{dimensions}) WHERE compte_id IS NULL""")
+    db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste,cc,temps,pseudo)")
+
+
 def initialiser(db):
     db.execute("""CREATE TABLE IF NOT EXISTS comptes (
         id INTEGER PRIMARY KEY, pseudo TEXT NOT NULL, cle TEXT NOT NULL UNIQUE,
         sel BLOB NOT NULL, mot BLOB NOT NULL, creation INTEGER NOT NULL)""")
-    db.execute("CREATE TABLE IF NOT EXISTS pseudos_reserves (cle TEXT PRIMARY KEY)")
-    for table in ("records", "victoires_or"):
-        if "compte_id" not in {r[1] for r in db.execute(f"PRAGMA table_info({table})")}:
-            db.execute(f"ALTER TABLE {table} ADD COLUMN compte_id INTEGER REFERENCES comptes(id)")
-        db.executemany("INSERT OR IGNORE INTO pseudos_reserves VALUES (?)",
-                       ((cle(r[0]),) for r in db.execute(f"SELECT DISTINCT pseudo FROM {table}")))
-        db.execute(f"CREATE INDEX IF NOT EXISTS {table}_compte ON {table}(compte_id)")
+    migrer_resultats(db)
+    db.execute("DROP TABLE IF EXISTS pseudos_reserves")
     db.execute("""CREATE TABLE IF NOT EXISTS sessions (
         empreinte BLOB PRIMARY KEY, compte_id INTEGER NOT NULL REFERENCES comptes(id),
         expiration INTEGER NOT NULL)""")
@@ -150,13 +190,10 @@ def compte_session(db, jeton, *, preuve=False):
     return ligne
 
 
-def creer_compte(db, pseudo, mot, *, historique=False):
+def creer_compte(db, pseudo, mot):
     normalise = cle(pseudo)
     if db.execute("SELECT 1 FROM comptes WHERE cle=?", (normalise,)).fetchone():
         raise Refus(409, "Ce pseudo est indisponible.")
-    reserve = db.execute("SELECT 1 FROM pseudos_reserves WHERE cle=?", (normalise,)).fetchone()
-    if reserve and not historique:
-        raise Refus(409, "Ce pseudo historique est réservé. Contactez l’administrateur.")
     sel = secrets.token_bytes(16)
     digest = deriver(mot, sel)
     return db.execute("INSERT INTO comptes(pseudo,cle,sel,mot,creation) VALUES (?,?,?,?,?)",

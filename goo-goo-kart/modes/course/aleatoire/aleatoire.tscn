@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://modes/course/piste.gd" id="1_piste"]
+[ext_resource type="Script" path="res://modes/course/aleatoire/viaduc.gd" id="2_viaduc"]
+[ext_resource type="PackedScene" path="res://modes/course/aleatoire/decor/decor.tscn" id="3_decor"]
+[ext_resource type="Script" path="res://modes/course/aleatoire/ombres.gd" id="4_ombres"]
+[ext_resource type="Shader" path="res://modes/course/aleatoire/ciel.gdshader" id="5_ciel"]
+
+[sub_resource type="ShaderMaterial" id="Ciel"]
+shader = ExtResource("5_ciel")
+
+[sub_resource type="CylinderMesh" id="Cyclorama"]
+material = SubResource("Ciel")
+top_radius = 500.0
+bottom_radius = 500.0
+height = 1600.0
+radial_segments = 48
+rings = 0
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Environment" id="Environment_Tirage"]
+background_mode = 1
+background_color = Color(0.82, 0.82, 0.82, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.86, 0.86, 1)
+ambient_light_energy = 0.76
+reflected_light_source = 1
+
+[sub_resource type="Curve3D" id="Trace"]
+bake_interval = 0.35
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, 18, 0, 0, -12, 0, 0, 0, 0, 0, 12, 0, 0, -18, 0, 1.6, -36, 0, 0, 18, 0, 0, -44, 0, 1.6, -90, -44, 0, 0, 32, 0, 0, 80, 8, -170, -32, 0, 0, 28, 0, 0, 176, 8, -170, 0, 2.8, -28, 0, -2.1, 21, 226, 3, -120, 16.8, 0, -12.6, -25.6, 0, 19.2, 200, -2, -68, 27.2, 0, -20.4, -18.4, 0, 13.8, 120, -2, -8, 0, 0, -21, 0, 0, 38, 90, 1, 39, 0, 0, -39, 0, 0, 33, 166, 5, 121, 31.5, 0, 7.875, -24, 0, -6, 120, 5, 169, 24, 0, 6, -30, 0, -7.5, 48, 5, 151, 0, 0, 31, 0, 0, -15, -3, 0, 93, 0, 0, 14, 0, 0, -18, 0, 0, 53),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 14
+
+[node name="Piste" type="Path3D"]
+curve = SubResource("Trace")
+script = ExtResource("1_piste")
+largeur = 14.0
+espacement = 23.8
+rangees = PackedFloat32Array(0.14, 0.326, 0.508, 0.754, 0.897)
+metadata/nom = "Le Grand Tirage"
+
+[node name="Environnement" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_Tirage")
+
+[node name="Cyclorama" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Cyclorama")
+
+[node name="Projecteur" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, -32, 0)
+light_energy = 0.94
+
+[node name="Viaduc" type="StaticBody3D" parent="."]
+collision_mask = 0
+script = ExtResource("2_viaduc")
+
+[node name="Decor" parent="." instance=ExtResource("3_decor")]
+
+[node name="Ombres" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+script = ExtResource("4_ombres")

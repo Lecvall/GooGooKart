@@ -1,8 +1,9 @@
 ## Scène dédiée à l'export Web local isolé, jamais utilisée par le jeu normal.
-## window.ggkVue("comparatif"/"argent"/"bronze"/"superposition"/"distance"/"axe_camera")
+## window.ggkVue("comparatif"/"argent"/"bronze"/"diamant"/"superposition"/"distance"/"axe_camera")
 extends Node
 
-const MEDAILLES := ["or", "argent", "bronze"]
+const MEDAILLES := preload("res://partie/fantomes.gd").MEDAILLES
+const GROS_PLANS := ["argent", "bronze", "diamant"]
 var partie: Node3D
 var joueur: Kart
 var fantomes: Array[Kart] = []
@@ -48,7 +49,7 @@ func preparer() -> void:
 	partie.get_node("Karts").add_child(joueur)
 	joueur.set_physics_process(false)
 	joueur.get_node("Synchronisation").set_physics_process(false)
-	for i in 3:
+	for i in MEDAILLES.size():
 		var m: String = MEDAILLES[i]
 		var k := partie._creer_kart([-101 - i, "Bot " + m, 0, pose, 6, true, m == "or", m]) as Kart
 		partie.get_node("Karts").add_child(k)
@@ -100,20 +101,20 @@ func montrer(vue: String) -> void:
 	else:
 		camera.current = true
 		camera.fov = 42.0
-		camera.global_position = pose * Vector3(3.1, 3.6, -8.7)
+		camera.global_position = pose * Vector3(2.0, 3.4, -9.4)
 		camera.look_at(pose * Vector3(0, 0.55, 0))
-	for i in 3:
+	for i in MEDAILLES.size():
 		var k := fantomes[i]
-		k.visible = vue not in ["argent", "bronze"] or MEDAILLES[i] == vue
+		k.visible = vue not in GROS_PLANS or MEDAILLES[i] == vue
 		k.get_node("Pseudo").visible = true
-		k.global_transform = pose.translated_local(Vector3((i - 1) * 2.4, 0, 0))
+		k.global_transform = pose.translated_local(Vector3((i - 1.5) * 2.05, 0, 0))
 		if vue == "superposition":
 			k.global_transform = pose
 		elif vue == "distance":
-			k.global_transform = pose.translated_local(Vector3((i - 1) * 2.5, 0, -10.0 if i == 1 else -5.0))
+			k.global_transform = pose.translated_local(Vector3((i - 1.5) * 2.1, 0, -7.0))
 		elif vue == "axe_camera":
-			k.global_transform = pose.translated_local(Vector3((i - 1) * 0.12, 0, 2.4))
-		elif vue in ["argent", "bronze"]:
+			k.global_transform = pose.translated_local(Vector3((i - 1.5) * 0.12, 0, 2.4))
+		elif vue in GROS_PLANS:
 			k.global_transform = pose
 			k.get_node("Pseudo").visible = false
 		k.reset_physics_interpolation()
@@ -126,11 +127,11 @@ func montrer(vue: String) -> void:
 			erreurs.append("Couleur du nom incorrecte : " + MEDAILLES[i])
 		if not is_equal_approx(k.get_node("Pseudo").position.y, 1.65 + i * 0.34):
 			erreurs.append("Décalage du nom incorrect : " + MEDAILLES[i])
-	if vue in ["argent", "bronze"]:
+	if vue in GROS_PLANS:
 		camera.fov = 36.0
 		camera.global_position = pose * Vector3(2.5, 1.8, -3.2)
 		camera.look_at(pose * Vector3(0, 0.55, -0.02))
-	titre.text = {"comparatif": "Or, Argent & Bronze · Export Web", "argent": "Bot argent · Cryo-rallye", "bronze": "Bot bronze · Fonderie", "superposition": "Départ commun · Le joueur reste visible", "distance": "Trois fantômes ensemble · Vue du joueur", "axe_camera": "Fantômes dans l’axe caméra · Vue dégagée"}.get(vue, vue)
+	titre.text = {"comparatif": "Or, Argent, Bronze et Diamant · Export Web", "argent": "Bot argent · Cryo-rallye", "bronze": "Bot bronze · Fonderie", "diamant": "Bot diamant · Cristal", "superposition": "Départ commun · Le joueur reste visible", "distance": "Quatre fantômes ensemble · Vue du joueur", "axe_camera": "Fantômes dans l’axe caméra · Vue dégagée"}.get(vue, vue)
 	sous_titre.text = "Transparence réelle 0,22  •  Noms complets et couleurs de Partie" if not vue_joueur else "Même caméra de poursuite  •  Atténuation locale réversible  •  Joueur opaque"
 	# Laisse le shader compiler et l'interpolation/atténuation atteindre leur cible.
 	await get_tree().create_timer(1.0).timeout
@@ -140,10 +141,12 @@ func montrer(vue: String) -> void:
 	var noms := []
 	var alphas_noms := []
 	var echelles_noms := []
-	for i in 3:
+	for i in MEDAILLES.size():
 		var k := fantomes[i]
 		var mat: Material = k.get_node("KartRig").modele.get_node("Body/Carrosserie").get_active_material(0)
 		var alpha: float = mat.albedo_color.a if mat is BaseMaterial3D else mat.get_shader_parameter("opacite_fantome")
+		if MEDAILLES[i] == "diamant" and (not mat is ShaderMaterial or mat.shader != preload("res://karts/livrees/diamant.gdshader")):
+			erreurs.append("Livrée cristal absente")
 		alphas.append(alpha)
 		noms.append(k.get_node("Pseudo/Nom").text)
 		var etiquette := k.get_node("Pseudo") as Node3D

@@ -53,19 +53,20 @@ func essayer() -> void:
 	partie.fin_ms = 0
 	course.avancer()
 	const Essai := preload("res://tests/essai_speedrun.gd")
-	# Traverser toutes les portes, avec trois allures et un DNF.
-	for id in [1, -1, -2]:
-		Essai._rouler(course, id, {1: 10, -1: 11, -2: 14}[id])
+	# Battre Or suffit même quand Diamant est devant ; Bronze reste DNF.
+	for id in [1, -1, -2, -4]:
+		Essai._rouler(course, id, {1: 10, -1: 11, -2: 14, -4: 9}[id])
 	course.limite = 1
 	course.avancer()
 	assert(partie.phase == "scores")
 	var lignes: Array = partie.resultat.lignes
-	assert(lignes.size() == 4 and lignes[1].bot_or and lignes[1].pseudo == "Bot or")
-	assert(lignes[3].temps == 0 and not lignes[3].points)
+	assert(lignes.size() == 5 and lignes[2].bot_or and lignes[2].pseudo == "Bot or")
+	assert(lignes[0].bot_medaille == "diamant" and not lignes[0].bot_or)
+	assert(lignes[4].temps == 0 and not lignes[4].points)
 	await process_frame
 	Affichage.actualiser(partie.hud, partie, {"alerte":""})
 	var grille: GridContainer = partie.hud.get_node("%Lignes")
-	for i in 4:
+	for i in lignes.size():
 		var e: Dictionary = lignes[i]
 		var indice := 5 * (i + 1)
 		assert(grille.get_child(indice + 1).text == e.pseudo)

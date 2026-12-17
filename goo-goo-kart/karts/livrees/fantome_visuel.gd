@@ -70,7 +70,7 @@ func actualiser(kart: Kart, delta: float) -> void:
 		var joueur := camera.cible
 		var centre := kart.get_global_transform_interpolated().origin + kart.global_basis.y * 0.7
 		var regard := joueur.get_global_transform_interpolated().origin + joueur.global_basis.y * 0.7
-		# Même départ : faible alpha pour garder le joueur lisible sous trois fantômes.
+		# Même départ : faible alpha pour garder le joueur lisible sous les fantômes.
 		var distance := centre.distance_to(regard)
 		var proximite := smoothstep(0.8, 3.2, distance)
 		cible = lerpf(OPACITE_PROCHE, OPACITE_LOIN, proximite)

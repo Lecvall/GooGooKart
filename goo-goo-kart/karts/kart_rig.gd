@@ -6,6 +6,8 @@ extends Node3D
 
 signal modele_change(modele: Node3D)
 
+const LIVREES := preload("res://karts/livrees/medailles.gd")
+
 @export_group("Ressorts")
 ## Raideur et amortissement des ressorts de caisse : plus raide = plus sec, moins amorti = plus élastique.
 @export var raideur := 180.0
@@ -33,7 +35,7 @@ signal modele_change(modele: Node3D)
 var danse := false
 
 var dore := false
-## Livrée de référence, renseignée avant ready. Argent/bronze priment sur dore.
+## Livrée de référence renseignée avant ready. Les livrées personnalisées priment sur dore.
 var medaille: String = ""
 var kart: Kart
 var modele: Node3D
@@ -81,8 +83,8 @@ func _ready() -> void:
 func appliquer_couleur() -> void:
 	if _fantome_visuel:
 		_fantome_visuel.restaurer()
-	if medaille in ["argent", "bronze"]:
-		preload("res://karts/livrees/medailles.gd").appliquer(modele, medaille)
+	if LIVREES.LIVREES.has(medaille):
+		LIVREES.appliquer(modele, medaille)
 	elif dore:
 		for piece: MeshInstance3D in modele.get_node("Body").find_children("*", "MeshInstance3D", true, false):
 			for surface in piece.mesh.get_surface_count():

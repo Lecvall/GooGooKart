@@ -111,6 +111,12 @@ static func personnage(id: String) -> String:
 	var fiche := preload("res://karts/pilotes.gd").fiche_par_id(id)
 	return fiche.get("nom_court", fiche.get("nom", id))
 
+static func nom_record(e: Dictionary) -> String:
+	return ("Ancien · " if e.get("historique", false) else "") + e.pseudo
+
+static func record_du_compte(e: Dictionary, pseudo: String) -> bool:
+	return not e.get("historique", false) and e.pseudo == pseudo
+
 static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: GridContainer, total: String, solo: bool) -> void:
 	var titre: Label = hud.get_node("%Titre")
 	if bilan.get("invite", false):
@@ -131,7 +137,7 @@ static func _afficher_speedrun(hud: CanvasLayer, bilan: Dictionary, grille: Grid
 	for entete in ["Top 10","Pseudo","Pilote","Total","Meilleur tour"]:
 		hud._cellule(entete,Color.WHEAT,HORIZONTAL_ALIGNMENT_CENTER)
 	for e: Dictionary in bilan.top:
-		var couleur := Color("#d6ff4b") if e.pseudo == bilan.personnel.pseudo else Color.WHITE
-		var valeurs := [str(int(e.rang)),e.pseudo,personnage(e.pilote),temps(e.temps),temps(e.meilleur)]
+		var couleur := Color("#d6ff4b") if record_du_compte(e, bilan.personnel.pseudo) else Color.WHITE
+		var valeurs := [str(int(e.rang)),nom_record(e),personnage(e.pilote),temps(e.temps),temps(e.meilleur)]
 		for i in valeurs.size():
 			hud._cellule(valeurs[i],couleur,HORIZONTAL_ALIGNMENT_CENTER,180 if i == 1 else 0)

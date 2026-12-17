@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dérapage max : vrai kart et Jolt sur le plateau de la piste de test. Seul le
 ## relâchement au dernier palier (violet) rapporte +3 ; ni un palier inférieur,
-## ni un dérapage annulé, ni un kart hors Course, ni un bot de référence.
+## ni un dérapage annulé, ni un kart hors Course, ni Or/Argent/Bronze.
 const CC := preload("res://modes/course/cylindree.gd")
 var erreurs := 0
 var compteur := 0
@@ -62,10 +62,11 @@ func executer() -> void:
 	# Plafond.
 	var plafond := await deriver(kart, entree, depart, dernier, Callable(), 99.0)
 	verifier(kart.aura.points == 100.0 and plafond == 1.0, "plafond 100 (%s)" % kart.aura.points)
-	# Bots de référence : leurs temps fixent les médailles, pas de bonus.
-	kart.set_meta("bot_medaille", "or")
-	var reference := await deriver(kart, entree, depart, dernier)
-	verifier(reference == 0.0, "Bot or sans aura de dérapage (%s)" % reference)
+	# Les trois références historiques gardent leurs temps sans ce bonus.
+	for medaille in ["or", "argent", "bronze", "diamant"]:
+		kart.set_meta("bot_medaille", medaille)
+		var reference := await deriver(kart, entree, depart, dernier)
+		verifier(reference == (3.0 if medaille == "diamant" else 0.0), "Bot %s : aura de dérapage %s" % [medaille, reference])
 	kart.set_meta("bot_medaille", "")
 	# Hors Course (Bataille) : le dérapage garde son turbo, sans aura.
 	kart.en_course = false

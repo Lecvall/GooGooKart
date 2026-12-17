@@ -232,7 +232,7 @@ async function attendreCondition(condition, libelle) {
       annuaireLu = true;
     });
     await page.routeWebSocket(/^wss?:\/\/googookart\.davidtom\.ovh\//, ws => ws.close());
-    const args = ["--audio-driver", "Dummy", "--", "--journal", "--mesure-visee"];
+    const args = ["--", "--journal", "--mesure-visee"];
     // Wayland ne communique pas les coordonnées de la fenêtre au client.
     if (mutter) args.push("--rejoindre", "ws://127.0.0.1:" + relais.address().port, "--pseudo", "Pilote", "--pilote", "0");
     const enCours = page.waitForEvent("console", { predicate: m => m.text().includes("Partie reçue en_cours"), timeout: 120000 });

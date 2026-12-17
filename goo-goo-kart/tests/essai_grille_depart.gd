@@ -71,6 +71,7 @@ func _essayer() -> void:
 		_envoyer(event)
 	_verifier(connexions.size() == 3 and grille.pilote == indice, "Entrée doit toujours valider la carte sur PC.")
 
+	await _essayer_solo_circuits()
 	await _essayer_creation()
 	grille.queue_free()
 	await create_timer(0.5).timeout
@@ -86,6 +87,52 @@ func _verifier_apercu(id: String) -> void:
 	_verifier(image.is_visible_in_tree() and image.texture != null and
 		image.texture.resource_path == "res://ui/vitrine/arenes/%s.webp" % id,
 		"La vignette doit correspondre à la carte " + id)
+
+func _essayer_solo_circuits() -> void:
+	var departs_circuit := []
+	grille.jouer_course_solo.connect(func(piste, indice, pseudo): departs_circuit.append([piste, indice, pseudo]))
+	grille.accueil()
+	_controle("Solo avec bots").pressed.emit()
+	await create_timer(0.8).timeout
+	_verifier(_controle("Choisir une arène") != null, "Solo doit toujours ouvrir les arènes.")
+	_controle("Circuits   ›").pressed.emit()
+	await create_timer(0.8).timeout
+	var cartes := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "googoo": "Circuit GooGoo",
+		"hmigo": "Maison de Hmigo", "alpinus": "Club Alpinus", "aleatoire": "Le Grand Tirage"}
+	for id in cartes:
+		var etiquette := _controle(cartes[id])
+		_verifier(etiquette != null, "Circuit solo manquant : " + id)
+		if not etiquette:
+			continue
+		var carte := etiquette.get_parent() as Button
+		var image := carte.get_child(0) as TextureRect
+		_verifier(image and image.texture and image.texture.resource_path.ends_with("/%s.webp" % id),
+			"Vignette solo manquante : " + id)
+		var partie: Node = load("res://partie/partie.tscn").instantiate()
+		partie.serveur = true
+		partie.solo = true
+		partie.piste_solo = "res://modes/course/%s/%s.tscn" % [id, id]
+		root.add_child(partie)
+		_verifier(partie.course and partie.course.chemin == partie.piste_solo and partie.has_node("Karts/1"),
+			"Impossible de charger et placer le pilote en solo : " + id)
+		await process_frame
+		partie.free()
+		await process_frame
+	_controle("Le Grand Tirage").get_parent().pressed.emit()
+	_verifier(grille.piste_id == "aleatoire" and grille.selection.mode == "Course", "Le circuit doit précéder le choix du pilote.")
+	var indice := 0
+	for i in PILOTES.FICHES.size():
+		if PILOTES.id(i) == &"aleatoire":
+			indice = i
+			break
+	grille._valider_pilote(indice)
+	_verifier(departs_circuit == [["aleatoire", indice, grille.pseudo]] and departs.size() == 1,
+		"La piste et le pilote Aléatoire ont des sélections indépendantes.")
+	grille.occupe = false
+	grille._retour_pilotes()
+	_verifier(_controle("Choisir un circuit") != null, "Retour de la sélection du pilote vers les circuits.")
+	grille.accueil()
+	grille.piste_id = "voie_lardon"
 
 
 func _essayer_creation() -> void:
@@ -167,6 +214,11 @@ func _essayer_creation() -> void:
 	_verifier_apercu("alpinus")
 	_verifier(grille.piste_id == "alpinus" and _controle("Club Alpinus") != null,
 		"Le Club Alpinus doit être sélectionnable avec sa vignette.")
+	_manette(JOY_BUTTON_A)
+	_verifier_apercu("aleatoire")
+	_verifier(grille.piste_id == "aleatoire" and _controle("Le Grand Tirage") != null,
+		"Le Grand Tirage doit être sélectionnable en sixième position.")
+	_manette(JOY_BUTTON_DPAD_LEFT)
 	_manette(JOY_BUTTON_DPAD_LEFT)
 	_manette(JOY_BUTTON_DPAD_LEFT)
 	_verifier(grille.piste_id == "googoo", "Gauche doit sélectionner directement le circuit précédent.")
@@ -193,15 +245,31 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_DPAD_RIGHT)
 	_manette(JOY_BUTTON_A)
 	_verifier(bots.text == "0", "Revenir à Course doit conserver le choix explicite de zéro bot.")
-	_controle("Bot or · Désactivé").grab_focus()
+	var fantomes := _controle("Fantômes · Aucun")
+	_verifier(fantomes != null, "Course doit proposer le réglage du quatuor.")
+	if not fantomes:
+		return
+	var etiquette_circuit := _controle("Circuit")
+	var suivante: Button
+	for enfant in etiquette_circuit.get_parent().get_children():
+		if enfant is Button and enfant.text == "›":
+			suivante = enfant
+			break
+	_verifier(suivante != null, "Commande du circuit suivant introuvable.")
+	if not suivante:
+		return
+	for _i in range(3):
+		suivante.pressed.emit()
+	_verifier_apercu("aleatoire")
+	fantomes.grab_focus()
 	_manette(JOY_BUTTON_A)
 	_controle("Créer").grab_focus()
 	_manette(JOY_BUTTON_A)
-	_verifier(_controle("Bot or · Activé") != null and bots.text == "1", "Le bot or occupe une place.")
-	var salon := {"bot_or": true, "cylindree": 500.0, "adresse": "ws://localhost:45557", "mode": "Course", "piste_id": "googoo",
-		"arene": "Circuit GooGoo", "nom": "Salon de test"}
+	_verifier(_controle("Fantômes · 4") != null and bots.text == "0", "Le quatuor reste hors quota.")
+	var salon := {"fantomes": true, "cylindree": 500.0, "adresse": "ws://localhost:45557", "mode": "Course",
+		"piste_id": "aleatoire", "arene": "Le Grand Tirage", "nom": "Salon de test"}
 	var course := await _recevoir_post(serveur, salon)
-	_verifier(course == _payload_attendu("Course", 1, "").merged({"rattrapage": true, "bot_or": true, "piste": "googoo", "cylindree": 500.0}),
+	_verifier(course == _payload_attendu("Course", 0, "").merged({"rattrapage": true, "fantomes": true, "piste": "aleatoire", "cylindree": 500.0}),
 		"Le POST Course doit envoyer le circuit sélectionné et les paramètres du salon : %s" % course)
 	_verifier(grille.ecran == "pilotes" and grille.selection == salon and grille.adresse_en_attente == salon.adresse,
 		"Le POST Course doit utiliser le salon renvoyé pour le choix du pilote.")
@@ -216,9 +284,9 @@ func _essayer_creation() -> void:
 	_manette(JOY_BUTTON_B)
 	grille.requete.cancel_request()
 	var ligne: Button = grille.lignes.get_child(0)
-	_verifier_apercu("googoo")
-	_verifier(ligne.text.contains("Course · Circuit GooGoo · 500cc"), "L’annuaire doit afficher le mode et le circuit.")
-	_verifier(ligne.text.contains("Bot or"), "L’annuaire doit annoncer le bot or.")
+	_verifier_apercu("aleatoire")
+	_verifier(ligne.text.contains("Course · Le Grand Tirage · 500cc"), "L’annuaire doit afficher le mode et le circuit.")
+	_verifier(ligne.text.contains("Diamant / Or / Argent / Bronze"), "L’annuaire doit annoncer le quatuor.")
 	_manette(JOY_BUTTON_X)
 	await create_timer(0.8).timeout
 	_taper(_controle("Bataille"))

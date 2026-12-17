@@ -1,4 +1,4 @@
-## Bandeau de la revue d'une course de référence : chrono, positions des trois
+## Bandeau de la revue d'une course de référence : chrono, positions des quatre
 ## bots (et du record humain rejoué), choix du kart suivi par la caméra, puis
 ## bilan à l'arrivée. Ne pilote rien : la course est simulée par la partie solo,
 ## comme en Speedrun, et le record suit sa trace (voir trace_course.gd).
@@ -10,8 +10,8 @@ const PISTES := preload("res://ui/grille_depart.gd").PISTES
 const SAPIN := Color("#173934")
 const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
-## Couleur du record humain, distincte des trois médailles.
-const HUMAIN := Color("#7fd8ff")
+## Couleur du record humain, distincte des quatre médailles.
+const HUMAIN := Color("#bca7ff")
 const TITRE := preload("res://ui/polices/titre.tres")
 const TEXTE := preload("res://ui/polices/texte.tres")
 ## Puissances de deux : le pas physique reste exactement 1/60 s à toute vitesse.

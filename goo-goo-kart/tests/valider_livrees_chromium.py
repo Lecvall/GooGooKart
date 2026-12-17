@@ -30,7 +30,7 @@ def main():
         result = cli("eval", "--expression", expression)["result"]
         return json.loads(result) if isinstance(result, str) else result
 
-    stages = ["comparatif", "argent", "bronze", "superposition", "distance", "axe_camera"]
+    stages = ["comparatif", "argent", "bronze", "diamant", "superposition", "distance", "axe_camera"]
     results = []
     for index, stage in enumerate(stages, start=1):
         if index != 1:
@@ -46,7 +46,7 @@ def main():
         state = evaluate(expression)
         assert state.get("pret") and state.get("vue") == stage, state
         assert state["web"] and state["joueur_opaque"] and not state["erreurs"], state
-        assert state["noms"] == ["Bot or · Fantôme", "Bot argent · Fantôme", "Bot bronze · Fantôme"], state
+        assert state["noms"] == ["Bot or · Fantôme", "Bot argent · Fantôme", "Bot bronze · Fantôme", "Bot diamant · Fantôme"], state
         near = stage in ("superposition", "axe_camera")
         assert all(alpha <= .05 if near else abs(alpha - .78) < .001 for alpha in state["alphas"]), state
         screenshot = cli("screenshot")
@@ -69,7 +69,7 @@ def main():
         (options.captures / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
     errors = [entry for entry in console.get("entries", []) if entry.get("level") == "error"]
     assert not errors, errors
-    print("CHROMIUM WEBGL : 6 vues validées, aucun échec, aucune erreur console/shader.", flush=True)
+    print("CHROMIUM WEBGL : 7 vues validées, aucun échec, aucune erreur console/shader.", flush=True)
 
 
 if __name__ == "__main__":

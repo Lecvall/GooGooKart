@@ -7,7 +7,7 @@ var controles := 0
 var dossier := OS.get_environment("GGK_UI_CAPTURES")
 
 func _initialize() -> void:
-	create_timer(300, true, false, true).timeout.connect(func():
+	create_timer(400, true, false, true).timeout.connect(func():
 		printerr("ÉCHEC : délai dépassé")
 		quit(2))
 	essayer.call_deferred()
@@ -34,7 +34,7 @@ func ouvrir(interface: Control, piste: String, cc: int) -> Array:
 	interface.piste_id = piste
 	interface.cylindree = cc
 	interface.classements()
-	var limite := Time.get_ticks_msec() + 5000
+	var limite := Time.get_ticks_msec() + 15000
 	while lignes_record(interface).is_empty() and Time.get_ticks_msec() < limite:
 		await process_frame
 	return lignes_record(interface)
@@ -46,10 +46,12 @@ func essayer() -> void:
 	while not accueil() or not accueil().interface:
 		await process_frame
 	var interface: Control = accueil().interface
+	if not interface.vitrine.chaude:
+		await interface.vitrine.prete
 	var lignes := await ouvrir(interface, piste, 1000)
 	verifier(lignes.size() == 1, "Une ligne humaine cliquable (%d)" % lignes.size())
 	var bots: Array = interface.page.find_children("*", "Button", true, false).filter(func(b: Button): return b.tooltip_text == "Revoir la course des bots")
-	verifier(bots.size() == 3, "Les trois bots restent cliquables")
+	verifier(bots.size() == 4, "Les quatre bots restent cliquables")
 	var rangs: Array = interface.page.find_children("*", "Label", true, false).filter(func(l: Label): return l.text == "▶ 1")
 	verifier(rangs.size() == 1, "Rang du record précédé de ▶")
 	await create_timer(1.0).timeout
@@ -80,13 +82,13 @@ func essayer() -> void:
 	verifier(local.global_position.distance_to(depart) > 5.0, "Le record roule")
 	verifier(bandeau.commandes.kart == local and local.commandes.gaz > 0.0, "Commandes du record affichées")
 	bandeau.changer(-1)
-	verifier(bandeau.suivi == "bronze" and local.get_node("Pseudo").visible, "Du record au Bot bronze, pseudo du record visible")
+	verifier(bandeau.suivi == "diamant" and local.get_node("Pseudo").visible, "Du record au Bot diamant, pseudo du record visible")
 	bandeau.changer(1)
 	verifier(bandeau.suivi == "humain" and camera.cible == local, "Retour sur le record")
 	# Fin de course en accéléré.
 	for i in 4:
 		bandeau.accelerer(1)
-	var limite := Time.get_ticks_msec() + 60000
+	var limite := Time.get_ticks_msec() + 180000
 	while not bandeau.termine and Time.get_ticks_msec() < limite:
 		await process_frame
 	verifier(bandeau.termine, "Record et bots arrivent")

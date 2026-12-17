@@ -4,6 +4,8 @@ const PISTE_TEST := "res://modes/course/piste_test.tscn"
 const Cylindree := preload("res://modes/course/cylindree.gd")
 const Annuaire := preload("res://modes/course/annuaire.gd")
 const TraceCourse := preload("res://modes/course/trace_course.gd")
+const Trajectoire := preload("res://bots/trajectoire.gd")
+const CIRCUITS_DEFI_OR := ["googoo", "hmigo", "blocus_2", "alpinus", "voie_lardon"]
 var defi_or := 0
 var speedrun := false
 var objets := true
@@ -88,6 +90,8 @@ func configurer(parent: Node, scene: String) -> bool:
 ## Une relance Speedrun garde la scène et les réglages, mais saute la balade.
 func commencer(redemarrage := false) -> void:
 	for kart: Kart in partie.get_node("Karts").get_children():
+		# La balade qui précède une nouvelle manche reste physique.
+		kart.trajectoire = null
 		kart.aura.reinitialiser()
 	bilan = {}
 	recompense = {}
@@ -133,13 +137,43 @@ func demander_recommencer() -> void:
 		partie._commencer(true)
 
 func mettre_en_grille() -> void:
-	defi_or = partie.id_bot_or if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) and partie.revue.is_empty() else 0
+	defi_or = 0
+	if partie.bot_or and cylindree == 1000 and partie.places.has(partie.id_bot_or) and partie.revue.is_empty():
+		if chemin.get_file().get_basename() in CIRCUITS_DEFI_OR:
+			defi_or = partie.id_bot_or
 	prets.clear()
 	lancement = 0
 	for id: int in partie.places:
 		inscrire(id)
+	_preparer_trajectoires()
 	partie._changer_phase("depart", 3)
 	publier()
+
+## Seul le serveur (y compris solo et revue) choisit les références. Un
+## remplaçant inscrit en pleine course conserve son pilote jusqu'à la grille
+## suivante. Le pont de GooGoo dépend des joueurs et reste toujours physique.
+func _preparer_trajectoires() -> void:
+	if not partie.serveur or not multiplayer.is_server() or not partie.fantomes:
+		return
+	if variante or "--fantomes-physiques" in OS.get_cmdline_user_args():
+		return
+	var circuit := chemin.get_file().get_basename()
+	if circuit not in Trajectoire.CIRCUITS or chemin != "res://modes/course/%s/%s.tscn" % [circuit, circuit]:
+		return
+	if piste.scene_file_path != chemin:
+		return
+	# Une seule empreinte pour les quatre médailles, avant le décompte.
+	var empreinte := Trajectoire.geometrie(piste)
+	for medaille: String in partie.ids_bots_medailles:
+		var id: int = partie.ids_bots_medailles[medaille]
+		if id >= 0 or partie.places.get(id) != 0:
+			continue
+		var kart: Kart = partie.get_node("Karts/" + str(id))
+		if not kart.fantome or not kart.is_multiplayer_authority() or kart.get_meta("bot_medaille") != medaille:
+			continue
+		var trace := Trajectoire.charger(circuit, cylindree, medaille)
+		if trace and trace.tours == tours and trace.empreinte_piste == empreinte:
+			kart.trajectoire = trace
 
 func inscrire(id: int) -> void:
 	var point: Marker3D = piste.grille[partie.places[id]]
@@ -246,8 +280,12 @@ func avancer() -> void:
 			continue
 		var kart: Kart = partie.get_node("Karts/"+str(id))
 		if actif(id):
+			if kart.trajectoire_active():
+				_lire_trajectoire(kart, etape)
 			mesurer(e, kart.global_position, maintenant)
-		tour_en_tete = maxi(tour_en_tete, e.tour)
+		# Le quatrième fantôme conserve le rythme du pont des courses existantes.
+		if e.get("bot_medaille", "") != "diamant":
+			tour_en_tete = maxi(tour_en_tete, e.tour)
 		if not e.temps and (not partie.est_fantome(id) or nombre_humains() == 0) and (not speedrun or id > 0 or nombre_humains() == 0):
 			restants += 1
 	if defi_or and partie.serveur and multiplayer.is_server():
@@ -265,6 +303,20 @@ func avancer() -> void:
 	elif maintenant >= publier_a:
 		publier_a = maintenant + 100
 		publier()
+
+## Le pas 0 est celui du feu vert, avant le premier mouvement. On utilise
+## le même compteur que les records, sans horloge locale ni remise à zéro
+## par tour. Seule mesurer() décide des passages et de l'arrivée.
+func _lire_trajectoire(kart: Kart, etape: int) -> void:
+	var trace := kart.trajectoire
+	if etape == 0 and (not kart.global_transform.is_equal_approx(piste.grille[0].global_transform)
+			or not kart.velocity.is_zero_approx() or trace.tours != tours):
+		kart.trajectoire = null
+	elif etape >= trace.nombre_pas():
+		# Fin de trace sans arrivée validée : rendre la main au pilote.
+		kart.trajectoire = null
+	else:
+		trace.appliquer(kart, etape)
 
 ## Après toutes les mesures du tick, pour refuser aussi les ex æquo.
 ## Une relève du bot en cours de manche ne constitue pas un défi complet.
@@ -507,6 +559,11 @@ func publier() -> void:
 		for cle in ["tour","porte","distance"]:
 			if a[cle] != b[cle]:
 				return a[cle] > b[cle]
+		# Les IDs négatifs historiques plaçaient Bronze devant Argent puis Or
+		# à égalité sur la grille. Départage visuel uniquement, sans toucher aux temps.
+		var priorites := ["diamant", "or", "argent", "bronze"]
+		if partie.est_fantome(a.id) and partie.est_fantome(b.id):
+			return priorites.find(a.bot_medaille) < priorites.find(b.bot_medaille)
 		return a.id < b.id)
 	var affichage := []
 	for i in liste.size():

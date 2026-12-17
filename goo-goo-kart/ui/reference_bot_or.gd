@@ -9,9 +9,13 @@ const TEMPS_MS := {
 	"voie_lardon": 32949,
 	"hmigo": 39332,
 }
+const MEDAILLES := preload("res://partie/fantomes.gd").MEDAILLES
 
 static func temps(piste: String, cylindree: int) -> int:
-	return int(_catalogue().get("or", TEMPS_MS).get(piste, 0)) if cylindree == 1000 else 0
+	return _temps_or(_catalogue(), piste) if cylindree == 1000 else 0
+
+static func _temps_or(catalogue: Dictionary, piste: String) -> int:
+	return int(catalogue.get("or", {}).get(piste, TEMPS_MS.get(piste, 0)))
 
 static func _catalogue() -> Dictionary:
 	if ResourceLoader.exists("res://bots/temps_medailles.gd"):
@@ -26,13 +30,13 @@ static func reperes(piste: String, cylindree: int) -> Array[Dictionary]:
 		return []
 	var catalogue := _catalogue()
 	var resultat: Array[Dictionary] = []
-	for medaille in ["or", "argent", "bronze"]:
-		var valeur := temps(piste, cylindree) if medaille == "or" else int(catalogue.get(medaille, {}).get(piste, 0))
+	for medaille in MEDAILLES:
+		var valeur := _temps_or(catalogue, piste) if medaille == "or" else int(catalogue.get(medaille, {}).get(piste, 0))
 		resultat.append({"medaille": medaille, "temps": valeur})
 	return resultat
 
 static func couleur(medaille: String) -> Color:
-	return {"or": Color.GOLD, "argent": Color("#d9e3ed"), "bronze": Color("#e8a56e")}.get(medaille, Color.WHITE)
+	return {"diamant": Color("#52efff"), "or": Color.GOLD, "argent": Color("#d9e3ed"), "bronze": Color("#e8a56e")}.get(medaille, Color.WHITE)
 
 ## Les humains ex aequo passent avant tous les repères de même temps.
 static func lignes_medailles(top: Array, references: Array) -> Array[Dictionary]:

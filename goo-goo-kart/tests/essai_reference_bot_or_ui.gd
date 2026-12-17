@@ -79,7 +79,7 @@ func rendre(pseudo: String, cc: int, nom: String) -> void:
 			bot = label
 	if cc != 1000:
 		verifier(bot == null, nom + " : pas de ligne Bot or")
-		verifier(libelle("Bronze · Argent · Or : repères") == null, nom + " : pas de légende en 300/500")
+		verifier(libelle("Repères hors classement") == null, nom + " : pas de légende en 300/500")
 	else:
 		verifier(bot != null, nom + " : ligne Bot or présente")
 		if bot:
@@ -131,7 +131,7 @@ func navigation_reference() -> void:
 	await attendre()
 	await cliquer(bouton("500cc"))
 	await attendre()
-	verifier(menu.cylindree == 1000 and libelle("Bronze · Argent · Or : repères") != null, "Navigation : 500 vers 1000 affiche référence")
+	verifier(menu.cylindree == 1000 and libelle("Repères hors classement") != null, "Navigation : 500 vers 1000 affiche référence")
 	await cliquer(bouton("Circuit GooGoo"))
 	await attendre()
 	verifier(menu.piste_id == "hmigo", "Navigation : changer de circuit en 1000")
@@ -140,7 +140,7 @@ func navigation_reference() -> void:
 	verifier(libelle(chrono) != null, "Navigation : référence actualisée au circuit")
 	await cliquer(bouton("1000cc"))
 	await attendre()
-	verifier(menu.cylindree == 300 and libelle("Bronze · Argent · Or : repères") == null, "Navigation : 1000 vers 300 retire référence")
+	verifier(menu.cylindree == 300 and libelle("Repères hors classement") == null, "Navigation : 1000 vers 300 retire référence")
 	await root.get_node("Compte").deconnexion()
 	await attendre()
 	await cliquer(bouton("Changer de pseudo"))

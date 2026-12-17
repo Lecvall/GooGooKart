@@ -28,14 +28,17 @@ DELAI = 120  # Deux minutes consécutives sans joueur humain.
 CYLINDREES = (300, 500, 1000)
 CYLINDREE_DEFAUT = 300
 NIVEAUX = ("facile", "normal", "difficile")
-BOT_MEDAILLES = ("", "or", "argent", "bronze")
+BOT_MEDAILLES = ("", "or", "argent", "bronze", "diamant")
 PISTES = {
     "voie_lardon": ("La Voie Lardon", "res://modes/course/voie_lardon/voie_lardon.tscn"),
     "blocus_2": ("Le Blocus 2", "res://modes/course/blocus_2/blocus_2.tscn"),
     "googoo": ("Circuit GooGoo", "res://modes/course/googoo/googoo.tscn"),
     "hmigo": ("Maison de Hmigo", "res://modes/course/hmigo/hmigo.tscn"),
     "alpinus": ("Club Alpinus", "res://modes/course/alpinus/alpinus.tscn"),
+    "aleatoire": ("Le Grand Tirage", "res://modes/course/aleatoire/aleatoire.tscn"),
 }
+# Le kart Or conserve les cinq défis historiques même si le catalogue s'agrandit.
+DEFIS_OR = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
 # Mêmes identifiants que combat.gd (IDS).
 OBJETS = ("knacki", "eau", "popups", "bouclier", "mine", "fraises", "pommes", "crane", "lawin", "caca", "drone")
 BOTS_OFFICIEL = max(0, min(7, int(os.getenv("SALONS_BOTS_OFFICIEL", "0"))))
@@ -65,18 +68,6 @@ def initialiser():
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("BEGIN IMMEDIATE")
-        db.execute("""CREATE TABLE IF NOT EXISTS records (
-            piste TEXT, cc INTEGER, pseudo TEXT, pilote TEXT, temps INTEGER,
-            meilleur INTEGER, passages TEXT, date TEXT,
-            PRIMARY KEY (piste, cc, pseudo))""")
-        db.execute("CREATE INDEX IF NOT EXISTS ordre ON records(piste, cc, temps, pseudo)")
-        # Une trace par record : elle n'existe que pour le temps actuellement enregistré.
-        db.execute("""CREATE TABLE IF NOT EXISTS traces (
-            piste TEXT, cc INTEGER, pseudo TEXT, trace BLOB NOT NULL,
-            PRIMARY KEY (piste, cc, pseudo))""")
-        db.execute("""CREATE TABLE IF NOT EXISTS victoires_or (
-            pseudo TEXT NOT NULL, piste TEXT NOT NULL, date TEXT NOT NULL,
-            PRIMARY KEY (pseudo, piste))""")
         comptes.initialiser(db)
         db.commit()
 
@@ -87,14 +78,17 @@ def progression(pseudo, victoire=None, *, compte_id=None, db=None):
     with (nullcontext(db) if db is not None else comptes.connexion(BASE, ecriture=victoire is not None)) as db:
         if victoire is not None:
             piste, cc = victoire["piste"], victoire["cylindree"]
-            if piste not in PISTES or type(cc) is not int or cc != 1000:
+            if piste not in DEFIS_OR or type(cc) is not int or cc != 1000:
                 raise ValueError()
             db.execute("""INSERT INTO victoires_or(pseudo,piste,date,compte_id) VALUES (?,?,datetime('now'),?)
-                ON CONFLICT(pseudo,piste) DO NOTHING""", (pseudo, piste, compte_id))
-        champ, identite = ("compte_id", compte_id) if compte_id is not None else ("pseudo", pseudo)
-        battus = {r[0] for r in db.execute(f"SELECT piste FROM victoires_or WHERE {champ}=?", (identite,))}
-        return {"circuits": [p for p in PISTES if p in battus], "total": len(PISTES),
-                "debloque": bool(PISTES) and PISTES.keys() <= battus}
+                ON CONFLICT DO NOTHING""", (pseudo, piste, compte_id))
+        if compte_id is None and victoire is None:
+            # Lecture locale de diagnostic. Les routes de jeu fournissent toujours l'identifiant.
+            ligne = db.execute("SELECT id FROM comptes WHERE pseudo=?", (pseudo,)).fetchone()
+            compte_id = ligne[0] if ligne else None
+        battus = {r[0] for r in db.execute("SELECT piste FROM victoires_or WHERE compte_id=?", (compte_id,))}
+        return {"circuits": [p for p in DEFIS_OR if p in battus], "total": len(DEFIS_OR),
+                "debloque": battus.issuperset(DEFIS_OR)}
 
 
 def decoder_trace(valeur):
@@ -112,18 +106,25 @@ def decoder_trace(valeur):
     return octets
 
 
-def trace(piste, cc, pseudo, *, db=None):
+def trace(piste, cc, pseudo, *, historique=None, db=None):
     """Course enregistrée d'un record public, ou None sans trace."""
     if piste not in PISTES or type(cc) is not int or cc not in CYLINDREES:
         raise ValueError()
     if not isinstance(pseudo, str) or not pseudo.strip() or len(pseudo) > 24 or not pseudo.isprintable():
         raise ValueError()
     with (nullcontext(db) if db is not None else comptes.connexion(BASE)) as db:
-        ligne = db.execute("""SELECT r.pseudo,r.pilote,r.temps,r.meilleur,r.passages,t.trace
-            FROM records r JOIN traces t USING (piste,cc,pseudo)
-            WHERE r.piste=? AND r.cc=? AND r.pseudo=?""", (piste, cc, pseudo)).fetchone()
-        if ligne is None:
+        if historique not in (None, "0", "1"):
+            raise ValueError()
+        lignes = db.execute("""SELECT r.pseudo,r.pilote,r.temps,r.meilleur,r.passages,t.trace
+            FROM records r LEFT JOIN traces t ON t.record_id=r.id
+            WHERE r.piste=? AND r.cc=? AND r.pseudo=?
+            AND (? IS NULL OR (r.compte_id IS NULL)=?)""",
+            (piste, cc, pseudo, historique, historique == "1")).fetchall()
+        if len(lignes) > 1:
+            raise comptes.Refus(409, "Plusieurs records pour ce pseudo. Précisez historique=0 ou 1.")
+        if not lignes or lignes[0][5] is None:
             return None
+        ligne = lignes[0]
         return {"pseudo": ligne[0], "pilote": ligne[1], "temps": ligne[2], "meilleur": ligne[3],
                 "passages": json.loads(ligne[4]), "piste": piste, "cylindree": cc,
                 "trace": base64.b64encode(ligne[5]).decode()}
@@ -147,36 +148,42 @@ def classement(piste, cc, pseudo, course=None, *, compte_id=None, db=None):
             if meilleur <= 0:
                 raise ValueError()
             temps = passages[-1]
-            changement = db.execute("""INSERT INTO records(piste,cc,pseudo,pilote,temps,meilleur,passages,date,compte_id)
+            conflit = ("(compte_id,piste,cc) WHERE compte_id IS NOT NULL" if compte_id is not None
+                       else "(pseudo,piste,cc) WHERE compte_id IS NULL")
+            changement = db.execute(f"""INSERT INTO records(piste,cc,pseudo,pilote,temps,meilleur,passages,date,compte_id)
                 VALUES (?,?,?,?,?,?,?,datetime('now'),?)
-                ON CONFLICT(piste,cc,pseudo) DO UPDATE SET pilote=excluded.pilote,
+                ON CONFLICT {conflit} DO UPDATE SET pilote=excluded.pilote,
                 temps=excluded.temps, meilleur=excluded.meilleur, passages=excluded.passages,
-                date=excluded.date WHERE excluded.temps < records.temps
-                AND records.compte_id IS excluded.compte_id""",
+                date=excluded.date WHERE excluded.temps < records.temps""",
                 (piste, cc, pseudo, pilote, temps, meilleur, json.dumps(passages), compte_id))
             reponse["record"] = bool(changement.rowcount)
-            if changement.rowcount:
+
+        # Seuls les jeux de données locaux écrivent encore des records sans compte.
+        condition, identite = (("compte_id=?", compte_id) if compte_id is not None
+                               else ("compte_id IS NULL AND pseudo=?", pseudo))
+        perso = db.execute(f"""SELECT id,pseudo,pilote,temps,meilleur,date,passages FROM records
+            WHERE piste=? AND cc=? AND {condition}""", (piste, cc, identite)).fetchone()
+        if course is not None:
+            if reponse["record"]:
                 # L'ancienne trace ne correspond plus au nouveau temps.
                 octets = decoder_trace(course.get("trace"))
                 if octets is None:
-                    db.execute("DELETE FROM traces WHERE piste=? AND cc=? AND pseudo=?", (piste, cc, pseudo))
+                    db.execute("DELETE FROM traces WHERE record_id=?", (perso["id"],))
                 else:
-                    db.execute("""INSERT INTO traces(piste,cc,pseudo,trace) VALUES (?,?,?,?)
-                        ON CONFLICT(piste,cc,pseudo) DO UPDATE SET trace=excluded.trace""",
-                        (piste, cc, pseudo, octets))
+                    db.execute("""INSERT INTO traces(record_id,trace) VALUES (?,?)
+                        ON CONFLICT(record_id) DO UPDATE SET trace=excluded.trace""", (perso["id"], octets))
             reponse["rang"] = db.execute("""SELECT count(*)+1 FROM records
-                WHERE piste=? AND cc=? AND temps<? AND pseudo<>?""", (piste, cc, temps, pseudo)).fetchone()[0]
+                WHERE piste=? AND cc=? AND temps<? AND id<>?""", (piste, cc, temps, perso["id"])).fetchone()[0]
         reponse["top"] = [dict(r) for r in db.execute("""SELECT pseudo,pilote,temps,meilleur,date,
-            rank() OVER (ORDER BY temps) AS rang, EXISTS(SELECT 1 FROM traces t WHERE t.piste=records.piste
-            AND t.cc=records.cc AND t.pseudo=records.pseudo) AS revue FROM records WHERE piste=? AND cc=?
-            ORDER BY temps,pseudo LIMIT 10""", (piste, cc))]
+            compte_id IS NULL AS historique, rank() OVER (ORDER BY temps) AS rang,
+            EXISTS(SELECT 1 FROM traces t WHERE t.record_id=records.id) AS revue
+            FROM records WHERE piste=? AND cc=? ORDER BY temps,pseudo,historique LIMIT 10""", (piste, cc))]
         for ligne in reponse["top"]:
             ligne["revue"] = bool(ligne["revue"])
-        champ, identite = ("compte_id", compte_id) if compte_id is not None else ("pseudo", pseudo)
-        perso = db.execute(f"""SELECT pseudo,pilote,temps,meilleur,date,passages FROM records
-            WHERE piste=? AND cc=? AND {champ}=?""", (piste, cc, identite)).fetchone()
-        reponse["personnel"] = dict(perso) if perso else None
-        if perso:
+            ligne["historique"] = bool(ligne["historique"])
+        reponse["personnel"] = dict(perso) if perso and compte_id is not None else None
+        if reponse["personnel"]:
+            del reponse["personnel"]["id"]
             reponse["personnel"]["passages"] = json.loads(perso["passages"])
         return reponse
 
@@ -381,12 +388,11 @@ class API(BaseHTTPRequestHandler):
                     else:
                         resultat = classement(q["piste"][0], int(q["cylindree"][0]),
                             compte["pseudo"] if compte else "", compte_id=compte["id"] if compte else None, db=db)
-                        if compte is None:
-                            resultat["personnel"] = None
                 return self.repondre(200, resultat)
             if chemin == "/api/trace":
                 q = parse_qs(urlsplit(self.path).query)
-                resultat = trace(q["piste"][0], int(q["cylindree"][0]), q["pseudo"][0])
+                resultat = trace(q["piste"][0], int(q["cylindree"][0]), q["pseudo"][0],
+                                 historique=q.get("historique", [None])[0])
                 if resultat is None:
                     return self.repondre(404, {"erreur": "Aucune course enregistrée pour ce record."})
                 return self.repondre(200, resultat)

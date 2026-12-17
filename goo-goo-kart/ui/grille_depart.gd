@@ -2,6 +2,7 @@ extends Control
 
 signal rejoindre(adresse: String, pseudo: String)
 signal jouer_solo(arene: String, indice: int, nom: String)
+signal jouer_course_solo(piste: String, indice: int, nom: String)
 ## Revoir la course des bots de référence sur cette piste (1000 cc).
 signal revue(piste: String, medaille: String)
 ## Record humain à revoir : la réponse de /api/trace, trace décodée.
@@ -20,11 +21,18 @@ var cylindree := Cylindree.DEFAUT:
 	set(valeur):
 		cylindree = Cylindree.normaliser(valeur)
 const NIVEAUX := ["facile", "normal", "difficile"]
-const PISTES := {"voie_lardon": "La Voie Lardon", "blocus_2": "Le Blocus 2", "googoo": "Circuit GooGoo", "hmigo": "Maison de Hmigo", "alpinus": "Club Alpinus"}
+const PISTES := {
+	"voie_lardon": "La Voie Lardon",
+	"blocus_2": "Le Blocus 2",
+	"googoo": "Circuit GooGoo",
+	"hmigo": "Maison de Hmigo",
+	"alpinus": "Club Alpinus",
+	"aleatoire": "Le Grand Tirage",
+}
 var arene_id: String = ARENES.DEFAUT
 var piste_id := "voie_lardon"
 var mode := "Bataille"
-var fantomes := false # Course classique ; trio toujours présent en Speedrun.
+var fantomes := false # Course classique ; quatre fantômes toujours présents en Speedrun.
 var kart_or := false
 var bouton_fantomes: Button
 var speedrun := false
@@ -659,6 +667,7 @@ func _remplir_liste() -> void:
 	selection = entrees[0]
 	for entree: Dictionary in entrees:
 		var libelle: String = entree.nom
+		var groupe := false
 		if not entree.get("manuel",false):
 			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
 				"balade":"Balade","départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
@@ -668,15 +677,16 @@ func _remplir_liste() -> void:
 				lieu += " · " + arene
 			if entree.has("cylindree"):
 				lieu += " · %dcc" % int(entree.cylindree)
-			if entree.get("speedrun", false) or entree.get("fantomes", false):
-				libelle += "  ·  Bronze / Argent / Or"
 			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
 			if entree.get("mot_de_passe",false):
 				libelle += "    🔒 Protégé"
-		var bouton := _bouton(lignes,libelle,0,0,580,52,_choisir.bind(entree),17)
+			groupe = entree.get("speedrun", false) or entree.get("fantomes", false)
+			if groupe:
+				libelle += "\nDiamant / Or / Argent / Bronze"
+		var bouton := _bouton(lignes,libelle,0,0,580,76 if groupe else 52,_choisir.bind(entree),17)
 		bouton.tooltip_text = libelle
 		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		bouton.custom_minimum_size.y = 58
+		bouton.custom_minimum_size.y = 76 if groupe else 58
 		bouton.clip_text = true
 		bouton.focus_entered.connect(func():
 			selection = entree
@@ -711,7 +721,7 @@ func classements(focus_cc := false) -> void:
 	_ouvrir("classements")
 	var p := _entete("Classements")
 	_afficher_carte(piste_id)
-	p.size = Vector2(730,438)
+	p.size = Vector2(730,445)
 	p.position = Vector2(380,132)
 	var piste := _bouton(p,PISTES[piste_id] + "   ›",18,12,435,48,func():
 		var ids := PISTES.keys()
@@ -725,7 +735,7 @@ func classements(focus_cc := false) -> void:
 	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
 	_bouton(page,"Ⓑ   Retour",35,592,186,44,accueil)
 	_bouton(page,"Contre-la-montre   ›",755,592,355,44,_creer.bind(true))
-	aide_places = _texte(page,"Privé · 1 humain + 3 fantômes",252,592,490,44,19,CREME)
+	aide_places = _texte(page,"Privé · 1 humain + 4 fantômes",252,592,490,44,19,CREME)
 	_bouton(page,"Mon compte" if compte.connecte() else "Connexion / Inscription",35,225,317,48,ouvrir_compte,21)
 	_panneau(page,35,281,317,98,SOMBRE)
 	var identite := _texte(page, "Connecté :\n" + compte.pseudo if compte.connecte() else "Classement public\nInvité : aucun record personnel", 41, 295, 305, 66, 19, CREME)
@@ -742,7 +752,7 @@ func classements(focus_cc := false) -> void:
 	_encart_progression_classement()
 	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
 	var chemin := "/classement?piste=%s&cylindree=%d" % [piste_id.uri_encode(),cylindree]
-	var reference := REFERENCE_OR.temps(piste_id, cylindree)
+	var reperes := REFERENCE_OR.reperes(piste_id, cylindree)
 	var resultat = null
 	var reponse: Dictionary = await compte.demander(chemin)
 	if reponse.ok:
@@ -750,8 +760,8 @@ func classements(focus_cc := false) -> void:
 	if not is_instance_valid(p) or p.get_parent() != page:
 		return
 	if not _classement_valide(resultat):
-		if reference > 0:
-			_classement_reference(p, {"top": [], "personnel": null}, perso, reference, false)
+		if not reperes.is_empty():
+			_classement_reference(p, {"top": [], "personnel": null}, perso, reperes, false)
 		else:
 			perso.text = "Classement indisponible."
 		return
@@ -760,8 +770,8 @@ func classements(focus_cc := false) -> void:
 		resultat.personnel = null
 	elif resultat.get("personnel") and resultat.personnel.get("pseudo") != compte.pseudo:
 		resultat.personnel = null
-	if reference > 0:
-		_classement_reference(p, resultat, perso, reference)
+	if not reperes.is_empty():
+		_classement_reference(p, resultat, perso, reperes)
 		return
 	var affichage := preload("res://modes/course/affichage.gd")
 	perso.text = "%s   ·   Record personnel   %s" % [compte.pseudo, affichage.temps(resultat.get("personnel").temps) if resultat.get("personnel") else "—"] if compte.connecte() else "Classement public • Connexion pour votre record personnel"
@@ -771,16 +781,18 @@ func classements(focus_cc := false) -> void:
 		return
 	var lignes_top := [["Rang","Pseudo","Pilote","Total","Meilleur tour","Date"]]
 	for e: Dictionary in resultat.top:
-		lignes_top.append([_rang_revue(e),e.pseudo,affichage.personnage(e.pilote),affichage.temps(e.temps),
+		lignes_top.append([_rang_revue(e),affichage.nom_record(e),affichage.personnage(e.pilote),affichage.temps(e.temps),
 			affichage.temps(e.meilleur),String(e.date).left(10)])
 	var largeurs := [58,120,160,108,136,110]
 	for i in lignes_top.size():
-		var couleur := CITRON if i == 0 or (compte.connecte() and lignes_top[i][1] == compte.pseudo) else CREME
+		var couleur := CITRON if i == 0 or (compte.connecte() and affichage.record_du_compte(resultat.top[i - 1], compte.pseudo)) else CREME
 		if i > 0 and resultat.top[i - 1].get("revue") == true:
-			_ligne_revue(p, 68 + i * 29, 29, couleur, _revoir_record.bind(resultat.top[i - 1].pseudo), "Revoir la course de " + resultat.top[i - 1].pseudo)
+			_ligne_revue(p, 68 + i * 29, 29, couleur, _revoir_record.bind(resultat.top[i - 1]), "Revoir la course de " + resultat.top[i - 1].pseudo)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p,lignes_top[i][j],x,68+i*29,largeurs[j]-6,29,18,couleur,i == 0)
+			if j == 1 and i > 0:
+				_ajuster(cellule, largeurs[j] - 8)
 			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cellule.size.x = largeurs[j]-8
 			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -790,7 +802,7 @@ func _classement_valide(resultat) -> bool:
 	if not resultat is Dictionary or not resultat.get("top") is Array:
 		return false
 	for entree in resultat.top:
-		if not entree is Dictionary:
+		if not entree is Dictionary or not entree.get("historique", false) is bool:
 			return false
 		for cle in ["pseudo", "pilote", "date"]:
 			if not entree.get(cle) is String:
@@ -801,40 +813,45 @@ func _classement_valide(resultat) -> bool:
 	var personnel = resultat.get("personnel")
 	return personnel == null or (personnel is Dictionary and personnel.get("pseudo") is String and (personnel.get("temps") is float or personnel.get("temps") is int))
 
-## Treize lignes possibles : dix humains inchangés et trois repères sans rang.
-func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, reference: int, disponible := true) -> void:
+## Quatorze lignes possibles : dix humains et quatre repères sans rang.
+func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, reperes: Array[Dictionary], disponible := true) -> void:
 	var affichage := preload("res://modes/course/affichage.gd")
 	var top: Array = resultat.top
 	var lignes_top: Array = [{"cellules": ["Rang", "Pseudo", "Pilote", "Total", "Meilleur tour", "Date"]}]
-	for ligne: Dictionary in REFERENCE_OR.lignes_medailles(top, REFERENCE_OR.reperes(piste_id, cylindree)):
+	var reference_or := 0
+	for ligne: Dictionary in REFERENCE_OR.lignes_medailles(top, reperes):
 		if ligne.has("reference"):
+			if ligne.medaille == "or":
+				reference_or = ligne.reference
 			lignes_top.append({"medaille": ligne.medaille, "cellules": ["—", "Bot " + ligne.medaille, "Réf. Speedrun",
 				affichage.temps(ligne.reference) if ligne.reference > 0 else "En attente",
 				"Ex æquo" if ligne.egalite else ("Hors top 10" if ligne.hors_top else "—"), "▶ Revoir"]})
 		else:
 			var e: Dictionary = ligne.humain
-			lignes_top.append({"personnel": compte.connecte() and e.pseudo == compte.pseudo, "revue": e.get("revue") == true,
-				"pseudo": e.pseudo, "cellules": [_rang_revue(e), e.pseudo,
+			lignes_top.append({"personnel": compte.connecte() and affichage.record_du_compte(e, compte.pseudo), "revue": e.get("revue") == true,
+				"record": e, "cellules": [_rang_revue(e), affichage.nom_record(e),
 				affichage.personnage(e.pilote), affichage.temps(e.temps), affichage.temps(e.meilleur), String(e.date).left(10)]})
 	var largeurs := [58, 120, 160, 108, 136, 110]
 	for i in lignes_top.size():
 		var ligne: Dictionary = lignes_top[i]
 		var medaille: String = ligne.get("medaille", "")
 		var couleur: Color = REFERENCE_OR.couleur(medaille) if not medaille.is_empty() else (CITRON if i == 0 or ligne.get("personnel", false) else CREME)
-		var y := 68 if i == 0 else 97 + (i - 1) * 20
-		var hauteur := 29 if i == 0 else 20
+		var y := 61 if i == 0 else 86 + (i - 1) * 20
+		var hauteur := 24 if i == 0 else 20
 		if not medaille.is_empty():
 			_ligne_revue(p, y, hauteur, couleur, func(): revue.emit(piste_id, medaille), "Revoir la course des bots")
 		elif ligne.get("revue", false):
-			_ligne_revue(p, y, hauteur, couleur, _revoir_record.bind(ligne.pseudo), "Revoir la course de " + ligne.pseudo)
+			_ligne_revue(p, y, hauteur, couleur, _revoir_record.bind(ligne.record), "Revoir la course de " + ligne.record.pseudo)
 		var x := 22
 		for j in largeurs.size():
 			var cellule := _texte(p, ligne.cellules[j], x, y, largeurs[j] - 8, hauteur, 17 if i == 0 else 16, couleur, i == 0)
+			if j == 1 and ligne.has("record"):
+				_ajuster(cellule, largeurs[j] - 8)
 			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			cellule.size.x = largeurs[j] - 8
 			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			x += largeurs[j]
-	_texte(p, "Bronze · Argent · Or : repères variables, sans rang · ▶ revoir la course", 22, 358, 685, 20, 16, Color.GOLD)
+	_texte(p, "Repères hors classement · ▶ Revoir la course", 22, 367, 685, 18, 15, Color.GOLD)
 	if top.is_empty():
 		_texte(p, "Aucun temps humain. À toi de jouer !" if disponible else "Classement indisponible.", 42, 190, 650, 50, 24, CREME, true)
 	perso.add_theme_font_size_override("font_size", 18)
@@ -842,23 +859,23 @@ func _classement_reference(p: Panel, resultat: Dictionary, perso: Label, referen
 	var personnel = resultat.get("personnel") if compte.connecte() else null
 	var ecart := "Écart au Bot or : aucun record personnel" if disponible else "Écart personnel indisponible"
 	perso.text = "%s   ·   Record personnel   %s" % [compte.pseudo, affichage.temps(personnel.temps) if personnel else "—"] if compte.connecte() else "Connectez-vous pour comparer votre chrono au Bot or"
-	if personnel:
-		var delta := int(personnel.temps) - reference
+	if personnel and reference_or > 0:
+		var delta := int(personnel.temps) - reference_or
 		ecart = "À égalité avec le Bot or" if delta == 0 else ("Bot or battu de " if delta < 0 else "Retard sur le Bot or : ") + affichage.temps(absi(delta))
 		var dans_top := false
 		for e: Dictionary in top:
-			if e.pseudo == personnel.pseudo:
+			if affichage.record_du_compte(e, personnel.pseudo):
 				dans_top = true
 		if not dans_top:
 			ecart = "Hors top 10 · " + ecart
 	_ajuster(perso, 680)
-	perso.position = Vector2(22, 379)
+	perso.position = Vector2(22, 386)
 	perso.size = Vector2(685, 26)
 	# Le cache de taille minimale est invalidé après le changement de police.
 	perso.set_deferred("size", Vector2(685, 26))
 	if compte.connecte():
 		# Garder une vraie marge intérieure sous la dernière ligne, même en 640×360.
-		_texte(p, ecart, 22, 406, 685, 20, 16, Color.GOLD)
+		_texte(p, ecart, 22, 413, 685, 20, 16, Color.GOLD)
 
 ## Rang d'un record, précédé de ▶ quand sa course peut être revue.
 func _rang_revue(e: Dictionary) -> String:
@@ -887,7 +904,7 @@ func _ligne_revue(p: Panel, y: int, hauteur: int, couleur: Color, rappel: Callab
 	return n
 
 ## Télécharge la course enregistrée d'un record, puis lance sa revue.
-func _revoir_record(pseudo_record: String) -> void:
+func _revoir_record(record: Dictionary) -> void:
 	if chargement_revue:
 		return
 	chargement_revue = true
@@ -895,16 +912,18 @@ func _revoir_record(pseudo_record: String) -> void:
 		aide_places.text = "Chargement de la course…"
 	var piste := piste_id
 	var cc := cylindree
-	var chemin := "/trace?piste=%s&cylindree=%d&pseudo=%s" % [piste.uri_encode(), cc, pseudo_record.uri_encode()]
+	var chemin := "/trace?piste=%s&cylindree=%d&pseudo=%s&historique=%d" % [
+		piste.uri_encode(), cc, record.pseudo.uri_encode(), int(record.get("historique", false))]
 	var reponse: Dictionary = await compte.demander(chemin, HTTPClient.METHOD_GET, {}, true)
 	chargement_revue = false
 	if ecran != "classements" or piste != piste_id or cc != cylindree:
 		return
-	var course := _course_valide(reponse.get("donnees") if reponse.ok else null, piste, cc, pseudo_record)
+	var course := _course_valide(reponse.get("donnees") if reponse.ok else null, piste, cc, record.pseudo)
 	if course.is_empty():
 		if is_instance_valid(aide_places):
 			aide_places.text = "Course indisponible pour ce record."
 		return
+	course.pseudo = preload("res://modes/course/affichage.gd").nom_record(record)
 	revue_record.emit(course)
 
 ## Réponse de /api/trace utilisable par la revue, ou vide.
@@ -1091,7 +1110,7 @@ func creation(retour := "") -> void:
 		var actif := mode == "Course" and (speedrun or fantomes)
 		titre_bots.text = "Bots ordinaires" if mode == "Course" else "Bots"
 		titre_niveau.text = "Niveau des bots"
-		bouton_fantomes.text = "Trio obligatoire" if speedrun else ("Fantômes · Trio" if actif else "Fantômes · Aucun")
+		bouton_fantomes.text = "4 fantômes imposés" if speedrun else ("Fantômes · 4" if actif else "Fantômes · Aucun")
 		bouton_fantomes.disabled = speedrun
 		bouton_fantomes.set_pressed_no_signal(actif)
 		changer_bots.call(0)
@@ -1103,7 +1122,7 @@ func creation(retour := "") -> void:
 		_places(0)
 	bouton_fantomes = _bouton(suite,"",447,90,211,42,basculer_fantomes,18)
 	bouton_fantomes.toggle_mode = true
-	bouton_fantomes.tooltip_text = "Bronze, Argent et Or ensemble, en plus des places humaines et des bots ordinaires. Seul Or battu à 1000cc sur chaque circuit débloque le kart or."
+	bouton_fantomes.tooltip_text = "Diamant, Or, Argent et Bronze courent ensemble, hors quota. Bats Or à 1000 cc sur les cinq circuits historiques pour débloquer le kart or."
 	_texte(suite,"Options",22,135,250,42,23,CREME,true)
 	var regles := _bouton(suite,_resume_regles() + "   ›",278,135,380,42,choix_regles,22)
 	var taille := 22
@@ -1165,32 +1184,36 @@ func creation(retour := "") -> void:
 	_bouton(page,"Créer",810,592,300,44,_creer)
 	{"arene":arene, "regles":regles}.get(retour, nom).grab_focus()
 
-func choix_arene() -> void:
+func choix_arene(pistes := false) -> void:
 	_ouvrir("arenes")
 
 	var logo := _texte(page, "GooGooKart", 36, 24, 292, 70, 43, CREME, true)
 	logo.rotation = -0.035
 	logo.add_theme_constant_override("outline_size", 10)
 	logo.add_theme_color_override("font_outline_color", SOMBRE)
-	_bandeau(page, "Choisir une arène", 330, 25, 790, 72)
+	_bandeau(page, "Choisir un circuit" if pistes else "Choisir une arène", 330, 25, 790, 72)
 
 	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
 	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
 	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, _retour_arene)
+	if choix_solo:
+		_bouton(bas, "Arènes   ›" if pistes else "Circuits   ›", 865, 12, 255, 44,
+			choix_arene.bind(not pistes))
 
 	var bouton_initial: Button
-	var ids := ARENES.ARENES.keys()
+	var ids := PISTES.keys() if pistes else ARENES.ARENES.keys()
 	var colonnes := maxi(3, ceili(ids.size() / 2.0))
 	var largeur_carte := floori((1116.0 - 14 * colonnes) / colonnes)
 	for i in ids.size():
 		var id := str(ids[i])
-		var disponible := ARENES.disponible(id)
+		var disponible := pistes or ARENES.disponible(id)
 		var colonne := i % colonnes
 		@warning_ignore("integer_division")
 		var rangee := i / colonnes
+		var action := _valider_piste_solo.bind(id) if pistes else _valider_arene.bind(id)
 		var bouton := _bouton(page, "", 25 + colonne * (largeur_carte + 14), 112 + rangee * 226,
-			largeur_carte, 210, _valider_arene.bind(id))
+			largeur_carte, 210, action)
 		_animer_carte(bouton, disponible)
 		var image := TextureRect.new()
 		image.texture = _vignette(id)
@@ -1198,7 +1221,8 @@ func choix_arene() -> void:
 		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_placer(image, bouton, 13, 12, largeur_carte - 26, 146)
-		var nom := _texte(bouton, ARENES.nom(id), 8, 158, largeur_carte - 16, 42, 28 if colonnes == 3 else 24, CREME, true)
+		var nom := _texte(bouton, PISTES[id] if pistes else ARENES.nom(id), 8, 158,
+			largeur_carte - 16, 42, 28 if colonnes == 3 else 24, CREME, true)
 		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not disponible:
 			var badge := _panneau(bouton, largeur_carte - 115, 15, 100, 25, SOMBRE)
@@ -1209,7 +1233,7 @@ func choix_arene() -> void:
 			nom.add_theme_color_override("font_color", SOMBRE)
 			aide.text = ("" if tactile else "✚   Parcourir       Ⓐ   Choisir") if disponible else "Cette arène est à venir.")
 		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
-		if id == arene_id:
+		if id == (piste_id if pistes else arene_id):
 			bouton_initial = bouton
 	bouton_initial.grab_focus()
 
@@ -1227,6 +1251,11 @@ func _valider_arene(id: String) -> void:
 			choix_pilote()
 		else:
 			creation("arene")
+
+func _valider_piste_solo(id: String) -> void:
+	piste_id = id
+	selection = {"mode": "Course", "piste_id": id}
+	choix_pilote()
 
 func _progression(texte: Label, bouton: Button = null) -> void:
 	if not compte.connecte():
@@ -1385,7 +1414,10 @@ func _valider_pilote(indice: int) -> void:
 	var adresse := adresse_en_attente
 	if choix_solo:
 		occupe = true
-		jouer_solo.emit(arene_id, pilote, pseudo)
+		if selection.get("mode") == "Course":
+			jouer_course_solo.emit(piste_id, pilote, pseudo)
+		else:
+			jouer_solo.emit(arene_id, pilote, pseudo)
 	elif adresse.is_empty():
 		accueil()
 	else:
@@ -1396,7 +1428,7 @@ func _valider_pilote(indice: int) -> void:
 
 func _retour_pilotes() -> void:
 	if choix_solo:
-		choix_arene()
+		choix_arene(selection.get("mode") == "Course")
 	elif adresse_en_attente.is_empty():
 		accueil()
 	else:
@@ -1500,7 +1532,7 @@ func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
 	boutons_places.text = "%d / 8" % places
 	if mode == "Course" and (speedrun or fantomes):
-		aide_places.text = "Bronze · Argent · Or hors quota • Récompense : Or à 1000cc."
+		aide_places.text = "Diamant · Or · Argent · Bronze hors quota • Récompense : Or à 1000cc."
 		return
 	aide_places.text = "Les bots libèrent leur place quand un joueur rejoint."
 

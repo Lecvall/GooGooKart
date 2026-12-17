@@ -68,6 +68,8 @@ func _ouvrir_menu() -> void:
 	interface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	interface.rejoindre.connect(_rejoindre)
 	interface.jouer_solo.connect(_lancer_solo)
+	interface.jouer_course_solo.connect(func(piste: String, indice: int, pseudo: String):
+		_lancer_solo("", indice, pseudo, "", "or", {}, piste))
 	interface.revue.connect(func(piste: String, medaille: String):
 		# Un second appui avant la fermeture du menu ne crée pas une seconde partie.
 		if not partie and not is_instance_valid(chargement):
@@ -223,7 +225,8 @@ func _fermer_accueil() -> void:
 ## Le bouton Solo, la revue des classements et les démarrages directs passent
 ## par le même chargement. revue : identifiant de la piste rejouée par les bots,
 ## trace : record humain rejoué avec eux (voir Partie.revue_trace).
-func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or", trace := {}) -> void:
+func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or",
+		trace := {}, piste := "") -> void:
 	if interface:
 		_fermer_accueil()
 		# La revue ne touche pas au pseudo du joueur.
@@ -242,6 +245,8 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	partie.serveur = true
 	partie.solo = true
 	partie.pilote_solo = pilote_choisi
+	if not piste.is_empty():
+		partie.piste_solo = "res://modes/course/%s/%s.tscn" % [piste, piste]
 	partie.revue = revue
 	partie.revue_medaille = medaille
 	partie.revue_trace = trace

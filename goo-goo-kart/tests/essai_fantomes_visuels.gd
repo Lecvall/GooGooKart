@@ -42,7 +42,7 @@ func executer() -> void:
 	var joueur_mat: Material = joueur.get_node("KartRig").modele.get_node("Body/Carrosserie").get_active_material(0)
 	var or_initial := OR.albedo_color
 	for indice in PILOTES.FICHES.size():
-		for finition in ["or", "argent", "bronze"]:
+		for finition in ["or", "argent", "bronze", "diamant"]:
 			var kart := KART.instantiate() as Kart
 			kart.skin = PILOTES.skin(indice)
 			kart.fantome = true
@@ -61,7 +61,10 @@ func executer() -> void:
 			else:
 				var peinture := rig.modele.get_node("Body/Carrosserie") as MeshInstance3D
 				verifier(mat.get_shader_parameter("repere_carrosserie") == Projection(peinture.transform), "repère du motif préservé dans la copie alpha")
-				verifier(mat.get_shader_parameter("bronze") == (finition == "bronze"), "palette préservée dans la copie alpha")
+				if finition == "diamant":
+					verifier(mat.shader == preload("res://karts/livrees/diamant.gdshader") and mat.get_shader_parameter("cristal").is_equal_approx(Color("#52efff")), "cristal cyan préservé dans la copie alpha")
+				else:
+					verifier(mat.get_shader_parameter("bronze") == (finition == "bronze"), "palette préservée dans la copie alpha")
 			verifier(joueur.get_node("KartRig").modele.get_node("Body/Carrosserie").get_active_material(0) == joueur_mat, "matériau du joueur intact")
 			kart.position = Vector3.ZERO
 			actualiser(kart)

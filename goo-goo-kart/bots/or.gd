@@ -18,7 +18,7 @@ var erreur_precedente := 0.0
 var saut := 0.0
 var sens := 0.0
 ## Anticipation, seuil de freinage, décalage latéral et priorité aux rampes.
-## Au-dessus de 1, préparer la figure sans sauter et rester sur la route principale.
+## Au-dessus de 1, préparer la figure sans sauter, sous réserve de la déviation obligatoire.
 var reglage := Vector4(1, 1, 0, 0)
 var appui_precedent := false
 ## Abscisse et décalage latéral dans le repère du tracé principal.
@@ -38,13 +38,14 @@ func _ready() -> void:
 	# le fantôme peut revenir dans la case laissée libre par le premier joueur.
 	var circuit: String = course.chemin.get_file().get_basename()
 	var fichier := Trace.chemin(circuit, course.cylindree)
+	var seconde: bool = partie.places.get(id) == 1
 	if course.cylindree == 1000 and partie.places.get(id) == 1:
 		var autre := Trace.chemin(circuit, course.cylindree, true)
 		if ResourceLoader.exists(autre):
 			fichier = autre
-		var relance := Trace.chemin(circuit, course.cylindree, true, true)
-		if ResourceLoader.exists(relance):
-			trace_relance = load(relance)
+	var relance := Trace.chemin(circuit, course.cylindree, seconde, true)
+	if course.cylindree == 1000 and ResourceLoader.exists(relance):
+		trace_relance = load(relance)
 	if course.cylindree == 1000 and ResourceLoader.exists(fichier):
 		trace = load(fichier)
 		trace_grille = trace
@@ -60,8 +61,16 @@ func _ready() -> void:
 func cible(d: float, avance: float) -> Vector3:
 	# Sur la passerelle, la projection sur le tracé principal peut sauter
 	# d'une rive à l'autre. La variante sait aussi gérer la fermeture du pont.
-	if (course.variante and reglage.w <= 1 and d > course.variante.debut_branche - avance
+	if (course.variante and d > course.variante.debut_branche - avance
 			and d < course.variante.fin_branche + 5):
+		var variante: Node3D = course.variante
+		var local := variante.to_local(kart.global_position)
+		var b: float = variante.PONT.get_closest_offset(local)
+		# Un kart déjà au-delà de l'accès peut évacuer le bois. Avant
+		# le barrage fermé, sa projection près du pont ne l'autorise pas.
+		if variante.acces_ferme and b < variante.BARRIERE + 2:
+			var route: float = piste.curve.get_closest_offset(piste.to_local(kart.global_position))
+			return piste.to_global(piste.curve.sample_baked(route + avance))
 		return course.variante.cible_bot(kart.global_position, avance)
 	var longueur := piste.curve.get_baked_length()
 	var distance := fposmod(d + avance, longueur)
@@ -103,15 +112,19 @@ func lire(delta: float) -> void:
 			# Après un écart, ne plus lancer les sauts d'une autre trajectoire.
 			# Sur les pistes étroites, réduire la corde et garder le choix
 			# de la passerelle conditionné à son état réel.
-			if course.variante:
-				profil = Vector4(2.6, 5.2, 2, 1)
-				reglage = Vector4(1, 1, 0, 0)
-			elif piste.gravite_piste or piste.largeur <= 14:
+			if not course.variante and (piste.gravite_piste or piste.largeur <= 14):
 				profil = Vector4(1.7, 4.3, 0.85, 1)
 				reglage = Vector4(1, 1, 0, 1)
 			if kart.derape:
 				sens = kart.sens_derapage
-		conduire(delta)
+		if optimise and not enregistrer and course.chemin.contains("/blocus_2/"):
+			# Après un départ aérien différent, privilégier une ligne stable
+			# et le dosage des gaz plutôt que les sauts du rejeu perdu.
+			profil = Vector4(0.65, 2.2, 0, 0)
+			reglage = Vector4(1, 1, 0, 1)
+			piloter_regulier("or", 1.4)
+		else:
+			conduire(delta)
 	if optimise:
 		# Une figure exige un nouvel appui, même en quittant une dérive.
 		if kart.aura.en_vol and not kart.aura.figure and kart.aura.age < 0.2:
@@ -135,9 +148,7 @@ func suivre(secteur: int, delta: float) -> bool:
 	curseur = clampi(curseur, debut, fin - 1)
 	var pos := kart.global_position
 	var distance := pos.distance_squared_to(trace.points[curseur])
-	# Après une balade, Godot peut encore signaler le dernier contact au
-	# sol à la mise en grille. Attendre le premier déplacement de la trace
-	# avant de donner les gaz, sans déplacer le kart ni toucher au chrono.
+	# Compatibilité avec les circuits sans trace de départ posé.
 	var attente := (curseur + 1 < fin and kart.is_on_floor() and secteur == 0
 			and (trace.points[curseur + 1] - trace.points[0]).slide(Vector3.UP).length_squared() < 0.000001)
 	if attente:
@@ -145,7 +156,8 @@ func suivre(secteur: int, delta: float) -> bool:
 	if not trace.secteurs.is_empty():
 		# Conserver un repère de progression dans le secteur même quand la
 		# vitesse après une perturbation interdit de rejouer les appuis.
-		if poursuite or distance > 0.01 or (course.variante and course.variante.phase != course.pilotes[id].tour):
+		var autre_branche: bool = course.variante and ((course.variante.phase < 3) != (course.pilotes[id].tour < 3))
+		if poursuite or distance > 0.01 or autre_branche:
 			poursuite = true
 			for i in range(maxi(debut, curseur - 2), mini(fin, curseur + 6)):
 				var ecart := pos.distance_squared_to(trace.points[i])
@@ -218,6 +230,14 @@ func conduire(delta: float, sur_trace := false) -> void:
 			avance = minf(avance, 17.0 if rapide else 10.0)
 	avance *= reglage.x
 	var approche := false
+	# Le sanctuaire est barré aux deux premiers tours. Le choix du pont
+	# prime sur les réglages de rampes, y compris ceux des anciennes traces.
+	# À la fourche, terminer la dérive avant de viser le tablier étroit.
+	var fourche: bool = (course.variante and d > course.variante.debut_branche - 30
+			and d < course.variante.fin_branche + 5)
+	if fourche:
+		approche = true
+		avance = minf(avance, 10.0)
 	if reglage.w > 1:
 		for rampe in course.aura_circuits.rampes:
 			var restant := fposmod(rampe.distance - d, piste.curve.get_baked_length())
@@ -233,7 +253,7 @@ func conduire(delta: float, sur_trace := false) -> void:
 	var lacet := 2 * vitesse * sin(clampf(angle, -PI / 2, PI / 2)) / maxf(vers.length(), 2)
 	direction = clampf(angle * 2.9, -1, 1)
 	gaz = 1
-	if absf(lacet) > limite * reglage.y * (1.85 if rapide else 1.32) and vitesse > stats.vitesse_max * 0.53:
+	if absf(lacet) > limite * reglage.y * (1.85 if rapide and not fourche else 1.32) and vitesse > stats.vitesse_max * 0.53:
 		gaz = 0
 		frein = 1
 
@@ -261,3 +281,41 @@ func conduire(delta: float, sur_trace := false) -> void:
 			derapage_appui = true
 			derapage = true
 			direction = sens * (0.36 if rapide else 1.0)
+
+## Conduite géométrique partagée : gaz dosés selon la courbure réelle.
+func piloter_regulier(niveau: String, facteur_or := 1.2) -> void:
+	var argent := niveau != "bronze"
+	var dore := niveau == "or"
+	var vitesse := maxf(kart.vitesse_avant, 0)
+	var stats := kart.stats
+	var d: float = course.abscisse_kart(kart)
+	var normale := Vector3.UP
+	if piste.gravite_piste:
+		normale = (piste.global_basis * piste.repere(d).basis.y).normalized()
+	var avant := (-kart.global_basis.z).slide(normale).normalized()
+	var droite := avant.cross(normale)
+	var avance := clampf(4 + vitesse * 0.26, 6, 15)
+	var vers := (cible(d, avance) - kart.global_position).slide(normale)
+	var angle := atan2(vers.dot(droite), vers.dot(avant))
+	direction = clampf(angle * 2.9, -1, 1)
+	var courbure := 2 * absf(sin(clampf(angle, -PI / 2, PI / 2))) / maxf(vers.length(), 2)
+	var lacet := deg_to_rad(stats.braquage) * stats.facteur_braquage(1) * (1 - stats.sous_virage)
+	var limite := lacet * (facteur_or if dore else 0.95 if argent else 0.78) / maxf(courbure, 0.001)
+	var allure := 1.0 if dore else 0.98 if argent else 0.92
+	# En 300 et 500 cc, Argent garde une nette marge derrière Or.
+	if niveau == "argent" and course.cylindree != 1000:
+		allure = 0.86
+	# Les enchaînements de montagne demandent davantage de marge, même
+	# quand une bonne ligne esquive les obstacles mobiles après relance.
+	if niveau == "argent" and course.cylindree == 1000 and course.chemin.contains("/alpinus/"):
+		allure = 0.86
+	gaz = clampf(limite / stats.vitesse_max, 0.30, allure)
+	# Une plaque ou une descente reste physique : freiner si le prochain
+	# virage ne peut plus être pris à la vitesse courante.
+	if vitesse > maxf(limite + 1.5, stats.vitesse_max * 0.30):
+		gaz = 0
+		frein = 1
+	# Argent sait faire une figure sur les tremplins. Bronze se concentre
+	# sur la trajectoire ; aucun des deux ne saute à répétition sur le plat.
+	if argent and kart.aura.en_vol and not kart.aura.figure and kart.aura.age < 0.2:
+		derapage = not appui_precedent

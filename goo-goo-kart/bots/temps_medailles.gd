@@ -1,28 +1,40 @@
 extends RefCounted
-## Courses complètes du trio avec humain immobile, départ arrêté case 1
-## (indice 0), 1000 cc, Speedrun, chrono monotone du serveur.
-## Godot 4.7.2, 60 Hz ; voir LISEZMOI_MEDAILLES.md et mesures_medailles/trio_reel.
-## Ces références de classement ne sont jamais lues par le pilote.
+## Premiers départs réels 1000 cc, Speedrun, chrono monotone du serveur.
+## Un humain immobile et quatre fantômes, Godot 4.7.2, physique 60 Hz.
+## GooGoo physique ; cinq circuits fixes en trajectoires homologuées.
+## Provenance : bots/trajectoires/temps_1000cc.json.
+## Les pilotes ne lisent jamais ces références de classement.
 const TEMPS_MS := {
 	"or": {
-		"googoo": 20925,
-		"hmigo": 39323,
-		"blocus_2": 38349,
-		"alpinus": 41410,
-		"voie_lardon": 32949,
+		"googoo": 23582,
+		"hmigo": 39332,
+		"blocus_2": 38348,
+		"alpinus": 41414,
+		"voie_lardon": 32954,
+		"aleatoire": 42615,
 	},
 	"argent": {
-		"googoo": 25692,
-		"hmigo": 46823,
+		"googoo": 25982,
+		"hmigo": 46835,
 		"blocus_2": 44532,
-		"alpinus": 55693,
-		"voie_lardon": 42015,
+		"alpinus": 55698,
+		"voie_lardon": 42020,
+		"aleatoire": 45698,
 	},
 	"bronze": {
-		"googoo": 32849,
-		"hmigo": 61539,
-		"blocus_2": 62375,
-		"alpinus": 65242,
-		"voie_lardon": 60265,
+		"googoo": 32857,
+		"hmigo": 61546,
+		"blocus_2": 62389,
+		"alpinus": 65246,
+		"voie_lardon": 60269,
+		"aleatoire": 69114,
+	},
+	"diamant": {
+		"googoo": 20349,
+		"hmigo": 35582,
+		"blocus_2": 37982,
+		"alpinus": 35632,
+		"voie_lardon": 32504,
+		"aleatoire": 38798,
 	},
 }

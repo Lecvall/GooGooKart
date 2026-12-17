@@ -2,8 +2,11 @@
 ## des détails mécaniques n'est remplacé ; aucune ressource importée n'est modifiée.
 extends RefCounted
 
-const ARGENT := preload("res://karts/livrees/argent.tres")
-const BRONZE := preload("res://karts/livrees/bronze.tres")
+const LIVREES := {
+	"argent": preload("res://karts/livrees/argent.tres"),
+	"bronze": preload("res://karts/livrees/bronze.tres"),
+	"diamant": preload("res://karts/livrees/diamant.tres"),
+}
 
 
 static func appliquer(modele: Node3D, medaille: String) -> void:
@@ -28,7 +31,7 @@ static func appliquer(modele: Node3D, medaille: String) -> void:
 			var nom := KartSkin._nom_propre(origine.resource_name)
 			if nom not in ["Paint", "Accent"]:
 				continue
-			var mat := (ARGENT if medaille == "argent" else BRONZE).duplicate() as ShaderMaterial
+			var mat := LIVREES[medaille].duplicate() as ShaderMaterial
 			# mat4 attend Projection : un Transform3D serait perdu à duplicate().
 			mat.set_shader_parameter("repere_carrosserie", Projection(repere))
 			mat.set_shader_parameter("accent", nom == "Accent")

@@ -44,14 +44,14 @@ func executer() -> void:
 		var original: Node3D = skin.instancier() if skin else preload("res://karts/visual/modele_googoo.tscn").instantiate()
 		originaux.append(original)
 		signatures_originales.append(signatures(original))
-		for finition in ["normal", "or", "argent", "bronze"]:
+		for finition in ["normal", "or", "argent", "bronze", "diamant"]:
 			var kart := KART.instantiate() as Kart
 			kart.skin = skin
 			kart.couleur = Color("d92e62")
 			var rig := kart.get_node("KartRig") as KartRig
 			# dore vrai vérifie explicitement la priorité des nouvelles médailles.
 			rig.dore = finition != "normal"
-			rig.medaille = finition if finition in ["argent", "bronze"] else ""
+			rig.medaille = finition if finition in ["argent", "bronze", "diamant"] else ""
 			var stats := kart.stats
 			var calques := Vector2i(kart.collision_layer, kart.collision_mask)
 			root.add_child(kart)
@@ -61,10 +61,13 @@ func executer() -> void:
 			if finition != "or":
 				verifier(signatures(pilote) == signatures(origine_pilote), "%d %s : pilote inchangé" % [indice, finition])
 			var paint := rig.modele.get_node("Body/Carrosserie") as MeshInstance3D
-			if finition in ["argent", "bronze"]:
+			if finition in ["argent", "bronze", "diamant"]:
 				verifier(paint.get_active_material(0) is ShaderMaterial, "%d %s : shader de livrée" % [indice, finition])
 				var mat := paint.get_active_material(0) as ShaderMaterial
-				verifier(mat.get_shader_parameter("bronze") == (finition == "bronze"), "%s : bonne palette" % finition)
+				if finition == "diamant":
+					verifier(mat.shader == preload("res://karts/livrees/diamant.gdshader") and mat.get_shader_parameter("cristal").is_equal_approx(Color("#52efff")), "Diamant : shader et cyan cristal")
+				else:
+					verifier(mat.get_shader_parameter("bronze") == (finition == "bronze"), "%s : bonne palette" % finition)
 				verifier(not mat.get_shader_parameter("accent"), "peinture distincte des accents")
 				verifier(paint.get_active_material(1).get_shader_parameter("accent"), "armature contrastée")
 				verifier(paint.get_active_material(2) == original.get_node("Body/Carrosserie").get_active_material(2), "détails mécaniques conservés")
@@ -72,7 +75,7 @@ func executer() -> void:
 					mi.transparency = 0.22
 				# Le changement de couleur réseau doit conserver la livrée.
 				kart.couleur = Color.LIME_GREEN
-				verifier(paint.get_active_material(0).get_shader_parameter("bronze") == (finition == "bronze"), "livrée conservée après recoloration")
+				verifier(paint.get_active_material(0).shader == mat.shader, "livrée conservée après recoloration")
 				verifier(is_equal_approx(paint.transparency, 0.22), "transparence du fantôme conservée")
 				# Le chargement d'un skin recrée la livrée sur le nouveau modèle.
 				rig.charger_skin(skin)
@@ -93,5 +96,5 @@ func executer() -> void:
 		verifier(signatures(originaux[i]) == signatures_originales[i], "aucune mutation des matériaux partagés")
 		originaux[i].free()
 	await process_frame
-	print("LIVRÉES : %d vérifications, %d échecs ; 8 pilotes + modèle par défaut, normal/or/argent/bronze." % [verifications, erreurs])
+	print("LIVRÉES : %d vérifications, %d échecs ; 8 pilotes + modèle par défaut, normal/or/argent/bronze/diamant." % [verifications, erreurs])
 	quit(int(erreurs > 0))

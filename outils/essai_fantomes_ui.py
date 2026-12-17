@@ -1,4 +1,4 @@
-"""Trio de fantômes : création locale, raccourci privé et vrais rendus Godot."""
+"""Quatuor de fantômes : création locale, raccourci privé et vrais rendus Godot."""
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -33,8 +33,9 @@ def essayer():
 
         def do_GET(self):
             if urlparse(self.path).path == "/api/salons":
-                self.repondre([dict(nom="Défi trio", adresse="ws://127.0.0.1:19999", etat="attente", mode="Course",
-                                    speedrun=True, fantomes=True, max=1, joueurs=1, cylindree=1000)])
+                self.repondre([dict(nom="Défi quatuor", adresse="ws://127.0.0.1:19999", etat="attente", mode="Course",
+                                    piste_id="googoo", arene="Circuit GooGoo", speedrun=True,
+                                    fantomes=True, max=1, joueurs=1, cylindree=1000)])
             elif urlparse(self.path).path == "/api/classement":
                 top = [dict(rang=i+1, pseudo="WWWWWWWWWWWWWWWWWWWWWWWW", pilote="dj_alpinus",
                             temps=19000+i*1500, meilleur=6000+i*500, date="2026-12-15") for i in range(10)]
@@ -60,25 +61,25 @@ def essayer():
             self.repondre(dict(adresse="ws://127.0.0.1:19999", mode="Course", fantomes=data["fantomes"]), 201)
 
     args.captures.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="ggk-trio-") as temporaire:
+    with tempfile.TemporaryDirectory(prefix="ggk-quatuor-") as temporaire:
         with ThreadingHTTPServer(("127.0.0.1", 0), API) as serveur:
             fil = threading.Thread(target=serveur.serve_forever, daemon=True)
             fil.start()
-            env = dict(os.environ, XDG_DATA_HOME=temporaire, GGK_UI_URL=f"http://127.0.0.1:{serveur.server_port}/api/salons",
+            env = dict(os.environ, XDG_DATA_HOME=temporaire, XDG_CONFIG_HOME=temporaire, XDG_CACHE_HOME=temporaire, GGK_UI_URL=f"http://127.0.0.1:{serveur.server_port}/api/salons",
                        GGK_UI_CAPTURES=str(args.captures.resolve()))
             commande = ["godot", "--resolution", "1152x648", "--max-fps", "60", "--audio-driver", "Dummy",
                         "--path", str(RACINE / "goo-goo-kart"), "-s", "tests/essai_fantomes_ui.gd"]
-            resultat = subprocess.run(commande, env=env, timeout=100, capture_output=True, text=True)
+            resultat = subprocess.run(commande, env=env, timeout=240, capture_output=True, text=True)
             print(resultat.stdout, resultat.stderr, sep="", end="")
             assert resultat.returncode == 0 and "ERROR:" not in resultat.stderr
-            assert "TRIO UI OK" in resultat.stdout
+            assert "QUATUOR UI OK" in resultat.stdout
             assert len(creations) == 4, creations
             assert [d["fantomes"] for d in creations] == [False, True, True, True]
             assert [d["max"] for d in creations] == [2,2,2,1]
             assert all(d["bots"] == 0 for d in creations)
             assert all("bot_medaille" not in d and "bot_or" not in d for d in creations)
             assert creations[2]["speedrun"] and creations[3]["speedrun"]
-            print("HTTP local : Course sans/trio, Speedrun et privé max=1 ; zéro bot ordinaire ajouté et aucune place augmentée.")
+            print("HTTP local : Course avec et sans fantômes, Speedrun et privé max=1 ; zéro bot ordinaire ajouté et aucune place augmentée.")
             serveur.shutdown()
             fil.join()
 
