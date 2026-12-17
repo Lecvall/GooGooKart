@@ -4,6 +4,7 @@ render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
 // Le cyclorama suit la caméra sans déplacer les décors ou la lumière des karts.
 // Le dernier lobe du tracé est tout entier au sud (+Z).
 uniform float ouverture = 86.0;
+uniform bool allege = false;
 varying float nuit;
 varying vec3 axe;
 
@@ -19,7 +20,7 @@ void fragment() {
 	if (nuit < 1.0) {
 		float x = (fract(UV.x * 3.0) - 0.5) * 2.094;
 		float angle = atan(x, h + 0.13);
-		float rayon = smoothstep(-0.15, 0.08, cos(angle * 32.0));
+		float rayon = smoothstep(-0.15, 0.08, cos((angle + (allege ? 0.0 : sin(TIME * 0.32) * 0.105)) * 27.0));
 		float fondu = 1.0 - smoothstep(0.63, 1.03, abs(x));
 		ciel = 0.91 - 0.17 * min(h, 1.0) + (rayon - 0.5) * 0.126 * fondu;
 	}
@@ -37,6 +38,13 @@ void fragment() {
 			scene = length(lune - vec2(8.0, 6.0)) < 18.5 ? 0.115 : 0.99;
 		}
 		ciel = mix(ciel, scene, nuit);
+	}
+	if (!allege) {
+		float tic = floor(TIME * 4.0);
+		vec2 p = floor(FRAGCOORD.xy * 0.45);
+		float grain = fract(dot(p + tic, vec2(0.06711, 0.09050)) * 52.9829);
+		float rayure = step(0.993, fract(floor(UV.x * 450.0) * 0.618 + floor(TIME * 0.8) * 0.17));
+		ciel += 0.022 * (grain - 0.5) - 0.025 * rayure * smoothstep(0.03, 0.42, h);
 	}
 	ALBEDO = vec3(ciel);
 }

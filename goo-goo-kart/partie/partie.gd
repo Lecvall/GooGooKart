@@ -836,6 +836,7 @@ func _creer_kart(donnees: Array) -> Node:
 		kart.commandes = commandes
 		kart.add_child(kart.commandes)
 		var camera := KartCamera.new()
+		camera.partie = self
 		camera.cible = kart
 		kart.add_child(camera)
 		camera.current = true

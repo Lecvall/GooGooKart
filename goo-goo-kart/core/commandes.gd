@@ -174,6 +174,14 @@ var filtre := 0
 const FILTRES := ["Aucun", "Négatif", "Noir et blanc", "Vieux film", "Arc-en-ciel", "Pixels",
 	"Mal de mer", "Thermique", "Rétro vert"]
 signal filtre_change
+signal effets_vitesse_changes
+enum EffetsVitesse { DESACTIVES, LEGERS, NORMAUX }
+var effets_vitesse := EffetsVitesse.NORMAUX:
+	set(niveau):
+		if effets_vitesse != niveau:
+			effets_vitesse = niveau
+			effets_vitesse_changes.emit()
+const EFFETS_VITESSE := ["Désactivés", "Légers", "Normaux"]
 const DETAILS_PARTICULES := ["Fumées, flammes et étincelles au complet.", "Moitié moins d’effets.",
 	"Seuls le dérapage et le feu de Lawin restent, réduits."]
 const LIMITES := [0, 60, 30]
@@ -214,6 +222,8 @@ func charger_reglages() -> void:
 	# Les anciens réglages n’avaient que le négatif.
 	filtre = 1 if cfg.get_value("graphismes", "negatif", false) else 0
 	filtre = clampi(int(cfg.get_value("graphismes", "filtre", filtre)), 0, FILTRES.size() - 1)
+	effets_vitesse = clampi(int(cfg.get_value("graphismes", "effets_vitesse", EffetsVitesse.NORMAUX)),
+		EffetsVitesse.DESACTIVES, EffetsVitesse.NORMAUX) as EffetsVitesse
 	images_max = int(cfg.get_value("graphismes", "images_max", 0))
 	if images_max not in LIMITES:
 		images_max = 0
@@ -261,6 +271,7 @@ func sauver_reglages() -> void:
 	cfg.set_value("graphismes", "images_max", images_max)
 	cfg.set_value("graphismes", "particules", particules)
 	cfg.set_value("graphismes", "filtre", filtre)
+	cfg.set_value("graphismes", "effets_vitesse", effets_vitesse)
 	for action in CLAVIER:
 		var nom := nom_action(action)
 		cfg.set_value("commandes", nom, InputMap.action_get_events(nom))
@@ -306,6 +317,13 @@ func changer_particules(pas: int) -> String:
 			for noeud in get_tree().root.find_children("*", type, true, false):
 				_regler_particules(noeud)
 	return PARTICULES[particules]
+
+func changer_effets_vitesse(pas: int) -> String:
+	var niveau := clampi(effets_vitesse + pas, EffetsVitesse.DESACTIVES, EffetsVitesse.NORMAUX)
+	if niveau != effets_vitesse:
+		effets_vitesse = niveau as EffetsVitesse
+		sauver_reglages()
+	return EFFETS_VITESSE[effets_vitesse]
 
 func changer_filtre(pas: int) -> String:
 	if pas:

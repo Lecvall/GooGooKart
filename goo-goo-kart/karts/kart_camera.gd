@@ -3,6 +3,9 @@
 class_name KartCamera
 extends Camera3D
 
+const TRAITS_VITESSE := preload("res://core/traits_vitesse.gd")
+const REGLAGES := preload("res://core/commandes.gd")
+
 @export var cible: Kart:
 	set(valeur):
 		if cible == valeur:
@@ -12,26 +15,36 @@ extends Camera3D
 			cible.atterrissage.disconnect(_sur_atterrissage)
 			cible.replace.disconnect(_recaler)
 		cible = valeur
-		if is_node_ready() and cible:
-			_brancher()
+		if is_node_ready():
+			if cible:
+				_brancher()
+			else:
+				_rig = null
+				_effacer_vitesse()
 ## Couches du décor qui repoussent la caméra.
 @export_flags_3d_physics var masque_collision := 1
 
+var partie: Node
 var _repere_suivi := Basis.IDENTITY
 var _decalage := 0.0
-var _fov_turbo := 0.0
+var _intensite_vitesse := 0.0
+var _fov_vitesse := 0.0
+var _recul_vitesse := 0.0
+var _traits: TRAITS_VITESSE
 var _secousse := 0.0
 var _secousse_effet := 0.0
 var _position_precedente := Vector3.ZERO
 var _retard_hauteur := 0.0
 var _recalage := true
 var _rig: KartRig
+@onready var _commandes := get_node("/root/Commandes") as REGLAGES
 
 
 func _ready() -> void:
 	top_level = true
 	# La cible fournit déjà sa pose interpolée pour cette image.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_commandes.effets_vitesse_changes.connect(_reglage_vitesse_change)
 	if cible:
 		_brancher()
 
@@ -63,17 +76,82 @@ func _recaler() -> void:
 	_recalage = true
 	_secousse = 0.0
 	_secousse_effet = 0.0
+	_effacer_vitesse()
+
+
+func _effacer_vitesse() -> void:
+	_intensite_vitesse = 0.0
+	_fov_vitesse = 0.0
+	_recul_vitesse = 0.0
+	if _traits:
+		_traits.hide()
+	if is_instance_valid(cible):
+		fov = cible.stats.camera_fov_base
+
+
+func _reglage_vitesse_change() -> void:
+	if _commandes.effets_vitesse == REGLAGES.EffetsVitesse.DESACTIVES:
+		_effacer_vitesse()
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PAUSED:
+		_effacer_vitesse()
+
+
+func _actualiser_vitesse(delta: float, poursuite: bool) -> void:
+	var niveau := _commandes.effets_vitesse
+	if niveau == REGLAGES.EffetsVitesse.DESACTIVES:
+		return
+	if not poursuite or cible.course_bloquee or cible.vitesse_avant <= 0.5 \
+			or _ecran_superpose():
+		_effacer_vitesse()
+		return
+	var vitesse := cible.ratio_vitesse()
+	var stats := cible.stats
+	var turbo := cible.turbo_actif()
+	# La vitesse absolue distingue les cylindrées à ratio égal, tandis que le
+	# seuil relatif garde le début de l’accélération visuellement calme.
+	var allure := smoothstep(0.58, 1.06, vitesse)
+	var mouvement_camera := smoothstep(0.4, 0.9, vitesse)
+	var intensite := allure * lerpf(0.18, 0.69, smoothstep(24.0, 50.0, cible.vitesse_avant))
+	var boost := smoothstep(0.48, 0.94, vitesse) if turbo else 0.0
+	intensite = maxf(intensite, boost)
+	var force := 0.5 if niveau == REGLAGES.EffetsVitesse.LEGERS else 1.0
+	var lissage := 1.0 - exp(-6.0 * delta)
+	_intensite_vitesse = lerpf(_intensite_vitesse, intensite * force, lissage)
+	var fov_turbo := stats.camera_fov_turbo if turbo else 0.0
+	_fov_vitesse = lerpf(_fov_vitesse,
+		force * (stats.camera_fov_vitesse * minf(vitesse, 1.0) * smoothstep(0.35, 0.7, vitesse)
+			+ fov_turbo * smoothstep(0.4, 0.7, vitesse)), lissage)
+	_recul_vitesse = lerpf(_recul_vitesse, force * stats.camera_recul_vitesse * mouvement_camera * minf(vitesse, 1.35), lissage)
+	if not _traits and _intensite_vitesse > 0.005 and DisplayServer.get_name() != "headless":
+		_traits = TRAITS_VITESSE.new()
+		add_child(_traits)
+	if _traits:
+		var qualite_basse := _commandes.qualite >= 2 or get_viewport().scaling_3d_scale < 1.0
+		_traits.actualiser(_intensite_vitesse, delta, qualite_basse)
+
+
+func _ecran_superpose() -> bool:
+	if not partie:
+		return false
+	if partie.phase not in ["balade", "en_cours"]:
+		return true
+	var hud: CanvasLayer = partie.hud
+	return hud != null and (hud.salon_attente.is_visible_in_tree() or hud.resultats_refonte.is_visible_in_tree())
 
 
 func _process(delta: float) -> void:
-	if cible == null:
+	if not is_instance_valid(cible):
+		if _traits and _traits.visible:
+			_effacer_vitesse()
 		return
 	var t := cible.get_global_transform_interpolated()
 	var ancrage := t.origin
 	if is_instance_valid(_rig):
 		# La suspension et la caméra lisent la même pose de rendu.
 		ancrage = _rig.get_global_transform_interpolated().origin
-	var vitesse := clampf(absf(cible.ratio_vitesse()), 0.0, 1.5)
 
 	var stats := cible.stats
 	var suivi := 1.0 - exp(-stats.camera_suivi_cap * delta)
@@ -95,10 +173,13 @@ func _process(delta: float) -> void:
 	var pivot := ancrage + haut * _retard_hauteur
 	var avant := -_repere_suivi.z
 	var droite := _repere_suivi.x
-	var recul := stats.camera_distance + stats.camera_recul_vitesse * vitesse
-	var avance_regard := stats.camera_regard_avance
 	var pilote := cible.commandes as PlayerKartInput
-	if is_current() and pilote and pilote.vue_arriere():
+	var conduite := pilote != null and is_current()
+	var vue_arriere := conduite and pilote.vue_arriere()
+	_actualiser_vitesse(delta, conduite and not pilote.suspendu and not vue_arriere)
+	var recul := stats.camera_distance + _recul_vitesse
+	var avance_regard := stats.camera_regard_avance
+	if vue_arriere:
 		avant = -avant
 		droite = -droite
 		avance_regard = 0.0
@@ -116,8 +197,7 @@ func _process(delta: float) -> void:
 		if not droite_vue.is_zero_approx():
 			global_basis = Basis.looking_at(visee, droite_vue.cross(visee).normalized())
 
-	_fov_turbo = lerpf(_fov_turbo, stats.camera_fov_turbo if cible.turbo_actif() else 0.0, 1.0 - exp(-6.0 * delta))
-	fov = stats.camera_fov_base + stats.camera_fov_vitesse * minf(vitesse, 1.0) + _fov_turbo
+	fov = stats.camera_fov_base + _fov_vitesse
 
 	_secousse = maxf(_secousse - delta * 0.6, 0.0)
 	_secousse_effet = maxf(_secousse_effet - delta * .85, 0.0)

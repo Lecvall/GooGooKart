@@ -44,6 +44,7 @@ var resultats_refonte: Control
 var etiquette_arbre := Label.new()
 var panneau_arbre := PanelContainer.new()
 var jauge_arbre := ProgressBar.new()
+@onready var salon_attente: Control = $Interface/Grille.salon
 
 func _ready() -> void:
 	var aura_hud := preload("res://ui/hud/aura.gd").new()
@@ -146,8 +147,7 @@ func _effets(delta: float) -> void:
 	if touches:
 		touches.afficher_visee(pouvoirs.actif(id, "frappe"))
 		# Le salon d'attente et les résultats ont leurs propres boutons à ces emplacements.
-		var salon: Control = $Interface/Grille.salon
-		touches.visible = not pause_menu.visible and not resultats_refonte.visible and not (salon and salon.visible)
+		touches.visible = not pause_menu.visible and not resultats_refonte.visible and not (salon_attente and salon_attente.visible)
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""

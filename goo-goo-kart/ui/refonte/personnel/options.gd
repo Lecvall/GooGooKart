@@ -103,6 +103,7 @@ func afficher(id: String) -> void:
 	else:
 		_reglage("Qualité", Commandes.changer_qualite, Commandes.DETAILS_QUALITES[Commandes.qualite + 1])
 		_reglage("Particules", Commandes.changer_particules, Commandes.DETAILS_PARTICULES[Commandes.particules])
+		_reglage("Effets de vitesse", Commandes.changer_effets_vitesse, "Réglez les traits à l’écran et les mouvements de la caméra liés à la vitesse et au turbo.")
 		_reglage("Limite d’images", Commandes.changer_limite, "Limitez le nombre d’images par seconde pour adapter le jeu à votre appareil.")
 		_reglage("Filtre", Commandes.changer_filtre, "Applique le filtre visuel choisi au jeu.")
 		liste.find_children("*", "Button", true, false)[0].grab_focus()
@@ -260,6 +261,7 @@ func reinitialiser() -> void:
 	elif onglet == "graphismes":
 		Commandes.changer_qualite(-100)
 		Commandes.changer_particules(-100)
+		Commandes.changer_effets_vitesse(100)
 		Commandes.changer_filtre(-100)
 		Commandes.changer_limite(-100)
 	else:
