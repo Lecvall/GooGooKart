@@ -66,6 +66,14 @@ systemctl --user enable --now googookart-bot.service
 loginctl show-user "$USER" -p Linger
 ```
 
+Si le démarrage échoue avec « Permission denied », vérifiez les droits de `/var/tmp`. Quand ce dossier est réservé à root, `PrivateTmp` échoue. Donnez au bot un `/tmp` privé en mémoire dans `~/.config/systemd/user/googookart-bot.service.d/tmp.conf`, puis rechargez systemd.
+
+```ini
+[Service]
+PrivateTmp=no
+TemporaryFileSystem=/tmp
+```
+
 Vérifiez `/version`, puis testez `/deploy` avec une personne autorisée et avec une autre personne. Une session locale avec `Linger=yes` permet au bot de démarrer au boot et de rester actif après déconnexion.
 
 ## Comptes, clés et mises à jour
