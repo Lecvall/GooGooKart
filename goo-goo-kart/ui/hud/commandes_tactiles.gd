@@ -233,7 +233,17 @@ func _exit_tree() -> void:
 		Input.action_release("p1_retour")
 
 func _input(ev: InputEvent) -> void:
-	if echelle <= 0 or not is_visible_in_tree() or not (ev is InputEventScreenTouch or ev is InputEventScreenDrag):
+	if echelle <= 0 or not (ev is InputEventScreenTouch or ev is InputEventScreenDrag):
+		return
+	if not is_visible_in_tree():
+		# Un écran ouvert sous un doigt déjà posé (Scores maintenu) ne doit pas bloquer la commande.
+		if ev is InputEventScreenTouch and not ev.pressed:
+			if ev.index == doigt_joystick:
+				doigt_joystick = -1
+				_orienter(Vector2.ZERO)
+			elif ev.index == doigt_visee:
+				doigt_visee = -1
+			_affecter(ev.index, "")
 		return
 	var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * ev.position / echelle
 	if ev.index == doigt_joystick:

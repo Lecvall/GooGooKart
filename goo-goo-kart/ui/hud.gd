@@ -145,7 +145,9 @@ func _effets(delta: float) -> void:
 	$Interface/Grille.visible = not pouvoirs.actif(id, "frappe")
 	if touches:
 		touches.afficher_visee(pouvoirs.actif(id, "frappe"))
-		touches.visible = not pause_menu.visible
+		# Le salon d'attente et les résultats ont leurs propres boutons à ces emplacements.
+		var salon: Control = $Interface/Grille.salon
+		touches.visible = not pause_menu.visible and not resultats_refonte.visible and not (salon and salon.visible)
 	pixel.visible = pouvoirs.actif(id, "ecran_pixelise")
 	var local: Kart = pouvoirs.kart(id)
 	annonce = "ORDRE DE RÉMY · " + pouvoirs.ORDRES[local.ordre] if local and local.ordre >= 0 else ""
