@@ -16,10 +16,7 @@ static func ouvrir(m) -> void:
 			m.choix_regles()
 		var largeur := 96 if nom == "Course" else 104 if nom == "Bataille" else 122
 		var b := UI.bouton(m, onglets, nom, Rect2(x, 4, largeur, 45), changer, 18, true)
-		if nom == cle:
-			UI.teinter(b, UI.CITRON, UI.SOMBRE, 24)
-			b.get_theme_stylebox("normal").shadow_size = 0
-			b.get_theme_stylebox("normal").shadow_color = Color.TRANSPARENT
+		UI.onglet_actif(b, nom == cle)
 		x += largeur
 	var gauche := UI.panneau(m.page, Rect2(46, 130, 538, 410))
 	UI.ancrer(gauche, "etirer")

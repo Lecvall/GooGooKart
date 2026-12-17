@@ -116,13 +116,6 @@ func ombrer(l: Label, profondeur := 4) -> void:
 	l.add_theme_constant_override("shadow_offset_x", 1)
 	l.add_theme_constant_override("shadow_offset_y", profondeur)
 
-func onglet_actif(b: Button, actif: bool) -> void:
-	b.add_theme_stylebox_override("normal", style(CITRON if actif else Color.TRANSPARENT, 30, 0))
-	b.add_theme_color_override("font_color", SOMBRE if actif else CREME)
-	b.add_theme_color_override("font_focus_color", SOMBRE if actif else CREME)
-	b.add_theme_stylebox_override("hover", style(CITRON if actif else Color("23564e"), 30, 0))
-	b.add_theme_color_override("font_hover_color", SOMBRE if actif else CREME)
-
 func commande(touche: String, titre: String, action: Callable, principal := false) -> Button:
 	if pied.get_child_count():
 		var espace := Control.new()
@@ -214,7 +207,7 @@ func bouton(parent: Node, valeur: String, action: Callable, actif := false) -> B
 		b.custom_minimum_size.y = 61 if mobile else 45
 		b.add_theme_font_size_override("font_size", 23 if mobile else 20)
 		b.custom_minimum_size.x = UI.POLICE.get_string_size(valeur, HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if mobile else 20).x + 36
-		onglet_actif(b, actif)
+		UI.onglet_actif(b, actif)
 	elif actif:
 		b.add_theme_stylebox_override("normal", style(CITRON, 26))
 		b.add_theme_color_override("font_color", SOMBRE)

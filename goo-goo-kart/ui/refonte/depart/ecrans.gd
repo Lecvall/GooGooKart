@@ -186,6 +186,27 @@ static func teinter(b: Button, fond: Color, couleur: Color, rayon := 20) -> void
 	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(etat, couleur)
 
+static func onglet_actif(b: Button, actif: bool) -> void:
+	var couleur := SOMBRE if actif else CREME
+	var fonds := {
+		"normal": Color.TRANSPARENT,
+		"hover": Color("23564e"),
+		"pressed": Color("2c655b"),
+		"hover_pressed": Color("2c655b"),
+	}
+	for etat in fonds:
+		var boite := style(CITRON if actif else fonds[etat], 30, false, false)
+		boite.set_content_margin_all(0)
+		b.add_theme_stylebox_override(etat, boite)
+	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(etat, couleur)
+	var focus := style(Color.TRANSPARENT, 28, false, false)
+	focus.set_content_margin_all(0)
+	focus.set_expand_margin_all(-2)
+	focus.set_border_width_all(2)
+	focus.border_color = SOMBRE if actif else CITRON
+	b.add_theme_stylebox_override("focus", focus)
+
 static func entete(m, titre: String) -> void:
 	_preparer(m)
 	logo_ombre(m.page, Rect2(46, 22, 172, 80))

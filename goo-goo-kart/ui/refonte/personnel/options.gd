@@ -74,7 +74,7 @@ func afficher(id: String) -> void:
 	menu.boutons_actions.clear()
 	for cle: String in menu.boutons_onglets:
 		var b: Button = menu.boutons_onglets[cle]
-		onglet_actif(b, cle == id)
+		UI.onglet_actif(b, cle == id)
 	if id == "general":
 		for bus: String in Commandes.VOLUMES:
 			_volume(bus)
