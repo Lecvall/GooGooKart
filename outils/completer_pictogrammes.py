@@ -20,8 +20,8 @@ from fontTools.ttLib import TTFont
 
 DESTINATION = Path(__file__).resolve().parents[1] / "goo-goo-kart/ui/polices/Pictogrammes.ttf"
 SOURCES = {
-    "NotoSansSymbols2-Regular.ttf": "⌖◆◉★♨✦➤",
-    "NotoSansSymbols-Regular.ttf": "♪♫",
+    "NotoSansSymbols2-Regular.ttf": "⌖◆◉★♨✦➤▶◀♠",
+    "NotoSansSymbols-Regular.ttf": "♪♫←↑→↓",
     "NotoSans-Regular.ttf": "ʳᵉ",
 }
 

@@ -1,4 +1,6 @@
 GooGooKart Pictogrammes is a subset of Noto Sans, Noto Sans Symbols and Noto Sans Symbols 2.
+Directional arrows come from Noto Sans Symbols Regular.
+The play and reverse triangles and the spade come from Noto Sans Symbols 2 Regular.
 Copyright 2015 and 2016 Google LLC. All Rights Reserved.
 Copyright 2017 Google Inc. All Rights Reserved.
 

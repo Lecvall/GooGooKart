@@ -10,9 +10,11 @@ littéraux, qui peuvent circuler entre plusieurs interfaces (HUD, classement,
 menus et affichage 3D). Il vérifie donc leur couverture dans chacune des
 polices utilisées par ces interfaces. Les littéraux techniques sont inclus
 par prudence, à l'exception des chemins de ressources et des URL.
+Les littéraux des API de salons et de comptes sont également vérifiés.
 """
 
 import argparse
+import ast
 from collections import defaultdict
 from functools import cache
 from pathlib import Path
@@ -105,6 +107,17 @@ def verifier(projet):
             for caractere in set(valeur):
                 if unicodedata.category(caractere) not in {"Cc", "Cf", "Cs"}:
                     textes[ord(caractere)].add(f"{chemin}:{ligne}")
+
+    for nom in ("comptes.py", "lobby.py"):
+        chemin = projet.parent / "salons" / nom
+        if not chemin.is_file():
+            continue
+        arbre = ast.parse(chemin.read_text(encoding="utf-8"))
+        for noeud in ast.walk(arbre):
+            if isinstance(noeud, ast.Constant) and isinstance(noeud.value, str):
+                for caractere in set(noeud.value):
+                    if ord(caractere) > 127 and unicodedata.category(caractere) not in {"Cc", "Cf", "Cs"}:
+                        textes[ord(caractere)].add(f"salons/{chemin.name}:{noeud.lineno}")
 
     if not polices:
         raise ValueError("Aucune police embarquée trouvée")
