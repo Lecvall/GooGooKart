@@ -7,6 +7,8 @@
 //    retélécharge rien, et un déploiement qui ne change que le jeu garde le moteur en cache.
 // 2. Brotli 11 : X.br à côté de chaque fichier texte ou binaire compressible (brotli_static).
 //    Les .br déjà calculés sont réutilisés depuis ~/.cache/googookart/br (clé : SHA-256).
+//    Le pack du jeu change à chaque version : niveau 4, 0,5 s au lieu de 3 min pour 4 % de plus.
+//    Le pack PC, très peu téléchargé, n'est pas compressé.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -89,8 +91,16 @@ const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".
 fs.mkdirSync(cache, { recursive: true });
 let total = 0, compresse = 0;
 for (const nom of fs.readdirSync(dossier)) {
-  if (!/\.(wasm|pck|js|html|json|svg)$/.test(nom) || nom === "statut.json") continue;
+  if (!/\.(wasm|pck|js|html|json|svg)$/.test(nom) || nom === "statut.json" || nom === "GooGooKart-PC.pck") continue;
   const brut = fs.readFileSync(path.join(dossier, nom));
+  if (nom === pack) {
+    const br = zlib.brotliCompressSync(brut, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4,
+      [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: brut.length } });
+    fs.writeFileSync(path.join(dossier, nom + ".br"), br);
+    total += brut.length;
+    compresse += br.length;
+    continue;
+  }
   const cle = path.join(cache, crypto.createHash("sha256").update(brut).digest("hex") + ".br");
   if (!fs.existsSync(cle)) {
     const br = zlib.brotliCompressSync(brut, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
