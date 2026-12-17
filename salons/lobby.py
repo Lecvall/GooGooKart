@@ -80,15 +80,19 @@ def progression(pseudo, victoire=None, *, compte_id=None, db=None):
             piste, cc = victoire["piste"], victoire["cylindree"]
             if piste not in DEFIS_OR or type(cc) is not int or cc != 1000:
                 raise ValueError()
-            db.execute("""INSERT INTO victoires_or(pseudo,piste,date,compte_id) VALUES (?,?,datetime('now'),?)
-                ON CONFLICT DO NOTHING""", (pseudo, piste, compte_id))
+            ajout = db.execute("""INSERT INTO victoires_or(pseudo,piste,date,compte_id) VALUES (?,?,datetime('now'),?)
+                ON CONFLICT DO NOTHING""", (pseudo, piste, compte_id)).rowcount == 1
         if compte_id is None and victoire is None:
             # Lecture locale de diagnostic. Les routes de jeu fournissent toujours l'identifiant.
             ligne = db.execute("SELECT id FROM comptes WHERE pseudo=?", (pseudo,)).fetchone()
             compte_id = ligne[0] if ligne else None
         battus = {r[0] for r in db.execute("SELECT piste FROM victoires_or WHERE compte_id=?", (compte_id,))}
-        return {"circuits": [p for p in DEFIS_OR if p in battus], "total": len(DEFIS_OR),
+        etat = {"circuits": [p for p in DEFIS_OR if p in battus], "total": len(DEFIS_OR),
                 "debloque": battus.issuperset(DEFIS_OR)}
+        if victoire is not None:
+            # La contrainte unique par compte et circuit distingue une première victoire d'un doublon.
+            etat["nouveau_deblocage"] = ajout and etat["debloque"]
+        return etat
 
 
 def decoder_trace(valeur):

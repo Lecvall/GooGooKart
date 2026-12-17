@@ -12,7 +12,7 @@ func _ready() -> void:
 	offset_right = 150
 	offset_top = 82
 	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color("172435e8")
+	fond.bg_color = Color("173934e8")
 	fond.set_corner_radius_all(10)
 	fond.content_margin_left = 14
 	fond.content_margin_right = 14
@@ -23,13 +23,14 @@ func _ready() -> void:
 	add_child(colonne)
 	colonne.add_child(titre)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titre.add_theme_color_override("font_color", Color("ffd061"))
+	titre.add_theme_font_override("font", preload("res://ui/polices/titre.tres"))
+	titre.add_theme_color_override("font_color", Color("d6ff4b"))
 	titre.add_theme_font_size_override("font_size", 18)
 	jauge.max_value = 100
 	jauge.show_percentage = false
 	jauge.custom_minimum_size = Vector2(260, 9)
 	var plein := StyleBoxFlat.new()
-	plein.bg_color = Color("ffad4d")
+	plein.bg_color = Color("d6ff4b")
 	plein.set_corner_radius_all(4)
 	jauge.add_theme_stylebox_override("fill", plein)
 	colonne.add_child(jauge)
@@ -39,7 +40,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var kart: Kart = partie.get_node_or_null("Karts/" + str(multiplayer.get_unique_id()))
-	visible = partie.course != null and kart != null and not get_tree().paused
+	visible = partie.course != null and kart != null and not get_tree().paused and partie.phase == "en_cours" and (kart.aura.en_vol or kart.aura.retour > 0.0 or kart.aura.klaxon_possible()) and not partie.commandes_locales_suspendues
 	if not visible:
 		return
 	var aura = kart.aura

@@ -7,6 +7,7 @@ extends Node3D
 signal modele_change(modele: Node3D)
 
 const LIVREES := preload("res://karts/livrees/medailles.gd")
+const SELECTION := preload("res://karts/livrees/selection.gd")
 
 @export_group("Ressorts")
 ## Raideur et amortissement des ressorts de caisse : plus raide = plus sec, moins amorti = plus élastique.
@@ -37,6 +38,8 @@ var danse := false
 var dore := false
 ## Livrée de référence renseignée avant ready. Les livrées personnalisées priment sur dore.
 var medaille: String = ""
+## Apparence humaine reçue à l'apparition, distincte du rôle des bots médaillés.
+var livree := "standard"
 var kart: Kart
 var modele: Node3D
 var corps: Node3D
@@ -89,6 +92,8 @@ func appliquer_couleur() -> void:
 		for piece: MeshInstance3D in modele.get_node("Body").find_children("*", "MeshInstance3D", true, false):
 			for surface in piece.mesh.get_surface_count():
 				piece.set_surface_override_material(surface, preload("res://karts/or.tres"))
+	elif SELECTION.appliquer(modele, livree):
+		pass
 	else:
 		var teinte := KartSkin.new()
 		teinte.couleurs["Paint"] = kart.couleur

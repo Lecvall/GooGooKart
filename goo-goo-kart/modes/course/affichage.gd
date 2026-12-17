@@ -8,6 +8,7 @@ static func actualiser(hud: CanvasLayer, partie: Node, donnees: Dictionary) -> v
 	var maintenant: int = course.chrono + Time.get_ticks_msec() - course.reception if partie.phase == "en_cours" else 0
 	var final: bool = partie.phase == "scores"
 	donnees.cylindree = course.cylindree
+	donnees.depart = partie.phase == "depart"
 	donnees.speedrun = course.speedrun
 	donnees.merge({"rang":"—","total":course.lignes.size(),"tour":"— / %d" % course.tours,"temps":temps(maintenant),"record":"—","tour_ecoule":""})
 	var termine := false

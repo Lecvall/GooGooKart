@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/hud.gd" id="1"]
 
 [ext_resource type="Script" path="res://ui/hud/grille.gd" id="2"]
-[ext_resource type="FontVariation" path="res://ui/polices/gras_italique.tres" id="3"]
+[ext_resource type="FontVariation" path="res://ui/polices/titre.tres" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="fond"]
 content_margin_left = 18.0
@@ -12,7 +12,7 @@ content_margin_right = 18.0
 content_margin_bottom = 12.0
 bg_color = Color(0.09, 0.224, 0.204, 0.98)
 border_width_bottom = 2
-border_color = Color(0.3, 0.4, 0.56, 1)
+border_color = Color(0.745, 0.902, 0.867, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_left = 10
@@ -26,7 +26,7 @@ corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
 [sub_resource type="StyleBoxFlat" id="jauge_pv"]
-bg_color = Color(0.32, 0.9, 0.61, 1)
+bg_color = Color(0.839, 1, 0.294, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
@@ -35,7 +35,7 @@ corner_radius_bottom_right = 4
 [sub_resource type="Theme" id="theme"]
 default_font = ExtResource("3")
 default_font_size = 18
-Label/colors/font_color = Color(0.95, 0.97, 1, 1)
+Label/colors/font_color = Color(1, 0.957, 0.843, 1)
 PanelContainer/styles/panel = SubResource("fond")
 ProgressBar/styles/background = SubResource("jauge_fond")
 ProgressBar/styles/fill = SubResource("jauge_pv")

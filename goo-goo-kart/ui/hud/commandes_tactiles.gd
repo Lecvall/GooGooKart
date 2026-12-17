@@ -4,7 +4,7 @@ extends Control
 signal menu_bascule(ouvert: bool)
 signal quitter
 
-const POLICE := preload("res://ui/polices/gras_italique.tres")
+const POLICE := preload("res://ui/polices/titre.tres")
 const CITRON := Color("#d6ff4b")
 const RAYON_SOCLE := 54.0
 const COURSE_LEVIER := 35.0
@@ -34,6 +34,7 @@ var solo := false
 var fin := false
 var replacement_en_cours := false
 var visee_aerienne := false
+var habillage_refonte := true
 
 static func disponible() -> bool:
 	if OS.has_feature("web"):
@@ -71,10 +72,11 @@ func _adapter() -> void:
 			zones.replacer = Rect2(x/2-110, y/2+12, 220, 48)
 		zones.quitter = Rect2(x/2-110, y/2+(66 if not fin else 12), 220, 48)
 	else:
-		zones.menu = Rect2(x-48 if visee_aerienne else x/2+106, 8, 36, 32)
+		zones.menu = Rect2(x-58, 12, 46, 44)
+		if not visee_aerienne:
+			zones.p1_tableau_scores = Rect2(x-145, 12, 78, 44)
 		if not fin and not visee_aerienne:
 			centre_joystick = Vector2(70, y-68)
-			zones.p1_tableau_scores = Rect2(138, y-59, 66, 47)
 			zones.googoo_time = Rect2(x-222, y-94, 92, 78)
 			zones.p1_objet = Rect2(x-116, y-116, 104, 100)
 			zones.p1_deraper = Rect2(x-116, y-208, 104, 78)
@@ -111,6 +113,8 @@ func _draw() -> void:
 	elif not fin and not visee_aerienne:
 		_dessiner_joystick()
 	for action: String in zones:
+		if habillage_refonte and not a_pied and not visee_aerienne and action in ["p1_objet", "googoo_time"]:
+			continue
 		var rect: Rect2 = zones[action]
 		var actif := action in doigts.values()
 		var couleur := CITRON if actif else Color("#163f38c9")
@@ -119,7 +123,7 @@ func _draw() -> void:
 		style.bg_color = couleur
 		style.border_color = bord
 		style.set_border_width_all(2)
-		style.set_corner_radius_all(16)
+		style.set_corner_radius_all(48)
 		draw_style_box(style, rect)
 		if action == "menu":
 			for dx in [-5, 3]:

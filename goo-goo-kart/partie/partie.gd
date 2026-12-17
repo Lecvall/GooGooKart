@@ -15,6 +15,7 @@ const HUD := preload("res://ui/hud.tscn")
 const KART := preload("res://karts/kart_reseau.tscn")
 const PILOTES := preload("res://karts/pilotes.gd")
 const ARENES := preload("res://arenes/catalogue.gd")
+const LIVREES_JOUEUR := preload("res://karts/livrees/selection.gd")
 const MUSIQUE_COURSE := "res://ui/musique/course.ogg"
 const MUSIQUE_KONAMI := "res://ui/musique/konami.ogg"
 const COULEURS := [Color.CRIMSON, Color.DODGER_BLUE, Color.GOLD, Color.LIME_GREEN,
@@ -26,6 +27,7 @@ var arene_id := ""  # La scène technique initiale ne fait pas partie du catalog
 var serveur := false
 var solo := false
 var pilote_solo := 0
+var livree_solo := "standard"
 ## Chemin choisi dans le menu, à charger avant l'inscription du joueur.
 var piste_solo := ""
 ## Revue d'une course de référence (identifiant de piste) : partie solo Speedrun
@@ -250,7 +252,7 @@ func _ready() -> void:
 		# Même case de départ que sur le serveur et lors de la recherche.
 		if course:
 			joueurs_min = 1
-		_inscrire_kart(1, Reseau.pseudo, pilote_solo)
+		_inscrire_kart(1, Reseau.pseudo, pilote_solo, false, "", LIVREES_JOUEUR.autoriser(livree_solo))
 	if serveur:
 		var total := 0 if not revue.is_empty() else _option_entier("--bots", 7 if solo else 0, COULEURS.size(), 0)
 		remplir_bots.call_deferred(total)
@@ -499,7 +501,7 @@ func titre_final(lignes: Array[Dictionary], nombre: int) -> String:
 	return "%s remporte la partie" % lignes[0].pseudo
 
 @rpc("any_peer", "reliable")
-func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, ticket := "") -> void:
+func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, ticket := "", livree := "standard") -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -509,7 +511,7 @@ func inscrire(pseudo: String, pilote := -1, secret := "", kart_or := false, tick
 		refuser.rpc_id(id, "Mot de passe incorrect.")
 		return
 	var inscription := {"pseudo":pseudo.strip_edges().left(24), "pilote":pilote,
-		"kart_or":kart_or, "verification":true}
+		"kart_or":kart_or, "livree":LIVREES_JOUEUR.normaliser(livree), "verification":true}
 	inscriptions_en_attente[id] = inscription
 	if not ticket.is_empty():
 		var identite := await preload("res://modes/course/annuaire.gd").demander(self,
@@ -589,11 +591,12 @@ func arene_prete() -> void:
 		return
 	inscription.verification = true
 	var dore: bool = inscription.kart_or and identites.get(id, {}).get("debloque", false) == true
+	var livree := LIVREES_JOUEUR.autoriser(inscription.get("livree", "standard"), inscription.kart_or, dore)
 	inscriptions_en_attente.erase(id)
 	statut_compte.rpc_id(id, identites.has(id))
 	if effectif() >= maximum and not _bots().is_empty():
 		_depart(_bots().back())
-	if not _inscrire_kart(id, inscription.pseudo, inscription.pilote, dore):
+	if not _inscrire_kart(id, inscription.pseudo, inscription.pilote, dore, "", livree):
 		identites.erase(id)
 		refuser.rpc_id(id)
 
@@ -682,7 +685,7 @@ func _remplir_fantomes() -> void:
 		if _inscrire_kart(prochain_bot, "Bot " + medaille, pilote, medaille == "or", medaille):
 			prochain_bot -= 1
 
-func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false, medaille := "") -> bool:
+func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false, medaille := "", livree := "standard") -> bool:
 	var reference := id < 0 and (not medaille.is_empty() or dore)
 	var places_prises := []
 	for autre: int in places:
@@ -698,7 +701,9 @@ func _inscrire_kart(id: int, pseudo: String, pilote: int, dore := false, medaill
 				continue
 			places[id] = couleur
 			var depart := _transform_depart(point, couleur)
-			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore, medaille])
+			# Extension terminale : les huit champs historiques gardent leur place.
+			var apparence := LIVREES_JOUEUR.autoriser(livree, dore, dore) if id > 0 else "standard"
+			$Apparitions.spawn([id, pseudo, couleur, depart, pilote if PILOTES.valide(pilote) else -1, course != null, dore, medaille, apparence])
 			$Combat.inscrire(id)
 			$Pouvoirs.inscrire(id, pilote)
 			if course and phase in ["depart", "en_cours"]:
@@ -773,6 +778,12 @@ func _creer_kart(donnees: Array) -> Node:
 	if dore and kart.get_node("KartRig") is KartRig:
 		kart.get_node("KartRig").dore = true
 		kart.get_node("Pseudo/Nom").modulate = Color.GOLD
+	# Le booléen Or est l'autorité historique ; une simple chaîne ne l'accorde pas.
+	var livree := LIVREES_JOUEUR.normaliser(donnees[8]) if donnees.size() > 8 else "standard"
+	livree = ("or" if dore else LIVREES_JOUEUR.autoriser(livree)) if id > 0 else "standard"
+	kart.set_meta("livree", livree)
+	if id > 0 and kart.get_node("KartRig") is KartRig:
+		kart.get_node("KartRig").livree = livree
 	if donnees.size() > 4 and PILOTES.valide(donnees[4]):
 		kart.skin = PILOTES.skin(donnees[4])
 		kart.set_meta("pilote", PILOTES.id(donnees[4]))

@@ -36,6 +36,8 @@ const MAXIMUM_BANDE := 36000
 const ETAT := {"": ["global_transform", "velocity", "vitesse_avant", "sens_derapage", "turbo_restant"],
 	"commandes": ["direction", "gaz", "frein", "derapage", "derapage_appui"], "aura": ["en_vol", "figure"]}
 
+var habillage: Control
+var lecture_suspendue := false
 var hud: CanvasLayer
 var suivi := "or"
 ## Concurrents suivis : « humain » pour le record rejoué, puis les médailles.
@@ -76,101 +78,11 @@ func _ready() -> void:
 	var partie: Node = hud.partie
 	if not partie.revue_trace.is_empty():
 		ordre.push_front("humain")
-	var entete := _boite(self, Control.PRESET_TOP_LEFT, Vector2(16, 16))
-	var pile := VBoxContainer.new()
-	pile.add_theme_constant_override("separation", 0)
-	entete.add_child(pile)
-	pile.add_child(_label("REVUE", 30, CITRON, true))
-	pile.add_child(_label(PISTES.get(partie.revue, partie.revue), 20, CREME, true))
-	var cc: int = partie.course.cylindree if partie.course else 1000
-	pile.add_child(_label("Speedrun %d cc · %s" % [cc, "record de " + _nom("humain") if ordre.has("humain") else "bots de référence"], 15, CREME))
-
-	var centre := _boite(self, Control.PRESET_CENTER_TOP, Vector2(0, 16))
-	var pile_centre := VBoxContainer.new()
-	pile_centre.add_theme_constant_override("separation", -4)
-	centre.add_child(pile_centre)
-	chrono.add_theme_font_override("font", TITRE)
-	chrono.add_theme_font_size_override("font_size", 38)
-	chrono.add_theme_color_override("font_color", CREME)
-	chrono.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chrono.custom_minimum_size.x = 230
-	pile_centre.add_child(chrono)
-	sous_titre.add_theme_font_override("font", TEXTE)
-	sous_titre.add_theme_font_size_override("font_size", 17)
-	sous_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pile_centre.add_child(sous_titre)
-
-	var droite := _boite(self, Control.PRESET_TOP_RIGHT, Vector2(-16, 16))
-	lignes.add_theme_constant_override("separation", 2)
-	lignes.custom_minimum_size.x = 250
-	droite.add_child(lignes)
-
-	annonce.add_theme_font_override("font", TITRE)
-	annonce.add_theme_font_size_override("font_size", 92)
-	annonce.add_theme_color_override("font_color", CITRON)
-	annonce.add_theme_color_override("font_outline_color", SAPIN)
-	annonce.add_theme_constant_override("outline_size", 18)
-	annonce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	annonce.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	annonce.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(annonce)
-	annonce.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	annonce.offset_bottom = -120
-
-	var bas := _boite(self, Control.PRESET_CENTER_BOTTOM, Vector2(0, -16))
-	var rangee := HBoxContainer.new()
-	rangee.add_theme_constant_override("separation", 10)
-	bas.add_child(rangee)
-	rangee.add_child(_bouton("◀", changer.bind(-1)))
-	nom_suivi.add_theme_font_override("font", TITRE)
-	nom_suivi.add_theme_font_size_override("font_size", 22)
-	nom_suivi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nom_suivi.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	nom_suivi.custom_minimum_size.x = 170
-	rangee.add_child(nom_suivi)
-	rangee.add_child(_bouton("▶", changer.bind(1)))
-	rangee.add_child(VSeparator.new())
-	bouton_sens = _bouton("◀◀", inverser)
-	bouton_sens.tooltip_text = "Marche arrière (R, Ⓧ)"
-	rangee.add_child(bouton_sens)
-	rangee.add_child(_bouton("−", accelerer.bind(-1)))
-	etiquette_vitesse.add_theme_font_override("font", TITRE)
-	etiquette_vitesse.add_theme_font_size_override("font_size", 22)
-	etiquette_vitesse.add_theme_color_override("font_color", CREME)
-	etiquette_vitesse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiquette_vitesse.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	etiquette_vitesse.custom_minimum_size.x = 84
-	rangee.add_child(etiquette_vitesse)
-	rangee.add_child(_bouton("+", accelerer.bind(1)))
-	rangee.add_child(VSeparator.new())
-	rangee.add_child(_bouton("Menu", func(): hud.pause_menu.basculer(true)))
-
-	# Au-dessus de la barre du bas, qui occupe le centre jusqu'à 640 px de large.
-	_boite(self, Control.PRESET_BOTTOM_LEFT, Vector2(16, -96)).add_child(commandes)
+	habillage = preload("res://ui/refonte/en_jeu/revue.gd").new()
+	habillage.revue = self
+	add_child(habillage)
+	habillage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_appliquer_vitesse()
-
-	# Bilan affiché quand tous les concurrents ont franchi la ligne.
-	bilan.add_theme_stylebox_override("panel", _style(Color(SAPIN, 0.94), 18, 22))
-	bilan.hide()
-	add_child(bilan)
-	bilan.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	bilan.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bilan.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var pile_bilan := VBoxContainer.new()
-	pile_bilan.add_theme_constant_override("separation", 8)
-	bilan.add_child(pile_bilan)
-	var titre_bilan := _label("Course terminée", 32, CITRON, true)
-	titre_bilan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pile_bilan.add_child(titre_bilan)
-	lignes_bilan.add_theme_constant_override("separation", 2)
-	pile_bilan.add_child(lignes_bilan)
-	var boutons := HBoxContainer.new()
-	boutons.alignment = BoxContainer.ALIGNMENT_CENTER
-	boutons.add_theme_constant_override("separation", 12)
-	pile_bilan.add_child(boutons)
-	bouton_revoir = _bouton("Revoir", func(): partie.revoir.emit())
-	boutons.add_child(bouton_revoir)
-	boutons.add_child(_bouton("Classements", func(): hud.quitter.emit()))
 	_suivre(partie.revue_medaille if partie.revue_medaille in ordre else ordre[0])
 
 func _boite(parent: Control, ancre: int, decalage: Vector2) -> PanelContainer:
@@ -229,6 +141,18 @@ func _menu_ouvert() -> bool:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_echo() or _menu_ouvert():
+		return
+	if (ev is InputEventKey and ev.pressed and ev.keycode == KEY_SPACE) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_A):
+		basculer_lecture()
+		get_viewport().set_input_as_handled()
+		return
+	if (ev is InputEventKey and ev.pressed and ev.keycode == KEY_C) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_Y):
+		habillage.basculer_commandes()
+		get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventKey and ev.pressed and ev.keycode == KEY_HOME:
+		hud.partie.revoir.emit()
+		get_viewport().set_input_as_handled()
 		return
 	if ev is InputEventJoypadMotion:
 		# Le stick envoie un flot d'événements : un seul changement par poussée.
@@ -294,10 +218,18 @@ func inverser() -> void:
 	var partie: Node = hud.partie
 	if partie.course == null or partie.phase != "en_cours" or _nombre() == 0:
 		return
+	lecture_suspendue = false
 	arriere = not arriere
 	if arriere and not partie.revue_figee:
 		_figer()
 	_appliquer_vitesse()
+
+func basculer_lecture() -> void:
+	lecture_suspendue = not lecture_suspendue
+	if lecture_suspendue:
+		if not hud.partie.revue_figee: _figer()
+	elif not arriere and curseur >= _nombre():
+		_reprendre()
 
 func changer(sens: int) -> void:
 	_suivre(ordre[wrapi(ordre.find(suivi) + sens, 0, ordre.size())])
@@ -343,7 +275,7 @@ func _suivre(cle: String) -> void:
 ## d'affichage ralentit la course rejouée sans fausser ses temps.
 func _physics_process(_delta: float) -> void:
 	var partie: Node = hud.partie
-	if _menu_ouvert() or partie.course == null or partie.phase != "en_cours":
+	if lecture_suspendue or _menu_ouvert() or partie.course == null or partie.phase != "en_cours":
 		return
 	if partie.revue_figee:
 		_derouler()
@@ -541,13 +473,13 @@ func _process(_delta: float) -> void:
 	var total := _total(suivi)
 	chrono.text = Affichage.temps(total if total else maintenant)
 	chrono.add_theme_color_override("font_color", CITRON if total else CREME)
-	sous_titre.add_theme_color_override("font_color", _couleur(suivi))
+	sous_titre.add_theme_color_override("font_color", CREME)
 	if total:
-		sous_titre.text = "%s · arrivé" % _nom(suivi)
+		sous_titre.text = "Arrivé"
 	elif ligne_suivie.is_empty():
-		sous_titre.text = _nom(suivi)
+		sous_titre.text = "Grille"
 	else:
-		sous_titre.text = "%s · tour %d / %d" % [_nom(suivi), ligne_suivie.tour, course.tours]
+		sous_titre.text = "Tour %d / %d" % [ligne_suivie.tour, course.tours]
 	_afficher_lignes(bots, course.tours)
 	# Rembobiner avant une arrivée retire le bilan, qui revient à la fin.
 	var arrives := bots.size() == ordre.size() and ordre.all(func(c: String): return _total(c) > 0)
@@ -559,28 +491,7 @@ func _process(_delta: float) -> void:
 			bilan.hide()
 
 func _afficher_lignes(bots: Array, tours: int) -> void:
-	while lignes.get_child_count() < bots.size():
-		var ligne := HBoxContainer.new()
-		ligne.add_theme_constant_override("separation", 10)
-		for largeur in [28, 110, 100]:
-			var cellule := _label("", 18, CREME, true)
-			cellule.custom_minimum_size.x = largeur
-			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			cellule.clip_text = true
-			ligne.add_child(cellule)
-		ligne.get_child(2).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		lignes.add_child(ligne)
-	for i in bots.size():
-		var e: Dictionary = bots[i]
-		var cle := _cle(e)
-		var cellules := lignes.get_child(i).get_children()
-		var couleur := _couleur(cle)
-		var total := _total(cle)
-		cellules[0].text = ("▶" if cle == suivi else "") + str(i + 1)
-		cellules[1].text = _nom(cle)
-		cellules[2].text = Affichage.temps(total) if total else "Tour %d/%d" % [e.tour, tours]
-		for cellule: Label in cellules:
-			cellule.add_theme_color_override("font_color", couleur)
+	habillage.afficher_lignes(bots, tours)
 
 func _afficher_bilan(bots: Array) -> void:
 	for ligne in lignes_bilan.get_children():

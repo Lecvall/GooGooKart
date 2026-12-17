@@ -34,6 +34,7 @@ var piste_id := "voie_lardon"
 var mode := "Bataille"
 var fantomes := false # Course classique ; quatre fantômes toujours présents en Speedrun.
 var kart_or := false
+var livree_kart := "standard"
 var bouton_fantomes: Button
 var speedrun := false
 var rattrapage := true
@@ -117,7 +118,7 @@ func _ready() -> void:
 	compte.expire.connect(_compte_expire)
 	compte.restauration_finie.connect(_restauration_finie)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	vitrine = load("res://ui/vitrine/vitrine.gd").new()
+	vitrine = load("res://ui/refonte/depart/accueil_vitrine.gd").new()
 	add_child(vitrine)
 	vitrine.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(cadre)
@@ -158,8 +159,14 @@ func _precharger() -> void:
 func _adapter() -> void:
 	var rect := TACTILE.zone_sure(size) if tactile else Rect2(Vector2.ZERO, size)
 	var facteur := minf(rect.size.x/1152.0, rect.size.y/648.0)
+	cadre.size = Vector2(1152, 648)
+	if tactile and ecran in ["accueil", "liste", "creation", "regles"] and rect.size.x / maxf(rect.size.y, 1) > 1152.0 / 648.0:
+		facteur = rect.size.x / 1152.0
+		cadre.size.y = rect.size.y / facteur
 	cadre.scale = Vector2.ONE * facteur
 	cadre.position = rect.position + (rect.size - cadre.size * facteur) / 2
+	page.size = cadre.size
+	preload("res://ui/refonte/depart/ecrans.gd").adapter(self)
 
 func _placer(n: Control, parent: Control, x: int, y: int, l: int, h: int) -> void:
 	parent.add_child(n)
@@ -285,6 +292,8 @@ func _ouvrir(nom: String) -> void:
 		page = Control.new()
 		cadre.add_child(page)
 	ecran = nom
+	_adapter()
+	preload("res://ui/refonte/depart/fond.gd").installer(self, nom == "accueil")
 	capture = ""
 	horloge.stop()
 	vitrine.montrer(nom == "accueil", nom not in ["pilotes", "arenes"])
@@ -329,49 +338,7 @@ func accueil() -> void:
 	var retour := ecran
 	choix_solo = false
 	_ouvrir("accueil")
-	var enseigne := Control.new()
-	_placer(enseigne, page, 42, 48, 480, 194)
-	enseigne.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	enseigne.pivot_offset = enseigne.size / 2
-	enseigne.rotation = -0.012
-	var balance := enseigne.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	balance.tween_property(enseigne, "rotation", 0.012, 1.3)
-	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE * 1.025, 1.3)
-	balance.tween_property(enseigne, "rotation", -0.012, 1.3)
-	balance.parallel().tween_property(enseigne, "scale", Vector2.ONE, 1.3)
-	var pavillon := TextureRect.new()
-	pavillon.texture = load("res://ui/theme/logo.svg")
-	pavillon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_placer(pavillon, enseigne, 0, 0, 480, 194)
-	var logo := _texte(enseigne,"GooGoo",86,12,350,104,75,CREME,true)
-	var kart := _texte(enseigne,"Kart",172,76,240,104,77,CITRON,true)
-	for mot in [logo,kart]:
-		mot.rotation = -0.065
-		mot.add_theme_constant_override("outline_size",14)
-		mot.add_theme_color_override("font_outline_color",SOMBRE)
-	var solo := _bouton(page,"Solo avec bots",85,274,386,64,func():
-		choix_solo = true
-		choix_arene(),29)
-	var multi := _bouton(page,"Multijoueur         »",85,351,386,74,liste,33)
-	var classement := _bouton(page,"Classements",85,438,386,60,classements,26)
-	var parametres := _bouton(page,"Options",85,512,386,54,options,24)
-	var acces_compte := Control.new()
-	_placer(acces_compte, page, 0, 0, 1152, 570)
-	acces_compte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var profil := _panneau(acces_compte, 650, 310, 460, 254, SOMBRE)
-	var statut: String = "Connecté : " + compte.pseudo if compte.connecte() else ("Session à vérifier" if compte.restauration != "terminee" else "Invité • " + pseudo)
-	var identite := _texte(profil, statut, 18, 8, 424, 38, 25, CITRON, true)
-	identite.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_bouton(profil, "Restaurer le compte" if compte.restauration != "terminee" else ("Mon compte" if compte.connecte() else "Connexion / Inscription"), 18, 54, 424, 48, ouvrir_compte, 23)
-	var info := _texte(profil, "Compte facultatif. Jouez tout de suite !\nInvité : chronos Speedrun et progression\nBot or non sauvegardés." if not compte.connecte() else "Sauvegarde des prochains résultats\nsur les salons officiels.\nClassement public.", 18, 110, 424, 82, 18, CREME)
-	if compte.restauration != "terminee":
-		info.text = "Vérification de la session enregistrée.\nChoix hors ligne disponible, sans sauvegarde."
-	_texte(profil, "Session expirée ou révoquée.\nReconnectez-vous pour sauvegarder." if not avis_compte.is_empty() else "", 18, 197, 424, 48, 16, CITRON)
-	{"arenes":solo, "classements":classement, "options":parametres}.get(retour, multi).grab_focus()
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_texte(page,"✚   Choisir        Ⓐ   Valider",61,592,710,44,21,CREME,true)
-	if not OS.has_feature("web"):
-		_bouton(page,"Quitter",979,592,138,44,get_tree().quit)
+	preload("res://ui/refonte/depart/ecrans.gd").accueil(self, retour)
 
 func _bandeau(parent: Control, titre: String, x: int, y: int, largeur: int, hauteur: int) -> void:
 	var bande := _panneau(parent, x, y, largeur, hauteur, VERT)
@@ -413,12 +380,12 @@ func _afficher_carte(id: String) -> void:
 	if connue:
 		apercu.texture = _vignette(id)
 		nom_carte.text = PISTES.get(id, ARENES.nom(id))
-		nom_carte.add_theme_font_size_override("font_size", 35)
-		_ajuster(nom_carte, 285)
+		nom_carte.add_theme_font_size_override("font_size", 27 if ecran == "creation" else 31)
+		_ajuster(nom_carte, nom_carte.size.x)
 
 func _apercu_salon() -> void:
 	var id := str(selection.get("piste_id", selection.get("arene_id", "")))
-	if id.is_empty() and not selection.get("manuel", false):
+	if id.is_empty():
 		var lieu: String = selection.get("arene", ARENES.nom(ARENES.DEFAUT))
 		for cle: String in ARENES.ARENES.keys() + PISTES.keys():
 			if lieu == PISTES.get(cle, ARENES.nom(cle)):
@@ -431,41 +398,7 @@ func liste(avis := "") -> void:
 	var precedente := selection
 	_ouvrir("liste")
 	selection = serveur
-	var panneau := _entete("Liste des serveurs")
-	_texte(panneau,"Pseudo",23,16,130,42,24,CREME,true)
-	champ_pseudo = _champ(panneau,pseudo,"Votre pseudo",182,16,474)
-	champ_pseudo.max_length = 24
-	champ_pseudo.editable = not compte.connecte()
-	champ_pseudo.tooltip_text = "Pseudo du compte verrouillé. Déconnectez-vous pour jouer en invité." if compte.connecte() else "Pseudo invité : aucun résultat personnel sauvegardé."
-	if compte.connecte():
-		champ_pseudo.focus_mode = Control.FOCUS_NONE
-	champ_pseudo.text_changed.connect(_memoriser)
-	_texte(panneau,"SALONS   ·   MODE / ARÈNE   ·   JOUEURS   ·   ÉTAT",24,62,620,28,16,CITRON,true)
-	var vue := ScrollContainer.new()
-	_placer(vue,panneau,18,92,646,244)
-	vue.follow_focus = true
-	lignes = VBoxContainer.new()
-	lignes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vue.add_child(lignes)
-	_remplir_liste()
-	message = _texte(panneau,avis,24,341,637,44,21,CREME)
-	_ajuster(message, 637)
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
-	_bouton(page,"Ⓨ   Actualiser",212,592,220,44,actualiser)
-	var creer := _bouton(page,"Ⓧ   Créer un serveur",448,592,325,44,creation)
-	_bouton(page,"Ⓐ   Rejoindre",797,592,320,44,func(): _choisir(selection))
-	var initial: Control = lignes.get_child(0)
-	if retour == "creation":
-		initial = creer
-	elif retour == "pilotes":
-		if precedente.get("manuel", false):
-			initial = lignes.get_child(-1)
-		else:
-			for i in liste_connue.size():
-				if liste_connue[i].get("adresse") == precedente.get("adresse"):
-					initial = lignes.get_child(i)
-	initial.grab_focus()
+	preload("res://ui/refonte/depart/ecrans.gd").liste(self, avis, retour, precedente)
 	actualiser()
 	horloge.start(5)
 
@@ -477,36 +410,14 @@ var boutons_onglets := {}
 ## Deux onglets : Général (sons, commandes) et Graphismes (réglages des machines modestes).
 func options(onglet := "general") -> void:
 	_ouvrir("options")
-	var panneau := _entete("Options")
-	boutons_onglets.clear()
-	var x := 26
-	for nom: String in ONGLETS_OPTIONS:
-		boutons_onglets[nom] = _bouton(panneau, ONGLETS_OPTIONS[nom], x, 12, 306, 42, _onglet.bind(nom), 22)
-		x += 324
-	contenu_options = Control.new()
-	_placer(contenu_options, panneau, 14, 64, 654, 326)
-	_onglet(onglet)
-	boutons_onglets[onglet].grab_focus()
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_bouton(page,"Ⓑ   Retour",28,592,170,44,accueil)
-	_texte(page,"LB RB   Onglet       Ⓐ   Modifier",585,592,420,44,22,CREME,true)
+	var vue_options := preload("res://ui/refonte/personnel/options.gd").new()
+	page.add_child(vue_options)
+	contenu_options = vue_options
+	vue_options.installer(self, onglet)
 
 func _onglet(nom: String) -> void:
-	onglet_options = nom
-	capture = ""
-	for enfant in contenu_options.get_children():
-		contenu_options.remove_child(enfant)
-		enfant.queue_free()
-	for autre: String in boutons_onglets:
-		var bouton: Button = boutons_onglets[autre]
-		if autre == nom:
-			bouton.add_theme_color_override("font_color", CITRON)
-		else:
-			bouton.remove_theme_color_override("font_color")
-	if nom == "general":
-		_options_general()
-	else:
-		_options_graphismes()
+	if is_instance_valid(contenu_options) and contenu_options.has_method("afficher"):
+		contenu_options.afficher(nom)
 
 func _options_general() -> void:
 	var vue := ScrollContainer.new()
@@ -643,6 +554,7 @@ func ouvrir_compte() -> void:
 	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	modal = preload("res://ui/panneau_compte.gd").new()
 	modal.compte = compte
+	modal.set_meta("menu", self)
 	modal.fermer.connect(func():
 		_fermer_modal()
 		_rafraichir_compte()
@@ -654,50 +566,7 @@ func ouvrir_compte() -> void:
 	modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _remplir_liste() -> void:
-	var focus := get_viewport().gui_get_focus_owner()
-	var restaurer := focus != null and lignes.is_ancestor_of(focus)
-	var ancienne: String = selection.get("adresse","")
-	for enfant in lignes.get_children():
-		lignes.remove_child(enfant)
-		enfant.queue_free()
-	var entrees := liste_connue.duplicate()
-	if entrees.is_empty():
-		entrees.append(serveur)
-	entrees.append({"nom":"Adresse manuelle…","manuel":true})
-	selection = entrees[0]
-	for entree: Dictionary in entrees:
-		var libelle: String = entree.nom
-		var groupe := false
-		if not entree.get("manuel",false):
-			var phase: String = {"attente":"En attente","en_cours":"En partie","scores":"Scores",
-				"balade":"Balade","départ":"Départ","course":"En course","résultats":"Résultats"}.get(entree.get("etat",""),"Connexion…")
-			var lieu: String = "Speedrun" if entree.get("speedrun",false) else entree.get("mode","Bataille")
-			var arene: String = entree.get("arene",ARENES.nom(ARENES.DEFAUT))
-			if not arene.is_empty():
-				lieu += " · " + arene
-			if entree.has("cylindree"):
-				lieu += " · %dcc" % int(entree.cylindree)
-			libelle += "\n%s    %s/%s    %s" % [lieu,str(int(entree.joueurs)) if entree.has("joueurs") else "—",int(entree.get("max",8)),phase]
-			if entree.get("mot_de_passe",false):
-				libelle += "    🔒 Protégé"
-			groupe = entree.get("speedrun", false) or entree.get("fantomes", false)
-			if groupe:
-				libelle += "\nDiamant / Or / Argent / Bronze"
-		var bouton := _bouton(lignes,libelle,0,0,580,76 if groupe else 52,_choisir.bind(entree),17)
-		bouton.tooltip_text = libelle
-		bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		bouton.custom_minimum_size.y = 76 if groupe else 58
-		bouton.clip_text = true
-		bouton.focus_entered.connect(func():
-			selection = entree
-			_apercu_salon())
-		if entree.get("adresse","") == ancienne:
-			selection = entree
-			if restaurer:
-				bouton.grab_focus()
-	_apercu_salon()
-	if restaurer and not get_viewport().gui_get_focus_owner():
-		lignes.get_child(0).grab_focus()
+	preload("res://ui/refonte/depart/ecrans.gd").remplir_liste(self)
 
 func actualiser() -> void:
 	if ecran in ["liste", "pilotes"] and not modal and requete.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
@@ -719,84 +588,9 @@ func _statut_recu(resultat: int, code: int, _entetes: PackedStringArray, corps: 
 
 func classements(focus_cc := false) -> void:
 	_ouvrir("classements")
-	var p := _entete("Classements")
-	_afficher_carte(piste_id)
-	p.size = Vector2(730,445)
-	p.position = Vector2(380,132)
-	var piste := _bouton(p,PISTES[piste_id] + "   ›",18,12,435,48,func():
-		var ids := PISTES.keys()
-		piste_id = ids[(ids.find(piste_id)+1)%ids.size()]
-		classements(),24)
-	var cc := _bouton(p,"%dcc   ›" % cylindree,470,12,240,48,func():
-		var classes := Cylindree.FACTEURS.keys()
-		cylindree = classes[(classes.find(cylindree)+1)%classes.size()]
-		classements(true),24)
-	(cc if focus_cc else piste).grab_focus()
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_bouton(page,"Ⓑ   Retour",35,592,186,44,accueil)
-	_bouton(page,"Contre-la-montre   ›",755,592,355,44,_creer.bind(true))
-	aide_places = _texte(page,"Privé · 1 humain + 4 fantômes",252,592,490,44,19,CREME)
-	_bouton(page,"Mon compte" if compte.connecte() else "Connexion / Inscription",35,225,317,48,ouvrir_compte,21)
-	_panneau(page,35,281,317,98,SOMBRE)
-	var identite := _texte(page, "Connecté :\n" + compte.pseudo if compte.connecte() else "Classement public\nInvité : aucun record personnel", 41, 295, 305, 66, 19, CREME)
-	identite.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	identite.size = Vector2(305, 66)
-	_bouton(page,"Pseudo verrouillé • Compte" if compte.connecte() else "Changer de pseudo invité",35,421,317,46,func():
-		if compte.connecte():
-			ouvrir_compte()
-			return
-		selection = {"nom":"Contre-la-montre"}
-		_dialogue("Pseudo",pseudo,false,func(valeur):
-			_memoriser(valeur.strip_edges().left(24))
-			classements()),21)
-	_encart_progression_classement()
-	var perso := _texte(p,"Chargement…",22,390,685,38,21,CITRON,true)
-	var chemin := "/classement?piste=%s&cylindree=%d" % [piste_id.uri_encode(),cylindree]
-	var reperes := REFERENCE_OR.reperes(piste_id, cylindree)
-	var resultat = null
-	var reponse: Dictionary = await compte.demander(chemin)
-	if reponse.ok:
-		resultat = reponse.donnees
-	if not is_instance_valid(p) or p.get_parent() != page:
-		return
-	if not _classement_valide(resultat):
-		if not reperes.is_empty():
-			_classement_reference(p, {"top": [], "personnel": null}, perso, reperes, false)
-		else:
-			perso.text = "Classement indisponible."
-		return
-	# L'identité ne se déduit jamais d'un pseudo invité ou d'un ancien profil local.
-	if not compte.connecte():
-		resultat.personnel = null
-	elif resultat.get("personnel") and resultat.personnel.get("pseudo") != compte.pseudo:
-		resultat.personnel = null
-	if not reperes.is_empty():
-		_classement_reference(p, resultat, perso, reperes)
-		return
-	var affichage := preload("res://modes/course/affichage.gd")
-	perso.text = "%s   ·   Record personnel   %s" % [compte.pseudo, affichage.temps(resultat.get("personnel").temps) if resultat.get("personnel") else "—"] if compte.connecte() else "Classement public • Connexion pour votre record personnel"
-	_ajuster(perso,680)
-	if resultat.top.is_empty():
-		_texte(p,"Aucun temps enregistré. À toi de jouer !",42,175,650,60,24,CREME,true)
-		return
-	var lignes_top := [["Rang","Pseudo","Pilote","Total","Meilleur tour","Date"]]
-	for e: Dictionary in resultat.top:
-		lignes_top.append([_rang_revue(e),affichage.nom_record(e),affichage.personnage(e.pilote),affichage.temps(e.temps),
-			affichage.temps(e.meilleur),String(e.date).left(10)])
-	var largeurs := [58,120,160,108,136,110]
-	for i in lignes_top.size():
-		var couleur := CITRON if i == 0 or (compte.connecte() and affichage.record_du_compte(resultat.top[i - 1], compte.pseudo)) else CREME
-		if i > 0 and resultat.top[i - 1].get("revue") == true:
-			_ligne_revue(p, 68 + i * 29, 29, couleur, _revoir_record.bind(resultat.top[i - 1]), "Revoir la course de " + resultat.top[i - 1].pseudo)
-		var x := 22
-		for j in largeurs.size():
-			var cellule := _texte(p,lignes_top[i][j],x,68+i*29,largeurs[j]-6,29,18,couleur,i == 0)
-			if j == 1 and i > 0:
-				_ajuster(cellule, largeurs[j] - 8)
-			cellule.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			cellule.size.x = largeurs[j]-8
-			cellule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			x += largeurs[j]
+	var vue_classement := preload("res://ui/refonte/personnel/classements.gd").new()
+	page.add_child(vue_classement)
+	vue_classement.installer(self, focus_cc)
 
 func _classement_valide(resultat) -> bool:
 	if not resultat is Dictionary or not resultat.get("top") is Array:
@@ -965,7 +759,7 @@ func _encart_progression_classement() -> void:
 	nom_carte.add_theme_font_size_override("font_size", 28)
 	nom_carte.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nom_carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ajuster(nom_carte, 285)
+	_ajuster(nom_carte, nom_carte.size.x)
 	page.remove_child(ancien)
 	ancien.queue_free()
 	var progression := _texte(colonne, "", 0, 0, 293, 0, 16, Color.GOLD, true)
@@ -1054,188 +848,14 @@ func _creer(rapide := false) -> void:
 ## retour : bouton qui reprend le focus en revenant d’un sous-écran (« arene » ou « regles »).
 func creation(retour := "") -> void:
 	_ouvrir("creation")
-	var p := _entete("Créer un serveur")
-	_texte(p,"Nom du serveur",22,10,258,42,23,CREME,true)
-	var nom := _champ(p,nom_serveur,"Chez Knacki",278,10,380)
-	nom.max_length = 28
-	nom.text_changed.connect(func(valeur): nom_serveur = valeur)
-	_texte(p,"Mot de passe",22,55,253,42,23,CREME,true)
-	var secret := _champ(p,mot_de_passe,"facultatif",278,55,380,true)
-	secret.max_length = 128
-	secret.text_changed.connect(func(valeur): mot_de_passe = valeur)
-	_texte(p,"Mode de jeu",22,100,246,42,23,CREME,true)
-	var lieu := _texte(p,"Arène",22,145,250,42,23,CREME,true)
-	var arene := _bouton(p,ARENES.nom(arene_id) + "   ›",278,145,380,42,choix_arene,24)
-	var circuit := _texte(p,PISTES[piste_id],350,145,236,42,24,CITRON,true)
-	circuit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var changer_piste := func(delta: int):
-		var ids := PISTES.keys()
-		piste_id = ids[posmod(ids.find(piste_id) + delta, ids.size())]
-		circuit.text = PISTES[piste_id]
-		circuit.add_theme_font_size_override("font_size", 24)
-		_ajuster(circuit, 226)
-		_afficher_carte(piste_id if mode == "Course" else arene_id)
-	var piste_precedente := _bouton(p,"‹",278,145,72,42,changer_piste.bind(-1),28)
-	var piste_suivante := _bouton(p,"›",586,145,72,42,changer_piste.bind(1),28)
-	var ligne_cc := Control.new()
-	_placer(ligne_cc, p, 0, 190, 682, 42)
-	_texte(ligne_cc,"Cylindrée",22,0,231,42,23,CREME,true)
-	var valeur_cc := _texte(ligne_cc,"%dcc" % cylindree,350,0,236,42,25,CITRON,true)
-	valeur_cc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var changer_cc := func(delta: int):
-		var classes := Cylindree.FACTEURS.keys()
-		cylindree = classes[posmod(classes.find(cylindree) + delta, classes.size())]
-		valeur_cc.text = "%dcc" % cylindree
-	_bouton(ligne_cc,"‹",278,0,72,42,changer_cc.bind(-1),28)
-	_bouton(ligne_cc,"›",586,0,72,42,changer_cc.bind(1),28)
-	var suite := Control.new()
-	_placer(suite, p, 0, 190, 682, 208)
-	_texte(suite,"Joueurs max",22,0,231,42,23,CREME,true)
-	_bouton(suite,"‹",278,0,72,42,_places.bind(-1),28)
-	boutons_places = _texte(suite,"",350,0,236,42,25,CITRON,true)
-	boutons_places.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(suite,"›",586,0,72,42,_places.bind(1),28)
-	var titre_bots := _texte(suite,"Bots",22,45,231,42,23,CREME,true)
-	var nombre := _texte(suite,"",350,45,236,42,25,CITRON,true)
-	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var changer_bots := func(delta: int):
-		var cle := "Speedrun" if mode == "Course" and speedrun else mode
-		bots_par_mode[cle] = clampi(bots_par_mode[cle] + delta, 0, 7)
-		nombre.text = str(bots_par_mode[cle])
-	_bouton(suite,"‹",278,45,72,42,changer_bots.bind(-1),28)
-	_bouton(suite,"›",586,45,72,42,changer_bots.bind(1),28)
-	var titre_niveau := _texte(suite,"Niveau des bots",22,90,250,42,23,CREME,true)
-	bouton_niveau = _bouton(suite,NIVEAUX[niveau].capitalize() + "   ›",278,90,380,42,_changer_niveau,22)
-	var afficher_fantomes := func():
-		var actif := mode == "Course" and (speedrun or fantomes)
-		titre_bots.text = "Bots ordinaires" if mode == "Course" else "Bots"
-		titre_niveau.text = "Niveau des bots"
-		bouton_fantomes.text = "4 fantômes imposés" if speedrun else ("Fantômes · 4" if actif else "Fantômes · Aucun")
-		bouton_fantomes.disabled = speedrun
-		bouton_fantomes.set_pressed_no_signal(actif)
-		changer_bots.call(0)
-	var basculer_fantomes := func():
-		if speedrun:
-			return
-		fantomes = not fantomes
-		afficher_fantomes.call()
-		_places(0)
-	bouton_fantomes = _bouton(suite,"",447,90,211,42,basculer_fantomes,18)
-	bouton_fantomes.toggle_mode = true
-	bouton_fantomes.tooltip_text = "Diamant, Or, Argent et Bronze courent ensemble, hors quota. Bats Or à 1000 cc sur les cinq circuits historiques pour débloquer le kart or."
-	_texte(suite,"Options",22,135,250,42,23,CREME,true)
-	var regles := _bouton(suite,_resume_regles() + "   ›",278,135,380,42,choix_regles,22)
-	var taille := 22
-	while taille > 14 and police_titre.get_string_size(regles.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > 340:
-		taille -= 1
-	regles.add_theme_font_size_override("font_size", taille)
-	aide_places = _texte(suite,"",24,179,635,28,18)
-	_places(0)
-	var boutons_modes := {}
-	var verrou := _texte(p,"🔒 Embrouilles",520,100,138,42,16)
-	var classique := regles.text
-	var chrono := _bouton(p,"Speedrun",516,100,142,42,func(): pass,19)
-	chrono.toggle_mode = true
-	chrono.set_pressed_no_signal(speedrun)
-	var choisir_mode := func(valeur: String):
-		mode = valeur
-		var course := mode == "Course"
-		ligne_cc.visible = course
-		bouton_fantomes.visible = course
-		bouton_niveau.size.x = 160 if course else 380
-		bouton_niveau.pivot_offset = bouton_niveau.size / 2
-		suite.position.y = 235 if course else 190
-		p.position.y = 126 if course else 137
-		p.size.y = 447 if course else 402
-		lieu.text = "Circuit" if course else "Arène"
-		arene.visible = not course
-		circuit.visible = course
-		piste_precedente.visible = course
-		piste_suivante.visible = course
-		_afficher_carte(piste_id if mode == "Course" else arene_id)
-		afficher_fantomes.call()
-		chrono.visible = course
-		verrou.visible = not course
-		regles.disabled = course and speedrun
-		regles.text = classique
-		if course:
-			regles.text = "Sans objets ni pouvoirs" if speedrun else "Objets de rattrapage · %s   ›" % ("Oui" if rattrapage else "Non")
-			regles.add_theme_font_size_override("font_size", 19)
-		else:
-			regles.add_theme_font_size_override("font_size", taille)
-		_places(0)
-		for choix: String in boutons_modes:
-			boutons_modes[choix].set_pressed_no_signal(choix == mode)
-	chrono.pressed.connect(func():
-		speedrun = not speedrun
-		chrono.set_pressed_no_signal(speedrun)
-		choisir_mode.call(mode))
-	var bataille := _bouton(p,"Bataille",278,100,112,42,choisir_mode.bind("Bataille"),19)
-	var course := _bouton(p,"Course",400,100,106,42,choisir_mode.bind("Course"),19)
-	bataille.toggle_mode = true
-	course.toggle_mode = true
-	p.move_child(bataille, lieu.get_index())
-	p.move_child(course, lieu.get_index())
-	boutons_modes["Bataille"] = bataille
-	boutons_modes["Course"] = course
-	choisir_mode.call(mode)
-	_panneau(page,0,580,1152,68,SOMBRE).theme_type_variation = &"BarreNue"
-	_bouton(page,"Ⓑ   Retour",35,592,186,44,liste)
-	_bouton(page,"Créer",810,592,300,44,_creer)
-	{"arene":arene, "regles":regles}.get(retour, nom).grab_focus()
+	preload("res://ui/refonte/depart/ecrans.gd").creation(self, retour)
 
 func choix_arene(pistes := false) -> void:
 	_ouvrir("arenes")
-
-	var logo := _texte(page, "GooGooKart", 36, 24, 292, 70, 43, CREME, true)
-	logo.rotation = -0.035
-	logo.add_theme_constant_override("outline_size", 10)
-	logo.add_theme_color_override("font_outline_color", SOMBRE)
-	_bandeau(page, "Choisir un circuit" if pistes else "Choisir une arène", 330, 25, 790, 72)
-
-	var bas := _panneau(page, 0, 580, 1152, 68, SOMBRE)
-	var aide := _texte(bas, "", 224, 10, 618, 48, 23, CREME, true)
-	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton(bas, "Ⓑ   Retour", 28, 12, 170, 44, _retour_arene)
-	if choix_solo:
-		_bouton(bas, "Arènes   ›" if pistes else "Circuits   ›", 865, 12, 255, 44,
-			choix_arene.bind(not pistes))
-
-	var bouton_initial: Button
-	var ids := PISTES.keys() if pistes else ARENES.ARENES.keys()
-	var colonnes := maxi(3, ceili(ids.size() / 2.0))
-	var largeur_carte := floori((1116.0 - 14 * colonnes) / colonnes)
-	for i in ids.size():
-		var id := str(ids[i])
-		var disponible := pistes or ARENES.disponible(id)
-		var colonne := i % colonnes
-		@warning_ignore("integer_division")
-		var rangee := i / colonnes
-		var action := _valider_piste_solo.bind(id) if pistes else _valider_arene.bind(id)
-		var bouton := _bouton(page, "", 25 + colonne * (largeur_carte + 14), 112 + rangee * 226,
-			largeur_carte, 210, action)
-		_animer_carte(bouton, disponible)
-		var image := TextureRect.new()
-		image.texture = _vignette(id)
-		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(image, bouton, 13, 12, largeur_carte - 26, 146)
-		var nom := _texte(bouton, PISTES[id] if pistes else ARENES.nom(id), 8, 158,
-			largeur_carte - 16, 42, 28 if colonnes == 3 else 24, CREME, true)
-		nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if not disponible:
-			var badge := _panneau(bouton, largeur_carte - 115, 15, 100, 25, SOMBRE)
-			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var mention := _texte(badge, "À venir", 0, 0, 100, 25, 16, CREME, true)
-			mention.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bouton.focus_entered.connect(func():
-			nom.add_theme_color_override("font_color", SOMBRE)
-			aide.text = ("" if tactile else "✚   Parcourir       Ⓐ   Choisir") if disponible else "Cette arène est à venir.")
-		bouton.focus_exited.connect(func(): nom.add_theme_color_override("font_color", CREME))
-		if id == (piste_id if pistes else arene_id):
-			bouton_initial = bouton
-	bouton_initial.grab_focus()
+	var vue := preload("res://ui/refonte/selections/circuits.gd").new()
+	vue.menu = self
+	vue.pistes = pistes
+	page.add_child(vue)
 
 func _retour_arene() -> void:
 	if choix_solo:
@@ -1253,7 +873,12 @@ func _valider_arene(id: String) -> void:
 			creation("arene")
 
 func _valider_piste_solo(id: String) -> void:
+	if not PISTES.has(id):
+		return
 	piste_id = id
+	if not choix_solo:
+		creation("arene")
+		return
 	selection = {"mode": "Course", "piste_id": id}
 	choix_pilote()
 
@@ -1280,108 +905,13 @@ func _progression(texte: Label, bouton: Button = null) -> void:
 
 func choix_pilote(adresse := "") -> void:
 	kart_or = false
+	livree_kart = "standard"
 	adresse_en_attente = adresse
 	_ouvrir("pilotes")
 	badges_pris.clear()
-	_bandeau(page, "Choisir un pilote", 365, 40, 738, 82)
-	var avant_jeu: String = "Solo : chronos et progression Bot or non sauvegardés." if choix_solo else ("Invité : chronos Speedrun et progression Bot or non sauvegardés." if not compte.connecte() else "Connecté : " + compte.pseudo + " • Sauvegarde sur salons officiels")
-	var avis := _texte(page, avant_jeu, 380, 103, 730, 27, 16, CITRON)
-	avis.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var panneau := _panneau(page, 396, 137, 682, 402, SOMBRE)
-	var presentation := _panneau(page, 12, 24, 349, 535, SOMBRE)
-	var grand := TextureRect.new()
-	grand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	grand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_placer(grand, presentation, 12, 12, 325, 231)
-	grand.pivot_offset = grand.size / 2
-	var ruban := _panneau(presentation, 9, 245, 331, 42, SOMBRE)
-	ruban.add_theme_stylebox_override("panel", _style(Color("#006758"), 12))
-	var nom := _texte(ruban, "", 8, 0, 315, 42, 24, CITRON, true)
-	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var description := _texte(presentation, "", 16, 290, 317, 68, 18)
-	description.add_theme_constant_override("line_spacing", 1)
-	description.add_theme_constant_override("paragraph_spacing", 0)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var recharge := _texte(presentation, "", 16, 364, 317, 22, 16, CITRON, true)
-	var pouvoir := _texte(presentation, "", 16, 385, 317, 32, 23, CREME, true)
-	var effet := _texte(presentation, "", 16, 421, 317, 106, 17)
-	effet.add_theme_constant_override("line_spacing", 1)
-	effet.add_theme_constant_override("paragraph_spacing", 0)
-	effet.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	effet.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var bouton_initial: Button
-	for i in PILOTES.FICHES.size():
-		var fiche: Dictionary = PILOTES.FICHES[i]
-		var x := 18 + (i % 4) * 164
-		@warning_ignore("integer_division")
-		var y := 18 + (i / 4) * 184
-		var choisir := _consulter_pilote.bind(i) if tactile else _valider_pilote.bind(i)
-		var bouton := _bouton(panneau, "", x, y, 154, 174, choisir)
-		var portrait := TextureRect.new()
-		portrait.texture = preload("res://ui/portrait_aleatoire.gd").texture() if fiche.id == &"aleatoire" else load(PILOTES.portrait(i))
-		if fiche.id == &"aleatoire":
-			portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# Masque arrondi : le portrait reste sous les rayures et dans la bordure de la carte.
-		var masque := Panel.new()
-		masque.add_theme_stylebox_override("panel", _style(Color.WHITE, 19))
-		masque.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		masque.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_placer(masque, bouton, 9, 15, 136, 113)
-		_placer(portrait, masque, 0, 0, 136, 113)
-		_animer_carte(bouton)
-		var etiquette := _texte(bouton, "", 4, 128, 146, 38, 16, CREME, true)
-		etiquette.text = fiche.get("nom_court", fiche.nom)
-		_ajuster(etiquette, 132)
-		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var badge := _panneau(bouton, 66, 12, 76, 25, SOMBRE)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_texte(badge, "Pris", 0, 0, 76, 25, 16, CREME, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badges_pris.append(badge)
-		bouton.focus_entered.connect(func():
-			pilote_apercu = i
-			if tactile and is_instance_valid(confirmer_pilote):
-				confirmer_pilote.disabled = _pilote_pris(i)
-			grand.texture = portrait.texture
-			grand.texture_filter = portrait.texture_filter
-			grand.scale = Vector2.ONE * 0.88
-			grand.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(
-				grand, "scale", Vector2.ONE, 0.22)
-			nom.add_theme_font_size_override("font_size", 20 if i == 4 else 24)
-			nom.text = fiche.nom
-			description.text = fiche.description
-			var course: bool = selection.get("mode", "Bataille") == "Course"
-			pouvoir.text = PILOTES.nom_pouvoir(fiche, course)
-			effet.text = fiche.get("effet_course", fiche.effet) if course else fiche.effet
-			if course and fiche.id == &"margeniol":
-				var cc := int(selection.get("cylindree", Cylindree.DEFAUT))
-				effet.text = effet.text.format(Cylindree.impacts(Cylindree.FACTEURS.get(cc, Cylindree.FACTEURS[Cylindree.DEFAUT])))
-			var delai := PILOTES.texte_recharge(fiche)
-			recharge.text = "GOOGOO TIME" if delai.is_empty() else "GOOGOO TIME   ·   " + delai
-			etiquette.add_theme_color_override("font_color", SOMBRE))
-		bouton.focus_exited.connect(func(): etiquette.add_theme_color_override("font_color", CREME))
-		if i == pilote:
-			bouton_initial = bouton
-	_panneau(page, 0, 580, 1152, 68, SOMBRE)
-	_bouton(page, "Ⓑ   Retour", 28, 592, 170, 44, _retour_pilotes)
-	if tactile:
-		confirmer_pilote = _bouton(page, "Prendre le départ", 785, 592, 334, 44,
-			func(): _valider_pilote(pilote_apercu))
-	else:
-		_texte(page, "✚   Parcourir       Ⓐ   Choisir", 585, 592, 360, 44, 22, CREME, true)
-	if not adresse.is_empty():
-		var statut := _texte(page,"",211,592,368,44,17,Color.GOLD,true)
-		var peinture := _bouton(page,"Kart standard  ›",380,592,195,44,func(): pass,18)
-		peinture.visible = false
-		peinture.pressed.connect(func():
-			kart_or = not kart_or
-			peinture.text = "Kart or  ›" if kart_or else "Kart standard  ›")
-		_progression(statut, peinture)
-	bouton_initial.grab_focus()
-	_marquer_pilotes()
+	var vue := preload("res://ui/refonte/selections/pilotes.gd").new()
+	vue.menu = self
+	page.add_child(vue)
 	if selection.get("pilotes_uniques", false):
 		actualiser()
 		horloge.start(5)
@@ -1397,16 +927,30 @@ func _marquer_pilotes() -> void:
 		if entree.get("adresse", "") == adresse_en_attente:
 			selection = entree
 	for i in badges_pris.size():
+		if not is_instance_valid(badges_pris[i]):
+			continue
 		badges_pris[i].visible = _pilote_pris(i)
 		var carte: Button = badges_pris[i].get_parent()
 		carte.theme_type_variation = &"CarteBloquee" if _pilote_pris(i) else &"Carte"
-	if tactile and is_instance_valid(confirmer_pilote):
+		carte.modulate.a = 0.6 if _pilote_pris(i) else 1.0
+	if is_instance_valid(confirmer_pilote) and not page.get_meta("selection_kart", false):
 		confirmer_pilote.disabled = _pilote_pris(pilote_apercu)
 
 func _valider_pilote(indice: int) -> void:
 	if _pilote_pris(indice):
 		return
 	if not _autoriser_depart(_valider_pilote.bind(indice)):
+		return
+	if not page.get_meta("kart_confirmation", false):
+		var or_debloque: bool = page.get_meta("or_debloque", false)
+		_ouvrir("pilotes")
+		page.set_meta("or_debloque", or_debloque)
+		var vue := preload("res://ui/refonte/selections/karts.gd").new()
+		vue.menu = self
+		vue.indice_pilote = indice
+		page.add_child(vue)
+		if selection.get("pilotes_uniques", false):
+			horloge.start(5)
 		return
 	pilote = indice
 	prefs.set_value("profil", "pilote", pilote)
@@ -1427,6 +971,11 @@ func _valider_pilote(indice: int) -> void:
 		rejoindre.emit(adresse, pseudo)
 
 func _retour_pilotes() -> void:
+	if page.get_meta("selection_kart", false):
+		var indice: int = page.get_child(0).indice_pilote
+		choix_pilote(adresse_en_attente)
+		_consulter_pilote(indice)
+		return
 	if choix_solo:
 		choix_arene(selection.get("mode") == "Course")
 	elif adresse_en_attente.is_empty():
@@ -1446,20 +995,7 @@ func _resume_regles() -> String:
 ## Options de partie : objets que donnent les cubes, pilotes réservés à un seul joueur.
 func choix_regles() -> void:
 	_ouvrir("regles")
-	var p := _entete("Options de partie")
-	var premier: Button
-	if mode == "Course":
-		_texte(p, "Objets de rattrapage", 22, 38, 300, 42, 23, CREME, true)
-		premier = _bouton(p, "Oui" if rattrapage else "Non", 348, 38, 310, 42, func(): pass)
-		premier.pressed.connect(func():
-			rattrapage = not rattrapage
-			premier.text = "Oui" if rattrapage else "Non")
-		_texte(p, "Turbo, triple turbo et aspiration", 22, 125, 630, 42, 25, CITRON, true)
-		_texte(p, "Plus vous êtes loin du premier, plus les cubes vous aident.", 22, 168, 635, 42, 19)
-	else:
-		_texte(p, "Objets dans les cubes", 22, 6, 400, 36, 23, CREME, true)
-		premier = _cartes_objets(p)
-	_regles_communes(p, premier)
+	preload("res://ui/refonte/depart/regles.gd").ouvrir(self)
 
 func _cartes_objets(p: Control) -> Button:
 	var premier: Button
@@ -1519,14 +1055,7 @@ func _changer_uniques() -> void:
 	aide_regles.text = "Un pilote ne peut être choisi que par un seul joueur." if pilotes_uniques else "Plusieurs joueurs peuvent choisir le même pilote."
 
 func _afficher_regles() -> void:
-	bouton_uniques.text = ("Oui" if pilotes_uniques else "Non") + "   ›"
-	for carte: Button in bouton_uniques.get_parent().get_children().filter(func(n): return n.has_meta("objet")):
-		var actif: bool = carte.get_meta("objet") in objets
-		carte.theme_type_variation = &"Carte" if actif else &"CarteBloquee"
-		carte.get_child(0).modulate.a = 1.0 if actif else 0.35
-		carte.get_child(2).visible = not actif
-		if carte.has_focus():
-			carte.add_theme_stylebox_override("normal", theme.get_stylebox("pressed", carte.theme_type_variation))
+	preload("res://ui/refonte/depart/regles.gd").actualiser(self)
 
 func _places(delta: int) -> void:
 	places = clampi(places+delta,2,8)
@@ -1541,9 +1070,7 @@ func _choisir(entree: Dictionary) -> void:
 		return
 	selection = entree
 	secret_connexion = ""
-	if entree.get("manuel",false):
-		_dialogue("Adresse manuelle","127.0.0.1",false,choix_pilote)
-	elif entree.get("mot_de_passe",false):
+	if entree.get("mot_de_passe",false):
 		demander_secret(entree)
 	else:
 		choix_pilote(entree.adresse)
@@ -1555,36 +1082,16 @@ func demander_secret(entree: Dictionary, titre := "Mot de passe") -> void:
 		choix_pilote(entree.adresse))
 
 func _dialogue(titre: String, indice: String, secret: bool, action: Callable) -> void:
-	dernier_focus = get_viewport().gui_get_focus_owner()
-	page.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
-	modal = _panneau(cadre,0,0,1152,648,Color("#10332fbf"))
-	var p := _panneau(modal,299,169,554,300,SOMBRE)
-	p.pivot_offset = p.size / 2
-	p.scale = Vector2.ONE * 0.8
-	modal.modulate.a = 0.0
-	var apparition := modal.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	apparition.tween_property(p, "scale", Vector2.ONE, 0.22)
-	apparition.tween_property(modal, "modulate:a", 1.0, 0.1).set_trans(Tween.TRANS_LINEAR)
-	var salon := _texte(p,selection.nom,27,17,500,34,19,CITRON,true)
-	salon.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	salon.size.x = 500
-	_bandeau(p, "Accès refusé" if titre == "Mot de passe incorrect." else titre, 16, 53, 518, 70)
-	if titre == "Mot de passe incorrect.":
-		_texte(p,titre,30,181,495,32,20,CITRON,true)
-	var champ := _champ(p,"",indice,27,137,499,secret)
-	var valider := func():
-		var valeur := champ.text
-		if valeur.is_empty():
-			if secret:
-				champ.grab_focus()
-				return
-			valeur = indice
-		_fermer_modal()
-		action.call(valeur)
-	champ.text_submitted.connect(func(_s): valider.call())
-	_bouton(p,"Ⓑ   Annuler",27,218,222,52,_fermer_modal)
-	_bouton(p,"Ⓐ   Valider",272,218,254,52,valider)
-	champ.grab_focus()
+	var details: String = str(selection.get("nom", ""))
+	if not selection.get("arene", "").is_empty():
+		details += " · " + str(selection.arene)
+	if selection.has("cylindree") and int(selection.cylindree) > 0:
+		details += " · %d cc" % int(selection.cylindree)
+	var acces := titre == "Accès au serveur"
+	if acces:
+		details = "Laissez le mot de passe vide pour un serveur public."
+	var erreur := titre if titre == "Mot de passe incorrect." else ""
+	preload("res://ui/refonte/depart/dialogue_connexion.gd").dans_menu(self, "Serveur privé" if not acces and secret else titre, details, secret, action, "Valider" if acces else "Rejoindre", erreur, acces)
 
 func _fermer_modal() -> void:
 	modal.hide()
@@ -1595,6 +1102,7 @@ func _fermer_modal() -> void:
 		dernier_focus.grab_focus()
 
 func _input(event: InputEvent) -> void:
+	preload("res://ui/refonte/depart/rappel.gd").observer(event)
 	if not is_visible_in_tree():
 		return
 	dernier_geste = Time.get_ticks_msec()

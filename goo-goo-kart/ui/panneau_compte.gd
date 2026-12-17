@@ -13,30 +13,25 @@ var valider: Button
 var attente := false
 var retour_quitte := true
 var navigation := preload("res://ui/navigation_menu.gd").new()
+var presentation: Control
 
 func _ready() -> void:
 	retour_quitte = get_tree().quit_on_go_back
 	get_tree().quit_on_go_back = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var fond := ColorRect.new()
-	fond.color = Color("#10332feF")
+	# Le même fond commun couvre les commandes de la page sous le formulaire.
+	var fond := TextureRect.new()
+	fond.texture = load("res://ui/refonte/depart/fond-base.webp")
+	fond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://ui/refonte/depart/fond.gdshader")
+	mat.set_shader_parameter("motif", load("res://ui/refonte/depart/fond-motif.png"))
+	fond.material = mat
 	add_child(fond)
 	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panneau = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#173934")
-	style.set_corner_radius_all(18)
-	style.set_content_margin_all(18)
-	panneau.add_theme_stylebox_override("panel", style)
-	add_child(panneau)
-	vue = ScrollContainer.new()
-	vue.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vue.follow_focus = true
-	panneau.add_child(vue)
-	colonne = VBoxContainer.new()
-	colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	colonne.add_theme_constant_override("separation", 12)
-	vue.add_child(colonne)
+	presentation = preload("res://ui/refonte/personnel/compte.gd").new()
+	add_child(presentation)
+	presentation.installer(self)
 	resized.connect(_adapter)
 	_adapter()
 	_construire()
@@ -56,16 +51,11 @@ func _adapter() -> void:
 		clavier = DisplayServer.virtual_keyboard_get_height()
 	if clavier > 0:
 		zone.size.y = minf(zone.size.y, size.y - clavier - zone.position.y)
-	var surface := zone.size * echelle
-	var largeur := minf(560, surface.x - 20)
-	var hauteur := maxf(100, surface.y - 20)
-	panneau.scale = Vector2.ONE / echelle
-	panneau.position = zone.position + Vector2((surface.x - largeur) / 2, 10) / echelle
-	panneau.size = Vector2(largeur, hauteur)
-	# Empêcher la taille minimale du contenu d'annuler le défilement.
-	vue.custom_minimum_size = Vector2.ZERO
+	presentation.adapter(zone)
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(message):
+		message.visible = not message.text.is_empty()
 	_adapter()
 
 func _texte(texte: String, taille := 18) -> Label:
@@ -77,25 +67,44 @@ func _texte(texte: String, taille := 18) -> Label:
 	return l
 
 func _bouton(texte: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = texte
-	b.custom_minimum_size.y = 48
-	b.add_theme_font_size_override("font_size", 19)
-	colonne.add_child(b)
-	b.pressed.connect(action)
+	var b: Button = presentation.bouton(colonne, texte, action, texte in ["Se connecter", "Créer mon compte"])
+	b.add_theme_font_size_override("font_size", 23)
 	return b
+
+func _legende(titre: String, contrainte: String) -> void:
+	var ligne := HBoxContainer.new()
+	colonne.add_child(ligne)
+	var nom: Label = presentation.texte(ligne, titre, 22)
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var limite: Label = presentation.texte(ligne, contrainte, 16, Color("c4e0d9"))
+	limite.add_theme_font_size_override("font_size", 18 if presentation.mobile else 16)
+	limite.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 func _champ(indice: String, secret := false) -> LineEdit:
 	var c := LineEdit.new()
 	c.placeholder_text = indice
 	c.secret = secret
 	c.max_length = 128 if secret else 24
-	c.custom_minimum_size.y = 48
-	c.add_theme_font_size_override("font_size", 20)
+	c.custom_minimum_size.y = 66 if presentation.mobile else 52
+	var fond := StyleBoxFlat.new()
+	fond.set_corner_radius_all(13)
+	fond.set_content_margin_all(12)
+	fond.content_margin_top = 4
+	fond.content_margin_bottom = 4
+	fond.bg_color = Color("1d4943")
+	fond.set_border_width_all(2)
+	fond.border_color = Color("699086")
+	c.add_theme_stylebox_override("normal", fond)
+	var contour := fond.duplicate() as StyleBoxFlat
+	contour.bg_color = Color.TRANSPARENT
+	contour.border_color = Color("d6ff4b")
+	c.add_theme_stylebox_override("focus", contour)
+	c.add_theme_font_size_override("font_size", 23)
 	colonne.add_child(c)
 	return c
 
 func _construire() -> void:
+	presentation.actualiser()
 	for enfant in colonne.get_children():
 		colonne.remove_child(enfant)
 		enfant.queue_free()
@@ -115,6 +124,9 @@ func _construire() -> void:
 		_bouton("Retour", _fermer)
 		valider.grab_focus()
 	elif compte.connecte():
+		var menu = get_meta("menu", null)
+		if menu:
+			presentation.image(colonne, "res://ui/refonte/selections/portraits/%s.png" % preload("res://karts/pilotes.gd").id(menu.pilote), Vector2(88, 88))
 		_texte("Connecté : " + compte.pseudo, 26)
 		_texte("Ce pseudo identifie vos résultats. Il reste verrouillé pendant la connexion.")
 		_texte("Les prochains chronos Speedrun et victoires Bot or seront sauvegardés sur les salons officiels. Le classement reste public.")
@@ -124,25 +136,19 @@ func _construire() -> void:
 		_bouton("Retour au jeu", _fermer)
 		valider.grab_focus()
 	else:
-		_texte("Créer un compte" if inscription else "Se connecter", 28)
-		_texte("Facultatif pour jouer • Sans adresse mail")
-		_texte("Un compte sauvegarde vos prochains chronos Speedrun et victoires Bot or sur les salons officiels, et permet d'équiper le kart or débloqué.")
-		_texte("Pseudo • 3 à 24 caractères")
+		_legende("Pseudo", "3 à 24 caractères")
 		champ_pseudo = _champ("Votre pseudo")
-		_texte("Mot de passe • 12 à 128 caractères")
+		_legende("Mot de passe", "12 à 128 caractères")
 		champ_secret = _champ("Votre mot de passe", true)
 		champ_pseudo.text_submitted.connect(func(_s): champ_secret.grab_focus())
 		champ_secret.text_submitted.connect(func(_s): _soumettre())
 		message = _texte("")
+		message.visible = false
 		message.add_theme_color_override("font_color", Color("#d6ff4b"))
-		valider = _bouton("Créer mon compte" if inscription else "Connexion", _soumettre)
-		_bouton("J'ai déjà un compte" if inscription else "Créer un compte", func():
-			if attente:
-				return
-			inscription = not inscription
-			_construire())
-		_bouton("Continuer en invité", _fermer)
-		_texte("Invité : chronos Speedrun et progression Bot or non sauvegardés. Les résultats passés ne seront pas rattachés au compte.", 16)
+		var espace := Control.new()
+		espace.custom_minimum_size.y = 17
+		colonne.add_child(espace)
+		valider = _bouton("Créer mon compte" if inscription else "Se connecter", _soumettre)
 		champ_pseudo.grab_focus()
 	vue.scroll_vertical = 0
 
@@ -190,6 +196,12 @@ func _fermer() -> void:
 
 func traiter(event: InputEvent) -> bool:
 	if (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B) or event.is_action_pressed("ui_cancel"):
+		_fermer()
+		return true
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X:
+		presentation.changer_formulaire()
+		return true
+	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y:
 		_fermer()
 		return true
 	if navigation.traiter(self, event):

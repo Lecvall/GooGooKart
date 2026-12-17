@@ -348,6 +348,8 @@ func _enregistrer_victoire(e: Dictionary) -> void:
 		partie.sessions_invalides[e.id] = true
 	var message := {"invite":resultat.get("invite", false), "enregistree":not resultat.has("erreur") and not resultat.get("invite", false),
 		"session_invalide":resultat.get("session_invalide", false), "erreur":resultat.has("erreur")}
+	message["nouveau_deblocage"] = message.enregistree and not message.session_invalide \
+		and is_same(resultat.get("nouveau_deblocage"), true)
 	if e.id == multiplayer.get_unique_id():
 		recevoir_recompense(message)
 	else:

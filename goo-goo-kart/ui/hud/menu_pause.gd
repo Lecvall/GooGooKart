@@ -3,14 +3,10 @@ extends Control
 
 # Même catalogue de commandes que les paramètres de l’accueil.
 const ACTIONS := preload("res://ui/grille_depart.gd").ACTIONS
-const SAPIN := Color("#12382e")
+const SAPIN := Color("#173934")
 const CREME := Color("#fff4d7")
 const CITRON := Color("#d6ff4b")
 const POLICE := preload("res://ui/polices/titre.tres")
-const PICTOS := preload("res://ui/theme/pictos_pause.svg")
-const ICONES := {"Reprendre": 0, "Paramètres": 1, "Replacer le kart": 2, "Se déconnecter": 3, "Retour": 4, "Annuler": 5,
-	"Revoir depuis le départ": 2, "Quitter la revue": 3}
-
 var vue := ScrollContainer.new()
 var titre_page := Label.new()
 var animation: Tween
@@ -21,43 +17,20 @@ var retour := ""
 var capture := ""
 var boutons_actions := {}
 
+var habillage: Control
+var page: Control
+var boutons_onglets := {}
+var onglet_options := ""
+var modal: Control
+var tactile := false
+var manette := false
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var fond := ColorRect.new()
-	fond.color = Color("#071d22a6")
-	add_child(fond)
-	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var centre := CenterContainer.new()
-	add_child(centre)
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panneau := PanelContainer.new()
-	panneau.add_theme_stylebox_override("panel", boite(SAPIN, 22))
-	centre.add_child(panneau)
-	var pile := VBoxContainer.new()
-	pile.add_theme_constant_override("separation", 0)
-	panneau.add_child(pile)
-	titre_page.add_theme_font_override("font", POLICE)
-	titre_page.add_theme_color_override("font_color", CREME)
-	titre_page.add_theme_font_size_override("font_size", 39)
-	titre_page.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	titre_page.custom_minimum_size.y = 76
-	pile.add_child(titre_page)
-	titre_page.draw.connect(func():
-		for y in 3:
-			for x in 4:
-				if (x + y) % 2 == 0:
-					var pt := Vector2(titre_page.size.x - 67 + x * 11 - y * 3, 21 + y * 11)
-					titre_page.draw_colored_polygon(PackedVector2Array([pt, pt + Vector2(11,0), pt + Vector2(8,11), pt + Vector2(-3,11)]), CITRON))
-	var corps := PanelContainer.new()
-	corps.add_theme_stylebox_override("panel", boite(CREME, 18, 18))
-	pile.add_child(corps)
-	vue.follow_focus = true
-	vue.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	corps.add_child(vue)
-	liste = VBoxContainer.new()
-	liste.size_flags_horizontal = SIZE_EXPAND_FILL
-	liste.add_theme_constant_override("separation", 8)
-	vue.add_child(liste)
+	habillage = preload("res://ui/refonte/en_jeu/pause.gd").new()
+	habillage.menu = self
+	add_child(habillage)
+	habillage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 
 func boite(couleur: Color, rayon: int, marge := 0) -> StyleBoxFlat:
@@ -74,37 +47,49 @@ func vider(titre: String, hauteur: int, largeur := 536) -> void:
 	for enfant in liste.get_children():
 		liste.remove_child(enfant)
 		enfant.queue_free()
-	titre_page.text = "  " + titre.to_upper()
-	vue.custom_minimum_size = Vector2(minf(largeur, size.x - 60), minf(hauteur, size.y - 140))
+	if page:
+		remove_child(page)
+		page.queue_free()
+		page = null
+		boutons_onglets.clear()
+	habillage.show()
+	habillage.cadre.show()
+	habillage.voile.show()
+	habillage.get_node("FondRefonte").hide()
+	titre_page.text = titre
+	habillage.adapter.call_deferred()
 	vue.scroll_vertical = 0
 
 func bouton(texte: String, rappel: Callable, parent: Control = null) -> Button:
 	var b := Button.new()
-	b.text = texte
+	b.text = "Quitter la partie" if texte == "Se déconnecter" else texte
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 70
 	b.add_theme_font_override("font", POLICE)
 	b.add_theme_font_size_override("font_size", 28)
 	for etat in ["normal", "hover", "pressed", "focus"]:
 		var actif: bool = etat != "normal"
-		var style := boite(CITRON if actif else SAPIN, 12)
-		style.content_margin_left = 18
+		var style := boite(CITRON if actif else Color("082e2bf5"), 23)
+		style.content_margin_left = 103
+		style.border_color = Color("99dfc6aa") if not actif else CITRON
+		style.set_border_width_all(2)
+		style.shadow_color = Color("00191999")
+		style.shadow_offset = Vector2(0, 6)
+		style.shadow_size = 4
 		b.add_theme_stylebox_override(etat, style)
 		var suffixe: String = "" if not actif else "_" + etat
 		b.add_theme_color_override("font" + suffixe + "_color", SAPIN if actif else CREME)
 		b.add_theme_color_override("icon" + ("_normal" if not actif else suffixe) + "_color", SAPIN if actif else CREME)
-	if ICONES.has(texte):
-		var picto := AtlasTexture.new()
-		picto.atlas = PICTOS
-		picto.region = Rect2(24 * int(ICONES[texte]), 0, 24, 24)
-		b.icon = picto
-		b.add_theme_constant_override("h_separation", 18)
+	habillage.decorer(b, texte)
 	(parent if parent else liste).add_child(b)
 	b.pressed.connect(rappel)
 	return b
 
 func basculer(ouvert: bool) -> void:
+	_fermer_confirmation()
 	visible = ouvert
+	hud.get_node("Interface/Grille").visible = not ouvert and hud.partie.revue.is_empty()
+	hud.panneau_arbre.visible = false
 	hud.partie.basculer_pause(ouvert)
 	if hud.touches:
 		hud.touches.visible = not ouvert
@@ -151,151 +136,97 @@ func _accueil_revue(cible := "") -> void:
 	{"Paramètres":parametres, "Se déconnecter":quitter}.get(cible, reprendre).grab_focus()
 
 func confirmer() -> void:
-	vider("Déconnexion", 190)
-	legende("Se déconnecter de la partie ?", liste)
-	retour = "Se déconnecter"
-	bouton("Annuler", accueil.bind(retour)).grab_focus()
-	bouton("Se déconnecter", func():
+	if modal: return
+	if page: accueil("Se déconnecter")
+	var style := preload("res://ui/refonte/en_jeu/style.gd")
+	modal = ColorRect.new()
+	modal.color = Color("021b20ae")
+	preload("res://ui/refonte/depart/rappel.gd").flouter(modal)
+	add_child(modal)
+	modal.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var carte := style.panneau(modal, Color("092e29"), 32, Color("a6ddc9"))
+	carte.get_theme_stylebox("panel").set_border_width_all(4)
+	var titre := style.texte(carte, 49)
+	titre.text = "Quitter la partie ?"
+	style.placer(titre, 42, 34, 810, 77)
+	var info := style.texte(carte, 30)
+	info.text = "Vous quitterez le serveur et reviendrez à l’accueil."
+	style.placer(info, 42, 126, 815, 58)
+	var annuler := style.bouton(carte, "Annuler", _fermer_confirmation)
+	var quitter := style.bouton(carte, "Quitter", func():
 		basculer(false)
 		hud.quitter.emit())
+	for b in [annuler, quitter]:
+		b.add_theme_font_size_override("font_size", 32)
+		b.add_theme_stylebox_override("normal", style.boite(Color("092e29"), 23, Color("497769")))
+		if not hud.touches:
+			b.add_child(preload("res://ui/refonte/depart/rappel.gd").new(b == quitter, false, true))
+		b.mouse_entered.connect(b.grab_focus)
+		style.placer(b, 42 if b == annuler else 458, 208, 394, 96)
+	annuler.focus_next = annuler.get_path_to(quitter)
+	annuler.focus_previous = annuler.focus_next
+	quitter.focus_next = quitter.get_path_to(annuler)
+	quitter.focus_previous = quitter.focus_next
+	modal.resized.connect(_centrer_confirmation)
+	_centrer_confirmation()
+	annuler.grab_focus()
 
-func legende(texte: String, parent: Control) -> Label:
-	var label := Label.new()
-	label.text = texte
-	label.add_theme_font_override("font", POLICE)
-	label.add_theme_font_size_override("font_size", 21)
-	label.add_theme_color_override("font_color", SAPIN)
-	parent.add_child(label)
-	return label
+func _centrer_confirmation() -> void:
+	if not modal: return
+	var e := minf(size.x / 1688, size.y / 780) if hud.touches else minf(size.x / 1920, size.y / 1080)
+	var carte := modal.get_child(0) as Control
+	carte.size = Vector2(894, 348)
+	carte.scale = Vector2.ONE * e
+	carte.position = (size - carte.size * e) / 2
 
-## Curseur en pourcentage, sauvegardé à chaque changement.
-func reglage(titre: String, mini: float, maxi: float, actuelle: float, appliquer: Callable) -> void:
-	var ligne := HBoxContainer.new()
-	liste.add_child(ligne)
-	var label := legende(titre, ligne)
-	label.custom_minimum_size.x = 158
-	var curseur := HSlider.new()
-	curseur.min_value = mini
-	curseur.max_value = maxi
-	curseur.step = .05
-	curseur.value = actuelle
-	curseur.custom_minimum_size = Vector2(80, 46)
-	curseur.size_flags_horizontal = SIZE_EXPAND_FILL
-	curseur.add_theme_stylebox_override("slider", boite(SAPIN, 5, 5))
-	for etat in ["grabber_area", "grabber_area_highlight"]:
-		curseur.add_theme_stylebox_override(etat, boite(Color("#79a623"), 5, 5))
-	ligne.add_child(curseur)
-	var pourcent := legende("%d %%" % roundi(curseur.value * 100), ligne)
-	pourcent.custom_minimum_size.x = 65
-	pourcent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	curseur.value_changed.connect(func(valeur):
-		pourcent.text = "%d %%" % roundi(valeur * 100)
-		appliquer.call(valeur)
-		Commandes.sauver_reglages())
+func _fermer_confirmation() -> void:
+	if not modal: return
+	remove_child(modal)
+	modal.queue_free()
+	modal = null
+	if liste.get_child_count(): liste.get_child(-1).grab_focus()
 
-## Ligne « titre ‹ valeur › » : changer(pas) avance d’un cran (0 pour lire) et rend le texte affiché.
-func choix(titre: String, changer: Callable) -> void:
-	var ligne := HBoxContainer.new()
-	liste.add_child(ligne)
-	legende(titre, ligne).custom_minimum_size.x = 158
-	var valeur := legende(changer.call(0), ligne)
-	valeur.size_flags_horizontal = SIZE_EXPAND_FILL
-	valeur.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var moins := bouton("‹", func(): valeur.text = changer.call(-1), ligne)
-	var plus := bouton("›", func(): valeur.text = changer.call(1), ligne)
-	ligne.move_child(moins, 1)
-	for b in [moins, plus]:
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.custom_minimum_size = Vector2(64, 46)
-		for etat in ["normal", "hover", "pressed", "focus"]:
-			b.get_theme_stylebox(etat).content_margin_left = 0
-
-## Onglets Général / Graphismes en tête des paramètres ; le choisi est en citron.
-func onglets(actif: String) -> void:
-	var ligne := HBoxContainer.new()
-	ligne.add_theme_constant_override("separation", 8)
-	liste.add_child(ligne)
-	for nom in ["Général", "Graphismes"]:
-		var b := bouton(nom, options.bind(true) if nom == "Général" else graphismes, ligne)
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.custom_minimum_size.y = 50
-		b.add_theme_font_size_override("font_size", 22)
-		if nom == actif:
-			b.add_theme_color_override("font_color", CITRON)
-
-## Réglages pour les machines modestes, appliqués aussitôt à la partie.
-func graphismes() -> void:
-	vider("Paramètres", 472, 630)
+## Le même écran et les mêmes réglages sont accessibles depuis l’accueil et la pause.
+func options() -> void:
+	vider("Paramètres", 0)
 	retour = "Paramètres"
-	bouton("Retour", accueil.bind(retour))
-	onglets("Graphismes")
-	(liste.get_child(1).get_child(1) as Button).grab_focus()
-	var detail := legende("", liste)
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.add_theme_font_size_override("font_size", 17)
-	var detailler := func(changer: Callable) -> Callable:
-		return func(pas: int):
-			var texte: String = changer.call(pas)
-			detail.text = Commandes.DETAILS_QUALITES[Commandes.qualite + 1] + "\n" + Commandes.DETAILS_PARTICULES[Commandes.particules]
-			return texte
-	choix("Qualité", detailler.call(Commandes.changer_qualite))
-	choix("Particules", detailler.call(Commandes.changer_particules))
-	choix("Images/s", Commandes.changer_limite)
-	choix("Filtre", Commandes.changer_filtre)
-	liste.move_child(detail, -1)
+	habillage.cadre.hide()
+	habillage.voile.hide()
+	habillage.get_node("FondRefonte").show()
+	tactile = hud.touches != null
+	page = preload("res://ui/refonte/personnel/options.gd").new()
+	add_child(page)
+	page.installer(self, "commandes", true)
+	_adapter_options()
+	if not resized.is_connected(_adapter_options):
+		resized.connect(_adapter_options)
 
-func options(onglet := false) -> void:
-	vider("Paramètres", 472, 630)
-	retour = "Paramètres"
-	var precedent := bouton("Retour", accueil.bind(retour))
-	onglets("Général")
-	(liste.get_child(1).get_child(0) if onglet else precedent).grab_focus()
-	for bus in Commandes.VOLUMES:
-		var index := AudioServer.get_bus_index(bus)
-		reglage(Commandes.VOLUMES[bus], 0.0, 1.0,
-			AudioServer.get_bus_volume_linear(index), func(valeur): AudioServer.set_bus_volume_linear(index, valeur))
-	choix("Voix enregistrées", Commandes.changer_voix_enregistrees)
-	reglage("Souris à pied", .25, 3.0, Commandes.sensibilite_souris, func(valeur): Commandes.sensibilite_souris = valeur)
-	if OS.has_feature("web"):
-		var precision := CheckButton.new()
-		precision.text = "Visée de précision sans verrou"
-		precision.tooltip_text = "Pour les petits mouvements perdus. Maintiens la molette pour replacer le pointeur."
-		precision.button_pressed = Commandes.souris_sans_verrou
-		precision.add_theme_color_override("font_color", SAPIN)
-		precision.toggled.connect(func(active):
-			Commandes.souris_sans_verrou = active
-			Commandes.sauver_reglages())
-		liste.add_child(precision)
-	legende("Commandes", liste)
-	for action: String in ACTIONS:
-		var b := bouton(nom_action(action) + " : " + Commandes.texte(action), func(): pass)
-		b.add_theme_font_size_override("font_size", 20)
-		b.custom_minimum_size.y = 54
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		boutons_actions[action] = b
-		b.pressed.connect(func():
-			capture = action
-			b.text = "Appuyez sur une touche…")
-		if action == "venerarbre":
-			var aide := CheckButton.new()
-			aide.text = "Aide à la visée"
-			aide.button_pressed = Commandes.aide_visee
-			aide.add_theme_color_override("font_color", SAPIN)
-			aide.toggled.connect(func(active):
-				Commandes.aide_visee = active
-				Commandes.sauver_reglages())
-			liste.add_child(aide)
+func _adapter_options() -> void:
+	if not page: return
+	var zone := preload("res://ui/hud/commandes_tactiles.gd").zone_sure(size)
+	var e := minf(zone.size.x / 1152, zone.size.y / 648)
+	page.scale = Vector2.ONE * e
+	page.position = zone.get_center() - page.size * e / 2
 
-func nom_action(action: String) -> String:
-	if action == "retour" and hud.partie.course and hud.partie.course.speedrun:
-		return "Recommencer (clavier) / replacer"
-	return ACTIONS[action]
+func _capturer(action: String) -> void:
+	capture = action
+	boutons_actions[action].text = "Appuyez sur une touche…"
 
 func _input(ev: InputEvent) -> void:
+	preload("res://ui/refonte/depart/rappel.gd").observer(ev)
 	if not is_visible_in_tree():
 		return
-	if capture.is_empty() and navigation.traiter(liste, ev):
+	if ev is InputEventJoypadButton or ev is InputEventMouseButton or ev is InputEventKey:
+		manette = ev is InputEventJoypadButton
+	if modal and ev.is_pressed() and not ev.is_echo() and ((ev is InputEventKey and ev.is_action_pressed("p1_quitter")) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_B)):
+		get_viewport().set_input_as_handled()
+		_fermer_confirmation()
+		return
+	if page and capture.is_empty() and ev.is_action_pressed("p1_quitter") and ev is InputEventKey:
+		get_viewport().set_input_as_handled()
+		accueil("Paramètres")
+		return
+	if capture.is_empty() and navigation.traiter(modal if modal else (page if page else liste), ev):
 		get_viewport().set_input_as_handled()
 		return
 	if not ev.is_pressed() or ev.is_echo():
@@ -321,6 +252,15 @@ func _input(ev: InputEvent) -> void:
 		if not ev.is_action("p1_quitter"):
 			Commandes.changer(capture, ev)
 		for action: String in boutons_actions:
-			boutons_actions[action].text = nom_action(action) + " : " + Commandes.texte(action)
+			boutons_actions[action].text = Commandes.texte(action)
 		capture = ""
 	get_viewport().set_input_as_handled()
+
+func legende(texte: String, parent: Control) -> Label:
+	var label := Label.new()
+	label.text = texte
+	label.add_theme_font_override("font", POLICE)
+	label.add_theme_font_size_override("font_size", 21)
+	label.add_theme_color_override("font_color", CREME)
+	parent.add_child(label)
+	return label

@@ -40,6 +40,7 @@ var classement_course: Array = []
 const TACTILE := preload("res://ui/hud/commandes_tactiles.gd")
 var touches: TACTILE
 var pause_menu: Control
+var resultats_refonte: Control
 var etiquette_arbre := Label.new()
 var panneau_arbre := PanelContainer.new()
 var jauge_arbre := ProgressBar.new()
@@ -51,10 +52,8 @@ func _ready() -> void:
 	add_to_group("hud_venerarbre")
 	panneau_arbre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$Interface.add_child(panneau_arbre)
-	panneau_arbre.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	panneau_arbre.offset_left = -108
-	panneau_arbre.offset_right = 108
-	panneau_arbre.offset_top = 82
+	panneau_arbre.custom_minimum_size.x = 216
+	panneau_arbre.add_theme_stylebox_override("panel", preload("res://ui/refonte/en_jeu/style.gd").boite(Color("082e2bf2"), 14))
 	var colonne := VBoxContainer.new()
 	panneau_arbre.add_child(colonne)
 	etiquette_arbre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -82,6 +81,11 @@ func _ready() -> void:
 	admin.hud = self
 	$Interface.add_child(admin)
 	admin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resultats_refonte = preload("res://ui/refonte/en_jeu/resultats.gd").new()
+	resultats_refonte.hud = self
+	$Interface.add_child(resultats_refonte)
+	$Interface.move_child(resultats_refonte, pause_menu.get_index())
+	resultats_refonte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not partie.revue.is_empty():
 		# La revue remplace tout l'affichage de conduite par son propre bandeau.
 		for enfant in $Interface.get_children():
@@ -237,9 +241,16 @@ func basculer_menu_tactile(ouvert: bool) -> void:
 	pause_menu.basculer(ouvert)
 
 func _input(evenement: InputEvent) -> void:
+	preload("res://ui/refonte/depart/rappel.gd").observer(evenement)
+	if resultats_refonte and resultats_refonte.notifications.traiter(evenement):
+		get_viewport().set_input_as_handled()
+		return
 	if evenement.is_action_pressed("p1_quitter") and not evenement.is_echo() and pause_menu.capture.is_empty():
 		get_viewport().set_input_as_handled()
-		pause_menu.basculer(not pause_menu.visible)
+		if partie.phase == "scores" and not pause_menu.visible and partie.revue.is_empty():
+			resultats_refonte.confirmer_sortie()
+		else:
+			pause_menu.basculer(not pause_menu.visible)
 	elif not partie.revue.is_empty():
 		return
 	elif _raccourci_recommencer(evenement):
@@ -427,7 +438,7 @@ func _actualiser_arbre() -> void:
 	for controle in gestionnaire.get_children():
 		if controle.get_script() == preload("res://ui/venerarbre_controles.gd"):
 			controle.tactile = touches
-	panneau_arbre.visible = actif or charge or gestionnaire.arbre_visible
+	panneau_arbre.visible = (actif or charge) and not pause_menu.visible
 	jauge_arbre.visible = actif
 	jauge_arbre.value = gestionnaire.secondes_restantes(id) if actif else 0
 	etiquette_arbre.text = "Vénérarbre"
@@ -435,9 +446,15 @@ func _actualiser_arbre() -> void:
 		etiquette_arbre.text += " · %.1f s" % jauge_arbre.value
 	elif charge:
 		etiquette_arbre.text += "\nPrêt · " + commandes.texte("venerarbre")
+	# Même repère logique que les cartes du HUD, y compris avec le zoom du canevas.
+	var e: float = $Interface/Grille.cadre.scale.x
+	panneau_arbre.scale = Vector2.ONE * e * 1.45
+	panneau_arbre.position = Vector2(80 if touches else 48, 270 if touches else 282) * e
 	var camera := get_viewport().get_camera_3d()
-	if gestionnaire.arbre_visible and camera and not actif and not charge:
+	if gestionnaire.arbre_visible and camera and not actif and not charge and not pause_menu.visible:
 		var direction: Vector3 = gestionnaire.position_arbre - camera.global_position
 		var angle := wrapf(atan2(-direction.x, -direction.z) - camera.global_rotation.y, -PI, PI)
 		var fleche := "↑" if absf(angle) < .35 else ("←" if angle > 0 else "→")
-		etiquette_arbre.text += "\n%s %d m" % [fleche, roundi(direction.length())]
+		# Le repère reste accessible sans masquer la route au centre de l’écran.
+		panneau_arbre.visible = true
+		etiquette_arbre.text = "Vénérarbre  %s %d m" % [fleche, roundi(direction.length())]

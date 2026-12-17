@@ -129,12 +129,14 @@ class API(ServeurLocal):
         self.course(bot_or=True, cylindree=1000)
         self.assertEqual(self.popen.call_args.kwargs["env"]["GOOGOO_SPEEDRUN"], lobby.JETON)
 
-        def envoyer(piste, cc=1000, jeton=lobby.JETON):
+        def envoyer(piste, cc=1000, jeton=lobby.JETON, *, nouveau=False):
             donnees = dict(victoire_or=True, piste=piste, cylindree=cc, pseudo="usurpateur", preuve=preuve)
             self.connexion.request("POST", "/interne/speedrun", json.dumps(donnees),
                                    {"Content-Type": "application/json", "Authorization": "Bearer " + jeton})
             reponse = self.connexion.getresponse()
-            reponse.read()
+            corps = reponse.read()
+            if reponse.status == 200:
+                self.assertIs(json.loads(corps)["nouveau_deblocage"], nouveau)
             return reponse.status
 
         def lire():
@@ -150,10 +152,11 @@ class API(ServeurLocal):
         historiques = ("voie_lardon", "blocus_2", "googoo", "hmigo", "alpinus")
         self.assertEqual(envoyer("aleatoire"), 400)
         for n, piste in enumerate(historiques, 1):
-            self.assertEqual(envoyer(piste), 200)
+            self.assertEqual(envoyer(piste, nouveau=n == len(historiques)), 200)
             self.assertEqual(envoyer(piste), 200)
             lobby.initialiser()
             self.assertEqual(lire(), dict(circuits=list(historiques)[:n], total=5, debloque=n == 5))
+        self.assertEqual(envoyer(historiques[0]), 200)
         self.assertFalse(lobby.progression("zoé")["debloque"])
         resultat = self.api("GET", "/api/classement?piste=googoo&cylindree=300", jeton=session)[1]
         self.assertEqual(resultat["personnel"]["temps"], 12345)

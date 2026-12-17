@@ -2,9 +2,16 @@
 
 [ext_resource type="Script" path="res://ui/chargement.gd" id="script"]
 [ext_resource type="Font" path="res://ui/polices/titre.tres" id="titre"]
+[ext_resource type="Script" path="res://ui/refonte/depart/chargement_vue.gd" id="vue"]
+[ext_resource type="Texture2D" path="res://ui/refonte/depart/logo-01.png" id="logo"]
+[ext_resource type="Texture2D" path="res://ui/refonte/depart/fond-base.webp" id="base"]
+[ext_resource type="Shader" path="res://ui/refonte/depart/chargement_voile.gdshader" id="voile"]
+
+[sub_resource type="ShaderMaterial" id="gradient"]
+shader = ExtResource("voile")
 
 [sub_resource type="StyleBoxFlat" id="fond"]
-bg_color = Color(0.08, 0.30, 0.25, 1)
+bg_color = Color(1, 1, 1, 0.21)
 corner_radius_top_left = 5
 corner_radius_top_right = 5
 corner_radius_bottom_left = 5
@@ -24,25 +31,71 @@ script = ExtResource("script")
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.027, 0.16, 0.14, 1)
+script = ExtResource("vue")
 
-[node name="Centre" type="CenterContainer" parent="Fond"]
+[node name="Carte" type="TextureRect" parent="Fond"]
+unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
+texture = ExtResource("base")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
 
-[node name="Contenu" type="VBoxContainer" parent="Fond/Centre"]
-custom_minimum_size = Vector2(360, 0)
-theme_override_constants/separation = 16
+[node name="Voile" type="ColorRect" parent="Fond"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+material = SubResource("gradient")
+mouse_filter = 2
 
-[node name="Etape" type="Label" parent="Fond/Centre/Contenu"]
+[node name="Logo" type="TextureRect" parent="Fond"]
+texture = ExtResource("logo")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Mode" type="Label" parent="Fond"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("titre")
+theme_override_colors/font_color = Color(0.84, 1, 0.29, 1)
+mouse_filter = 2
+
+[node name="CarteNom" type="Label" parent="Fond"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("titre")
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.18, 0.16, 1)
+text_overrun_behavior = 3
+mouse_filter = 2
+
+[node name="Etape" type="Label" parent="Fond"]
 unique_name_in_owner = true
 text = "Préparation de la grille…"
 theme_override_fonts/font = ExtResource("titre")
 theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
 theme_override_font_sizes/font_size = 27
+text_overrun_behavior = 3
+mouse_filter = 2
 
-[node name="Progression" type="ProgressBar" parent="Fond/Centre/Contenu"]
+[node name="Pourcentage" type="Label" parent="Fond"]
+unique_name_in_owner = true
+text = "0 %"
+horizontal_alignment = 2
+theme_override_fonts/font = ExtResource("titre")
+theme_override_colors/font_color = Color(0.84, 1, 0.29, 1)
+mouse_filter = 2
+
+[node name="Progression" type="ProgressBar" parent="Fond"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 9)
 show_percentage = false
 theme_override_styles/background = SubResource("fond")
 theme_override_styles/fill = SubResource("citron")
+mouse_filter = 2
+
+[node name="Annuler" type="Button" parent="Fond"]
+unique_name_in_owner = true
+visible = false
+text = "Annuler"
+theme_override_fonts/font = ExtResource("titre")
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)

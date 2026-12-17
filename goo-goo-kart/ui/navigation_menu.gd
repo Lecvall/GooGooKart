@@ -41,6 +41,17 @@ func _avant(a: Control, b: Control) -> bool:
 ## Relever les lignes à chaque geste, après les changements de mode, d'onglet
 ## ou de salons. Aux extrémités, seule la tabulation boucle.
 func traiter(menu: Control, ev: InputEvent) -> bool:
+	if menu.has_meta("depart_rejoindre") and ev.is_pressed() and not ev.is_echo():
+		var validation: bool = (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_A) or (ev is InputEventKey and ev.keycode in [KEY_ENTER, KEY_KP_ENTER])
+		var cible := menu.get_viewport().gui_get_focus_owner()
+		if validation and cible and cible.has_meta("salon"):
+			menu.get_meta("depart_rejoindre").call()
+			return true
+	if ev is InputEventJoypadButton and ev.pressed:
+		var raccourci: String = {JOY_BUTTON_Y: "depart_y", JOY_BUTTON_X: "depart_x", JOY_BUTTON_START: "depart_start"}.get(ev.button_index, "")
+		if not raccourci.is_empty() and menu.has_meta(raccourci):
+			menu.get_meta(raccourci).call()
+			return true
 	var action := &""
 	for nom in ACTIONS:
 		if ev.is_action_pressed(nom, true, true):

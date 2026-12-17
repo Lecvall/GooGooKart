@@ -8,6 +8,7 @@ var salon: Dictionary
 var secret := ""
 var pilote := -1
 var kart_or := false
+var livree_kart := "standard"
 var chargement: EcranChargement
 var musique: AudioStreamPlayer
 var fondu_musique: Tween
@@ -176,12 +177,20 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 	secret = interface.secret_connexion
 	pilote = interface.pilote
 	kart_or = interface.kart_or
+	livree_kart = preload("res://karts/livrees/selection.gd").normaliser(interface.livree_kart)
 	_mesurer_memoire("menu")
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
+	chargement.configurer(salon, true)
+	chargement.annulation_demandee.connect(_echec.bind("Connexion annulée."))
+	var charge := chargement
 	_fermer_accueil()
 	await _etape("Préparation de la grille…", 10)
+	if not _tentative_courante(charge):
+		return
 	await _etape("Chargement de la carte…", 25)
+	if not _tentative_courante(charge):
+		return
 	# Une tentative annulée peut laisser un signal d'authentification en attente.
 	var scene_reseau := SceneMultiplayer.new()
 	get_tree().set_multiplayer(scene_reseau)
@@ -202,16 +211,29 @@ func _rejoindre(adresse: String, pseudo: String) -> void:
 				arene_attendue = id
 				break
 	_preparer_partie(false, arene_attendue)
+	# Ne transmettre au HUD que les données publiques utiles à la présentation.
+	partie.set_meta("nom_salon", str(salon.get("nom", "")))
+	partie.set_meta("salon_prive", bool(salon.get("mot_de_passe", false)))
+	partie.set_meta("capacite_salon", int(salon.get("max", partie.maximum)))
 	partie.preparation_rendu.connect(chargement.avancer)
 	# Quand le salon annonce l’arène, compiler avant d’ouvrir la socket.
 	if partie.arene_id:
 		await partie.prechauffer()
+		if not _tentative_courante(charge):
+			return
 	if OS.has_feature("web") and (partie.arene_id or salon.get("mode") == "Course"):
 		await _etape("Préparation de la musique…", 85 if partie.arene_id else 30)
+		if not _tentative_courante(charge):
+			return
 		partie.preparer_musique(arene_attendue, salon.get("mode") == "Course")
 	await _etape("Connexion au serveur…", 90 if partie.arene_id else 35)
+	if not _tentative_courante(charge):
+		return
 	if Reseau.rejoindre(adresse) != OK:
 		_echec("Adresse inaccessible.")
+
+func _tentative_courante(charge) -> bool:
+	return is_instance_valid(charge) and chargement == charge and not fermeture_en_cours
 
 func _fermer_accueil() -> void:
 	# Le Control plein écran intercepterait encore les clics/taps après ses enfants.
@@ -227,6 +249,7 @@ func _fermer_accueil() -> void:
 ## trace : record humain rejoué avec eux (voir Partie.revue_trace).
 func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue := "", medaille := "or",
 		trace := {}, piste := "") -> void:
+	var choix_livree: String = preload("res://karts/livrees/selection.gd").autoriser(interface.livree_kart) if interface and revue.is_empty() else "standard"
 	if interface:
 		_fermer_accueil()
 		# La revue ne touche pas au pseudo du joueur.
@@ -237,6 +260,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 		seed(441)
 	chargement = load("res://ui/chargement.tscn").instantiate()
 	add_child(chargement)
+	chargement.configurer({"mode": "Course" if not piste.is_empty() or not revue.is_empty() else "Bataille", "piste_id": piste if not piste.is_empty() else revue, "arene_id": arene_choisie})
 	_signaler_pret()
 	await _etape("Préparation de la grille…", 10)
 	await _etape("Chargement de la carte…", 25)
@@ -245,6 +269,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	partie.serveur = true
 	partie.solo = true
 	partie.pilote_solo = pilote_choisi
+	partie.livree_solo = choix_livree
 	if not piste.is_empty():
 		partie.piste_solo = "res://modes/course/%s/%s.tscn" % [piste, piste]
 	partie.revue = revue
@@ -260,6 +285,7 @@ func _lancer_solo(arene_choisie := "", pilote_choisi := 0, pseudo := "", revue :
 	if revue.is_empty() and arene >= 0 and arene + 1 < OS.get_cmdline_user_args().size():
 		partie.choisir_arene_initiale(OS.get_cmdline_user_args()[arene + 1])
 	add_child(partie)
+	chargement.configurer({"mode": "Course" if not piste.is_empty() or not revue.is_empty() else "Bataille", "piste_id": piste if not piste.is_empty() else revue, "arene_id": partie.arene_id})
 	if "--solo" in OS.get_cmdline_user_args() and not OS.has_feature("web"):
 		partie.quitter.connect(get_tree().quit)
 	else:
@@ -301,7 +327,11 @@ func _connecte() -> void:
 	if identification and ticket.is_empty():
 		_echec("Identification impossible. Reconnectez votre compte ou choisissez de jouer en invité.")
 		return
-	partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket)
+	if livree_kart in ["standard", "or"]:
+		# Standard et Or conservent l'appel historique à cinq arguments.
+		partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket)
+	else:
+		partie.inscrire.rpc_id(1, Reseau.pseudo, pilote, secret, kart_or, ticket, livree_kart)
 	ticket = ""
 	secret = ""
 	var karts := partie.get_node("Karts")
@@ -368,8 +398,24 @@ func _retour_menu(message: String) -> void:
 		interface.piste_id = revue
 		interface.cylindree = cylindree_revue
 		interface.classements()
-	elif not depuis_solo:
+	elif not depuis_solo and message != "Retour au menu.":
 		interface.liste(message)
 	if message == "Mot de passe incorrect." and salon.has("adresse"):
 		interface.demander_secret(salon, message)
+	elif not depuis_solo and salon.has("adresse") and message not in ["Retour au menu.", "Connexion annulée."]:
+		var titre := "Connexion perdue" if "perdue" in message.to_lower() else "Connexion impossible"
+		preload("res://ui/refonte/depart/dialogue_connexion.gd").dans_menu(interface, titre, message, false, func(_valeur): _retenter_connexion(), "Réessayer")
 	fermeture_en_cours = false
+
+func _retenter_connexion() -> void:
+	if not is_instance_valid(interface) or not salon.has("adresse"):
+		return
+	interface.selection = salon
+	interface.pilote = pilote
+	interface.kart_or = kart_or
+	interface.livree_kart = livree_kart
+	interface.secret_connexion = ""
+	if salon.get("mot_de_passe", false):
+		interface.demander_secret(salon)
+	else:
+		_rejoindre(str(salon.adresse), interface.pseudo)
