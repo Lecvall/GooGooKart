@@ -40,7 +40,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var kart: Kart = partie.get_node_or_null("Karts/" + str(multiplayer.get_unique_id()))
-	visible = partie.course != null and kart != null and not get_tree().paused and partie.phase == "en_cours" and (kart.aura.en_vol or kart.aura.retour > 0.0 or kart.aura.klaxon_possible()) and not partie.commandes_locales_suspendues
+	visible = partie.course != null and kart != null and not get_tree().paused and partie.phase == "en_cours" and (kart.aura.en_vol or kart.aura.retour > 0.0) and not partie.commandes_locales_suspendues
 	if not visible:
 		return
 	var aura = kart.aura

@@ -45,6 +45,7 @@ func executer() -> void:
 	await scenario()
 	Input.action_release("p1_accelerer")
 	Input.action_release("p1_deraper")
+	Input.action_release("p1_droite")
 	# Fermer les clients l'un après l'autre, pendant que le serveur répond encore.
 	for i in range(apis.size() - 1, 0, -1):
 		var api := apis[i]
@@ -116,16 +117,31 @@ func scenario() -> void:
 	var vu_figure := false
 	var vu_distant := false
 	var appui := false
+	var synchro := local.get_node("Synchronisation")
+	var correction_precedente: Vector3 = synchro.translation_appliquee
+	var correction_max := 0.0
 	var limite := Time.get_ticks_msec() + 7000
-	while autorite.aura.points < 20 and Time.get_ticks_msec() < limite:
+	while Time.get_ticks_msec() < limite:
 		await physics_frame
 		if local.aura.en_vol and not appui:
 			Input.action_press("p1_deraper")
 			appui = true
+		# Laisser le pilote viser l'anneau avant de braquer pour la réception.
+		if local.aura.en_vol and local.aura.anneau:
+			Input.action_press("p1_droite")
 		vu_figure = vu_figure or local.aura.figure
 		vu_distant = vu_distant or distant.aura.figure
+		correction_max = maxf(correction_max, correction_precedente.distance_to(synchro.translation_appliquee))
+		correction_precedente = synchro.translation_appliquee
+		if autorite.aura.points == 20 and local.derape and distant.derape:
+			break
+	verifier(autorite.sens_derapage == 1 and local.sens_derapage == 1 and distant.sens_derapage == 1,
+			"maintien en vol : drift à droite prédit, simulé et répliqué à la réception")
+	verifier(correction_max > 0.0 and correction_max <= 15.0 / Engine.physics_ticks_per_second + 0.001,
+			"correction de position lissée pendant le saut et la réception (%.3f m/pas)" % correction_max)
 	Input.action_release("p1_accelerer")
 	Input.action_release("p1_deraper")
+	Input.action_release("p1_droite")
 	verifier(autorite.aura.points == 20 and vu_figure and vu_distant, "figure décidée sur le serveur et visible chez les deux clients")
 	if not await attendre(func(): return local.aura.points == 20 and distant.aura.points == 20, "récompense répliquée"):
 		return
@@ -150,4 +166,4 @@ func scenario() -> void:
 	if not await attendre(func(): return local.aura.points == 0 and distant.aura.points == 0, "reset répliqué"):
 		return
 	verifier(not local.aura.en_vol and not distant.aura.en_vol, "figure annulée après reset")
-	print("AURA RÉSEAU OK : placements, commandes, figure locale/distante, +20, turbo, klaxon sans aura, autorité, remise à zéro")
+	print("AURA RÉSEAU : figure +20, drift à la réception, correction max %.3f m/pas, klaxon sans aura, remise à zéro" % correction_max)

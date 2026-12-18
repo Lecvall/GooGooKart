@@ -9,9 +9,11 @@ var compteur := 0
 class Derive extends KartInput:
 	var tenir := false
 	var appui := false
+	var acceleration := 1.0
+	var braquage := 1.0
 	func lire(_delta: float) -> void:
-		gaz = 1.0
-		direction = 1.0 if tenir else 0.0
+		gaz = acceleration
+		direction = braquage if tenir else 0.0
 		derapage = tenir
 		derapage_appui = appui
 		appui = false
@@ -73,6 +75,7 @@ func executer() -> void:
 	kart.stats = preload("res://karts/stats/standard.tres")
 	var bataille := await deriver(kart, entree, depart, dernier)
 	verifier(bataille == 0.0 and kart.turbo_restant > 1.8, "Bataille : turbo violet standard sans aura (%s)" % bataille)
+	await tester_atterrissage(kart, entree)
 
 	print("AURA DÉRAPAGE : %d vérifications, %d erreur(s)" % [compteur, erreurs])
 	kart.free()
@@ -82,6 +85,57 @@ func executer() -> void:
 		lecteur.queue_free()
 	await create_timer(0.3).timeout
 	quit(int(erreurs > 0))
+
+func tester_atterrissage(kart: Kart, entree: Derive) -> void:
+	var sauts := [0]
+	kart.saut.connect(func(): sauts[0] += 1)
+	entree.acceleration = 0.0
+	var depart := Transform3D(Basis.IDENTITY, Vector3(0, 3, 10))
+	var vitesse := kart.stats.derapage_vitesse_min + 4.0
+	kart.set_physics_process(true)
+	for cas in [
+		{"relache": true, "braquage": -1.0, "vitesse": vitesse, "sens": 0},
+		{"relache": false, "braquage": kart.stats.derapage_seuil_direction * 0.5, "vitesse": vitesse, "sens": 0},
+		{"relache": false, "braquage": -1.0, "vitesse": kart.stats.derapage_vitesse_min * 0.5, "sens": 0},
+		{"relache": false, "braquage": -1.0, "vitesse": vitesse, "sens": -1},
+	]:
+		entree.tenir = false
+		kart.reapparaitre(depart)
+		kart.propulser(Vector3.FORWARD * float(cas.vitesse))
+		await physics_frame
+		verifier(not kart.au_sol, "appui préparé en l'air")
+		entree.braquage = cas.braquage
+		entree.tenir = true
+		entree.appui = true
+		await physics_frame
+		if cas.relache:
+			entree.tenir = false
+		await attendre_contact(kart)
+		verifier(kart.sens_derapage == cas.sens, "réception : relâché %s, volant %s, vitesse %s, sens %s (attendu %s)"
+				% [cas.relache, cas.braquage, cas.vitesse, kart.sens_derapage, cas.sens])
+		verifier(sauts[0] == 0, "la chute tient lieu de saut de dérapage")
+
+	kart.rebondir(Vector3.RIGHT, 2.0)
+	verifier(not kart.derape, "dérapage interrompu par rebond")
+	kart.propulser(Vector3.FORWARD * vitesse + Vector3.UP * 5.0)
+	await physics_frame
+	await attendre_contact(kart)
+	verifier(not kart.derape and sauts[0] == 0, "réception suivante après choc, touche toujours tenue")
+	entree.tenir = false
+	await physics_frame
+	entree.tenir = true
+	entree.appui = true
+	for i in 65:
+		await physics_frame
+	verifier(kart.au_sol and sauts[0] == 1, "nouvel appui au sol : un seul saut sur un maintien prolongé")
+	kart.set_physics_process(false)
+
+func attendre_contact(kart: Kart) -> void:
+	for i in 60:
+		await physics_frame
+		if kart.au_sol:
+			return
+	verifier(false, "contact avec le plateau")
 
 ## Prend de l'élan, dérape à droite jusqu'au palier voulu puis relâche (ou
 ## applique « interrompre »). Renvoie les points d'aura gagnés.
@@ -101,7 +155,7 @@ func deriver(kart: Kart, entree: Derive, depart: Transform3D, palier: int, inter
 	entree.appui = true
 	for i in 600:
 		await physics_frame
-		# Un appui pendant un rebond sur un joint du plateau ne lance rien : réappuyer.
+		# Si une tentative échoue sur le plateau, simuler un nouvel appui.
 		if not kart.derape and i % 20 == 19:
 			entree.appui = true
 		if kart.derape and kart.palier >= palier:

@@ -116,8 +116,9 @@ var trajectoire: RefCounted:
 		trajectoire = valeur
 		set_physics_process(simule())
 
-# Armé par un seul appui. Le délai s'écoule à partir du contact réel, -1 = saut consommé.
+# Le délai s'écoule à partir du contact réel, -1 = tentative terminée.
 var _delai_derapage := -1.0
+var _maintien_derapage_consomme := false
 var _saut_en_cours := false
 var _envol := false
 var _taux_lacet := 0.0
@@ -271,6 +272,8 @@ func _physics_process(delta: float) -> void:
 	if commandes == null or course_bloquee:
 		return
 	commandes.lire(delta)
+	if not commandes.derapage or commandes.derapage_appui:
+		_maintien_derapage_consomme = false
 	if evanoui and commandes.derapage_appui:
 		coups_reveil += 1
 	if paralyse:
@@ -331,6 +334,7 @@ func _physics_process(delta: float) -> void:
 		# L'impulsion verticale ne pousse pas de côté sur un dévers.
 		vertical = up_direction * stats.saut
 		au_sol = false
+		_maintien_derapage_consomme = true
 		_saut_en_cours = true
 		_delai_derapage = stats.derapage_tolerance
 		_taux_lacet = 0.0
@@ -644,10 +648,17 @@ func _gerer_turbo(delta: float) -> void:
 func _atterrir(force: float, direction: float) -> void:
 	if force > 1.0 or _saut_en_cours:
 		atterrissage.emit(force)
+	var amorce := _saut_en_cours
+	if commandes.derapage and not _maintien_derapage_consomme and not derape and not bloque:
+		# La chute tient lieu de saut. Consommer le maintien même si le dérapage échoue.
+		_maintien_derapage_consomme = true
+		_delai_derapage = stats.derapage_tolerance
+		amorce = true
 	if _saut_en_cours:
 		_saut_en_cours = false
 		if is_zero_approx(direction):
 			volant = 0.0
+	if amorce:
 		_essayer_derapage(direction)
 
 
