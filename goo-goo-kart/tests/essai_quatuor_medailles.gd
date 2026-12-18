@@ -82,7 +82,8 @@ func lancer() -> void:
 	var pilotes := {}
 	var lectures := {}
 	var lecture_pas := {}
-	var hybride_attendu: bool = course.chemin.get_file().get_basename() != "googoo" and "--fantomes-physiques" not in args
+	var piste: String = course.chemin.get_file().get_basename()
+	var hybride_attendu: bool = piste != "googoo" and (piste != "empire" or course.cylindree == 1000) and "--fantomes-physiques" not in args
 	var portes := {}
 	var progression := {}
 	var barrieres := {}

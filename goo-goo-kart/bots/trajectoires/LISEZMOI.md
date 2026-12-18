@@ -1,15 +1,16 @@
 # Références physiques hybrides
 
-60 courses physiques homologuées : Hmigo, Blocus 2, Alpinus, Voie Lardon et Le Grand Tirage,
-300/500/1000 cc, Diamant/Or/Argent/Bronze. GooGoo n'a aucune trajectoire :
-son pont conserve toujours les pilotes physiques. Le Grand Tirage utilise la piste fixe `aleatoire`.
+Les 64 trajectoires couvrent les quatre médailles sur Hmigo, Blocus 2, Alpinus,
+Voie Lardon et Le Grand Tirage en 300, 500 et 1000 cc, ainsi que sur Empire
+Balzamik en 1000 cc. GooGoo conserve ses pilotes physiques à cause du pont.
+Le Grand Tirage utilise la piste fixe `aleatoire`.
 
-`provenance.json` contient les 15 captures communes, leurs mesures par pas,
-les hashes SHA256 et le poids des 60 ressources compressées. Chaque ressource
-embarque aussi ses sources physiques hachées, le moteur, les passages et
-l'empreinte géométrique de la piste. Les valeurs d'horloge des captures accélérées
-sont explicitement nommées non-références : elles ne constituent pas le catalogue
-réel de `temps_medailles.gd`.
+`provenance.json` contient les résultats des 16 couples piste et cylindrée,
+les empreintes SHA-256 et le poids des 64 ressources compressées. Quand seule
+la trajectoire Diamant a changé, `quatuor_source_diamant_pas` indique les
+arrivées de sa capture physique. Chaque ressource contient les empreintes des
+sources, le moteur, les passages et la signature géométrique de la piste.
+Seuls les chronos réels servent au classement de `temps_medailles.gd`.
 
 API : `preload("res://bots/trajectoire.gd").charger(circuit, cc, medaille)` renvoie
 une ressource validée ou null. `compatible(piste, tours)` vérifie la scène, le
@@ -34,20 +35,20 @@ mobiles et les rampes procédurales asynchrones sont exclues de la signature str
 leurs sources font partie de la provenance de capture. Après modification de leur
 logique, de la physique, des statistiques ou des pilotes, régénérer et revalider.
 
-Régénération muette et séquentielle sur copie isolée :
+Régénération muette sur copie isolée :
 
 ```sh
 python3 outils/generer_trajectoires.py --sortie /tmp/ggk-nouvelles-trajectoires --installer
 ```
 
 Par défaut, l'outil régénère les 48 historiques (12 quatuors). `--pistes aleatoire`
-sélectionne les 12 références du Grand Tirage ; l'installation ciblée conserve
+sélectionne les 12 références du Grand Tirage et `--pistes empire --cc 1000`
+les quatre d’Empire Balzamik. L’installation ciblée conserve
 les autres fichiers et leur provenance après vérification des SHA.
 `--reprendre` conserve les captures déjà validées de la même copie. Il n'écrit
 jamais les temps de classement. Le profil de chaque processus est isolé ;
 `--fantomes-physiques` force les captures physiques. Tous les Godot, imports inclus,
 sont lancés avec `--audio-driver Dummy` avant `--`.
 
-Les vingt temps historiques sont conservés dans le catalogue cumulatif ; les quatre
-temps réels du Grand Tirage sont aussi documentés dans `temps_aleatoire_1000cc.json`.
-Voir `design/rapport-grand-tirage-trajectoires.md` pour les 24 références et leur validation.
+Les 28 temps du classement proviennent des départs réels consignés dans
+`temps_1000cc.json`. Le détail du Grand Tirage figure dans `temps_aleatoire_1000cc.json`.

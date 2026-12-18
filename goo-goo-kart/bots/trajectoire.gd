@@ -7,7 +7,7 @@ extends Resource
 const VERSION := 1
 const TAILLE := 144
 const MAX_PAS := 36001
-const CIRCUITS := ["hmigo", "blocus_2", "alpinus", "voie_lardon", "aleatoire"]
+const CIRCUITS := ["hmigo", "blocus_2", "alpinus", "voie_lardon", "aleatoire", "empire"]
 const MEDAILLES := ["diamant", "or", "argent", "bronze"]
 const DERAPE := 1
 const DROITE := 2
@@ -43,11 +43,16 @@ const ATTERRISSAGE := 32768
 @export var sha256 := ""
 var _lu := -1
 
+static func cylindrees(piste: String) -> Array:
+	if piste not in CIRCUITS:
+		return []
+	return [1000] if piste == "empire" else [300, 500, 1000]
+
 static func chemin(piste: String, cylindree: int, niveau: String) -> String:
 	return "res://bots/trajectoires/%s_%d_%s.res" % [piste, cylindree, niveau]
 
 static func charger(piste: String, cylindree: int, niveau: String) -> Resource:
-	if piste not in CIRCUITS or cylindree not in [300, 500, 1000] or niveau not in MEDAILLES:
+	if cylindree not in cylindrees(piste) or niveau not in MEDAILLES:
 		return null
 	if not is_equal_approx(float(Engine.physics_ticks_per_second), 60.0 * Engine.time_scale):
 		return null
@@ -129,7 +134,7 @@ func nombre_pas() -> int:
 	return donnees.size() / TAILLE
 
 func valider() -> bool:
-	if version != VERSION or hz != 60 or circuit not in CIRCUITS or cc not in [300, 500, 1000] or medaille not in MEDAILLES or case_depart != 0:
+	if version != VERSION or hz != 60 or cc not in cylindrees(circuit) or medaille not in MEDAILLES or case_depart != 0:
 		return false
 	if donnees.size() % TAILLE != 0 or nombre_pas() < 2 or nombre_pas() > MAX_PAS or duree_pas != nombre_pas() - 1:
 		return false

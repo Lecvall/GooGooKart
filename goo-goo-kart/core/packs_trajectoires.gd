@@ -10,7 +10,7 @@ static func circuit_requis(partie: Node) -> String:
 	if course.variante or "--fantomes-physiques" in OS.get_cmdline_user_args():
 		return ""
 	var circuit: String = course.chemin.get_file().get_basename()
-	if circuit in TRAJECTOIRE.CIRCUITS and course.chemin == "res://modes/course/%s/%s.tscn" % [circuit, circuit]:
+	if course.cylindree in TRAJECTOIRE.cylindrees(circuit) and course.chemin == "res://modes/course/%s/%s.tscn" % [circuit, circuit]:
 		return circuit
 	return ""
 

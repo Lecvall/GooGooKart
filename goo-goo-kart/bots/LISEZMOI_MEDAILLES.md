@@ -164,3 +164,52 @@ Le lot modifie seulement les nouveaux fichiers de `bots/`, deux nouveaux
 bancs de conduite et leur outil Python. Il ne modifie pas Partie, Kart,
 l'interface, les salons, les fichiers `.import`, le pilote Or ou ses traces.
 Aucun commit, push ou déploiement n'a été effectué.
+
+## Réenregistrer après une modification de la physique
+
+Depuis la racine, avec Godot 4.7.2, utiliser une **nouvelle sortie** à chaque
+changement de physique, de piste ou de pilote. Les cinq pistes disponibles dans les trois
+cylindrées, Grand Tirage compris, donnent 60 fichiers. Empire Balzamik ajoute
+quatre références à 1000 cc. GooGoo conserve ses pilotes physiques à cause du pont.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path goo-goo-kart --import
+python3 outils/generer_trajectoires.py --pistes hmigo blocus_2 alpinus voie_lardon aleatoire --jobs 16 --sortie /tmp/ggk-nouveau-drift
+python3 outils/generer_trajectoires.py --pistes empire --cc 1000 --jobs 16 --sortie /tmp/ggk-drift-empire
+```
+
+Chaque Godot simule un quatuor à 60 pas/s. Le catalogue et les journaux
+restent dans la sortie, les captures dans `projet/bots/trajectoires/`.
+Comparer les SHA-256 de `catalogue.json` avec une seconde sortie `--jobs 1`
+pour vérifier les octets. Les dates restent extérieures aux ressources.
+`--reprendre` continue une copie interrompue sans changer de physique.
+
+## Relancer la recherche Diamant
+
+```sh
+python3 outils/optimiser_diamant.py --piste hmigo --cc 1000 --budget 120 --jobs 16 --sortie /tmp/ggk-diamant-hmigo
+```
+
+La recherche part du réglage livré dans `diamant_tas`. Sur Club Alpinus à
+1000 cc, le pilote rejoue les commandes affinées pas à pas. La recherche
+reprend les réglages de secteur conservés dans `secteurs_recherche` avant
+cet affinage. Comparer le résultat à la référence en jeu avant installation.
+La recherche fait varier la ligne, le freinage et les dérapages par secteur.
+Le budget en secondes exclut
+la préparation et les contrôles finaux. Relancer la même commande reprend la
+dernière génération complète de 64 essais. Pour reproduire un résultat dans
+une sortie neuve, garder la graine (`--graine 441` par défaut), donner le même
+plafond `--generations N` et un budget suffisant. Les temps de `bilan.json`
+sont en pas physiques, à diviser par 60. Le candidat validé reste dans
+`projet/bots/diamant_tas/`. On peut passer ce `projet` à `--projet` du
+générateur pour réenregistrer avec ce candidat. Rien n'est installé par ces commandes.
+
+Pour pousser plus loin un Diamant déjà validé, passer son projet à
+`--projet` et conserver une sortie distincte. `--affiner` cible surtout les
+secteurs où le kart freine ou roule sans turbo. Il ajuste la corde et
+l’anticipation autour du réglage précédent. Seul le chrono de la course
+complète départage les arrivées valides.
+
+```sh
+python3 outils/optimiser_diamant.py --affiner --projet /tmp/ggk-diamant-hmigo/projet --piste hmigo --cc 1000 --budget 600 --jobs 16 --sortie /tmp/ggk-diamant-hmigo-fin
+```

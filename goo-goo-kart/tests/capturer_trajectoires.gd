@@ -63,7 +63,7 @@ func erreurs_fidelite(kart: Kart) -> void:
 	for champ in ["derapage", "derapage_appui", "objet_appui", "retour_appui"]:
 		verifier(kart.commandes.get(champ) == doublure.commandes.get(champ), "commande différente: " + champ)
 
-func lancer() -> void:
+func preparer() -> void:
 	seed(441)
 	RenderingServer.render_loop_enabled = false
 	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
@@ -77,11 +77,20 @@ func lancer() -> void:
 	course = partie.course
 	verifier(course.cylindree in [300, 500, 1000] and course.speedrun, "mode de capture incorrect")
 	verifier(partie.identites.is_empty(), "aucun compte autorisé en capture")
+	# Le rendu est déjà coupé. Éviter aussi les animations et le HUD en solo.
+	partie.hud.process_mode = Node.PROCESS_MODE_DISABLED
+	for kart: Kart in partie.get_node("Karts").get_children():
+		for chemin in ["KartRig", "KartEffets", "Pseudo"]:
+			kart.get_node(chemin).process_mode = Node.PROCESS_MODE_DISABLED
+		if not kart.fantome:
+			kart.commandes.suspendu = true
+
+func lancer() -> void:
+	await preparer()
 	var provenance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("GGK_TRAJECTOIRE_PROVENANCE")))
 	var signature := Trajectoire.geometrie(course.piste)
 	for kart: Kart in partie.get_node("Karts").get_children():
 		if not kart.fantome:
-			kart.commandes.suspendu = true
 			continue
 		var m: String = kart.get_meta("bot_medaille", "")
 		verifier(m in MEDAILLES and not karts.has(m), "identité fantôme incorrecte")
@@ -140,7 +149,6 @@ func lancer() -> void:
 				trace.passages_pas.append(course.pas - 1)
 			if e.temps and not arrivees.has(m):
 				arrivees[m] = course.pas - 1
-				trace.provenance["passages_serveur_ms_acceleres_non_references"] = e.passages.duplicate()
 			verifier(not e.abandon, "abandon: " + m)
 	actif = false
 	verifier(arrivees.size() == 4, "arrivée manquante")
@@ -162,6 +170,9 @@ func lancer() -> void:
 		verifier(doublure.global_transform == trace._transform(0), "borne initiale incorrecte")
 		trace.appliquer(doublure, trace.nombre_pas() + 100)
 		verifier(doublure.global_transform == trace._transform(trace.duree_pas * Trajectoire.TAILLE), "borne finale incorrecte")
+	var empreintes := {}
+	for m: String in traces:
+		empreintes[m] = traces[m].sha256
 	var fichiers := {}
 	if erreurs.is_empty():
 		DirAccess.make_dir_recursive_absolute("res://bots/trajectoires")
@@ -172,13 +183,16 @@ func lancer() -> void:
 			fichiers[m] = chemin
 	print("CAPTURE_TRAJECTOIRES ", JSON.stringify({"circuit": course.chemin.get_file().get_basename(), "cc": course.cylindree,
 		"arrivees_pas": arrivees, "portes": portes, "replacements": remises, "fichiers": fichiers,
-		"erreur_pose_m": erreur_pose, "erreur_etat": erreur_etat, "empreinte_piste": signature, "valide": erreurs.is_empty(), "erreurs": erreurs}))
+		"sha256_donnees": empreintes, "erreur_pose_m": erreur_pose, "erreur_etat": erreur_etat, "empreinte_piste": signature, "valide": erreurs.is_empty(), "erreurs": erreurs}))
+	sonde.queue_free()
+	doublure.queue_free()
+	await terminer()
+
+func terminer() -> void:
 	multiplayer_poll = false
 	for lecteur in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
 		lecteur.stop()
 		lecteur.stream = null
-	sonde.queue_free()
-	doublure.queue_free()
 	partie.queue_free()
 	await process_frame
 	await process_frame
@@ -189,6 +203,7 @@ func lancer() -> void:
 	for lecteur in root.get_node("Sons").get_children():
 		lecteur.queue_free()
 	await create_timer(2.5).timeout
+	# Le mixeur audio Dummy libère ses flux sur son propre fil.
 	OS.delay_msec(250)
 	await process_frame
 	quit(0 if erreurs.is_empty() else 1)

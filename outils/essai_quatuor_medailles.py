@@ -124,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--projet", type=Path, default=RACINE / "goo-goo-kart")
     parser.add_argument("--sortie", type=Path, required=True)
-    parser.add_argument("--pistes", nargs="+", choices=(*PISTES, "aleatoire"), default=PISTES)
+    parser.add_argument("--pistes", nargs="+", choices=(*PISTES, "aleatoire", "empire"), default=PISTES)
     parser.add_argument("--cc", nargs="+", type=int, choices=(300, 500, 1000), default=(300, 500, 1000))
     parser.add_argument("--departs", nargs="+", choices=("initial", "relance"), default=("initial", "relance"))
     parser.add_argument("--reel", action="store_true", help="Décompte complet et horloge serveur sans accélération")

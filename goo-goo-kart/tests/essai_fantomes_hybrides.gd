@@ -36,7 +36,7 @@ func essayer() -> void:
 	var cc: int = course.cylindree
 	var args := OS.get_cmdline_user_args()
 	var repli := OS.get_environment("GGK_HYBRIDE_REPLI")
-	var physiques := piste in ["googoo", "empire"] or "--fantomes-physiques" in args
+	var physiques := piste == "googoo" or (piste == "empire" and cc != 1000) or "--fantomes-physiques" in args
 	var api: Script = load(LECTEUR) if ResourceLoader.exists(LECTEUR) else null
 	resultat = {"piste": piste, "cc": cc, "repli": repli, "physiques": physiques, "moteur": Engine.get_version_info().string}
 	verifier(Engine.physics_ticks_per_second == 60 and Engine.time_scale == 1.0, "Cadence physique")

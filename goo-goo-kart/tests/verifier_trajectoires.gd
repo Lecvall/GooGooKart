@@ -15,7 +15,7 @@ func essayer() -> void:
 	var nombre := 0
 	var poids := 0
 	for circuit: String in Trace.CIRCUITS:
-		for cc in [300, 500, 1000]:
+		for cc in Trace.cylindrees(circuit):
 			var precedent := -1
 			for m: String in Trace.MEDAILLES:
 				var trace: Resource = Trace.charger(circuit, cc, m)
@@ -73,7 +73,7 @@ func essayer() -> void:
 				break
 		kart.free()
 	verifier(Trace.charger("googoo", 1000, "or") == null, "GooGoo enregistré")
-	for cc in [300, 500, 1000]:
+	for cc in [300, 500]:
 		for medaille: String in Trace.MEDAILLES:
 			verifier(Trace.charger("empire", cc, medaille) == null, "Empire doit rester en physique")
 	verifier(Trace.charger("../hmigo", 1000, "or") == null, "identité non canonique acceptée")

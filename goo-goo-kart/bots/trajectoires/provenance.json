@@ -1,7 +1,7 @@
 {
   "version_format": 1,
   "hz": 60,
-  "date_utc": "2026-12-17T00:59:40.085409+00:00",
+  "date_utc": "2026-12-18T01:22:54.025171+00:00",
   "moteur": "4.7.2.stable.official.ed1daf0bf",
   "captures": [
     {
@@ -78,7 +78,7 @@
       "arrivees_pas": {
         "argent": 2810,
         "bronze": 3693,
-        "diamant": 2135,
+        "diamant": 2072,
         "or": 2360
       },
       "cc": 1000,
@@ -107,7 +107,13 @@
       },
       "valide": true,
       "code": 0,
-      "journal": "hmigo-1000.log"
+      "journal": "hmigo-1000.log",
+      "quatuor_source_diamant_pas": {
+        "argent": 2810,
+        "bronze": 3693,
+        "diamant": 2072,
+        "or": 2601
+      }
     },
     {
       "arrivees_pas": {
@@ -183,7 +189,7 @@
       "arrivees_pas": {
         "argent": 2672,
         "bronze": 3743,
-        "diamant": 2279,
+        "diamant": 2278,
         "or": 2301
       },
       "cc": 1000,
@@ -210,9 +216,21 @@
         "diamant": 0,
         "or": 0
       },
+      "sha256_donnees": {
+        "argent": "cff13aeeea576cee425d548ae64ea8fe3f34554f05a48a433c1e5efb75623467",
+        "bronze": "97bcb08ce6cc664c80eb36e7783f4d2493546fee977e5ba4334941eccc079718",
+        "diamant": "8aadef602afb9912aaa94d7dbb3d1684947e872297787c072c72c0f3428be643",
+        "or": "6b6f74fefa81e4029100360e6c769269e253b6b90c96e93cb897b8ceb1819e4a"
+      },
       "valide": true,
       "code": 0,
-      "journal": "blocus_2-1000.log"
+      "journal": "blocus_2-1000.log",
+      "sha256_fichiers": {
+        "blocus_2_1000_diamant.res": "e9f636cd4564bda7d65412f114e5b3663cc1c514a33d3892bebac5572d6f0edc",
+        "blocus_2_1000_or.res": "4f391e06fd9231d5907be0bc2f6194f9ba7c563debad132915ea68202b445453",
+        "blocus_2_1000_argent.res": "8b991138b8e1b12b14a4e687485adc182985f32bba066c02ba77fc01024824e3",
+        "blocus_2_1000_bronze.res": "cebc43be1c42c245932481c064af5213d57b02567849311df9de1f3715c89dd1"
+      }
     },
     {
       "arrivees_pas": {
@@ -223,7 +241,7 @@
       },
       "cc": 300,
       "circuit": "alpinus",
-      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+      "empreinte_piste": "31a2e95c24e872c105602742401a16c2d55ed829da09a22fbc4d641288f844af",
       "erreur_etat": 1.9073486328125e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
@@ -258,7 +276,7 @@
       },
       "cc": 500,
       "circuit": "alpinus",
-      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
+      "empreinte_piste": "31a2e95c24e872c105602742401a16c2d55ed829da09a22fbc4d641288f844af",
       "erreur_etat": 3.814697265625e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
@@ -288,13 +306,13 @@
       "arrivees_pas": {
         "argent": 3342,
         "bronze": 3915,
-        "diamant": 2138,
+        "diamant": 2004,
         "or": 2485
       },
       "cc": 1000,
       "circuit": "alpinus",
-      "empreinte_piste": "398d91fbc83d605c75fca7545fe76d02c332d875298771a37737458ce8ab6da0",
-      "erreur_etat": 3.80836031865783e-06,
+      "empreinte_piste": "31a2e95c24e872c105602742401a16c2d55ed829da09a22fbc4d641288f844af",
+      "erreur_etat": 3.8114224309993e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
       "fichiers": {
@@ -317,7 +335,13 @@
       },
       "valide": true,
       "code": 0,
-      "journal": "alpinus-1000.log"
+      "journal": "alpinus-1000.log",
+      "quatuor_source_diamant_pas": {
+        "argent": 3341,
+        "bronze": 3915,
+        "diamant": 2004,
+        "or": 2563
+      }
     },
     {
       "arrivees_pas": {
@@ -393,13 +417,13 @@
       "arrivees_pas": {
         "argent": 2521,
         "bronze": 3616,
-        "diamant": 1950,
+        "diamant": 1931,
         "or": 1977
       },
       "cc": 1000,
       "circuit": "voie_lardon",
       "empreinte_piste": "df925f27e4ea740258764b6662dbc6a60a8e89dad7ca33cda15dd36477c5d913",
-      "erreur_etat": 3.8101673141e-06,
+      "erreur_etat": 3.81425789441892e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
       "fichiers": {
@@ -422,18 +446,24 @@
       },
       "valide": true,
       "code": 0,
-      "journal": "voie_lardon-1000.log"
+      "journal": "voie_lardon-1000.log",
+      "quatuor_source_diamant_pas": {
+        "argent": 2521,
+        "bronze": 3616,
+        "diamant": 1931,
+        "or": 1977
+      }
     },
     {
       "arrivees_pas": {
-        "argent": 5189,
+        "argent": 5215,
         "bronze": 7272,
-        "diamant": 4036,
+        "diamant": 4135,
         "or": 4589
       },
       "cc": 300,
       "circuit": "aleatoire",
-      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "empreinte_piste": "7228d92016214026a0551bc46365f3ffd1fee8edd7316e3cc736ad4e06425da3",
       "erreur_etat": 1.9073486328125e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
@@ -455,20 +485,32 @@
         "diamant": 0,
         "or": 0
       },
+      "sha256_donnees": {
+        "argent": "68329ea2731d8eb76748e472000545a12aebc72edd66d8da07775b0c3a238160",
+        "bronze": "d9281765613695fae18e5831ab41d4e62c351190fa366030ccd44cab38c5aa19",
+        "diamant": "006086f29b5fc1cdf4cd38594207ef189c21ebcd6a8b4b2397a3896b991ede83",
+        "or": "9958960442560270b7a0289af2ef3af24561dbb35d4f5e740e4b9de123b4e8e7"
+      },
       "valide": true,
       "code": 0,
-      "journal": "aleatoire-300.log"
+      "journal": "aleatoire-300.log",
+      "sha256_fichiers": {
+        "aleatoire_300_diamant.res": "8d39b6579c135676a58822f3f8a4a8d5d9db6166570ac1bbd5b2d7337f2fad6d",
+        "aleatoire_300_or.res": "977ffb966f1604859509d3cf3de2662adcfe19b3764fedadcefa4f8885f768bd",
+        "aleatoire_300_argent.res": "d50338d5d3a60d0acd84dc2b50d8e0e7efccaa6c743803607ddb9ef0b6653d4c",
+        "aleatoire_300_bronze.res": "e81f7cf8ae09465dc00fe3a0930b7850b0940f7c0375c59c2c64296d64fe892f"
+      }
     },
     {
       "arrivees_pas": {
-        "argent": 4142,
-        "bronze": 5813,
-        "diamant": 3242,
-        "or": 3693
+        "argent": 4120,
+        "bronze": 5812,
+        "diamant": 3304,
+        "or": 3663
       },
       "cc": 500,
       "circuit": "aleatoire",
-      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "empreinte_piste": "7228d92016214026a0551bc46365f3ffd1fee8edd7316e3cc736ad4e06425da3",
       "erreur_etat": 3.814697265625e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
@@ -490,20 +532,32 @@
         "diamant": 0,
         "or": 0
       },
+      "sha256_donnees": {
+        "argent": "1522afbace3013c02436d5febc63fa048e7cfbcacb54f987b5e835345664c198",
+        "bronze": "5568bca4ba6ff5ed1c66b2651b6ac87274c7c17655a1db248919f4dc1ebe6d13",
+        "diamant": "58207efc75c308083b1c8409b2d87e85d8738204235aeae0eeead5ab9552c02d",
+        "or": "1dd6a5cf1748e4356a1d3e75263f6a6c696261be5a32921939a55ba3a735872e"
+      },
       "valide": true,
       "code": 0,
-      "journal": "aleatoire-500.log"
+      "journal": "aleatoire-500.log",
+      "sha256_fichiers": {
+        "aleatoire_500_diamant.res": "f38389ddc4cefd90ffddd0fc863f6090537523332057036fc01cac3639575aa3",
+        "aleatoire_500_or.res": "b8e8b4a0797cdcf455517d0eeee77c637f1fb6bfd1dc8ab6bd9e361627d3d67e",
+        "aleatoire_500_argent.res": "e04fe16d597751a159afeb4886e0451707b7115f3d168e6ed123eac52ff6e6fe",
+        "aleatoire_500_bronze.res": "3bc3ed12260b202b465d45eaa12fe83cce51c7da0ee76734bb220ac46fa3e624"
+      }
     },
     {
       "arrivees_pas": {
-        "argent": 2742,
-        "bronze": 4147,
-        "diamant": 2328,
-        "or": 2557
+        "argent": 2758,
+        "bronze": 4155,
+        "diamant": 2278,
+        "or": 2715
       },
       "cc": 1000,
       "circuit": "aleatoire",
-      "empreinte_piste": "57611bffaf8b5b9da3b02ef8a291a3f702f026885b14982800152ed3cdd45ea9",
+      "empreinte_piste": "7228d92016214026a0551bc46365f3ffd1fee8edd7316e3cc736ad4e06425da3",
       "erreur_etat": 3.814697265625e-06,
       "erreur_pose_m": 0.0,
       "erreurs": [],
@@ -525,9 +579,68 @@
         "diamant": 0,
         "or": 0
       },
+      "sha256_donnees": {
+        "argent": "d0d8d8f9fba07afc9ac79b117f65a56f25a17b894aac39edc1b5f25690c17f07",
+        "bronze": "09d72fac9946d2a4ea57704c33223cf7ef0b7cf4fe698e8424bdb4e8e406d2bb",
+        "diamant": "76825a46f4a793c01a4a1fd7e5c8ff41909d0ece38c8c79d81783e38abb4ab65",
+        "or": "171136c1fce18ceaa91441b2ff79293d0c076149d7adaddec0eee2c489280f77"
+      },
       "valide": true,
       "code": 0,
-      "journal": "aleatoire-1000.log"
+      "journal": "aleatoire-1000.log",
+      "sha256_fichiers": {
+        "aleatoire_1000_diamant.res": "a6b354c7134aa426f0d9bf959e4564eb955931476e22beac2a07cb61fba1dd29",
+        "aleatoire_1000_or.res": "bb1d5c31300e7eb44f41455997fd58c96d34736349e78e46322b545fc676ebba",
+        "aleatoire_1000_argent.res": "fafaaa0f1151dfd9872f9593ad99c642d4a4c9b85377e8748910f835f1185ba0",
+        "aleatoire_1000_bronze.res": "eee7abaa70d05d6e5c6b874bb41ab3a780a9d201ab495512a885e2d85fbad4cf"
+      }
+    },
+    {
+      "arrivees_pas": {
+        "argent": 6272,
+        "bronze": 8351,
+        "diamant": 5173,
+        "or": 5203
+      },
+      "cc": 1000,
+      "circuit": "empire",
+      "empreinte_piste": "2a1be5d6f9e95742800c819d55eb1fee83577e7f3a9705f382098bab1928cc93",
+      "erreur_etat": 7.62128831865994e-06,
+      "erreur_pose_m": 0.0,
+      "erreurs": [],
+      "fichiers": {
+        "argent": "res://bots/trajectoires/empire_1000_argent.res",
+        "bronze": "res://bots/trajectoires/empire_1000_bronze.res",
+        "diamant": "res://bots/trajectoires/empire_1000_diamant.res",
+        "or": "res://bots/trajectoires/empire_1000_or.res"
+      },
+      "portes": {
+        "argent": 268,
+        "bronze": 268,
+        "diamant": 268,
+        "or": 268
+      },
+      "replacements": {
+        "argent": 0,
+        "bronze": 0,
+        "diamant": 0,
+        "or": 0
+      },
+      "sha256_donnees": {
+        "argent": "ea239b2bcab8cb6ab70e602b3c666830676d2305a61d49f5e49e418a11b93a08",
+        "bronze": "9c5cfcb19472eaaee57998444c874f58c77d0ebb053db819f60a1ff00a532ded",
+        "diamant": "dda4b0232b71d5dcd59846260ddd95fefc4789da50bb2d3dac6e8bdfaaa9badd",
+        "or": "d88ed70c0ef0f3b3f8e005831341504ce6bfc1cbba549300d849df40113f3160"
+      },
+      "valide": true,
+      "code": 0,
+      "journal": "empire-1000.log",
+      "sha256_fichiers": {
+        "empire_1000_diamant.res": "b845e318e5a8c58c84166c7c339981cd33fff746f4cb21c4e906a4b7ec163877",
+        "empire_1000_or.res": "b11038fec169650f9c1d54ca459969e45b57299ace71199b7302d0b91894cc32",
+        "empire_1000_argent.res": "972ea6b710ee2f03101d11fbcbe88da28a5a0ea1a0a5449496e4d893c9795c78",
+        "empire_1000_bronze.res": "59b5b257e5c78545def4cdf1c3f83252fd056903b5bbdc43a3f78ff511096044"
+      }
     }
   ],
   "valide": true,
@@ -541,8 +654,8 @@
       "sha256": "f9e78273f3d72d11c4e8a6827b74737972bb989a94550eba914c60c980a6d3d5"
     },
     "alpinus_1000_diamant.res": {
-      "octets": 176064,
-      "sha256": "2e08de72aca81b6bb7546fd0cfc023f3ef36140b0775f0d9cb1da580fc4798be"
+      "octets": 172316,
+      "sha256": "34d03c24e0c7bec43494a5fb979c96fbeebc14ed7e5f7f7c39e3e6698b0636f5"
     },
     "alpinus_1000_or.res": {
       "octets": 194387,
@@ -581,20 +694,20 @@
       "sha256": "6db562f1deaa4cc802a9eec6b3059f1b1c68ef74305af77203dcc9eb12b437b0"
     },
     "blocus_2_1000_argent.res": {
-      "octets": 205741,
-      "sha256": "fee029ceb64b9a6623c94f3c01b95d0afbff8a8770300f9f7a7f1921361ca676"
+      "octets": 207986,
+      "sha256": "8b991138b8e1b12b14a4e687485adc182985f32bba066c02ba77fc01024824e3"
     },
     "blocus_2_1000_bronze.res": {
-      "octets": 262652,
-      "sha256": "f17dea8cb670537f12bf2ee1c903963c5b0e925f25ba1f36e1d54f5392a38b07"
+      "octets": 264350,
+      "sha256": "cebc43be1c42c245932481c064af5213d57b02567849311df9de1f3715c89dd1"
     },
     "blocus_2_1000_diamant.res": {
-      "octets": 179572,
-      "sha256": "1ce061bdfe9f5bfaeb6579714cee939685d245b052d338a1d67397930d2a6338"
+      "octets": 180760,
+      "sha256": "e9f636cd4564bda7d65412f114e5b3663cc1c514a33d3892bebac5572d6f0edc"
     },
     "blocus_2_1000_or.res": {
-      "octets": 180910,
-      "sha256": "d73333fcdeebb8233f24e178126d8623b29d9aaf422a9c4fc4a8d806726ff629"
+      "octets": 181183,
+      "sha256": "4f391e06fd9231d5907be0bc2f6194f9ba7c563debad132915ea68202b445453"
     },
     "blocus_2_300_argent.res": {
       "octets": 327454,
@@ -637,8 +750,8 @@
       "sha256": "e76e40087af6b0f5a5b9d5e781e8da2c3e74fd60a86f18a5865962825aeb282f"
     },
     "hmigo_1000_diamant.res": {
-      "octets": 169551,
-      "sha256": "b311bcd135c7aeede31b13c24aac655984fcc78eff98d26781edce6bae1dc730"
+      "octets": 167863,
+      "sha256": "6fe92f86fc98636d6502dabb74283e9fff827ac06f95a963ed61913e6892d727"
     },
     "hmigo_1000_or.res": {
       "octets": 178605,
@@ -685,8 +798,8 @@
       "sha256": "2b612cc6aae33d1e62382093b60bc3122d1a7ee39155a1506c5b3763f3314053"
     },
     "voie_lardon_1000_diamant.res": {
-      "octets": 209502,
-      "sha256": "e43c94ad4b10e52e699897a249ca823dd42cad2061f3e83e5778920cd6b0be14"
+      "octets": 210090,
+      "sha256": "2472ed708665a061810107fd1a3d88380563bb902859e8867db6a43ebf8043e3"
     },
     "voie_lardon_1000_or.res": {
       "octets": 211300,
@@ -725,52 +838,68 @@
       "sha256": "e98c16225f57bd75322bdf6cefaa21566b296155434bc3ae1766aa859c8675c2"
     },
     "aleatoire_1000_argent.res": {
-      "octets": 211316,
-      "sha256": "34adbec268ee4e3ebe5fa7ef5ce88acde322974accc736b6b51ed9312b6fd413"
+      "octets": 213518,
+      "sha256": "fafaaa0f1151dfd9872f9593ad99c642d4a4c9b85377e8748910f835f1185ba0"
     },
     "aleatoire_1000_bronze.res": {
-      "octets": 289830,
-      "sha256": "73b23258fadea0074616b3a500b326ecdecf752d992e2e6d2f0972a30bc59d87"
+      "octets": 294385,
+      "sha256": "eee7abaa70d05d6e5c6b874bb41ab3a780a9d201ab495512a885e2d85fbad4cf"
     },
     "aleatoire_1000_diamant.res": {
-      "octets": 189243,
-      "sha256": "15796a064d5b45af6ad66f120da6421235860512e1a51861b3ecb82138aa67d9"
+      "octets": 188507,
+      "sha256": "a6b354c7134aa426f0d9bf959e4564eb955931476e22beac2a07cb61fba1dd29"
     },
     "aleatoire_1000_or.res": {
-      "octets": 197113,
-      "sha256": "7e108938303cb3e7fb332d6d7545f63f75a6e07762524268a1169bedbd9c49f5"
+      "octets": 206385,
+      "sha256": "bb1d5c31300e7eb44f41455997fd58c96d34736349e78e46322b545fc676ebba"
     },
     "aleatoire_300_argent.res": {
-      "octets": 356471,
-      "sha256": "17e9c7e236cc13d9bc969138ec576129250a6a7fd94d3d8a9acb105f370a8b18"
+      "octets": 365053,
+      "sha256": "d50338d5d3a60d0acd84dc2b50d8e0e7efccaa6c743803607ddb9ef0b6653d4c"
     },
     "aleatoire_300_bronze.res": {
-      "octets": 469686,
-      "sha256": "821c966d6c6e3e7407132756359e20ff963cf1f5c350267d30d891bff33ad475"
+      "octets": 478148,
+      "sha256": "e81f7cf8ae09465dc00fe3a0930b7850b0940f7c0375c59c2c64296d64fe892f"
     },
     "aleatoire_300_diamant.res": {
-      "octets": 293337,
-      "sha256": "1480375e001b7e0802471016c6e06d4adf0e4fca332a39cafe5eef884ffc5296"
+      "octets": 301700,
+      "sha256": "8d39b6579c135676a58822f3f8a4a8d5d9db6166570ac1bbd5b2d7337f2fad6d"
     },
     "aleatoire_300_or.res": {
-      "octets": 321703,
-      "sha256": "e49e0961f93815aea75bcd1c0c394ecebf1e517b496c9503a97b2cba85371418"
+      "octets": 327839,
+      "sha256": "977ffb966f1604859509d3cf3de2662adcfe19b3764fedadcefa4f8885f768bd"
     },
     "aleatoire_500_argent.res": {
-      "octets": 293772,
-      "sha256": "d1caa2e0f3a7263faff1a320e698718201bb714bb3ce679db972410e657182d7"
+      "octets": 296534,
+      "sha256": "e04fe16d597751a159afeb4886e0451707b7115f3d168e6ed123eac52ff6e6fe"
     },
     "aleatoire_500_bronze.res": {
-      "octets": 386171,
-      "sha256": "bb4f485a565ebf244fd19fc4890c03152116825f923e848985a7d3c5ed5b9f6e"
+      "octets": 394105,
+      "sha256": "3bc3ed12260b202b465d45eaa12fe83cce51c7da0ee76734bb220ac46fa3e624"
     },
     "aleatoire_500_diamant.res": {
-      "octets": 243903,
-      "sha256": "97d45052ffb24e5a71d6970eef614efe43173b7f6f046ecb8c3aafd8ac2a3cd7"
+      "octets": 249670,
+      "sha256": "f38389ddc4cefd90ffddd0fc863f6090537523332057036fc01cac3639575aa3"
     },
     "aleatoire_500_or.res": {
-      "octets": 267712,
-      "sha256": "a59ac41ab52e1ac6c57dc9fc1fb1543c0b9c9f048c81394947beced32c72b7a5"
+      "octets": 269653,
+      "sha256": "b8e8b4a0797cdcf455517d0eeee77c637f1fb6bfd1dc8ab6bd9e361627d3d67e"
+    },
+    "empire_1000_diamant.res": {
+      "octets": 368381,
+      "sha256": "b845e318e5a8c58c84166c7c339981cd33fff746f4cb21c4e906a4b7ec163877"
+    },
+    "empire_1000_or.res": {
+      "octets": 370510,
+      "sha256": "b11038fec169650f9c1d54ca459969e45b57299ace71199b7302d0b91894cc32"
+    },
+    "empire_1000_argent.res": {
+      "octets": 442360,
+      "sha256": "972ea6b710ee2f03101d11fbcbe88da28a5a0ea1a0a5449496e4d893c9795c78"
+    },
+    "empire_1000_bronze.res": {
+      "octets": 555163,
+      "sha256": "59b5b257e5c78545def4cdf1c3f83252fd056903b5bbdc43a3f78ff511096044"
     }
   }
 }
