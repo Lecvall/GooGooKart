@@ -8,6 +8,30 @@ Le serveur mesure les passages cumulés en millisecondes depuis « Partez ! ». 
 
 La procédure habituelle `outils/deployer_pi.sh` met à jour les packs client et serveur, l’annuaire et le vhost. `salons/installer_pi.sh` vérifie la configuration nginx, la recharge et redémarre le service utilisateur. Le compte du service doit pouvoir écrire dans `~/.local/share/googookart/` et disposer du module Python standard `sqlite3`. Le premier démarrage crée le répertoire puis `speedrun.sqlite3`, hors de `~/googookart/web/` et de la distribution. Pour une sauvegarde à chaud, utiliser l’API de sauvegarde SQLite.
 
+### Mise en ligne du nouveau drift
+
+Sur une copie de la base, la commande suivante affiche les temps recalculés et les tailles des traces.
+
+```sh
+python3 outils/convertir_classements.py --essai /chemin/vers/speedrun.sqlite3
+```
+
+Pour la mise en ligne du nouveau drift, lancer depuis la racine du dépôt.
+
+```sh
+bash outils/deployer_pi.sh --convertir-classements
+```
+
+Avec cette option, le script arrête l’annuaire, installe le pack serveur et lance la conversion sur le Pi avant de remettre les salons en ligne. Un déploiement ordinaire omet cette étape. Si la conversion échoue, l’annuaire reste arrêté. La commande exécutée sur le Pi sous le compte `tomda` est la suivante.
+
+```sh
+python3 ~/googookart/convertir_classements.py --appliquer ~/.local/share/googookart/speedrun.sqlite3
+```
+
+L’outil affiche le chemin de la sauvegarde SQLite complète `speedrun.avant-drift-*.sqlite3`. La transaction enregistre une marque qui rend toute relance sans effet sur les records. Les repères des quatre bots sont figés aux révisions `91c09ff` et `fb07d39`. À 300 et 500 cc, GooGoo utilise le rapport moyen des trois essais avec dérapages du banc d’équilibrage. Empire utilise la moyenne des rapports des bots à cylindrée égale. Les anciennes archives 150 cc gardent leur durée d’origine puisque cette cylindrée a été retirée. Les victoires et les karts médailles acquis sont conservés.
+
+### API et service
+
 L’annuaire écoute sur `127.0.0.1:9099`. À chaque démarrage il génère un secret de 32 octets aléatoires et le transmet dans `GOOGOO_SPEEDRUN` à tous les salons officiels. Les sessions restent en SQLite à travers les redémarrages. Aucune clé serveur à installer dans les clients ni dans nginx.
 
 - `POST /api/salons` accepte `"speedrun": true` en Course. Une place exige un mot de passe et supprime la balade.

@@ -8,8 +8,18 @@ bot=0
 # Le bot repart même si la mise en ligne échoue en route.
 trap 'rm -rf -- "$dossier"; [[ $bot == 0 ]] || ssh "$pi" "systemctl --user start googookart-bot"' EXIT
 
+forcer=0
+convertir=0
+for option in "$@"; do
+    case "$option" in
+        --forcer) forcer=1 ;;
+        --convertir-classements) convertir=1 ;;
+        *) echo "Usage : $0 [--forcer] [--convertir-classements]" >&2; exit 2 ;;
+    esac
+done
+
 # La mise en ligne redémarre le jeu : ne pas éjecter quelqu'un, sauf avec --forcer.
-if [[ "${1:-}" != --forcer ]] && ssh "$pi" "curl -s localhost:9099/api/salons | grep -Eq '\"joueurs\": *[1-9]'"; then
+if [[ $forcer == 0 ]] && ssh "$pi" "curl -s localhost:9099/api/salons | grep -Eq '\"joueurs\": *[1-9]'"; then
     echo "Des joueurs sont connectés. Relancer plus tard, ou avec --forcer." >&2
     exit 1
 fi
@@ -25,7 +35,14 @@ if ssh "$pi" 'systemctl --user is-active --quiet googookart-bot'; then
 fi
 rsync -ac -- "$projet"/../outils/studio-sons/{studio.py,index.html,studio.js,micro.js,studio.css,studio-sons.service} \
     "$projet/ui/polices/Nunito-Italic.ttf" "$pi:googookart/studio/"
+if [[ $convertir == 1 ]]; then
+    ssh "$pi" 'systemctl --user stop googookart.service'
+fi
 rsync -ac -- "$dossier/goo.pck" "$pi:googookart/goo.pck"
+if [[ $convertir == 1 ]]; then
+    rsync -ac -- "$projet/../outils/convertir_classements.py" "$pi:googookart/"
+    ssh "$pi" 'python3 ~/googookart/convertir_classements.py --appliquer ~/.local/share/googookart/speedrun.sqlite3'
+fi
 # Les fichiers à empreinte arrivent avant la page qui les nomme ; les anciens partent après.
 exclusions=(--exclude=statut.json --exclude=statut.json.tmp --exclude=GooGooKart-PC.pck
     --exclude=bot-or/ --exclude=club-alpinus-bot-or-1000cc-afadbe9.mp4)
