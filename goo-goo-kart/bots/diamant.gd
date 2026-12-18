@@ -255,18 +255,6 @@ func point_devant(avance: float) -> Vector3:
 		i += 1
 	return trace.points[-1] + (trace.points[-2].direction_to(trace.points[-1]) * restant)
 
-## Dans les trois lacets en contrebas du pont d'Alpinus, conserver la dérive
-## à la corde puis viser le bord extérieur de l'entrée suivante. La cible de
-## sortie corrige le cap du kart en fonction de son écart latéral en mètres.
-func epingle_alpinus(cote: float, charger: bool, sortie_z: float) -> void:
-	var avant := -kart.global_basis.z
-	var angle := rad_to_deg(atan2(-cote * avant.x, avant.z))
-	var cible_cap := 90.0 + clampf((kart.global_position.z - sortie_z) * 2.3, -23.0, 23.0)
-	direction = cote * clampf((cible_cap - angle) * 0.075, -1.0, 1.0)
-	derapage = charger and (not kart.derape or kart.sens_derapage == cote)
-	gaz = 1.0
-	saut = 0.0
-
 func conduire(delta: float, sur_trace := false) -> void:
 	# Une reprise après le premier secteur TAS peut déjà être en dérive.
 	if kart.derape:
@@ -274,21 +262,6 @@ func conduire(delta: float, sur_trace := false) -> void:
 	var vitesse := maxf(kart.vitesse_avant, 0)
 	var stats := kart.stats
 	var d: float = course.abscisse_kart(kart)
-	if depart_alpinus and pas_elan == 65 and d >= 2166 and d < 2640:
-		# La dérive se termine à une abscisse propre à chaque épingle.
-		# Relâcher dès le violet pousse le kart vers le mur extérieur.
-		if d < 2344:
-			epingle_alpinus(1.0, d < 2256, -144.0)
-		elif d < 2498:
-			epingle_alpinus(-1.0, d < 2442, -91.0)
-		else:
-			epingle_alpinus(1.0, d < 2616, -28.0)
-		return
-	if depart_alpinus and pas_elan == 65 and d >= 2640:
-		# Turbos courts vers la ligne. Conserver les réglages de la trace
-		# pour les relances déjà posées au sol au début du décompte.
-		profil = Vector4(2.0, 4.0, 0.85, 1.0)
-		reglage = Vector4(1.25, 8.0, 0.0, 1.0)
 	var normale := Vector3.UP
 	if piste.gravite_piste:
 		normale = (piste.global_basis * piste.repere(d).basis.y).normalized()

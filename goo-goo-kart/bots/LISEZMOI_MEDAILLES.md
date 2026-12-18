@@ -1,9 +1,34 @@
-# Pilotes Argent et Bronze · 15 décembre 2026
+# Médailles de Course
+
+## Classement à 1000 cc après le rééquilibrage du 18 décembre 2026
+
+Les quatre fantômes partent en case 1 avec un humain immobile en Speedrun,
+après le décompte complet. Le serveur mesure la course entière en temps réel.
+GooGoo garde ses pilotes physiques pour réagir au pont. Les six autres circuits
+rejouent des trajectoires issues de courses physiques à 60 pas par seconde.
+
+| Circuit | Tours | Portes | Diamant (ms) | Or (ms) | Argent (ms) | Bronze (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| GooGoo | 3 | 27 | 24 565 | 27 482 | 28 849 | 33 065 |
+| Maison de Hmigo | 3 | 117 | 44 965 | 50 548 | 52 765 | 61 731 |
+| Blocus 2 | 3 | 135 | 46 640 | 48 623 | 52 356 | 62 389 |
+| Club Alpinus | 1 | 116 | 45 190 | 48 090 | 62 789 | 65 439 |
+| Voie Lardon | 3 | 78 | 43 065 | 45 232 | 51 515 | 60 264 |
+| Grand Tirage | 3 | 135 | 48 548 | 50 215 | 57 698 | 69 264 |
+| Empire Balzamik | 2 | 268 | 104 787 | 105 987 | 120 637 | 139 336 |
+
+Les [mesures du quatuor](trajectoires/temps_1000cc.json) alimentent
+[la table de classement](temps_medailles.gd). Le contrôle vérifie les portes,
+les commandes, l’absence de replacement et l’ordre strict des médailles.
+Les nouveaux temps reflètent à la fois les changements de pilotage et
+le rééquilibrage des turbos et de l’aura.
+
+## Conduite des pilotes Argent et Bronze
 
 `medaille.gd` étend `KartInput` via `or.gd`. Affecter `medaille` à `"argent"`
 ou `"bronze"` **avant** `add_child()`. Il partage les cibles géométriques,
 les plaques et la lecture du pont du pilote Or, puis écarte ses trois références
-de traces. Les douze ressources Or sont inchangées, avec leurs empreintes dans
+de traces. Les empreintes des quinze traces Or figurent dans
 [`mesures_medailles/traces_or.sha256`](mesures_medailles/traces_or.sha256).
 
 Le pilote ne modifie que gaz, frein, direction et les boutons de figure.
@@ -26,14 +51,12 @@ aussi `medaille.gd`, avec la ligne d'Argent, plein gaz (1,0) et une marge de
 virage de 1,2 au lieu de 0,95. Argent y descend à 0,86 pour garder l'ordre
 Or < Argent < Bronze.
 
-## Références de classement : trio réel avec un humain
+<details>
+<summary>Archives du 15 décembre 2026, avant le rééquilibrage</summary>
 
-Le coordinateur a demandé de remplacer la première table individuelle par
-les mesures du **premier départ du trio natif**, avec un humain immobile.
-Les trois fantômes partent ensemble en case 1 (indice 0), en Speedrun
-1000 cc, après le décompte complet. Les valeurs sont les millisecondes du
-chrono monotone du serveur, pour la course complète. Elles alimentent
-[`temps_medailles.gd`](temps_medailles.gd), avec les clés `or`, `argent`, `bronze`.
+### Ancien trio avec un humain immobile
+
+Ces temps réels du premier départ à 1000 cc sont conservés avec leurs journaux.
 
 | Circuit | Tours | Portes | Or (ms) | Argent (ms) | Bronze (ms) |
 |---|---:|---:|---:|---:|---:|
@@ -47,7 +70,7 @@ Preuves : [`mesures_medailles/trio_reel/`](mesures_medailles/trio_reel/),
 avec les passages cumulés, tous les franchissements, les pas physiques,
 les commandes de départ, les replacements et le code de sortie.
 
-## Comparaison individuelle conservée
+### Comparaison individuelle conservée
 
 Les premiers départs individuels, case 1, 1000 cc, Speedrun, ont les chronos
 réels suivants. Ils restent séparés de la table de classement actuelle.
@@ -68,8 +91,7 @@ Ce dernier relevé individuel a été fait pendant la transition du quota de
 bots : son journal montre aussi un bot normal additionnel. Le fantôme reste
 incorporel et ses 3 342 pas sont identiques au contrôle final avec exactement
 un kart. Les 120 contrôles accélérés finaux vérifient explicitement cet
-isolement. Cette ancienne mesure est conservée pour comparaison ; la table
-actuelle utilise exclusivement les cinq trios réels décrits plus haut.
+isolement. Les cinq trios réels ont servi à la première table de classement.
 
 Sur GooGoo, Or fait évoluer le pont pour tous les concurrents. Dans le trio,
 Argent et Bronze rejoignent donc plus tôt la voie ouverte du dernier tour.
@@ -78,7 +100,7 @@ En pas physiques, leurs courses passent de 25 983 / 33 133 ms en individuel
 par le pilote pour produire cette différence. Les autres premiers départs
 gardent les mêmes nombres de pas que les parcours individuels de case 1.
 
-## Contrôles de conduite
+### Contrôles de conduite
 
 Godot **4.7.2.stable.official.ed1daf0bf**, Jolt, 60 pas physiques/s,
 statistiques standard et pistes du dépôt partagé. Aucune importation globale,
@@ -138,7 +160,7 @@ le décompte. À Alpinus, Or roule ainsi 44 931 ms en relance réelle contre
 42 950 ms simulées dans le scénario accéléré. Les deux résultats sont
 conservés, et le pilote Or n'a pas été modifié.
 
-## Reproduire depuis la racine du dépôt
+### Anciens bancs depuis la racine du dépôt
 
 Utiliser les ressources déjà importées. Aucun éditeur ou `--import` n'est requis.
 
@@ -152,18 +174,9 @@ python3 outils/essai_medailles.py --trio --reel --sortie /tmp/ggk-trio-reel
 
 `--jobs` règle le nombre de processus (3 par défaut). `--reprendre` réutilise
 uniquement des journaux valides du même dossier : l'employer seulement si le
-pilote, la physique, les pistes et le banc n'ont pas changé. Pour régénérer
-la table depuis les cinq premiers départs réels validés du trio :
+pilote, la physique, les pistes et le banc n'ont pas changé.
 
-```sh
-python3 outils/essai_medailles.py --trio --reel --departs initial --sortie /tmp/ggk-trio-reel --reprendre --ecrire-table
-sha256sum --check goo-goo-kart/bots/mesures_medailles/traces_or.sha256
-```
-
-Le lot modifie seulement les nouveaux fichiers de `bots/`, deux nouveaux
-bancs de conduite et leur outil Python. Il ne modifie pas Partie, Kart,
-l'interface, les salons, les fichiers `.import`, le pilote Or ou ses traces.
-Aucun commit, push ou déploiement n'a été effectué.
+</details>
 
 ## Réenregistrer après une modification de la physique
 
@@ -174,8 +187,8 @@ quatre références à 1000 cc. GooGoo conserve ses pilotes physiques à cause d
 
 ```sh
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path goo-goo-kart --import
-python3 outils/generer_trajectoires.py --pistes hmigo blocus_2 alpinus voie_lardon aleatoire --jobs 16 --sortie /tmp/ggk-nouveau-drift
-python3 outils/generer_trajectoires.py --pistes empire --cc 1000 --jobs 16 --sortie /tmp/ggk-drift-empire
+python3 outils/generer_trajectoires.py --pistes hmigo blocus_2 alpinus voie_lardon aleatoire --jobs 16 --sortie /tmp/ggk-nouveau-drift --installer
+python3 outils/generer_trajectoires.py --pistes empire --cc 1000 --jobs 16 --sortie /tmp/ggk-drift-empire --installer
 ```
 
 Chaque Godot simule un quatuor à 60 pas/s. Le catalogue et les journaux
@@ -184,16 +197,33 @@ Comparer les SHA-256 de `catalogue.json` avec une seconde sortie `--jobs 1`
 pour vérifier les octets. Les dates restent extérieures aux ressources.
 `--reprendre` continue une copie interrompue sans changer de physique.
 
+Une fois les captures installées, contrôler les ressources puis chronométrer
+le premier départ du quatuor pour chaque piste. Le banc réel vérifie aussi
+que les quatre lectures restent actives du départ à l’arrivée sur les six
+circuits enregistrés.
+
+```sh
+sha256sum --check goo-goo-kart/bots/mesures_medailles/traces_or.sha256
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path goo-goo-kart -s tests/verifier_trajectoires.gd
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path goo-goo-kart -s tests/verifier_diamant.gd
+python3 outils/essai_quatuor_medailles.py --pistes googoo hmigo blocus_2 alpinus voie_lardon aleatoire empire --cc 1000 --departs initial --reel --sortie /tmp/ggk-temps
+python3 outils/essai_quatuor_medailles.py --pistes googoo hmigo blocus_2 alpinus voie_lardon aleatoire empire --extraire-depuis /tmp/ggk-temps/mesures.json --sortie /tmp/ggk-temps
+```
+
+Reporter les valeurs de `references_ms` dans `temps_medailles.gd` et le tableau
+ci-dessus. Conserver les mesures et les empreintes des ressources dans
+`trajectoires/temps_1000cc.json` et son extrait `temps_aleatoire_1000cc.json`.
+
 ## Relancer la recherche Diamant
 
 ```sh
 python3 outils/optimiser_diamant.py --piste hmigo --cc 1000 --budget 120 --jobs 16 --sortie /tmp/ggk-diamant-hmigo
 ```
 
-La recherche part du réglage livré dans `diamant_tas`. Sur Club Alpinus à
-1000 cc, le pilote rejoue les commandes affinées pas à pas. La recherche
-reprend les réglages de secteur conservés dans `secteurs_recherche` avant
-cet affinage. Comparer le résultat à la référence en jeu avant installation.
+La recherche part du réglage livré dans `diamant_tas`. Sur Club Alpinus,
+les trois épingles et la sortie suivent désormais les réglages des secteurs.
+Les anciens points de sortie fixes bloquaient le kart avec le nouveau drift.
+Comparer le résultat à la référence en jeu avant installation.
 La recherche fait varier la ligne, le freinage et les dérapages par secteur.
 Le budget en secondes exclut
 la préparation et les contrôles finaux. Relancer la même commande reprend la

@@ -1,44 +1,44 @@
 {
-  "date_utc": "2026-12-18T01:22:54.025171+00:00",
+  "date_utc": "2026-12-18T20:26:00.872802+00:00",
   "horloge": "monotone serveur réel non accéléré",
   "cc": 1000,
   "depart": "initial",
   "references_ms": {
     "diamant": {
-      "googoo": 18899,
-      "hmigo": 34538,
-      "blocus_2": 37966,
-      "alpinus": 33391,
-      "voie_lardon": 32172,
-      "aleatoire": 37961,
-      "empire": 86222
+      "googoo": 24565,
+      "hmigo": 44965,
+      "blocus_2": 46640,
+      "alpinus": 45190,
+      "voie_lardon": 43065,
+      "aleatoire": 48548,
+      "empire": 104787
     },
     "or": {
-      "googoo": 23575,
-      "hmigo": 39338,
-      "blocus_2": 38349,
-      "alpinus": 41417,
-      "voie_lardon": 32937,
-      "aleatoire": 45244,
-      "empire": 86723
+      "googoo": 27482,
+      "hmigo": 50548,
+      "blocus_2": 48623,
+      "alpinus": 48090,
+      "voie_lardon": 45232,
+      "aleatoire": 50215,
+      "empire": 105987
     },
     "argent": {
-      "googoo": 25977,
-      "hmigo": 46833,
-      "blocus_2": 44532,
-      "alpinus": 55700,
-      "voie_lardon": 42009,
-      "aleatoire": 45960,
-      "empire": 104530
+      "googoo": 28849,
+      "hmigo": 52765,
+      "blocus_2": 52356,
+      "alpinus": 62789,
+      "voie_lardon": 51515,
+      "aleatoire": 57698,
+      "empire": 120637
     },
     "bronze": {
-      "googoo": 32843,
-      "hmigo": 61549,
-      "blocus_2": 62381,
-      "alpinus": 65244,
-      "voie_lardon": 60261,
-      "aleatoire": 69249,
-      "empire": 139175
+      "googoo": 33065,
+      "hmigo": 61731,
+      "blocus_2": 62389,
+      "alpinus": 65439,
+      "voie_lardon": 60264,
+      "aleatoire": 69264,
+      "empire": 139336
     }
   },
   "mesures": [
@@ -57,24 +57,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 25977,
-          "pas": 1559,
-          "simulation_ms": 25983
+          "ms": 28849,
+          "pas": 1731,
+          "simulation_ms": 28850
         },
         "bronze": {
-          "ms": 32843,
-          "pas": 1971,
-          "simulation_ms": 32850
+          "ms": 33065,
+          "pas": 1984,
+          "simulation_ms": 33067
         },
         "diamant": {
-          "ms": 18899,
-          "pas": 1134,
-          "simulation_ms": 18900
+          "ms": 24565,
+          "pas": 1474,
+          "simulation_ms": 24567
         },
         "or": {
-          "ms": 23575,
-          "pas": 1415,
-          "simulation_ms": 23583
+          "ms": 27482,
+          "pas": 1649,
+          "simulation_ms": 27483
         }
       },
       "commandes_valides": {
@@ -83,57 +83,57 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 45.0,
+      "derive_horloge_max_ms": 16.6666666666667,
       "ecarts": [
         {
-          "delta_ms": 4676,
+          "delta_ms": 2917,
           "lent": "or",
           "ordre": true,
-          "pourcent": 24.7420498439071,
+          "pourcent": 11.8746183594545,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 2402,
+          "delta_ms": 1367,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 10.1887592788971,
+          "pourcent": 4.97416490793974,
           "rapide": "or"
         },
         {
-          "delta_ms": 6866,
+          "delta_ms": 4216,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 26.431073642068,
+          "pourcent": 14.614024749558,
           "rapide": "argent"
         }
       ],
       "erreurs_course": [],
       "etats_finaux": {
         "argent": {
-          "gaz": 0.0,
+          "gaz": 0.98,
           "porte": 0,
-          "position": "(-65.11932, 0.000985, -24.83027)",
+          "position": "(-65.34353, 0.000939, -20.06071)",
           "tour": 3,
           "vitesse": 0.0
         },
         "bronze": {
           "gaz": 0.92,
           "porte": 0,
-          "position": "(-64.68111, 0.000985, -20.08343)",
+          "position": "(-64.68069, 0.000984, -20.39281)",
           "tour": 3,
           "vitesse": 0.0
         },
         "diamant": {
           "gaz": 0.0,
           "porte": 0,
-          "position": "(-68.42645, 1.252706, -22.00775)",
+          "position": "(-66.73878, 0.000985, -25.97996)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
-          "gaz": 1.0,
+          "gaz": 0.0,
           "porte": 0,
-          "position": "(-67.8346, 0.24965, -20.23302)",
+          "position": "(-66.01933, 0.000984, -24.04206)",
           "tour": 3,
           "vitesse": 0.0
         }
@@ -141,34 +141,34 @@
       "evenements_replacement": [],
       "franchissements": [
         {
-          "apres": "(-36.09341, 3.822378, 47.90145)",
+          "apres": "(-37.50688, 2.709354, 48.53163)",
           "apres_arrivee": false,
           "au_sol": false,
-          "avant": "(-35.42741, 3.612212, 49.01044)",
-          "direction": -0.890425789480131,
-          "exception_diamant": true,
-          "frein": 0.0,
-          "gaz": 1.0,
-          "medaille": "diamant",
-          "nombre": 1,
-          "pas": 421,
-          "porte": 7,
-          "saut_physique": true,
-          "temps_arrivee_ms": 0,
-          "tour": 1
-        },
-        {
-          "apres": "(-44.77994, 5.90232, 49.73285)",
-          "apres_arrivee": false,
-          "au_sol": false,
-          "avant": "(-43.86478, 5.601822, 50.91417)",
+          "avant": "(-36.9424, 2.703615, 49.36763)",
           "direction": 1.0,
           "exception_diamant": true,
           "frein": 0.0,
           "gaz": 1.0,
           "medaille": "diamant",
           "nombre": 1,
-          "pas": 769,
+          "pas": 491,
+          "porte": 7,
+          "saut_physique": true,
+          "temps_arrivee_ms": 0,
+          "tour": 1
+        },
+        {
+          "apres": "(-38.05376, 3.534562, 48.37557)",
+          "apres_arrivee": false,
+          "au_sol": false,
+          "avant": "(-37.44692, 3.464124, 49.21579)",
+          "direction": -1.0,
+          "exception_diamant": true,
+          "frein": 0.0,
+          "gaz": 1.0,
+          "medaille": "diamant",
+          "nombre": 1,
+          "pas": 957,
           "porte": 7,
           "saut_physique": true,
           "temps_arrivee_ms": 0,
@@ -196,24 +196,24 @@
       },
       "passages_ms": {
         "argent": [
-          10045,
-          18166,
-          25977
+          10633,
+          19949,
+          28849
         ],
         "bronze": [
-          11549,
-          22192,
-          32843
+          11599,
+          22299,
+          33065
         ],
         "diamant": [
-          8120,
-          13749,
-          18899
+          9633,
+          17266,
+          24565
         ],
         "or": [
-          9163,
-          17199,
-          23575
+          10333,
+          19332,
+          27482
         ]
       },
       "pilotes": {
@@ -279,7 +279,7 @@
       "tours": 3,
       "valide_course": true,
       "code": 0,
-      "log": "googoo.log",
+      "log": "googoo-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -297,24 +297,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 46833,
-          "pas": 2810,
-          "simulation_ms": 46833
+          "ms": 52765,
+          "pas": 3166,
+          "simulation_ms": 52767
         },
         "bronze": {
-          "ms": 61549,
-          "pas": 3693,
-          "simulation_ms": 61550
+          "ms": 61731,
+          "pas": 3704,
+          "simulation_ms": 61733
         },
         "diamant": {
-          "ms": 34538,
-          "pas": 2072,
-          "simulation_ms": 34533
+          "ms": 44965,
+          "pas": 2698,
+          "simulation_ms": 44967
         },
         "or": {
-          "ms": 39338,
-          "pas": 2360,
-          "simulation_ms": 39333
+          "ms": 50548,
+          "pas": 3033,
+          "simulation_ms": 50550
         }
       },
       "commandes_valides": {
@@ -323,27 +323,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 53.3333333333339,
+      "derive_horloge_max_ms": 17.666666666667,
       "ecarts": [
         {
-          "delta_ms": 4800,
+          "delta_ms": 5583,
           "lent": "or",
           "ordre": true,
-          "pourcent": 13.8977358272048,
+          "pourcent": 12.4163238074058,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 7495,
+          "delta_ms": 2217,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 19.0528242411917,
+          "pourcent": 4.38593020495371,
           "rapide": "or"
         },
         {
-          "delta_ms": 14716,
+          "delta_ms": 8966,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 31.4222877031153,
+          "pourcent": 16.9923244575002,
           "rapide": "argent"
         }
       ],
@@ -352,28 +352,28 @@
         "argent": {
           "gaz": 0.980000019073486,
           "porte": 0,
-          "position": "(1.140189, 0.000876, 78.71818)",
+          "position": "(0.588057, 0.000882, 78.71627)",
           "tour": 3,
           "vitesse": 0.0
         },
         "bronze": {
           "gaz": 0.920000016689301,
           "porte": 0,
-          "position": "(0.327456, 0.000883, 78.37177)",
+          "position": "(0.08338, 0.000882, 78.38803)",
           "tour": 3,
           "vitesse": 45.0800018310547
         },
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(0.413358, 1.265372, 85.88026)",
+          "position": "(0.100018, 0.000885, 83.7147)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(0.506024, 0.000984, 88.6903)",
+          "position": "(0.681288, 0.000889, 87.73109)",
           "tour": 3,
           "vitesse": 0.0
         }
@@ -388,10 +388,10 @@
       },
       "humain_deplacement_m": 0.0,
       "lecture_pas": {
-        "argent": 3694,
-        "bronze": 3694,
-        "diamant": 3694,
-        "or": 3694
+        "argent": 3705,
+        "bronze": 3705,
+        "diamant": 3705,
+        "or": 3705
       },
       "lectures": {
         "argent": true,
@@ -401,24 +401,24 @@
       },
       "passages_ms": {
         "argent": [
-          17403,
-          32138,
-          46833
+          18733,
+          35782,
+          52765
         ],
         "bronze": [
-          20923,
-          41233,
-          61549
+          20983,
+          41366,
+          61731
         ],
         "diamant": [
-          14020,
-          24673,
-          34538
+          16400,
+          30849,
+          44965
         ],
         "or": [
-          14437,
-          27555,
-          39338
+          16683,
+          33049,
+          50548
         ]
       },
       "pilotes": {
@@ -484,7 +484,7 @@
       "tours": 3,
       "valide_course": true,
       "code": 0,
-      "log": "hmigo.log",
+      "log": "hmigo-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -502,24 +502,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 44532,
-          "pas": 2672,
-          "simulation_ms": 44533
+          "ms": 52356,
+          "pas": 3141,
+          "simulation_ms": 52350
         },
         "bronze": {
-          "ms": 62381,
+          "ms": 62389,
           "pas": 3743,
           "simulation_ms": 62383
         },
         "diamant": {
-          "ms": 37966,
-          "pas": 2278,
-          "simulation_ms": 37967
+          "ms": 46640,
+          "pas": 2798,
+          "simulation_ms": 46633
         },
         "or": {
-          "ms": 38349,
-          "pas": 2301,
-          "simulation_ms": 38350
+          "ms": 48623,
+          "pas": 2917,
+          "simulation_ms": 48617
         }
       },
       "commandes_valides": {
@@ -528,27 +528,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 17.3333333333335,
+      "derive_horloge_max_ms": 24.3333333333321,
       "ecarts": [
         {
-          "delta_ms": 383,
+          "delta_ms": 1983,
           "lent": "or",
           "ordre": true,
-          "pourcent": 1.00879734499289,
+          "pourcent": 4.25171526586621,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 6183,
+          "delta_ms": 3733,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 16.1229758272706,
+          "pourcent": 7.67743660407626,
           "rapide": "or"
         },
         {
-          "delta_ms": 17849,
+          "delta_ms": 10033,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 40.0812898589778,
+          "pourcent": 19.1630376652151,
           "rapide": "argent"
         }
       ],
@@ -557,7 +557,7 @@
         "argent": {
           "gaz": 0.980000019073486,
           "porte": 0,
-          "position": "(-0.036304, 0.000884, -1.188637)",
+          "position": "(0.001007, 0.00089, -0.366091)",
           "tour": 3,
           "vitesse": 0.0
         },
@@ -571,14 +571,14 @@
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(3.084134, 0.000879, -0.149619)",
+          "position": "(2.925774, 0.142112, -0.705529)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(2.367774, 0.000984, -0.502916)",
+          "position": "(-0.516402, 0.000871, -0.324326)",
           "tour": 3,
           "vitesse": 0.0
         }
@@ -606,24 +606,24 @@
       },
       "passages_ms": {
         "argent": [
-          16433,
-          30499,
-          44532
+          18499,
+          35424,
+          52356
         ],
         "bronze": [
-          21283,
-          41832,
-          62381
+          21291,
+          41840,
+          62389
         ],
         "diamant": [
-          14583,
-          26783,
-          37966
+          16916,
+          32191,
+          46640
         ],
         "or": [
-          14583,
-          27049,
-          38349
+          17299,
+          32774,
+          48623
         ]
       },
       "pilotes": {
@@ -689,7 +689,7 @@
       "tours": 3,
       "valide_course": true,
       "code": 0,
-      "log": "blocus_2.log",
+      "log": "blocus_2-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -707,24 +707,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 55700,
-          "pas": 3342,
-          "simulation_ms": 55700
+          "ms": 62789,
+          "pas": 3767,
+          "simulation_ms": 62783
         },
         "bronze": {
-          "ms": 65244,
-          "pas": 3915,
-          "simulation_ms": 65250
+          "ms": 65439,
+          "pas": 3926,
+          "simulation_ms": 65433
         },
         "diamant": {
-          "ms": 33391,
-          "pas": 2004,
-          "simulation_ms": 33400
+          "ms": 45190,
+          "pas": 2711,
+          "simulation_ms": 45183
         },
         "or": {
-          "ms": 41417,
-          "pas": 2485,
-          "simulation_ms": 41417
+          "ms": 48090,
+          "pas": 2885,
+          "simulation_ms": 48083
         }
       },
       "commandes_valides": {
@@ -733,27 +733,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 25.6666666666679,
+      "derive_horloge_max_ms": 24.0,
       "ecarts": [
         {
-          "delta_ms": 8026,
+          "delta_ms": 2900,
           "lent": "or",
           "ordre": true,
-          "pourcent": 24.0364169985924,
+          "pourcent": 6.41734897101129,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 14283,
+          "delta_ms": 14699,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 34.4858391481759,
+          "pourcent": 30.5656061551258,
           "rapide": "or"
         },
         {
-          "delta_ms": 9544,
+          "delta_ms": 2650,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 17.1346499102334,
+          "pourcent": 4.22048447976556,
           "rapide": "argent"
         }
       ],
@@ -762,28 +762,28 @@
         "argent": {
           "gaz": 0.860000014305115,
           "porte": 0,
-          "position": "(-0.676471, -0.000795, -0.018223)",
+          "position": "(-0.56655, -0.000405, -0.003472)",
           "tour": 1,
           "vitesse": 0.0
         },
         "bronze": {
           "gaz": 0.920000016689301,
           "porte": 0,
-          "position": "(0.000078, -0.000161, -0.0039)",
+          "position": "(-0.252737, -0.000015, -0.002872)",
           "tour": 1,
           "vitesse": 45.0800018310547
         },
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(-0.083116, 0.000474, 1.111659)",
+          "position": "(-0.73979, -0.000787, 1.202621)",
           "tour": 1,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(-0.947482, 0.000881, 2.015059)",
+          "position": "(-0.167252, 0.000976, 3.247975)",
           "tour": 1,
           "vitesse": 0.0
         }
@@ -798,10 +798,10 @@
       },
       "humain_deplacement_m": 0.0,
       "lecture_pas": {
-        "argent": 3916,
-        "bronze": 3916,
-        "diamant": 3916,
-        "or": 3916
+        "argent": 3927,
+        "bronze": 3927,
+        "diamant": 3927,
+        "or": 3927
       },
       "lectures": {
         "argent": true,
@@ -811,16 +811,16 @@
       },
       "passages_ms": {
         "argent": [
-          55700
+          62789
         ],
         "bronze": [
-          65244
+          65439
         ],
         "diamant": [
-          33391
+          45190
         ],
         "or": [
-          41417
+          48090
         ]
       },
       "pilotes": {
@@ -886,7 +886,7 @@
       "tours": 1,
       "valide_course": true,
       "code": 0,
-      "log": "alpinus.log",
+      "log": "alpinus-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -904,24 +904,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 42009,
-          "pas": 2521,
-          "simulation_ms": 42017
+          "ms": 51515,
+          "pas": 3091,
+          "simulation_ms": 51517
         },
         "bronze": {
-          "ms": 60261,
+          "ms": 60264,
           "pas": 3616,
           "simulation_ms": 60267
         },
         "diamant": {
-          "ms": 32172,
-          "pas": 1931,
-          "simulation_ms": 32183
+          "ms": 43065,
+          "pas": 2584,
+          "simulation_ms": 43067
         },
         "or": {
-          "ms": 32937,
-          "pas": 1977,
-          "simulation_ms": 32950
+          "ms": 45232,
+          "pas": 2714,
+          "simulation_ms": 45233
         }
       },
       "commandes_valides": {
@@ -930,27 +930,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 40.6666666666667,
+      "derive_horloge_max_ms": 17.0,
       "ecarts": [
         {
-          "delta_ms": 765,
+          "delta_ms": 2167,
           "lent": "or",
           "ordre": true,
-          "pourcent": 2.37784408802686,
+          "pourcent": 5.03192848020434,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 9072,
+          "delta_ms": 6283,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 27.5434921213225,
+          "pourcent": 13.8906084188185,
           "rapide": "or"
         },
         {
-          "delta_ms": 18252,
+          "delta_ms": 8749,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 43.4478326072984,
+          "pourcent": 16.9834028923614,
           "rapide": "argent"
         }
       ],
@@ -959,7 +959,7 @@
         "argent": {
           "gaz": 0.980000019073486,
           "porte": 0,
-          "position": "(-49.64513, -0.000794, -29.75355)",
+          "position": "(-49.49549, 0.000499, -29.69091)",
           "tour": 3,
           "vitesse": 0.0
         },
@@ -973,14 +973,14 @@
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(-47.01336, 0.000766, -32.96782)",
+          "position": "(-49.70391, -0.000098, -29.75108)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(-48.05942, 0.00067, -32.49767)",
+          "position": "(-49.22384, 0.001028, -29.64315)",
           "tour": 3,
           "vitesse": 0.0
         }
@@ -1008,24 +1008,24 @@
       },
       "passages_ms": {
         "argent": [
-          16536,
-          29971,
-          42009
+          18333,
+          35182,
+          51515
         ],
         "bronze": [
-          20520,
-          40391,
-          60261
+          20533,
+          40399,
+          60264
         ],
         "diamant": [
-          13039,
-          22920,
-          32172
+          15650,
+          29599,
+          43065
         ],
         "or": [
-          12953,
-          23455,
-          32937
+          15533,
+          30416,
+          45232
         ]
       },
       "pilotes": {
@@ -1091,7 +1091,7 @@
       "tours": 3,
       "valide_course": true,
       "code": 0,
-      "log": "voie_lardon.log",
+      "log": "voie_lardon-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -1109,24 +1109,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 45960,
-          "pas": 2758,
-          "simulation_ms": 45967
+          "ms": 57698,
+          "pas": 3462,
+          "simulation_ms": 57700
         },
         "bronze": {
-          "ms": 69249,
-          "pas": 4155,
-          "simulation_ms": 69250
+          "ms": 69264,
+          "pas": 4156,
+          "simulation_ms": 69267
         },
         "diamant": {
-          "ms": 37961,
-          "pas": 2278,
-          "simulation_ms": 37967
+          "ms": 48548,
+          "pas": 2913,
+          "simulation_ms": 48550
         },
         "or": {
-          "ms": 45244,
-          "pas": 2715,
-          "simulation_ms": 45250
+          "ms": 50215,
+          "pas": 3013,
+          "simulation_ms": 50217
         }
       },
       "commandes_valides": {
@@ -1135,27 +1135,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 27.3333333333339,
+      "derive_horloge_max_ms": 17.0,
       "ecarts": [
         {
-          "delta_ms": 7283,
+          "delta_ms": 1667,
           "lent": "or",
           "ordre": true,
-          "pourcent": 19.1854798345671,
+          "pourcent": 3.43371508610035,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 716,
+          "delta_ms": 7483,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 1.58253028025816,
+          "pourcent": 14.9019217365329,
           "rapide": "or"
         },
         {
-          "delta_ms": 23289,
+          "delta_ms": 11566,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 50.6723237597911,
+          "pourcent": 20.0457554854588,
           "rapide": "argent"
         }
       ],
@@ -1164,28 +1164,28 @@
         "argent": {
           "gaz": 0.980000019073486,
           "porte": 0,
-          "position": "(-0.027124, 0.002895, -0.376952)",
+          "position": "(-0.004778, 0.005648, -0.801316)",
           "tour": 3,
           "vitesse": 0.0
         },
         "bronze": {
           "gaz": 0.920000016689301,
           "porte": 0,
-          "position": "(0.000332, 0.003934, -0.537346)",
+          "position": "(0.00019, 0.005531, -0.779038)",
           "tour": 3,
           "vitesse": 0.0
         },
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(0.144373, 0.006679, -0.961499)",
+          "position": "(-0.629867, 0.003165, -0.41848)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(-0.869547, 0.001904, -0.293374)",
+          "position": "(-2.137692, 0.007269, -1.065106)",
           "tour": 3,
           "vitesse": 0.0
         }
@@ -1200,10 +1200,10 @@
       },
       "humain_deplacement_m": 0.0,
       "lecture_pas": {
-        "argent": 4156,
-        "bronze": 4156,
-        "diamant": 4156,
-        "or": 4156
+        "argent": 4157,
+        "bronze": 4157,
+        "diamant": 4157,
+        "or": 4157
       },
       "lectures": {
         "argent": true,
@@ -1213,24 +1213,24 @@
       },
       "passages_ms": {
         "argent": [
-          17382,
-          31828,
-          45960
+          20316,
+          38849,
+          57698
         ],
         "bronze": [
-          23465,
-          46427,
-          69249
+          23516,
+          46382,
+          69264
         ],
         "diamant": [
-          14844,
-          26761,
-          37961
+          17166,
+          32966,
+          48548
         ],
         "or": [
-          16360,
-          31244,
-          45244
+          17866,
+          34082,
+          50215
         ]
       },
       "pilotes": {
@@ -1296,7 +1296,7 @@
       "tours": 3,
       "valide_course": true,
       "code": 0,
-      "log": "aleatoire.log",
+      "log": "aleatoire-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     },
     {
@@ -1314,24 +1314,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 104530,
-          "pas": 6272,
-          "simulation_ms": 104533
+          "ms": 120637,
+          "pas": 7238,
+          "simulation_ms": 120633
         },
         "bronze": {
-          "ms": 139175,
-          "pas": 8351,
-          "simulation_ms": 139183
+          "ms": 139336,
+          "pas": 8360,
+          "simulation_ms": 139333
         },
         "diamant": {
-          "ms": 86222,
-          "pas": 5173,
-          "simulation_ms": 86217
+          "ms": 104787,
+          "pas": 6287,
+          "simulation_ms": 104783
         },
         "or": {
-          "ms": 86723,
-          "pas": 5203,
-          "simulation_ms": 86717
+          "ms": 105987,
+          "pas": 6359,
+          "simulation_ms": 105983
         }
       },
       "commandes_valides": {
@@ -1340,27 +1340,27 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 47.0,
+      "derive_horloge_max_ms": 22.6666666666642,
       "ecarts": [
         {
-          "delta_ms": 501,
+          "delta_ms": 1200,
           "lent": "or",
           "ordre": true,
-          "pourcent": 0.581058198603605,
+          "pourcent": 1.14518022273755,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 17807,
+          "delta_ms": 14650,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 20.533191886812,
+          "pourcent": 13.8224499231038,
           "rapide": "or"
         },
         {
-          "delta_ms": 34645,
+          "delta_ms": 18699,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 33.1435951401512,
+          "pourcent": 15.5002196672663,
           "rapide": "argent"
         }
       ],
@@ -1369,28 +1369,28 @@
         "argent": {
           "gaz": 0.980000019073486,
           "porte": 0,
-          "position": "(68.55229, 13.00314, -0.166172)",
+          "position": "(68.53143, 13.00309, -0.190358)",
           "tour": 2,
           "vitesse": 0.0
         },
         "bronze": {
           "gaz": 0.920000016689301,
           "porte": 0,
-          "position": "(68.36223, 13.00183, -0.130802)",
+          "position": "(68.17387, 13.00172, -0.127557)",
           "tour": 2,
-          "vitesse": 45.0800018310547
+          "vitesse": 0.0
         },
         "diamant": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(69.59069, 13.00503, -0.028466)",
+          "position": "(68.22477, 13.00183, -2.722637)",
           "tour": 2,
           "vitesse": 0.0
         },
         "or": {
           "gaz": 1.0,
           "porte": 0,
-          "position": "(69.01166, 13.00432, -0.01818)",
+          "position": "(69.01751, 13.00359, -0.094553)",
           "tour": 2,
           "vitesse": 0.0
         }
@@ -1405,10 +1405,10 @@
       },
       "humain_deplacement_m": 0.0,
       "lecture_pas": {
-        "argent": 8352,
-        "bronze": 8352,
-        "diamant": 8352,
-        "or": 8352
+        "argent": 8361,
+        "bronze": 8361,
+        "diamant": 8361,
+        "or": 8361
       },
       "lectures": {
         "argent": true,
@@ -1418,20 +1418,20 @@
       },
       "passages_ms": {
         "argent": [
-          55051,
-          104530
+          61856,
+          120637
         ],
         "bronze": [
-          70087,
-          139175
+          69789,
+          139336
         ],
         "diamant": [
-          46787,
-          86222
+          54164,
+          104787
         ],
         "or": [
-          46918,
-          86723
+          54598,
+          105987
         ]
       },
       "pilotes": {
@@ -1497,7 +1497,7 @@
       "tours": 2,
       "valide_course": true,
       "code": 0,
-      "log": "chrono.log",
+      "log": "empire-quatuor-1000-initial.log",
       "moteur": "4.7.2.stable.official.ed1daf0bf"
     }
   ],
@@ -1507,69 +1507,69 @@
     "trajectoires": "provenance.json"
   },
   "ressources_sha256": {
-    "alpinus_1000_argent.res": "177ae9ef813ef372dc4725e0f5b58effc18acadb893a1311473d9ac974d44767",
-    "alpinus_1000_bronze.res": "f9e78273f3d72d11c4e8a6827b74737972bb989a94550eba914c60c980a6d3d5",
-    "alpinus_1000_diamant.res": "34d03c24e0c7bec43494a5fb979c96fbeebc14ed7e5f7f7c39e3e6698b0636f5",
-    "alpinus_1000_or.res": "b070670633861e0c8815d7fdd6b873e810df7bcf27938e48ea3569a8261fe928",
-    "alpinus_300_argent.res": "ca921e99e4036463fda88c329e4afad4b72f38a1da439c89d490c0712ec2ba05",
-    "alpinus_300_bronze.res": "8c77d80aec734ab9ebb8ac4d4f7717378a6bb1a2b6d4f4f739eb613d24a07888",
-    "alpinus_300_diamant.res": "b6cffaebbcbebf78b41d4534eacafd3e230e5b78c4885b0834cb60d2116e2a85",
-    "alpinus_300_or.res": "9f4e55f0aaa3cc5c76bc4cf1a03beee7afc5de83be7010a23d750f5c379e3958",
-    "alpinus_500_argent.res": "8357d27c1a7e9e772b032fd9c5b6b9e1ead261012ecf7a3080653bce1cd576b8",
-    "alpinus_500_bronze.res": "2bfa13e76b35059879df171e92ad53c376907083e93fd9c729367a7041eedc60",
-    "alpinus_500_diamant.res": "6298fba85e5606b16261c0c98995c893b7e79a862b59325076d144434b1b249c",
-    "alpinus_500_or.res": "6db562f1deaa4cc802a9eec6b3059f1b1c68ef74305af77203dcc9eb12b437b0",
-    "blocus_2_1000_argent.res": "8b991138b8e1b12b14a4e687485adc182985f32bba066c02ba77fc01024824e3",
-    "blocus_2_1000_bronze.res": "cebc43be1c42c245932481c064af5213d57b02567849311df9de1f3715c89dd1",
-    "blocus_2_1000_diamant.res": "e9f636cd4564bda7d65412f114e5b3663cc1c514a33d3892bebac5572d6f0edc",
-    "blocus_2_1000_or.res": "4f391e06fd9231d5907be0bc2f6194f9ba7c563debad132915ea68202b445453",
-    "blocus_2_300_argent.res": "9b94ee3c40670469a3e591c2c67180d2b610d05ea2b4762652599378bbb3c5cf",
-    "blocus_2_300_bronze.res": "614f151c857e5020f82e77f120dfdf1ac4f212a32df42ac483b7ab679ffad057",
-    "blocus_2_300_diamant.res": "d86471d6e42a4d851553db58ebff8edafe490c9d31709c7400d5b8b30a466855",
-    "blocus_2_300_or.res": "fc3a4a5a72f545ba50a54ea203a4db35d617b5b1fdf83b9b663a9c660596c3f9",
-    "blocus_2_500_argent.res": "a0616728ee2ac916870186b76fb9a9645f447860df62b54748c92c9849617a0d",
-    "blocus_2_500_bronze.res": "c994771c490a79099483b245cab543ff347cec949ce3232a208bd5d6815f41ce",
-    "blocus_2_500_diamant.res": "40f7854ba486e074807a74da35d9437ae7c085e7edba9563b621ca45486c0a37",
-    "blocus_2_500_or.res": "71bf9aebc0b1a5b44d96e3713b43b2133d31135907d37fa684fb29d0d5e63ded",
-    "hmigo_1000_argent.res": "ad5af9806cff48b3ed81dc071af460b702def2cb9549c9b882708a122609f1e1",
-    "hmigo_1000_bronze.res": "e76e40087af6b0f5a5b9d5e781e8da2c3e74fd60a86f18a5865962825aeb282f",
-    "hmigo_1000_diamant.res": "6fe92f86fc98636d6502dabb74283e9fff827ac06f95a963ed61913e6892d727",
-    "hmigo_1000_or.res": "2d9b858406c9fd90dab206e68fee6dc021db9e850d4aecb0642a2bc47f254e67",
-    "hmigo_300_argent.res": "a5ca72ff184ae3fc3d260fa30000ce835513331063f034c453647373a8394144",
-    "hmigo_300_bronze.res": "adc9f5a0f9b5c4c6ff4c49d93cb4d748909674fe50efee0ed22a53e2c6ee30ab",
-    "hmigo_300_diamant.res": "330505437b39df4cf2b546b199692d566deadd6b8961b410241e578c9b958e8d",
-    "hmigo_300_or.res": "9219fbfd9106ab73d4939792a322ef1e860ba7115baa3282e21e346c25aac140",
-    "hmigo_500_argent.res": "fdf75d5089d78244e377b7987e3443ba1b3a22d40d8535f4345232c21dfdff92",
-    "hmigo_500_bronze.res": "c1b33e97f4f912dd5eae95838761ab5520c7a4e716f1d929c428f185c3e6b823",
-    "hmigo_500_diamant.res": "a42c09224c67d6b32cb88699236dc77065a610e0356ea81fa887728392eca851",
-    "hmigo_500_or.res": "639ed2c2851fc2a66a1dc4f03f0b969679b5bd5809f58a2cc960d115d8f96195",
-    "voie_lardon_1000_argent.res": "d7048dbec167bc5db8ce156be8739eb70ac18ceb70a92fb1a9916518c0b90db3",
-    "voie_lardon_1000_bronze.res": "2b612cc6aae33d1e62382093b60bc3122d1a7ee39155a1506c5b3763f3314053",
-    "voie_lardon_1000_diamant.res": "2472ed708665a061810107fd1a3d88380563bb902859e8867db6a43ebf8043e3",
-    "voie_lardon_1000_or.res": "e81dc8d5b02e9e576b32b7e24f7386bde039b0650e2da83281a79eb6533854fb",
-    "voie_lardon_300_argent.res": "94f32cefe7e1d240ce092cb9b8ca5ff9f91c2da41c02647f2845b02dc4327648",
-    "voie_lardon_300_bronze.res": "e2e023f75362724d94bd689c102bcb6a9c85eb1a7d91402468acc9a916ed13ac",
-    "voie_lardon_300_diamant.res": "0d470149b9f9c5989616c8d239c32455b17ba1ffcb328f0b25025d49dd908b3a",
-    "voie_lardon_300_or.res": "c345b9df014cf0f5f2784f4279157fc3ade7bdab4fe2d1007032be02e49c30b2",
-    "voie_lardon_500_argent.res": "44f86f9f0b525d69a7c9d7b1d59f065ee35e066653591646eb6b11216629c6ec",
-    "voie_lardon_500_bronze.res": "4499fcc63d6baaea43dd2bea864b42974915cb653369d5e602558ab7de26aac1",
-    "voie_lardon_500_diamant.res": "826ad16952714992437cb688869ebda03689bc1d55958fc05a42f423e4048ffc",
-    "voie_lardon_500_or.res": "e98c16225f57bd75322bdf6cefaa21566b296155434bc3ae1766aa859c8675c2",
-    "aleatoire_1000_argent.res": "fafaaa0f1151dfd9872f9593ad99c642d4a4c9b85377e8748910f835f1185ba0",
-    "aleatoire_1000_bronze.res": "eee7abaa70d05d6e5c6b874bb41ab3a780a9d201ab495512a885e2d85fbad4cf",
-    "aleatoire_1000_diamant.res": "a6b354c7134aa426f0d9bf959e4564eb955931476e22beac2a07cb61fba1dd29",
-    "aleatoire_1000_or.res": "bb1d5c31300e7eb44f41455997fd58c96d34736349e78e46322b545fc676ebba",
-    "aleatoire_300_argent.res": "d50338d5d3a60d0acd84dc2b50d8e0e7efccaa6c743803607ddb9ef0b6653d4c",
-    "aleatoire_300_bronze.res": "e81f7cf8ae09465dc00fe3a0930b7850b0940f7c0375c59c2c64296d64fe892f",
-    "aleatoire_300_diamant.res": "8d39b6579c135676a58822f3f8a4a8d5d9db6166570ac1bbd5b2d7337f2fad6d",
-    "aleatoire_300_or.res": "977ffb966f1604859509d3cf3de2662adcfe19b3764fedadcefa4f8885f768bd",
-    "aleatoire_500_argent.res": "e04fe16d597751a159afeb4886e0451707b7115f3d168e6ed123eac52ff6e6fe",
-    "aleatoire_500_bronze.res": "3bc3ed12260b202b465d45eaa12fe83cce51c7da0ee76734bb220ac46fa3e624",
-    "aleatoire_500_diamant.res": "f38389ddc4cefd90ffddd0fc863f6090537523332057036fc01cac3639575aa3",
-    "aleatoire_500_or.res": "b8e8b4a0797cdcf455517d0eeee77c637f1fb6bfd1dc8ab6bd9e361627d3d67e",
-    "empire_1000_diamant.res": "b845e318e5a8c58c84166c7c339981cd33fff746f4cb21c4e906a4b7ec163877",
-    "empire_1000_or.res": "b11038fec169650f9c1d54ca459969e45b57299ace71199b7302d0b91894cc32",
-    "empire_1000_argent.res": "972ea6b710ee2f03101d11fbcbe88da28a5a0ea1a0a5449496e4d893c9795c78",
-    "empire_1000_bronze.res": "59b5b257e5c78545def4cdf1c3f83252fd056903b5bbdc43a3f78ff511096044"
+    "alpinus_1000_argent.res": "9e09783ebe05f6de7aed64e1b0e4f51012be0282c5201a3fb7b864de490b9953",
+    "alpinus_1000_bronze.res": "d18587087e7f02f9f84c6fe6e3e09dd7a0288eff84543ae5e0a480aef79ac257",
+    "alpinus_1000_diamant.res": "710ba65ad318b2a65deee4660fe2f16065f7577ce3ed3b6387563152e142cb23",
+    "alpinus_1000_or.res": "885f3a753d7d8914c260b2555f040ff01a814ac6f36dbd43495f340e0cede1be",
+    "alpinus_300_argent.res": "5d22011a9b568a61ee2a8070043cd2447b9eee9f37a7c72efcb24c944466b6ac",
+    "alpinus_300_bronze.res": "421eb9fa464cf2e04ac405f6e71f4189bca4235c18c181ffab1bd62172b1b1a1",
+    "alpinus_300_diamant.res": "27d872c60d2fc5fa8735abf0250be7fe1fa5c04fdf92ebfe339bce832006f352",
+    "alpinus_300_or.res": "04905c3f69efdc0fee1bdff53030fa519a83baee528546c8250da96f89b4a2bf",
+    "alpinus_500_argent.res": "08cc3c890e60bd1cf82c60b5ebb115fe2c4ec828e296018d8274b30b079647b7",
+    "alpinus_500_bronze.res": "d1b02b6764674b48f120c3fee23fbc006e6bc1dc28af118c7c69c8c426c6238d",
+    "alpinus_500_diamant.res": "3348c2816a770cd6068fc1e45621d9aff8f9948aeb5ad940cc1426d88ba34e80",
+    "alpinus_500_or.res": "fa661af35693112f7c78eb54c9faa26b4512203f26f462286e02580ff8afd43a",
+    "blocus_2_1000_argent.res": "a11d26dd36e700aaeab57820514da4c0972c8f611116f8334edc5bb4ba6d7e61",
+    "blocus_2_1000_bronze.res": "2ecc033cdbe4db597bb40e7f42c0b745dc6de26e93d3cc52210af0219efaa886",
+    "blocus_2_1000_diamant.res": "fffdc02631382d4deb64f670c6cba622ebce26ecdf3e81df29ed38fc127f0625",
+    "blocus_2_1000_or.res": "3e8bbe2e3d475735ddb5f8010348837e1af437b67936f2c27f479d7315dfd9c1",
+    "blocus_2_300_argent.res": "06bfae5245641fed60a6780be19063bb5e2e800630d2d637f8fb1df532e24b47",
+    "blocus_2_300_bronze.res": "f52473eb4c29610447c55c39332fef7626b5f0c172ace974c26bd72bb29c94da",
+    "blocus_2_300_diamant.res": "54a6d14cd8ecc404a0f2b7ce9de1aa1d9d0679c4995de2b50f5321b56756bbb2",
+    "blocus_2_300_or.res": "58cbf3467f303979770c7f1114e99cd9f8abe0705812c46a821fd5fc0dabc120",
+    "blocus_2_500_argent.res": "934c6a3adc1d9796f49c4fbfbc9593295ce95cb2e2a851806d90a8bbb47b88f7",
+    "blocus_2_500_bronze.res": "5281984eef3cb6bbb88ecd9cceb7231e8486036788e18843d7d3dcdd552bf043",
+    "blocus_2_500_diamant.res": "253abc8e7016597ad57a9db6ec82e94ee920286550c721e6d65400a095358fac",
+    "blocus_2_500_or.res": "6de9c32d4c227b806a091e93c18af72f575f4de16f427760a395748be160c0a9",
+    "hmigo_1000_argent.res": "6bfa45543841d034fdc0dcbb5e23dc5c35f3dc86e71ab7f2b4b7972ee03e4b94",
+    "hmigo_1000_bronze.res": "2e3909435d97e357cf2fb1832a0dc35409d5889dae198cff57876b8da43cafee",
+    "hmigo_1000_diamant.res": "4735730057e0dd7d8f2b6abc8250e6d196a901500d91c5f0cd87ae3d31b630c3",
+    "hmigo_1000_or.res": "64edb71f966e82e1ca425e2e1dac230ca7c3ea59b0ea673d33fa822066d875a1",
+    "hmigo_300_argent.res": "7f6f68d4ccb8a6026b627c5db106384ebd98b64fd328922959990e34023445d5",
+    "hmigo_300_bronze.res": "3ca08ed76eec02dcac91e5821d3b2697a93d3d23a98eba79bbf3ebe2a27dd768",
+    "hmigo_300_diamant.res": "a640ab1a05c84820862e202e3e344e08aacc8c3894ebdd90211bc6280db40545",
+    "hmigo_300_or.res": "76a9eb9e0c6eeff1e234c0d13fb1021d3024de8ffbccfc7b1b168643005bc467",
+    "hmigo_500_argent.res": "e670912b39b7c5d5b5691043ef69ccd774cd95f9975eda48a5d6130cce7797f6",
+    "hmigo_500_bronze.res": "ec5a17bf7dde43a906e0b4537c8ae3f84cca800443d983d2ee44f5c6d027bb3e",
+    "hmigo_500_diamant.res": "f24b5d08e8ce1e1f0295dc5ed1c6159277ac2b5bf8f9a0c71fab4c900edaa7c1",
+    "hmigo_500_or.res": "6524a60359ad3958bc2099996cbbbcb5ce9396825f767e936ebe57a90b49c9aa",
+    "voie_lardon_1000_argent.res": "5512c278bfcd89dc9e3dbde946170357f35b168d8566753f11a36b554d3d12b3",
+    "voie_lardon_1000_bronze.res": "56b099f06d9915b6b368c2a20cb0f7659ef89e7f7c02b6685c5284455f63b084",
+    "voie_lardon_1000_diamant.res": "d7dd4a8df2181c00e2785eb9bcb21e9c3f542efa61fac0a3063f6c42a6d9b462",
+    "voie_lardon_1000_or.res": "d114faf22a2fa6cccdc27cfb0549c40d77ca4b26adb1a591e6de546ea359b39d",
+    "voie_lardon_300_argent.res": "902ee41964aa32126e17f4c824e791d848c5fe7e69116496b67b8f76eae75700",
+    "voie_lardon_300_bronze.res": "5af3329eb222559aea385d30f570feabd61a6d7bb96849b6e6e5eb40a7ba6ed2",
+    "voie_lardon_300_diamant.res": "b4517ffe8cb5ca31151253a6e829c01fb8bbfa3fd338c666b770a51453248a50",
+    "voie_lardon_300_or.res": "e2c0530d1bb579d858648cc65e7c74b9e241e0ee31c0ff74470828c082e5ea6e",
+    "voie_lardon_500_argent.res": "5ee0b73f43e06f8e31075be4e1c51cb0e2217bf4d253c52bb0c4377f1a9318cf",
+    "voie_lardon_500_bronze.res": "e70aabd67c885576f4c0f7190f34b239ef5595c8b9d2767b849c3997957a30eb",
+    "voie_lardon_500_diamant.res": "282e9cc51beaa2dd06ae836fc4379b4b58c84ecf6cc283a8c9bb6db0ce05cb15",
+    "voie_lardon_500_or.res": "de343488f775558fa94bcf9450067227c2e33f6a1699ae354ca26bd9916fa4b0",
+    "aleatoire_1000_argent.res": "786881cc9dd9f77759afa781795a6902756ba599c5453ddb6159c77c8504aec1",
+    "aleatoire_1000_bronze.res": "b22aeb7729186ef7d8005a481a937b4915b967e2a07d11c50c1d9d09092eb8c8",
+    "aleatoire_1000_diamant.res": "e4ef984bd9bbfbe591ebc5ee8e268f7bddde5fd05645512300eafffe4b42c650",
+    "aleatoire_1000_or.res": "659d0687c7fcd9db236f25a30c6d306847596c688257e07f65a37f3a3de1aa13",
+    "aleatoire_300_argent.res": "4d1fd06df5880b8ca369c806c5511e571f5135899744d0e0f26dca4497c6eb20",
+    "aleatoire_300_bronze.res": "d7f1b6d632fc133622ed75bef0ad224a4fb0278ca0a1640e4689317b392a39cb",
+    "aleatoire_300_diamant.res": "419c78e77376877ca69d3bb101cbc463465e340d4d7e9e435db6f859b3db8e19",
+    "aleatoire_300_or.res": "1a3f445e2af7431b7ec36519ecaca7c68bd99d9abb138bf90004cf5f27f49be0",
+    "aleatoire_500_argent.res": "358587d29cab862915b7f4fbf1b63af2dbf3b001aedc75f4b8d5801c28005930",
+    "aleatoire_500_bronze.res": "84dcc30ec457defe9a2c8075f3be14b6097f5b3e3774325038071c8c9090babc",
+    "aleatoire_500_diamant.res": "3fbc217bcd95a9661d952bead2b1d2eec4e5ffdf14fc9831dd0c636d7567dc93",
+    "aleatoire_500_or.res": "5468a3820071bac23cc9de112192903149a6bfc6475788e490708069e1d0acec",
+    "empire_1000_diamant.res": "30ef23aa9630c3e61eecf174aa666377059447a5cf7f82139b4841acfe2bdae6",
+    "empire_1000_or.res": "6f454d2638f90545865e6f6112eacd4e4ed795d1240e94cc81b3c0d3c70a9062",
+    "empire_1000_argent.res": "5dea60990865863a800d91b6dc375d715b12775aa9c0a5e5bbc308700bd8ac6a",
+    "empire_1000_bronze.res": "d541486dbd712fb88663b63e871d7a61c23b7c571d28a945cec3c41bf35abdac"
   }
 }

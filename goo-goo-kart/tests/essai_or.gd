@@ -129,6 +129,8 @@ func essayer() -> void:
 
 		menu.queue_free()
 		await process_frame
+	for lecteur in root.get_node("Sons").get_children():
+		lecteur.queue_free()
 	await create_timer(2.5).timeout
 	print("Défi or validé ", bilan)
 	quit()

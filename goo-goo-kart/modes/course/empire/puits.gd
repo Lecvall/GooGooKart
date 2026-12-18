@@ -34,6 +34,5 @@ func _atterrir(_force: float, kart: Kart) -> void:
 	if kart.global_position.y < global_position.y - 30.0:
 		# La pente accélère encore le kart. Garder une marge avant la boucle
 		# du tank, même avec toute l’aura en 1 000 cc.
-		var plafond := kart.stats.vitesse_max * kart.stats.turbo_multiplicateur
-		plafond *= kart.aura.multiplicateur(kart.en_course)
+		var plafond := kart.stats.vitesse_max * kart.multiplicateur_vitesse(true)
 		kart.turbo(minf(DUREE_TURBO, PORTEE_TURBO / plafond))
