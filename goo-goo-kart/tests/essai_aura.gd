@@ -69,8 +69,10 @@ func gameplay() -> void:
 			kart.aura.points = 90
 			kart.aura.en_vol = true
 			kart.aura.terminer(kart, true)
-			verifier(kart.aura.points == 100 and kart.aura.multiplicateur(true) == 1.5, "plafond 100 / +50 %")
-			verifier(kart.aura.multiplicateur(false) == 1.0, "autres modes sans bonus")
+			verifier(kart.aura.points == 100 and is_equal_approx(kart.bonus_vitesse_aura(), 0.30), "plafond 100 / +30 % en 300 cc")
+			kart.en_course = false
+			verifier(kart.bonus_vitesse_aura() == 0.0, "autres modes sans bonus")
+			kart.en_course = true
 			kart.aura.en_vol = true
 			kart.replacer()
 			verifier(kart.aura.points == 85 and not kart.aura.en_vol, "replacement pénalise et annule une seule fois")
@@ -99,7 +101,7 @@ func rouler(kart: Kart, rampe: Node3D, entree: Pedale, reussite: bool, circuit: 
 	kart.aura.points = points
 	var vitesse := kart.stats.vitesse_max * 0.9
 	if points == 100:
-		vitesse = kart.stats.vitesse_max * 1.5 * kart.stats.turbo_multiplicateur
+		vitesse = kart.stats.vitesse_max * kart.multiplicateur_vitesse(true)
 		kart.turbo_restant = 1.0
 	kart.velocity = -rampe.global_basis.z * vitesse
 	var lance := false

@@ -99,52 +99,32 @@ func executer() -> void:
 	course.replacer(e)
 	verifier(victime.aura.points == 50, "replacement manuel gratuit")
 
-	# Klaxon après un vol, près de la victime : +5 une seule fois, et 1 s d'attente.
+	# Klaxon après un vol : même effet quelle que soit la distance.
 	var klaxon = partie.get_node("Klaxon")
 	victime.aura._abri_vol_ms = 0
 	victime.aura.points = 50
 	voleur.aura.points = 20
 	combat.blesser(-2, 1, 20, "knacké")
-	verifier(voleur.aura.points == 30 and voleur.aura.klaxon_possible(), "vol ouvre la fenêtre de klaxon")
-	verifier(klaxon.klaxonner(1) and voleur.aura.points == 35, "klaxon après vol +5 (%s)" % voleur.aura.points)
-	verifier(voleur.aura.message.begins_with("KLAXON"), "message du klaxon")
-	verifier(not klaxon.klaxonner(1), "attente d'une seconde")
-	klaxon._prochain.clear()
-	verifier(klaxon.klaxonner(1) and voleur.aura.points == 35, "une seule récompense par fenêtre")
-
-	# Trop loin de la victime : rien, mais la fenêtre reste ouverte si on revient.
-	victime.aura._abri_vol_ms = 0
-	combat.blesser(-2, 1, 20, "knacké")
 	var place := victime.global_position
+	victime.global_position = voleur.global_position + Vector3(3, 0, 0)
+	verifier(klaxon.klaxonner(1) and voleur.aura.points == 30, "klaxon après vol sans gain (%s)" % voleur.aura.points)
+	verifier(voleur.aura.message.begins_with("VOL D'AURA"), "le message du vol reste affiché")
+	verifier(not klaxon.klaxonner(1), "attente d'une seconde")
 	victime.global_position = voleur.global_position + Vector3(0, 0, 60)
 	klaxon._prochain.clear()
-	verifier(klaxon.klaxonner(1) and voleur.aura.points == 45, "klaxon trop loin sans gain (%s)" % voleur.aura.points)
-	victime.global_position = voleur.global_position + Vector3(3, 0, 0)
-	klaxon._prochain.clear()
-	klaxon.klaxonner(1)
-	verifier(voleur.aura.points == 50, "klaxon revenu près de la victime +5")
+	verifier(klaxon.klaxonner(1) and voleur.aura.points == 30, "klaxon loin de la victime sans gain")
 	victime.global_position = place
 
-	# Figure réussie : fenêtre ouverte sans condition de distance.
+	# Figure réussie : le klaxon laisse les points et le message de la figure.
 	voleur.aura.points = 10
 	voleur.aura.en_vol = true
 	voleur.aura.terminer(voleur, true)
 	klaxon._prochain.clear()
-	klaxon.klaxonner(1)
-	verifier(voleur.aura.points == 35, "figure +20 puis klaxon +5 (%s)" % voleur.aura.points)
+	verifier(klaxon.klaxonner(1) and voleur.aura.points == 30, "figure +20, klaxon sans gain (%s)" % voleur.aura.points)
+	verifier(voleur.aura.message.begins_with("FIGURE"), "le message de la figure reste affiché")
 
-	# Fenêtre transmise au client par l'instantané d'aura.
-	voleur.aura.ouvrir_klaxon(0)
-	var copie = preload("res://karts/aura_kart.gd").new()
-	copie.appliquer(voleur.aura.instantane(), false)
-	verifier(copie.klaxon_possible() and copie.points == voleur.aura.points, "fenêtre répliquée")
-	voleur.aura.klaxonner()
-	copie.appliquer(voleur.aura.instantane(), true)
-	verifier(not copie.klaxon_possible(), "fenêtre fermée répliquée")
-
-	# Hors course en cours : le klaxon sonne mais ne rapporte rien.
+	# Le klaxon reste disponible au tableau des scores.
 	partie.phase = "scores"
-	voleur.aura.ouvrir_klaxon(0)
 	var avant: float = voleur.aura.points
 	klaxon._prochain.clear()
 	verifier(klaxon.klaxonner(1) and voleur.aura.points == avant, "klaxon hors course sans aura")

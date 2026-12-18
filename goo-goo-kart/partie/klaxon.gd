@@ -1,12 +1,9 @@
-## Klaxon : pour rire en Bataille. En Course, klaxonner juste après une figure ou
-## un vol d'aura (près de sa victime) rapporte une fois +5 d'aura.
+## Klaxon : pour rire en Course et en Bataille.
 ## Le joueur ne fait que demander ; le serveur décide et fait jouer le son partout.
 extends Node
 
 ## Un klaxon par seconde au plus : à huit, le spam deviendrait vite pénible.
 const ATTENTE_MS := 1000
-## Après un vol, la récompense exige de klaxonner à cette distance de la victime.
-const PORTEE_VOL := 20.0
 const DUREE_TEXTE := 0.72
 ## Chaque pilote a son klaxon, plus ou moins aigu.
 const HAUTEURS := {&"googoo": 1.0, &"hmigo": 1.12, &"remy": 0.9, &"margeniol": 0.8,
@@ -42,17 +39,8 @@ func klaxonner(id: int) -> bool:
 	if maintenant < int(_prochain.get(id, 0)):
 		return false
 	_prochain[id] = maintenant + ATTENTE_MS
-	if partie.course and partie.course.actif(id) and _assez_pres(kart):
-		kart.aura.klaxonner()
 	jouer.rpc(id)
 	return true
-
-func _assez_pres(kart: Kart) -> bool:
-	var cible: int = kart.aura.klaxon_cible
-	if cible == 0:
-		return true
-	var victime := partie.get_node_or_null("Karts/" + str(cible)) as Node3D
-	return victime != null and victime.global_position.distance_to(kart.global_position) <= PORTEE_VOL
 
 @rpc("authority", "call_local", "reliable")
 func jouer(id: int) -> void:

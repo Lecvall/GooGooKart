@@ -173,6 +173,14 @@ func turbo_actif() -> bool:
 	return turbo_restant > 0.0
 
 
+func bonus_vitesse_aura() -> float:
+	return aura.bonus_vitesse(stats.bonus_aura_max) if en_course else 0.0
+
+
+func multiplicateur_vitesse(avec_turbo: bool) -> float:
+	return (stats.turbo_multiplicateur if avec_turbo else 1.0) + bonus_vitesse_aura()
+
+
 ## Sens où pousse le turbo : 1 en avant, -1 en marche arrière, 0 si le kart recule sans commande.
 func sens_turbo() -> int:
 	if commandes == null or vitesse_avant > 0.5:
@@ -187,7 +195,7 @@ func turbo(duree: float) -> void:
 	if turbo_restant <= 0.0:
 		turbo_debut.emit(duree)
 	turbo_restant = maxf(turbo_restant, duree)
-	var plafond := stats.vitesse_max * stats.turbo_multiplicateur * aura.multiplicateur(en_course)
+	var plafond := stats.vitesse_max * multiplicateur_vitesse(true)
 	var sens := sens_turbo()
 	if sens != 0:
 		var v := vitesse_avant * sens
@@ -478,10 +486,9 @@ func _accelerer(delta: float, gaz: float, frein: float) -> void:
 	if paralyse:
 		vitesse_avant = move_toward(vitesse_avant, 0, stats.freinage * delta)
 		return
-	var vmax := stats.vitesse_max * facteur_glisse * aura.multiplicateur(en_course)
-	if turbo_actif():
-		vmax *= stats.turbo_multiplicateur
-	elif hors_piste or zones_lentes > 0 or (terrain_course and terrain_course.ralentit(global_position)):
+	var avec_turbo := turbo_actif()
+	var vmax := stats.vitesse_max * facteur_glisse * multiplicateur_vitesse(avec_turbo)
+	if not avec_turbo and (hors_piste or zones_lentes > 0 or (terrain_course and terrain_course.ralentit(global_position))):
 		vmax *= stats.hors_piste
 	# En descente, la pente pousse le kart et relève son plafond.
 	vmax *= 1.0 + stats.bonus_descente * descente

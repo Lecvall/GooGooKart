@@ -45,11 +45,9 @@ func _process(_delta: float) -> void:
 		return
 	var aura = kart.aura
 	jauge.value = aura.points
-	titre.text = "AURA  %d / 100  ·  +%d %%" % [roundi(aura.points), roundi(aura.points*0.5)]
+	titre.text = "AURA  %d / 100  ·  +%d %%" % [roundi(aura.points), roundi(kart.bonus_vitesse_aura() * 100.0)]
 	if aura.en_vol:
 		aide.text = "FIGURE EN COURS" if aura.figure else "DRIFT MAINTENANT !"
-	elif aura.klaxon_possible():
-		aide.text = "KLAXONNE ! " + get_node("/root/Commandes").texte("klaxon") + " · +5"
 	elif aura.retour > 0.0:
 		aide.text = aura.message
 	else:

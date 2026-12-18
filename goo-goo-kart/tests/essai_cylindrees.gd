@@ -14,7 +14,7 @@ func essayer() -> void:
 	var premier := Cylindree.reglages(300)
 	var second := Cylindree.reglages(1000)
 	if (not is_equal_approx(premier.paliers_charge[-1], 2.6 / sqrt(2.0))
-			or not is_equal_approx(second.paliers_turbo[-1], 1.9 / sqrt(3.5))):
+			or not is_equal_approx(second.paliers_turbo[-1], 1.35 / sqrt(3.5))):
 		push_error("Durées de dérapage partagées entre karts")
 		erreurs += 1
 	if not comparatif:

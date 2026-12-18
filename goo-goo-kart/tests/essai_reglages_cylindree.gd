@@ -35,6 +35,8 @@ func essayer() -> void:
 	var menu: Control = load("res://ui/grille_depart.gd").new()
 	verifier(menu.cylindree == 300, "Nouveau menu en 300cc")
 	var base: KartStats = preload("res://karts/stats/standard.tres")
+	var kart_test := Kart.new()
+	kart_test.en_course = true
 	for cc: int in Cylindree.FACTEURS:
 		var facteur: float = Cylindree.FACTEURS[cc]
 		var stats := Cylindree.reglages(cc)
@@ -45,8 +47,26 @@ func essayer() -> void:
 		verifier(is_equal_approx(stats.saut * stats.saut / stats.gravite, base.saut * base.saut / base.gravite), "Hauteur de saut préservée : %dcc" % cc)
 		verifier(is_equal_approx(stats.braquage, base.braquage * sqrt(facteur)) and stats.sous_virage == 0.25, "Virages à %dcc" % cc)
 		verifier(is_equal_approx(stats.paliers_charge[-1], 2.6 / sqrt(facteur)), "Charge à %dcc" % cc)
+		var plafond: float = {300: 0.30, 500: 0.22, 1000: 0.12}[cc]
+		kart_test.stats = stats
+		for points in [0.0, 50.0, 100.0]:
+			kart_test.aura.points = points
+			var bonus: float = plafond * points / 100.0
+			verifier(is_equal_approx(kart_test.multiplicateur_vitesse(false), 1.0 + bonus), "Aura %s à %dcc" % [points, cc])
+			verifier(is_equal_approx(kart_test.multiplicateur_vitesse(true), 1.26 + bonus), "Cumul additif à %dcc" % cc)
+		kart_test.vitesse_avant = stats.vitesse_max * (1.26 + plafond) - 0.5
+		kart_test.turbo(1.0)
+		verifier(is_equal_approx(kart_test.vitesse_avant, stats.vitesse_max * (1.26 + plafond)), "Impulsion plafonnée à %dcc" % cc)
+		for i in stats.paliers_turbo.size():
+			verifier(is_equal_approx(stats.paliers_turbo[i], [0.55, 0.95, 1.35][i] / sqrt(facteur)), "Durée du palier %d à %dcc" % [i + 1, cc])
 		stats.paliers_charge[0] = 99
+		stats.paliers_turbo[0] = 99
 		verifier(not is_equal_approx(Cylindree.reglages(cc).paliers_charge[0], 99), "Tableaux indépendants")
+		verifier(not is_equal_approx(Cylindree.reglages(cc).paliers_turbo[0], 99), "Durées indépendantes")
+	kart_test.en_course = false
+	kart_test.stats = base
+	verifier(is_equal_approx(kart_test.multiplicateur_vitesse(true), 1.32), "Plafond standard en Bataille, à 100 points injectés")
+	kart_test.free()
 	for ancien in [0, 50, 100, 150, 200, 250, -1, 999]:
 		menu.cylindree = ancien
 		verifier(menu.cylindree == 300 and Cylindree.normaliser(ancien) == 300, "Ancienne sélection ramenée à 300 : %d" % ancien)
@@ -73,7 +93,9 @@ func essayer() -> void:
 		partie.queue_free()
 		await process_frame
 		await process_frame
-	verifier(is_equal_approx(base.vitesse_max, 14.0) and is_equal_approx(base.paliers_charge[0], 0.75), "Bataille conserve ses réglages")
+	verifier(is_equal_approx(base.vitesse_max, 14.0) and base.bonus_aura_max == 0.0
+		and base.paliers_charge == PackedFloat32Array([0.75, 1.6, 2.6])
+		and base.paliers_turbo == PackedFloat32Array([0.7, 1.2, 1.9]), "Bataille conserve ses réglages")
 	if not erreurs:
 		print("OK : choix 300/500/1000, défauts, anciennes valeurs, équilibrage et chargement réseau/Speedrun")
 	quit(int(erreurs > 0))

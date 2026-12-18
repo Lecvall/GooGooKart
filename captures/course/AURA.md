@@ -1,9 +1,7 @@
-# Farming d'aura — Course et Speedrun
+# Aura en Course et Speedrun
 
-Livraison dans le dépôt partagé, Godot 4.7.2, 15 décembre 2026. Aucun commit,
-push, import global, réglage de cylindrée, menu, son ou mécanisme de relance modifié
-par cette tâche. Les modifications parallèles de ces systèmes et des pentes/caméras
-ont été conservées.
+Les captures et mesures historiques datent du 15 décembre 2026. Les règles
+ci-dessous intègrent le [rééquilibrage Course](../../design/equilibrage-course.md).
 
 ## Jouer et barème
 
@@ -28,15 +26,12 @@ traverser l'anneau et retomber sur la chaussée. Commandes par défaut : **Espac
   par un choc ou un ralentissement ne rapporte rien. Les bots ordinaires y ont
   droit, pas les bots de référence or, argent et bronze : leurs temps fixent les
   médailles et le Bot or rejoue une trace enregistrée sans ce bonus.
-- **Klaxon** (**T**, **✚ haut**) : **+5** une fois, s'il sonne dans les **2 s**
-  qui suivent une figure réussie ou un vol d'aura (à moins de **20 m** de la
-  victime pour un vol). Un klaxon par seconde au plus. En Bataille et hors de la
-  course en cours, il sonne pour rire, sans aura. Chaque pilote a sa hauteur de
-  « pouet » et un « POUET ! » jaune s'affiche au-dessus du kart. Le joueur
-  demande, le serveur décide (`partie/klaxon.gd`). Le son est `klaxon` dans
-  `outils/generer_bruitages.py`.
-- Bonus permanent de vitesse : **+0,5 % par point**, donc +10 % après une
-  figure et **+50 % à 100**. Aucune décroissance passive.
+- **Klaxon** (**T**, croix directionnelle haut). Chaque pilote a sa hauteur
+  de « pouet » et un « POUET ! » jaune s'affiche au-dessus du kart. Le serveur
+  accepte un klaxon par seconde, sans effet sur l'aura.
+- Le bonus de vitesse à 100 points vaut **+30 % en 300 cc**, **+22 % en
+  500 cc** et **+12 % en 1000 cc**. Il progresse proportionnellement aux
+  points et s'ajoute au bonus de turbo. Aucune décroissance passive.
 - Turbo temporaire à la réception : `1 / sqrt(gravite_chute / 30)` seconde,
   soit environ **0,71 / 0,63 / 0,53 s** en 300 / 500 / 1000 cc avec les réglages
   actuels. Il utilise le turbo existant et se cumule avec le bonus d'aura.
@@ -105,9 +100,9 @@ Le test réseau ouvre le port loopback 21984 ; `GOOGOO_PORT` permet de le rempla
 | Vérification | Résultat |
 | --- | --- |
 | `essai_aura.gd` | **415 contrôles, zéro erreur** : 134 sauts avec le vrai kart et Jolt sur les 17 rampes, chaque classe 300/500/1000, aura basse et 100 avec turbo actif, succès, absence de drift, appuis avant/après et appui trop tardif, plafond, replacement et remise à zéro |
-| `essai_aura_reseau.gd` | **Zéro erreur** : un serveur et deux clients WebSocket indépendants, placement identique, commandes réelles, figure locale/distante, +20 et turbo serveur, klaxon demandé par le client et +5 répliqué, klaxon d'un autre joueur sans effet, correction de points forgés localement, reset répliqué |
+| `essai_aura_reseau.gd` | Un serveur et deux clients WebSocket, figure locale et distante, +20 et turbo, klaxons acceptés avec l'aura inchangée, correction de points forgés localement et remise à zéro répliquée |
 | `essai_aura_derapage.gd` | **33 contrôles, zéro erreur** : vrai kart et Jolt sur la piste de test en 300/500/1000 cc, violet relâché +3, orange sans aura, violet annulé par un choc sans aura, plafond 100, bot de référence et hors Course sans aura |
-| `essai_aura_vol.gd` | **24 contrôles, zéro erreur** : vol par `Combat.blesser` et par un GooGoo Time de Course, abri de 2 s, vol limité aux points restants, plafond 100, décor sans vol, zone de chute, sortie du ruban, chute pendant un saut, replacement manuel gratuit ; klaxon après vol et après figure, attente d'1 s, une récompense par fenêtre, portée de 20 m, fenêtre répliquée, rien hors course |
+| `essai_aura_vol.gd` | Vol par `Combat.blesser` et par un GooGoo Time de Course, abri de 2 s, vol limité aux points restants, plafond 100, décor sans vol, pertes à la chute, klaxon sans effet sur les points et messages d'aura, attente d'une seconde |
 | `essai_aura_reset.gd` | Relance par le vrai point d'entrée Speedrun depuis balade, départ, course et scores : zéro d'aura, figure annulée, rampes conservées |
 | `essai_positions.gd` | Positions et projectiles : zéro erreur, aucun diagnostic de coroutine |
 | `essai_ultis_course.gd` | Course et Bataille : zéro erreur, aucun diagnostic de coroutine |

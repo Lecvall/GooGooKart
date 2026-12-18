@@ -70,8 +70,9 @@ func executer() -> void:
 	kart.set_meta("bot_medaille", "")
 	# Hors Course (Bataille) : le dérapage garde son turbo, sans aura.
 	kart.en_course = false
+	kart.stats = preload("res://karts/stats/standard.tres")
 	var bataille := await deriver(kart, entree, depart, dernier)
-	verifier(bataille == 0.0, "hors Course sans aura (%s)" % bataille)
+	verifier(bataille == 0.0 and kart.turbo_restant > 1.8, "Bataille : turbo violet standard sans aura (%s)" % bataille)
 
 	print("AURA DÉRAPAGE : %d vérifications, %d erreur(s)" % [compteur, erreurs])
 	kart.free()

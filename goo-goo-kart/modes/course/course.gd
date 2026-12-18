@@ -584,7 +584,7 @@ func voler_aura(tireur: int, victime: int) -> void:
 	var voleur: Kart = partie.get_node_or_null("Karts/"+str(tireur))
 	var cible: Kart = partie.get_node_or_null("Karts/"+str(victime))
 	if voleur and cible:
-		voleur.aura.recevoir(cible.aura.ceder(), victime)
+		voleur.aura.recevoir(cible.aura.ceder())
 
 func turbo_pour(kart: Kart) -> void:
 	# À contresens ou en marche arrière, la plaque laisse le kart à sa vitesse normale.

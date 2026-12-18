@@ -124,7 +124,11 @@ func _physics_process(delta: float) -> void:
 		if avant.z < 0.0 or apres.z >= 0.0 or apres.z >= avant.z:
 			continue
 		var p := avant.lerp(apres, avant.z / (avant.z - apres.z))
-		if absf(p.x) > LARGEUR/2 - 0.15 or p.y < -0.3 or p.y > HAUTEUR + 0.8:
+		# À pleine vitesse, le contact avec la pente peut soulever le kart
+		# dès le pied du tremplin. Garder la traversée de lèvre qui suit ce contact.
+		var monte_rampe := avant.z <= LONGUEUR and avant.y <= HAUTEUR + 0.8 and apres.y > pos.y
+		var marge_hauteur := 1.3 if monte_rampe else 0.8
+		if absf(p.x) > LARGEUR/2 - 0.15 or p.y < -0.3 or p.y > HAUTEUR + marge_hauteur:
 			continue
 		if kart.velocity.dot(-global_basis.z) < 5.0 or not course.dans_le_sens(kart):
 			continue

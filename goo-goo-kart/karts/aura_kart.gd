@@ -10,9 +10,6 @@ const VOL := 10.0
 ## Après un vol, la victime est à l'abri 2 s : un sbire ou une salve ne la vident pas.
 const ABRI_VOL_MS := 2000
 const CHUTE := 10.0
-## Klaxonner juste après une figure ou un vol rapporte une fois KLAXON points.
-const KLAXON := 5.0
-const FENETRE_KLAXON_MS := 2000
 ## Dérapage relâché au dernier palier (violet), en Course.
 const DERAPAGE_MAX := 3.0
 
@@ -30,13 +27,9 @@ var origine := Vector3.ZERO
 var _vu_en_air := false
 var _touche_mur := false
 var _abri_vol_ms := 0
-## Fin de la fenêtre de klaxon, en horloge locale (reconstruite chez le client).
-var klaxon_fin_ms := 0
-## Serveur : victime du dernier vol, dont il faut rester près ; 0 après une figure.
-var klaxon_cible := 0
 
-func multiplicateur(en_course: bool) -> float:
-	return 1.0 + clampf(points, 0.0, 100.0) * 0.005 if en_course else 1.0
+func bonus_vitesse(maximum: float) -> float:
+	return clampf(points / 100.0, 0.0, 1.0) * maximum
 
 func commandes(kart, delta: float) -> void:
 	touche += delta
@@ -99,8 +92,6 @@ func terminer(kart, reussite: bool) -> void:
 	retour = 1.8
 	if kart.is_multiplayer_authority():
 		points = clampf(points + (GAIN if reussite else -PERTE), 0.0, 100.0)
-		if reussite:
-			ouvrir_klaxon(0)
 	# Prédiction du turbo local ; la correction et les points viennent du serveur.
 	if reussite:
 		kart.turbo(BOOST / sqrt(kart.stats.gravite_chute / 30.0))
@@ -118,29 +109,11 @@ func ceder() -> float:
 	return pris
 
 ## Serveur. Le voleur gagne exactement ce que la victime a perdu.
-func recevoir(montant: float, victime := 0) -> void:
+func recevoir(montant: float) -> void:
 	if montant <= 0.0:
 		return
 	points = minf(100.0, points + montant)
 	annoncer("VOL D'AURA · +%d" % roundi(montant))
-	ouvrir_klaxon(victime)
-
-func ouvrir_klaxon(cible: int) -> void:
-	klaxon_fin_ms = Time.get_ticks_msec() + FENETRE_KLAXON_MS
-	klaxon_cible = cible
-
-func klaxon_possible() -> bool:
-	return Time.get_ticks_msec() < klaxon_fin_ms
-
-## Serveur. Une seule récompense par fenêtre ; la portée est vérifiée par l'appelant.
-func klaxonner() -> bool:
-	if not klaxon_possible():
-		return false
-	klaxon_fin_ms = 0
-	klaxon_cible = 0
-	points = minf(100.0, points + KLAXON)
-	annoncer("KLAXON ! +%d" % roundi(KLAXON))
-	return true
 
 ## Autorité. Un dérapage annulé (choc, vitesse) ne passe pas par ici : seul
 ## le relâchement qui donne le turbo violet rapporte. Les bots de référence
@@ -181,22 +154,17 @@ func reinitialiser() -> void:
 	age = 0.0
 	retour = 0.0
 	_abri_vol_ms = 0
-	klaxon_fin_ms = 0
-	klaxon_cible = 0
 	message = ""
 
 func instantane() -> Array:
-	return [points, en_vol, figure, age, duree, message, retour,
-		maxi(0, klaxon_fin_ms - Time.get_ticks_msec())]
+	return [points, en_vol, figure, age, duree, message, retour]
 
 func appliquer(etat: Array, predit: bool) -> void:
-	if etat.size() != 8:
+	if etat.size() != 7:
 		return
 	points = clampf(float(etat[0]), 0.0, 100.0)
 	message = etat[5]
 	retour = etat[6]
-	var restant := int(etat[7])
-	klaxon_fin_ms = Time.get_ticks_msec() + restant if restant > 0 else 0
 	if not predit:
 		en_vol = etat[1]
 		figure = etat[2]

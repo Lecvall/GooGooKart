@@ -2,6 +2,11 @@ extends RefCounted
 
 const DEFAUT := 300
 const FACTEURS := {300: 2.0, 500: 2.5, 1000: 3.5}
+## Bonus à 100 points, ajouté au multiplicateur du turbo.
+const AURA_MAX := {300: 0.30, 500: 0.22, 1000: 0.12}
+const TURBO_MULTIPLICATEUR := 1.26
+## Paliers bleu, orange et violet, avant la mise à l'échelle par cylindrée.
+const PALIERS_TURBO := [0.55, 0.95, 1.35]
 
 ## Une ancienne sélection ou une classe inconnue revient au choix par défaut.
 static func normaliser(cc: int) -> int:
@@ -15,7 +20,8 @@ static func impacts(facteur: float) -> Array[int]:
 ## raccordement, y compris pour les karts déjà présents lors de l'inscription.
 static func reglages(cc: int) -> KartStats:
 	var stats: KartStats = preload("res://karts/stats/standard.tres").duplicate()
-	var f: float = FACTEURS[normaliser(cc)]
+	cc = normaliser(cc)
+	var f: float = FACTEURS[cc]
 	var reponse := sqrt(f)
 	stats.vitesse_max *= f
 	stats.acceleration *= f
@@ -39,10 +45,12 @@ static func reglages(cc: int) -> KartStats:
 	# Resource.duplicate() partage les tableaux compactés. Chaque kart doit
 	# partir des mêmes durées, quel que soit son ordre d’inscription.
 	stats.paliers_charge = stats.paliers_charge.duplicate()
-	stats.paliers_turbo = stats.paliers_turbo.duplicate()
+	stats.paliers_turbo = PackedFloat32Array(PALIERS_TURBO)
 	for i in stats.paliers_charge.size():
 		stats.paliers_charge[i] /= reponse
 		stats.paliers_turbo[i] /= reponse
+	stats.bonus_aura_max = AURA_MAX[cc]
+	stats.turbo_multiplicateur = TURBO_MULTIPLICATEUR
 	stats.turbo_impulsion *= f
 	stats.turbo_acceleration *= f
 	# Même hauteur de saut, durée réduite. La chute suit les changements

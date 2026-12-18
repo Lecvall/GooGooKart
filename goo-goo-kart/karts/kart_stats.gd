@@ -68,6 +68,8 @@ extends Resource
 @export_group("Turbo")
 ## Multiplicateur de vitesse max pendant un turbo.
 @export_range(1.0, 2.5, 0.01) var turbo_multiplicateur := 1.32
+## Bonus de vitesse à 100 points d'aura. Seuls les réglages de Course le renseignent.
+var bonus_aura_max := 0.0
 ## Coup de pied instantané à l'activation, m/s.
 @export_range(0.0, 30.0, 0.5) var turbo_impulsion := 3.0
 ## Accélération supplémentaire pendant le turbo, m/s².
