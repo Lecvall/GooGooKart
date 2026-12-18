@@ -5,7 +5,7 @@
   "depart": "initial",
   "references_ms": {
     "diamant": {
-      "googoo": 24565,
+      "googoo": 22419,
       "hmigo": 44965,
       "blocus_2": 46640,
       "alpinus": 45190,
@@ -14,7 +14,7 @@
       "empire": 104787
     },
     "or": {
-      "googoo": 27482,
+      "googoo": 23653,
       "hmigo": 50548,
       "blocus_2": 48623,
       "alpinus": 48090,
@@ -23,7 +23,7 @@
       "empire": 105987
     },
     "argent": {
-      "googoo": 28849,
+      "googoo": 24969,
       "hmigo": 52765,
       "blocus_2": 52356,
       "alpinus": 62789,
@@ -32,7 +32,7 @@
       "empire": 120637
     },
     "bronze": {
-      "googoo": 33065,
+      "googoo": 27102,
       "hmigo": 61731,
       "blocus_2": 62389,
       "alpinus": 65439,
@@ -57,24 +57,24 @@
       },
       "chronos": {
         "argent": {
-          "ms": 28849,
-          "pas": 1731,
-          "simulation_ms": 28850
+          "ms": 24969,
+          "pas": 1498,
+          "simulation_ms": 24967
         },
         "bronze": {
-          "ms": 33065,
-          "pas": 1984,
-          "simulation_ms": 33067
+          "ms": 27102,
+          "pas": 1626,
+          "simulation_ms": 27100
         },
         "diamant": {
-          "ms": 24565,
-          "pas": 1474,
-          "simulation_ms": 24567
+          "ms": 22419,
+          "pas": 1345,
+          "simulation_ms": 22417
         },
         "or": {
-          "ms": 27482,
-          "pas": 1649,
-          "simulation_ms": 27483
+          "ms": 23653,
+          "pas": 1419,
+          "simulation_ms": 23650
         }
       },
       "commandes_valides": {
@@ -83,92 +83,93 @@
         "diamant": true,
         "or": true
       },
-      "derive_horloge_max_ms": 16.6666666666667,
+      "derive_horloge_max_ms": 58.0,
       "ecarts": [
         {
-          "delta_ms": 2917,
+          "delta_ms": 1234,
           "lent": "or",
           "ordre": true,
-          "pourcent": 11.8746183594545,
+          "pourcent": 5.50425977965119,
           "rapide": "diamant"
         },
         {
-          "delta_ms": 1367,
+          "delta_ms": 1316,
           "lent": "argent",
           "ordre": true,
-          "pourcent": 4.97416490793974,
+          "pourcent": 5.56377626516721,
           "rapide": "or"
         },
         {
-          "delta_ms": 4216,
+          "delta_ms": 2133,
           "lent": "bronze",
           "ordre": true,
-          "pourcent": 14.614024749558,
+          "pourcent": 8.54259281509071,
           "rapide": "argent"
         }
       ],
       "erreurs_course": [],
       "etats_finaux": {
         "argent": {
-          "gaz": 0.98,
+          "gaz": 1.0,
           "porte": 0,
-          "position": "(-65.34353, 0.000939, -20.06071)",
+          "position": "(-64.27608, 0.000985, -20.17256)",
           "tour": 3,
           "vitesse": 0.0
         },
         "bronze": {
-          "gaz": 0.92,
+          "gaz": 0.0,
           "porte": 0,
-          "position": "(-64.68069, 0.000984, -20.39281)",
+          "position": "(-65.95478, 0.000984, -21.43307)",
           "tour": 3,
-          "vitesse": 0.0
+          "vitesse": 49.6899070739746
         },
         "diamant": {
           "gaz": 0.0,
           "porte": 0,
-          "position": "(-66.73878, 0.000985, -25.97996)",
+          "position": "(-62.28405, 0.000985, -22.20455)",
           "tour": 3,
           "vitesse": 0.0
         },
         "or": {
-          "gaz": 0.0,
+          "gaz": 1.0,
           "porte": 0,
-          "position": "(-66.01933, 0.000984, -24.04206)",
+          "position": "(-59.41734, 0.000985, -20.50802)",
           "tour": 3,
           "vitesse": 0.0
         }
       },
       "evenements_replacement": [],
+      "fermeture_s": 3.01666666666666,
       "franchissements": [
         {
-          "apres": "(-37.50688, 2.709354, 48.53163)",
+          "apres": "(-36.83929, 3.190014, 47.90114)",
           "apres_arrivee": false,
           "au_sol": false,
-          "avant": "(-36.9424, 2.703615, 49.36763)",
-          "direction": 1.0,
-          "exception_diamant": true,
-          "frein": 0.0,
-          "gaz": 1.0,
-          "medaille": "diamant",
-          "nombre": 1,
-          "pas": 491,
-          "porte": 7,
-          "saut_physique": true,
-          "temps_arrivee_ms": 0,
-          "tour": 1
-        },
-        {
-          "apres": "(-38.05376, 3.534562, 48.37557)",
-          "apres_arrivee": false,
-          "au_sol": false,
-          "avant": "(-37.44692, 3.464124, 49.21579)",
+          "avant": "(-36.31021, 3.148035, 48.83252)",
           "direction": -1.0,
           "exception_diamant": true,
           "frein": 0.0,
           "gaz": 1.0,
           "medaille": "diamant",
           "nombre": 1,
-          "pas": 957,
+          "pas": 420,
+          "porte": 7,
+          "saut_physique": true,
+          "temps_arrivee_ms": 0,
+          "tour": 1
+        },
+        {
+          "apres": "(-38.26191, 3.613088, 48.41527)",
+          "apres_arrivee": false,
+          "au_sol": false,
+          "avant": "(-37.62816, 3.536545, 49.24529)",
+          "direction": 0.269089801925419,
+          "exception_diamant": true,
+          "frein": 0.0,
+          "gaz": 1.0,
+          "medaille": "diamant",
+          "nombre": 1,
+          "pas": 854,
           "porte": 7,
           "saut_physique": true,
           "temps_arrivee_ms": 0,
@@ -176,8 +177,8 @@
         }
       ],
       "gaz_premier": {
-        "argent": 0.336469742380045,
-        "bronze": 0.3,
+        "argent": 1.0,
+        "bronze": 1.0,
         "diamant": 1.0,
         "or": 1.0
       },
@@ -196,24 +197,24 @@
       },
       "passages_ms": {
         "argent": [
-          10633,
-          19949,
-          28849
+          9313,
+          17528,
+          24969
         ],
         "bronze": [
-          11599,
-          22299,
-          33065
+          9830,
+          18578,
+          27102
         ],
         "diamant": [
-          9633,
-          17266,
-          24565
+          8263,
+          15445,
+          22419
         ],
         "or": [
-          10333,
-          19332,
-          27482
+          8730,
+          16628,
+          23653
         ]
       },
       "pilotes": {
@@ -241,7 +242,7 @@
           "script": "res://bots/or.gd",
           "trace": "res://bots/tas/googoo_1000.res",
           "trace_grille": "res://bots/tas/googoo_1000.res",
-          "trace_relance": "res://bots/tas/googoo_1000_relance.res"
+          "trace_relance": ""
         }
       },
       "portes": {
@@ -1504,7 +1505,15 @@
   "sources": {
     "banc": "tests/essai_quatuor_medailles.gd",
     "commande": "outils/essai_quatuor_medailles.py --pistes googoo hmigo blocus_2 alpinus voie_lardon aleatoire empire --cc 1000 --departs initial --reel",
-    "trajectoires": "provenance.json"
+    "trajectoires": "provenance.json",
+    "googoo": {
+      "date_utc": "2026-12-18T21:07:57.282200+00:00",
+      "commande": "outils/essai_quatuor_medailles.py --pistes googoo --cc 1000 --departs initial relance --reel",
+      "tas_sha256": {
+        "tas/googoo_1000.res": "5179644ca55b3bd5ddc02cf3b34d7f687f8e94eb88ce2541d20b3f6d9ba197aa",
+        "diamant_tas/googoo_1000.res": "3622bfa2ba5095ed312f933a6298ba9a8b55e0fe9a29706eee2bea1a602b5b81"
+      }
+    }
   },
   "ressources_sha256": {
     "alpinus_1000_argent.res": "9e09783ebe05f6de7aed64e1b0e4f51012be0282c5201a3fb7b864de490b9953",

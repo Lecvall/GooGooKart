@@ -6,7 +6,7 @@ extends RefCounted
 ## Les pilotes ne lisent jamais ces références de classement.
 const TEMPS_MS := {
 	"or": {
-		"googoo": 27482,
+		"googoo": 23653,
 		"hmigo": 50548,
 		"blocus_2": 48623,
 		"alpinus": 48090,
@@ -15,7 +15,7 @@ const TEMPS_MS := {
 		"empire": 105987,
 	},
 	"argent": {
-		"googoo": 28849,
+		"googoo": 24969,
 		"hmigo": 52765,
 		"blocus_2": 52356,
 		"alpinus": 62789,
@@ -24,7 +24,7 @@ const TEMPS_MS := {
 		"empire": 120637,
 	},
 	"bronze": {
-		"googoo": 33065,
+		"googoo": 27102,
 		"hmigo": 61731,
 		"blocus_2": 62389,
 		"alpinus": 65439,
@@ -33,7 +33,7 @@ const TEMPS_MS := {
 		"empire": 139336,
 	},
 	"diamant": {
-		"googoo": 24565,
+		"googoo": 22419,
 		"hmigo": 44965,
 		"blocus_2": 46640,
 		"alpinus": 45190,

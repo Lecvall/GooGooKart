@@ -15,8 +15,6 @@ var trace: Trace
 var trace_grille: Trace
 var trace_relance: Trace
 var enregistrer := false
-## Recalculer les commandes à partir du secteur optimise la reprise après un écart.
-var conduite_sectorielle := true
 var depart_pose := false
 var amorcage_termine := false
 var profil := Vector4(0.42, 1.6, 0.15, 3)
@@ -140,7 +138,8 @@ func lire(delta: float) -> void:
 	if demarrage_trace and secteur > 0 and kart.au_sol and not kart.derape and not appui_precedent:
 		amorcage_termine = true
 		demarrage_trace = false
-	if enregistrer or (optimise and conduite_sectorielle and not demarrage_trace):
+	# Seuls les TAS affinés au pas physique priment sur la conduite par secteur.
+	if enregistrer or (optimise and not trace.has_meta("commandes_optimisees") and not demarrage_trace):
 		# La couronne à huit mètres impose de revenir de la gauche de la
 		# grille, puis de contre-braquer avant le décollage. La figure
 		# conserve la logique normale de nouvel appui ci-dessous.

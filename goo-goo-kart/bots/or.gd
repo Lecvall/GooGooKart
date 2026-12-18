@@ -157,6 +157,10 @@ func suivre(secteur: int, delta: float) -> bool:
 		# Conserver un repère de progression dans le secteur même quand la
 		# vitesse après une perturbation interdit de rejouer les appuis.
 		var autre_branche: bool = course.variante and ((course.variante.phase < 3) != (course.pilotes[id].tour < 3))
+		# Une fois la fourche franchie, le délai de fermeture laisse à Or
+		# le temps de finir sa traversée si un humain ouvre le sanctuaire.
+		if autre_branche and course.variante.phase == 3 and not course.variante.acces_ferme:
+			autre_branche = course.pilotes[id].porte < course.variante.FOURCHE
 		if poursuite or distance > 0.01 or autre_branche:
 			poursuite = true
 			for i in range(maxi(debut, curseur - 2), mini(fin, curseur + 6)):
@@ -210,7 +214,7 @@ func point_devant(avance: float) -> Vector3:
 		i += 1
 	return trace.points[-1] + (trace.points[-2].direction_to(trace.points[-1]) * restant)
 
-func conduire(delta: float, sur_trace := false) -> void:
+func conduire(delta: float, sur_trace := false, argent_googoo := false) -> void:
 	var vitesse := maxf(kart.vitesse_avant, 0)
 	var stats := kart.stats
 	var d: float = course.abscisse_kart(kart)
@@ -220,7 +224,7 @@ func conduire(delta: float, sur_trace := false) -> void:
 	var avant := (-kart.global_basis.z).slide(normale).normalized()
 	var droite := avant.cross(normale)
 	var rapide := profil.z >= 2.0
-	var entrainement := enregistrer or (trace and not trace.secteurs.is_empty())
+	var entrainement := argent_googoo or enregistrer or (trace and not trace.secteurs.is_empty())
 	var vitesse_saut := stats.derapage_vitesse_min if entrainement else stats.vitesse_max * 0.7
 	var seuil_turbo := profil.z / sqrt(course.facteur) if entrainement else 0.15
 	var seuil_sortie := (-1.6 if rapide else -0.85) if entrainement else -0.52
@@ -233,7 +237,8 @@ func conduire(delta: float, sur_trace := false) -> void:
 	# Le sanctuaire est barré aux deux premiers tours. Le choix du pont
 	# prime sur les réglages de rampes, y compris ceux des anciennes traces.
 	# À la fourche, terminer la dérive avant de viser le tablier étroit.
-	var fourche: bool = (course.variante and d > course.variante.debut_branche - 30
+	var fourche: bool = (course.variante and (not argent_googoo or course.variante.phase < 3)
+			and d > course.variante.debut_branche - 30
 			and d < course.variante.fin_branche + 5)
 	if fourche:
 		approche = true
