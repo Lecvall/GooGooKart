@@ -9,7 +9,7 @@ rejouent des trajectoires issues de courses physiques à 60 pas par seconde.
 
 | Circuit | Tours | Portes | Diamant (ms) | Or (ms) | Argent (ms) | Bronze (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| GooGoo | 3 | 27 | 24 565 | 27 482 | 28 849 | 33 065 |
+| GooGoo | 3 | 27 | 22 419 | 23 653 | 24 969 | 27 102 |
 | Maison de Hmigo | 3 | 117 | 44 965 | 50 548 | 52 765 | 61 731 |
 | Blocus 2 | 3 | 135 | 46 640 | 48 623 | 52 356 | 62 389 |
 | Club Alpinus | 1 | 116 | 45 190 | 48 090 | 62 789 | 65 439 |
@@ -23,23 +23,104 @@ les commandes, l’absence de replacement et l’ordre strict des médailles.
 Les nouveaux temps reflètent à la fois les changements de pilotage et
 le rééquilibrage des turbos et de l’aura.
 
+## GooGoo à 1000 cc, optimisation des commandes
+
+Le Diamant d’origine ne freinait jamais. Il lâchait ses deux premiers
+dérapages à 0,367 et 0,392 de charge, juste avant le bleu à 0,401.
+Les violets étaient déjà relâchés au pas suivant. Deux chocs faisaient en
+revanche chuter la vitesse de 62,6 à 30,7 m/s et de 67,6 à 41,1 m/s.
+Le jeu ne donne aucun turbo de départ. Le gain vient du premier bleu,
+de cordes plus courtes et des figures réussies plus tôt, sans attendre
+systématiquement le violet. À 1000 cc, le bleu, l’orange et le violet donnent
+0,294, 0,508 et 0,722 s de turbo. Le plafond passe de 49 à 61,74 m/s sous
+turbo, puis à 67,62 m/s avec l’aura pleine.
+
+| Mesure Diamant, 60 pas/s | Avant | Après |
+|---|---:|---:|
+| Pas par tour | 578 / 458 / 438 | 496 / 431 / 418 |
+| Distance horizontale | 1 452 m | 1 404 m |
+| Premier turbo | pas 112 | pas 40 |
+| Pas sans turbo | 673 | 449 |
+| Dérapages terminés sans palier / bleu / orange / violet | 7 / 13 / 4 / 4 | 4 / 11 / 6 / 6 |
+| Figures réussies / tentées | 6 / 6 | 8 / 8 |
+| Dérapages dès la réception d’une figure | 0 | 6 |
+| Aura maximale | pas 1 030 | pas 731 |
+
+Les deux premiers bleus arrivent après 0,408 et 0,430 de charge. Cinq des
+six violets sont relâchés au pas suivant, le sixième deux pas après la charge.
+Il reste des pertes, dont un choc au pas 187 et deux bleus relâchés alors
+qu’un turbo plus long était encore actif.
+
+`--commandes` part des réglages de secteur et compare 192 variantes par
+génération sur 16 processus Godot. Chaque essai repart de la grille. On
+modifie le volant, la corde, l’anticipation, le palier visé et le maintien
+du bouton sur des plages de 2 à 30 pas, puis leurs limites au pas près.
+Les dix meilleurs préfixes distincts avancent d’une porte après sept
+générations. Aux portes intermédiaires, le score tient compte de la vitesse,
+du turbo restant, de la charge et de l’aura. À l’arrivée, seul le nombre de
+pas compte. Un second quatuor doit retrouver exactement les mêmes arrivées.
+
+Lancer depuis la racine après import. Choisir une sortie neuve par recherche.
+
+```sh
+export XDG_DATA_HOME="$(mktemp -d)"
+python3 outils/optimiser_diamant.py --commandes --piste googoo --cc 1000 --graine 441 --jobs 16 --budget 3300 --generations 190 --sortie /tmp/ggk-googoo-commandes
+python3 outils/optimiser_diamant.py --commandes --piste hmigo --cc 1000 --graine 441 --jobs 16 --budget 3600 --generations 820 --sortie /tmp/ggk-hmigo-commandes
+```
+
+Le plafond correspondant à ce parcours du faisceau est de sept générations
+par porte après les deux premières, puis quinze générations sur l’arrivée.
+Le champ `ideal_pas` additionne les meilleurs tronçons de trois portes des finalistes
+de chaque génération. C’est une estimation optimiste, car leurs vitesses et
+leurs angles de sortie peuvent différer. Relancer la même commande si le
+budget expire avant le plafond. Pour une piste fixe, réenregistrer ensuite
+ses trajectoires avec le projet de sortie
+comme indiqué plus bas. Sur GooGoo, il faut seulement installer les TAS
+de commandes. Les points servent au contrôle d’écart, jamais au déplacement
+du kart. Le pilote reprend la conduite géométrique si la trajectoire dévie.
+
+La recherche Diamant a duré 27 min 42 s, contrôles compris. Sur 36 480
+évaluations, le meilleur résultat tient les cinq dernières générations
+à 1 345 pas. La somme des neuf meilleurs tronçons donne 1 336 pas
+(22,267 s), soit 0,150 s de moins. Les temps réels précédents étaient
+24,565 / 27,482 / 28,849 / 33,065 s. Les nouveaux écarts à Diamant sont
+de 5,5 % pour Or, 11,4 % pour Argent et 20,9 % pour Bronze.
+
+L’Or reprend les réglages du départ Diamant, puis optimise ses propres appuis
+avec le pont aux deux premiers tours. Un seul TAS suffit pour le départ et
+la relance en première case. Diamant peut sauter la grille en physique.
+Argent vise l’orange ou le violet selon la portion, Bronze relâche au bleu.
+Les deux gardent un pilotage géométrique, sans TAS ni lecture du classement.
+
+Les fantômes sont incorporels. Pour tester une gêne réelle, le banc peut
+faire freiner le kart humain sur le pont au tour 2 et vérifier que l’accès
+reste ouvert plus longtemps. Lors du contrôle réel, la fermeture passe de
+3,017 à 5,117 s après l’ouverture du sanctuaire. Diamant termine en 22,416 s,
+toujours en 1 345 pas. Les quatre médailles passent les 27 portes dans
+l’ordre, sans replacement. En relance réelle, les temps sont de 22,416 /
+23,649 / 26,382 / 27,099 s. Seul le premier départ sans gêne fait référence.
+
+```sh
+GOOGOO_PORT_ANNUAIRE=9 XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path goo-goo-kart --max-fps 120 -s tests/essai_quatuor_medailles.gd -- --solo --mode course --piste res://modes/course/googoo/googoo.tscn --cylindree 1000 --fantomes --speedrun --bots 0 --balade 0 --joueurs-min 1 --reel-quatuor --pont-occupe
+```
+
 ## Conduite des pilotes Argent et Bronze
 
 `medaille.gd` étend `KartInput` via `or.gd`. Affecter `medaille` à `"argent"`
 ou `"bronze"` **avant** `add_child()`. Il partage les cibles géométriques,
-les plaques et la lecture du pont du pilote Or, puis écarte ses trois références
-de traces. Les empreintes des quinze traces Or figurent dans
+les plaques et la lecture du pont du pilote Or, puis écarte ses références
+de traces. Les empreintes des quatorze traces Or figurent dans
 [`mesures_medailles/traces_or.sha256`](mesures_medailles/traces_or.sha256).
 
-Le pilote ne modifie que gaz, frein, direction et les boutons de figure.
+Le pilote ne modifie que gaz, frein, direction et le bouton de dérapage ou de figure.
 Il n'écrit ni position, ni vitesse, ni statistiques, ni état physique,
 ni temps de course. Il ne demande aucun replacement, objet ou pouvoir.
 Il accélère dès le premier pas piloté. Les remises en grille des bancs
 passent par les méthodes normales du jeu, avant le départ chronométré.
 La table de classement n'est jamais consultée pour conduire.
 
-Argent prend davantage la corde, freine moins tôt et réalise des figures sur
-les tremplins. Bronze suit une ligne plus centrale, garde davantage de marge
+En dehors de GooGoo à 1000 cc, Argent prend davantage la corde, freine
+moins tôt et réalise des figures sur les tremplins. Bronze suit une ligne plus centrale, garde davantage de marge
 au freinage et ne réalise pas de figures. Tous deux pilotent sans dérapage
 chargé sur le plat. L'allure maximale demandée est 0,98 pour Argent et 0,92
 pour Bronze ; Argent conserve 0,86 dans les enchaînements d'Alpinus en
@@ -214,7 +295,7 @@ Reporter les valeurs de `references_ms` dans `temps_medailles.gd` et le tableau
 ci-dessus. Conserver les mesures et les empreintes des ressources dans
 `trajectoires/temps_1000cc.json` et son extrait `temps_aleatoire_1000cc.json`.
 
-## Relancer la recherche Diamant
+## Relancer la recherche Diamant par secteurs
 
 ```sh
 python3 outils/optimiser_diamant.py --piste hmigo --cc 1000 --budget 120 --jobs 16 --sortie /tmp/ggk-diamant-hmigo

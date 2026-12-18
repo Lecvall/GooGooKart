@@ -84,27 +84,96 @@ def rang(b):
     return (0, b["pas"]) if b["pas"] and not b["faute"] else (1, -b["portes"], b["dernier"])
 
 
+def corriger(rng, parent, horizon):
+    passages = [0] + [e[0] for e in parent["partiels"]]
+    fin = passages[-1]
+    debut = passages[max(0, min(horizon - 3, len(passages) - 2))]
+    plan = parent["plan"].copy()
+    # Changer aussi les bords d'un geste existant, au pas physique près.
+    indices = [i for i, geste in enumerate(plan) if geste[1] > debut]
+    if indices and rng.random() < .28:
+        i = rng.choice(indices)
+        geste = plan.pop(i).copy()
+        if rng.random() > .1:
+            geste[rng.randrange(2)] += rng.choice((-8, -4, -2, -1, 1, 2, 4, 8))
+            if geste[1] > geste[0]:
+                plan.insert(i, geste)
+        return plan
+    for _ in range(rng.choice((1, 1, 1, 2, 3))):
+        pas = rng.randrange(debut, max(debut + 1, fin))
+        longueur = rng.choice((2, 4, 6, 9, 13, 17, 22, 30))
+        geste = rng.randrange(6)
+        corde = round(rng.uniform(-5, 6), 3) if geste < 3 else 0
+        avance = round(rng.uniform(.55, 1.65), 3) if geste < 3 else 1
+        palier = rng.choice((1, 1, 2, 3)) if geste in (0, 1) else 0
+        maintien = rng.choice((0, 1, 1)) if geste in (3, 4) else -1
+        volant = rng.choice((-1, 1, 1)) if geste in (4, 5) else 0
+        plan.append([pas, pas + longueur, corde, avance, palier, maintien, volant])
+    return plan
+
+
+def score(b):
+    # Le temps seul décide à l'arrivée. Aux portes, privilégier aussi l'élan
+    # (environ 6 pas par seconde de turbo restant) et la charge déjà acquise.
+    if not b["pas"] or b["faute"]:
+        return rang(b)
+    pas, vitesse, turbo, charge, aura = b["partiels"][-1]
+    return (0, pas - .22 * vitesse - 6 * turbo - 3.4 * charge - .28 * aura)
+
+
+def mesurer_troncons(etat):
+    # Les sorties de ces tronçons de trois portes ne sont pas forcément raccordables.
+    ideaux = etat.setdefault("meilleurs_troncons", {})
+    for b in etat["parents"]:
+        if not b["pas"] or b["faute"]:
+            continue
+        debut = 0
+        for i, passage in enumerate(b["partiels"], 1):
+            if i % 3 == 0 or i == etat["total"]:
+                duree = passage[0] - debut
+                ideaux[str(i)] = min(ideaux.get(str(i), duree), duree)
+                debut = passage[0]
+
+
 def chercher(args, cmd, etat):
     limite = time.monotonic() + args.budget
     fichier = args.sortie / "recherche.json"
+    taille_lot = 12 if args.commandes else LOT
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         while time.monotonic() < limite and (args.generations is None or etat["generation"] < args.generations):
             g = etat["generation"]
             rng = random.Random(f"{args.graine}/{g}")
             parents = etat["parents"]
-            variante = affiner if args.affiner else muter
-            plans = [variante(rng, parents[0] if rng.random() < .75 else rng.choice(parents), etat["total"])
-                     for _ in range(TAILLE)]
-            lots = [pool.submit(evaluer, cmd, args.sortie / "lots" / str(i // LOT), plans[i:i+LOT], limite=limite)
-                    for i in range(0, TAILLE, LOT)]
+            options = []
+            if args.commandes:
+                # Fenêtre glissante sur trois portes avec sept générations par avancée.
+                horizon = min(etat["total"], 2 + g // 7)
+                options = ["--commandes", str(horizon)]
+                plans = [b["plan"] for b in parents]
+                while len(plans) < 16 * taille_lot:
+                    parent = parents[0] if rng.random() < .35 else rng.choice(parents)
+                    plans.append(corriger(rng, parent, horizon))
+            else:
+                variante = affiner if args.affiner else muter
+                plans = [variante(rng, parents[0] if rng.random() < .75 else rng.choice(parents), etat["total"])
+                         for _ in range(TAILLE)]
+            lots = [pool.submit(evaluer, cmd, args.sortie / "lots" / str(i // taille_lot),
+                                plans[i:i+taille_lot], *options, limite=limite)
+                    for i in range(0, len(plans), taille_lot)]
             resultats = [lot.result() for lot in lots]
             if None in resultats:
                 break  # Une génération partielle dépendrait de la vitesse de la machine.
             candidats = [b for lot in resultats for b in lot["bilans"]]
             distincts = {}
-            for b in sorted(parents + candidats, key=rang):
-                distincts.setdefault(rang(b), b)
-            etat["parents"] = list(distincts.values())[:5]
+            if args.commandes:
+                for b in sorted(candidats, key=score if horizon < etat["total"] else rang):
+                    distincts.setdefault(tuple(b["partiels"][-1]) if b["partiels"] else (), b)
+            else:
+                for b in sorted(parents + candidats, key=rang):
+                    distincts.setdefault(rang(b), b)
+            etat["parents"] = list(distincts.values())[:10 if args.commandes else 5]
+            if args.commandes:
+                mesurer_troncons(etat)
             etat["generation"] += 1
             banc.ecrire_json(fichier.with_suffix(".tmp"), etat)
             fichier.with_suffix(".tmp").replace(fichier)
@@ -115,7 +184,15 @@ def chercher(args, cmd, etat):
 def valider(args, copie, cmd, etat):
     cible = copie / "bots/diamant_tas" / f"{args.piste}_{args.cc}.res"
     commande = generation.commande(args.godot, copie, args.piste, args.cc, "tests/essai_quatuor_medailles.gd")
-    for numero, meilleur in enumerate(etat["parents"]):
+    options = ["--commandes", str(etat["total"])] if args.commandes else []
+    finalistes = etat["parents"]
+    if args.commandes and finalistes[0]["portes"] < etat["total"]:
+        # Le budget peut expirer avant la dernière fenêtre. Compléter alors les
+        # préfixes au volant sectoriel et ne comparer que des courses entières.
+        plans = [b["plan"] for b in finalistes]
+        essais = evaluer(cmd, args.sortie / "complets", plans, *options)
+        finalistes = sorted(essais["bilans"], key=rang)
+    for numero, meilleur in enumerate(finalistes):
         if not etat.get("faute_initiale") and meilleur["pas"] > etat["reference"]["diamant"]:
             raise RuntimeError("Les finalistes plus rapides ont échoué au contrôle. Conserver la référence.")
         if rang(meilleur)[0] or meilleur["pas"] >= etat["reference"]["or"]:
@@ -123,7 +200,7 @@ def valider(args, copie, cmd, etat):
         dossier = args.sortie / f"final-{numero}"
         # Repartir du TAS d'origine, y compris si un autre finaliste a échoué.
         shutil.copyfile(args.projet / cible.relative_to(copie), cible)
-        essai = evaluer(cmd, dossier, [meilleur["plan"]], "--exporter", "--reference")
+        essai = evaluer(cmd, dossier, [meilleur["plan"]], "--exporter", "--reference", *options)
         if rang(essai["bilans"][0]) != rang(meilleur):
             continue
         shutil.copyfile(dossier / "diamant.res", cible)
@@ -160,7 +237,9 @@ def main():
     p.add_argument("--jobs", type=int, default=generation.JOBS)
     p.add_argument("--budget", type=int, default=120, help="Secondes de recherche, hors préparation et validation")
     p.add_argument("--generations", type=int, help="Plafond cumulé pour reproduire une recherche")
-    p.add_argument("--affiner", action="store_true", help="Cibler les secteurs freinés ou sans turbo")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--affiner", action="store_true", help="Cibler les secteurs freinés ou sans turbo")
+    mode.add_argument("--commandes", action="store_true", help="Optimiser les appuis par fenêtres de quelques pas")
     p.add_argument("--graine", type=int, default=441)
     args = p.parse_args()
     if args.piste == "empire" and args.cc != 1000:
@@ -176,6 +255,8 @@ def main():
         signature = hashlib.sha256(json.dumps(banc.empreintes(args.projet)).encode()).hexdigest()
         cle = [args.piste, args.cc, args.graine, signature]
         cmd = generation.commande(args.godot, copie, args.piste, args.cc, SCRIPT)
+        if args.commandes:
+            cle.append("commandes")
         if args.affiner:
             cmd.append("--affiner")
             cle.append("affiner")
@@ -191,7 +272,8 @@ def main():
             shutil.copyfile(args.projet / relatif, copie / relatif)
         else:
             _, version = generation.preparer(args.godot, args.projet, args.sortie)
-            base = evaluer(cmd, args.sortie / "reference", [[]], "--reference")
+            options = ["--commandes", "0"] if args.commandes else []
+            base = evaluer(cmd, args.sortie / "reference", [[]], "--reference", *options)
             etat = dict(cle=cle, godot=version, total=base["total"], reference=base["arrivees"],
                         faute_initiale=base["bilans"][0]["faute"], parents=base["bilans"], generation=0)
             banc.ecrire_json(fichier, etat)
@@ -200,6 +282,8 @@ def main():
         nouveau, dossier = valider(args, copie, cmd, etat)
         bilan = dict(reference=etat["reference"], faute_initiale=etat.get("faute_initiale"), nouveau=nouveau,
                      validation=dossier, generations=etat["generation"], duree_s=round(time.monotonic() - debut, 2))
+        if str(etat["total"]) in etat.get("meilleurs_troncons", {}):
+            bilan["ideal_pas"] = sum(etat["meilleurs_troncons"].values())
         banc.ecrire_json(args.sortie / "bilan.json", bilan)
         print(bilan)
 

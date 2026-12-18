@@ -1,10 +1,25 @@
 extends SceneTree
-## Banc natif solo : un humain immobile et les quatre fantômes du jeu.
+## Banc natif solo avec les quatre fantômes du jeu et un humain immobile par défaut.
 const ControlePont := preload("res://tests/controle_pont.gd")
 const MEDAILLES := ["diamant", "or", "argent", "bronze"]
 var replacements := {}
 var evenements_replacement := []
 var erreurs: Array[String] = []
+
+## Le kart humain freine sur les premières lattes au deuxième tour. Les fantômes
+## sont incorporels, mais la présence du joueur retarde réellement la fermeture.
+class JoueurPont extends "res://bots/medaille.gd":
+	func lire(delta: float) -> void:
+		remettre_a_zero()
+		if partie.phase != "en_cours":
+			return
+		var v: Node = course.variante
+		var pos: Vector3 = v.to_local(kart.global_position)
+		var d: float = v.PONT.get_closest_offset(pos)
+		if course.pilotes[id].tour == 2 and v.sur_pont(pos, d) and (v.phase < 3 or v.age_phase < 4.5):
+			frein = float(kart.vitesse_avant > 2.0)
+			return
+		super.lire(delta)
 
 func _initialize() -> void:
 	create_timer(330).timeout.connect(func():
@@ -24,6 +39,7 @@ func lancer() -> void:
 	RenderingServer.render_loop_enabled = false
 	root.get_node("Compte").url_api = "http://127.0.0.1:1/api"
 	var args := OS.get_cmdline_user_args()
+	var occuper := "--pont-occupe" in args
 	var reel := "--reel-quatuor" in args
 	var relance := "--relance-quatuor" in args
 	verifier(Engine.time_scale == 1.0 and Engine.physics_ticks_per_second == 60, "cadence physique différente de 60 Hz")
@@ -46,6 +62,10 @@ func lancer() -> void:
 	while partie.phase != "depart":
 		await physics_frame
 	var course: Node = partie.course
+	if occuper and not course.variante:
+		push_error("--pont-occupe exige le Circuit GooGoo")
+		quit(2)
+		return
 	var karts := {}
 	var humain: Kart
 	for kart: Kart in partie.get_node("Karts").get_children():
@@ -53,6 +73,9 @@ func lancer() -> void:
 			verifier(humain == null, "plus d'un humain")
 			humain = kart
 			kart.commandes.suspendu = true
+			if occuper:
+				kart.commandes = JoueurPont.new()
+				kart.add_child(kart.commandes)
 			continue
 		var medaille: String = kart.get_meta("bot_medaille", "")
 		verifier(medaille in MEDAILLES and not karts.has(medaille), "identité fantôme inattendue: " + medaille)
@@ -125,6 +148,7 @@ func lancer() -> void:
 	var passages := {}
 	var total: int = course.tours * course.piste.portes.size()
 	var tick := -1
+	var fermeture := -1.0
 	var derive_horloge_max_ms := 0.0
 	while tick < 18000 and chronos.size() < karts.size():
 		await physics_frame
@@ -136,7 +160,10 @@ func lancer() -> void:
 		if humain:
 			var ecart := humain.global_position - origine
 			mouvement_humain = maxf(mouvement_humain, Vector2(ecart.x, ecart.z).length())
-			verifier(humain.commandes.gaz == 0 and humain.commandes.frein == 0, "humain reçoit des commandes")
+			if course.variante and course.variante.acces_ferme and fermeture < 0:
+				fermeture = course.variante.age_phase
+			if not occuper:
+				verifier(humain.commandes.gaz == 0 and humain.commandes.frein == 0, "humain reçoit des commandes")
 		for medaille: String in karts:
 			var kart: Kart = karts[medaille]
 			var e: Dictionary = fiches[medaille]
@@ -194,7 +221,10 @@ func lancer() -> void:
 			verifier(passages[medaille].size() == course.tours and passages[medaille][-1] == chronos[medaille].ms, "passages invalides: " + medaille)
 			if reel:
 				verifier(absi(chronos[medaille].ms - chronos[medaille].simulation_ms) <= 100, "horloge serveur éloignée du temps physique: " + medaille)
-	verifier(mouvement_humain <= 0.1, "humain déplacé horizontalement de %.3f m" % mouvement_humain)
+	if occuper:
+		verifier(fermeture > course.variante.AVERTISSEMENT + 1, "fermeture insuffisamment retardée")
+	else:
+		verifier(mouvement_humain <= 0.1, "humain déplacé horizontalement de %.3f m" % mouvement_humain)
 	var ecarts := []
 	for i in MEDAILLES.size() - 1:
 		var rapide: String = MEDAILLES[i]
@@ -213,7 +243,7 @@ func lancer() -> void:
 		"reel": reel, "relance": relance, "chronos": chronos, "lectures": lectures, "lecture_pas": lecture_pas, "derive_horloge_max_ms": derive_horloge_max_ms, "portes": portes, "progression": progression,
 		"total_portes": total, "tours": course.tours, "replacements": replacements, "gaz_premier": gaz_premier,
 		"commandes_valides": commandes_valides, "replacements_avant_arrivee": remises_avant, "replacements_apres_arrivee": remises_apres, "valide_course": erreurs_course.is_empty(), "erreurs_course": erreurs_course, "evenements_replacement": evenements_replacement, "etats_finaux": etats_finaux, "passages_ms": passages, "barrieres_fermees": barrieres, "franchissements": franchissements, "pilotes": pilotes, "preparation_relance": depart_preparation,
-		"humain_deplacement_m": mouvement_humain, "ecarts": ecarts, "erreurs": erreurs, "valide": erreurs.is_empty()}))
+		"fermeture_s": fermeture, "humain_deplacement_m": mouvement_humain, "ecarts": ecarts, "erreurs": erreurs, "valide": erreurs.is_empty()}))
 	multiplayer_poll = false
 	for lecteur in root.find_children("*", "AudioStreamPlayer", true, false) + root.find_children("*", "AudioStreamPlayer3D", true, false):
 		lecteur.stop()
