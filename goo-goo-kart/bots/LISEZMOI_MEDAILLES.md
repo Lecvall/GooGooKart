@@ -1,6 +1,6 @@
 # Médailles de Course
 
-## Classement à 1000 cc après le rééquilibrage du 18 décembre 2026
+## Classement à 1000 cc au 19 décembre 2026
 
 Les quatre fantômes partent en case 1 avec un humain immobile en Speedrun,
 après le décompte complet. Le serveur mesure la course entière en temps réel.
@@ -10,18 +10,59 @@ rejouent des trajectoires issues de courses physiques à 60 pas par seconde.
 | Circuit | Tours | Portes | Diamant (ms) | Or (ms) | Argent (ms) | Bronze (ms) |
 |---|---:|---:|---:|---:|---:|---:|
 | GooGoo | 3 | 27 | 22 419 | 23 653 | 24 969 | 27 102 |
-| Maison de Hmigo | 3 | 117 | 44 965 | 50 548 | 52 765 | 61 731 |
-| Blocus 2 | 3 | 135 | 46 640 | 48 623 | 52 356 | 62 389 |
-| Club Alpinus | 1 | 116 | 45 190 | 48 090 | 62 789 | 65 439 |
-| Voie Lardon | 3 | 78 | 43 065 | 45 232 | 51 515 | 60 264 |
-| Grand Tirage | 3 | 135 | 48 548 | 50 215 | 57 698 | 69 264 |
-| Empire Balzamik | 2 | 268 | 104 787 | 105 987 | 120 637 | 139 336 |
+| Maison de Hmigo | 3 | 117 | 40 891 | 50 548 | 52 765 | 61 731 |
+| Blocus 2 | 3 | 135 | 42 875 | 48 623 | 52 356 | 62 389 |
+| Club Alpinus | 1 | 116 | 42 098 | 48 090 | 62 789 | 65 439 |
+| Voie Lardon | 3 | 78 | 40 181 | 45 232 | 51 515 | 60 264 |
+| Grand Tirage | 3 | 135 | 46 514 | 50 215 | 57 698 | 69 264 |
+| Empire Balzamik | 2 | 268 | 96 606 | 105 987 | 120 637 | 139 336 |
 
 Les [mesures du quatuor](trajectoires/temps_1000cc.json) alimentent
 [la table de classement](temps_medailles.gd). Le contrôle vérifie les portes,
 les commandes, l’absence de replacement et l’ordre strict des médailles.
-Les nouveaux temps reflètent à la fois les changements de pilotage et
-le rééquilibrage des turbos et de l’aura.
+Le 19 décembre, seules les six références Diamant en rejeu ont changé.
+Le champ `sources.diamant` conserve les chronos des quatre fantômes relevés
+ensemble. Les écarts du classement utilisent les temps Or du 18 décembre.
+
+## Diamant à 1000 cc sur les six circuits en rejeu
+
+| Circuit | Avant (s) | Après (s) | Idéal estimé (s) | Avance sur Or (s) | Calcul du faisceau | Générations |
+|---|---:|---:|---:|---:|---:|---:|
+| Maison de Hmigo | 44,965 | 40,891 | 40,233 | 9,657 | 30 min 09 s | 201 |
+| Blocus 2 | 46,640 | 42,875 | 42,250 | 5,748 | 30 min 08 s | 167 |
+| Club Alpinus | 45,190 | 42,098 | 41,467 | 5,992 | 30 min 10 s | 144 |
+| Voie Lardon | 43,065 | 40,181 | 39,933 | 5,051 | 30 min 04 s | 232 |
+| Grand Tirage | 48,548 | 46,514 | 46,117 | 3,701 | 30 min 04 s | 190 |
+| Empire Balzamik | 104,787 | 96,606 | 95,300 | 9,381 | 70 min 12 s | 288 |
+
+La recherche `--commandes` utilise la graine 441 et 16 processus Godot. Pour
+couvrir toutes les portes dans le budget, le nombre de variantes par génération
+a varié de 80 à 192, avec une à sept générations par porte avant l’arrivée.
+L’idéal additionne les meilleurs tronçons de trois portes des finalistes, y
+compris le dernier tronçon incomplet. Les angles et vitesses de sortie peuvent
+différer. Les durées de calcul excluent les contrôles et les départs réels.
+
+Sur Hmigo, réutiliser le processus Godot entre les lots modifiait légèrement
+la ligne. Une correction du volant à partir du pas 596 a permis de retrouver
+les 2 454 pas sur un départ neuf. Les cinq autres recherches ont relancé
+Godot à chaque lot. Chaque TAS a reproduit son arrivée en quatuor physique
+avant la capture. Les quatre rejeux sont restés actifs sur chacun des six
+premiers départs réels, sans chute, remplacement ni porte manquée.
+
+Sur les six circuits, Diamant accélère dès le premier pas. Toutes les figures tentées
+ont réussi. La colonne « Réceptions » compte les dérapages commencés dès la
+réception d’une figure, tous à zéro auparavant. Les violets d’origine étaient
+relâchés au pas suivant. Le nombre entre parenthèses compte ceux
+maintenus plus longtemps après optimisation.
+
+| Circuit | Premier turbo (pas) | Figures | Réceptions | Violets (tardifs) | Diagnostic |
+|---|---:|---:|---:|---:|---|
+| Maison de Hmigo | 50 → 35 | 8 → 9 | 4 | 6 → 5 (4) | La ligne raccourcit de 140 m à l’horizontale. Les deux premiers bleus sont relâchés au pas suivant. |
+| Blocus 2 | 72 → 72 | 8 → 10 | 4 | 1 → 1 (1) | Le premier dérapage atteint l’orange au lieu du bleu. Le freinage passe de 72 à 21 pas. |
+| Club Alpinus | 68 → 68 | 4 → 4 | 1 | 11 → 5 (4) | La ligne raccourcit de 93 m à l’horizontale et les pas sans turbo passent de 1 360 à 932. |
+| Voie Lardon | 92 → 42 | 6 → 6 | 3 | 12 → 2 (0) | Un bleu avance la première poussée de 50 pas. Les deux violets sont relâchés au pas suivant. |
+| Grand Tirage | 40 → 38 | 9 → 11 | 2 | 0 → 0 (0) | Six oranges et deux figures de plus. Il reste 22 dérapages terminés sans atteindre le bleu. |
+| Empire Balzamik | 69 → 38 | 10 → 10 | 0 | 0 → 4 (3) | Les pas sans turbo passent de 3 680 à 2 347. Trois relâchements surviennent encore pendant un turbo plus long. |
 
 ## GooGoo à 1000 cc, optimisation des commandes
 

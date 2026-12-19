@@ -34,11 +34,11 @@ const TEMPS_MS := {
 	},
 	"diamant": {
 		"googoo": 22419,
-		"hmigo": 44965,
-		"blocus_2": 46640,
-		"alpinus": 45190,
-		"voie_lardon": 43065,
-		"aleatoire": 48548,
-		"empire": 104787,
+		"hmigo": 40891,
+		"blocus_2": 42875,
+		"alpinus": 42098,
+		"voie_lardon": 40181,
+		"aleatoire": 46514,
+		"empire": 96606,
 	},
 }

@@ -1,12 +1,12 @@
 {
-  "date_utc": "2026-12-18T20:26:00.872802+00:00",
+  "date_utc": "2026-12-19T01:12:41.080385+00:00",
   "moteur": "4.7.2.stable.official.ed1daf0bf",
   "horloge": "monotone serveur réel non accéléré",
   "cc": 1000,
   "depart": "initial",
   "references_ms": {
     "diamant": {
-      "aleatoire": 48548
+      "aleatoire": 46514
     },
     "or": {
       "aleatoire": 50215
@@ -43,9 +43,9 @@
         "simulation_ms": 69267
       },
       "diamant": {
-        "ms": 48548,
-        "pas": 2913,
-        "simulation_ms": 48550
+        "ms": 46514,
+        "pas": 2791,
+        "simulation_ms": 46517
       },
       "or": {
         "ms": 50215,
@@ -59,13 +59,13 @@
       "diamant": true,
       "or": true
     },
-    "derive_horloge_max_ms": 17.0,
+    "derive_horloge_max_ms": 36.0,
     "ecarts": [
       {
-        "delta_ms": 1667,
+        "delta_ms": 3701,
         "lent": "or",
         "ordre": true,
-        "pourcent": 3.43371508610035,
+        "pourcent": 7.95674420604549,
         "rapide": "diamant"
       },
       {
@@ -102,7 +102,7 @@
       "diamant": {
         "gaz": 1.0,
         "porte": 0,
-        "position": "(-0.629867, 0.003165, -0.41848)",
+        "position": "(-2.081883, 0.001892, -0.204539)",
         "tour": 3,
         "vitesse": 0.0
       },
@@ -147,9 +147,9 @@
         69264
       ],
       "diamant": [
-        17166,
-        32966,
-        48548
+        16370,
+        31486,
+        46514
       ],
       "or": [
         17866,
@@ -228,7 +228,7 @@
     "bots/trajectoire.gd": "135fac8978ad45bc453a93fa560163257402b8fbc0c2f5bd5e86304edbe3ac78",
     "bots/trajectoires/aleatoire_1000_argent.res": "786881cc9dd9f77759afa781795a6902756ba599c5453ddb6159c77c8504aec1",
     "bots/trajectoires/aleatoire_1000_bronze.res": "b22aeb7729186ef7d8005a481a937b4915b967e2a07d11c50c1d9d09092eb8c8",
-    "bots/trajectoires/aleatoire_1000_diamant.res": "e4ef984bd9bbfbe591ebc5ee8e268f7bddde5fd05645512300eafffe4b42c650",
+    "bots/trajectoires/aleatoire_1000_diamant.res": "18ff846b5ee75ba17500b0abbb44a0ebdffa297ca5e6d073536a763a422ca8c3",
     "bots/trajectoires/aleatoire_1000_or.res": "659d0687c7fcd9db236f25a30c6d306847596c688257e07f65a37f3a3de1aa13",
     "bots/trajectoires/aleatoire_300_argent.res": "4d1fd06df5880b8ca369c806c5511e571f5135899744d0e0f26dca4497c6eb20",
     "bots/trajectoires/aleatoire_300_bronze.res": "d7f1b6d632fc133622ed75bef0ad224a4fb0278ca0a1640e4689317b392a39cb",
